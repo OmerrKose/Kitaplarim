@@ -13,13 +13,24 @@ struct BookSearchRow: View {
     
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
-            AsyncImage(url: item.thumbnailURL) { image in
-                image.resizable().aspectRatio(contentMode: .fill)
-            } placeholder: {
-                Rectangle().foregroundStyle(.gray.opacity(0.3))
+            if let url = item.thumbnailURL {
+                CachedAsyncImage(url: url) { image in
+                    image.resizable().aspectRatio(contentMode: .fill)
+                } placeholder: {
+                    Rectangle().foregroundStyle(.gray.opacity(0.3))
+                }
+                .frame(width: 60, height: 90)
+                .cornerRadius(8)
+            } else {
+                Rectangle()
+                    .foregroundStyle(.gray.opacity(0.3))
+                    .frame(width: 60, height: 90)
+                    .cornerRadius(8)
+                    .overlay {
+                        Image(systemName: "book.closed")
+                            .foregroundStyle(.gray)
+                    }
             }
-            .frame(width: 60, height: 90)
-            .cornerRadius(8)
             
             VStack(alignment: .leading, spacing: 6) {
                 Text(item.title)

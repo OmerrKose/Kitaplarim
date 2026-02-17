@@ -13,36 +13,27 @@ struct BookSearchView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     
-    @State private var searchText = ""
-    @State private var searchResults: [BookItem] = []
-    @State private var isLoading = false
-    @State private var errorMessage: String?
+    @StateObject private var viewModel = SearchViewModel()
     
     @State private var showScanner = false
     @State private var scannedISBN: String?
     @State private var showManualEntry = false
     
-    // Recent Searches Persistence
-    @AppStorage("recentSearches") private var recentSearchesData: Data = Data()
-    @State private var recentSearches: [String] = []
-    
-    private let api = GoogleBooksAPI()
-    
     var body: some View {
         NavigationStack {
             List {
-                if !searchText.isEmpty {
+                if !viewModel.searchText.isEmpty {
                     // Search Results
-                    if isLoading {
+                    if viewModel.isLoading {
                         ProgressView()
                             .frame(maxWidth: .infinity, alignment: .center)
                             .listRowSeparator(.hidden)
-                    } else if let errorMessage = errorMessage {
+                    } else if let errorMessage = viewModel.errorMessage {
                         Text(errorMessage)
                             .foregroundStyle(.red)
                             .listRowSeparator(.hidden)
                     } else {
-                        ForEach(searchResults) { item in
+                        ForEach(viewModel.searchResults) { item in
                             NavigationLink(destination: BookPreviewDetail(item: item, onAdd: { status in
                                 addBook(item, status: status)
                             })) {
@@ -54,12 +45,11 @@ struct BookSearchView: View {
                     }
                 } else {
                     // Recent Searches
-                    if !recentSearches.isEmpty {
+                    if !viewModel.recentSearches.isEmpty {
                         Section {
-                            ForEach(recentSearches, id: \.self) { term in
+                            ForEach(viewModel.recentSearches, id: \.self) { term in
                                 Button {
-                                    searchText = term
-                                    performSearch()
+                                    viewModel.search(for: term)
                                 } label: {
                                     HStack {
                                         Image(systemName: "clock.arrow.circlepath")
@@ -69,13 +59,15 @@ struct BookSearchView: View {
                                     }
                                 }
                             }
-                            .onDelete(perform: deleteRecentSearch)
+                            .onDelete { offsets in
+                                viewModel.deleteRecentSearch(at: offsets)
+                            }
                         } header: {
                             HStack {
                                 Text("Recent Searches")
                                 Spacer()
                                 Button("Clear") {
-                                    clearRecentSearches()
+                                    viewModel.clearRecentSearches()
                                 }
                                 .font(.caption)
                             }
@@ -91,35 +83,16 @@ struct BookSearchView: View {
                     }
                 }
             }
-            .searchable(text: $searchText, prompt: "Search title, author, isbn...")
+            .searchable(text: $viewModel.searchText, prompt: "Search title, author, isbn...")
             .onSubmit(of: .search) {
-                performSearch()
-                addToRecentSearches(searchText)
-            }
-            .onChange(of: searchText) { oldValue, newValue in
-                if newValue.isEmpty {
-                    searchResults = []
-                    errorMessage = nil
-                } else if newValue.count > 3 {
-                    // Auto-search
-                    Task {
-                        // Debounce slightly to avoid too many requests
-                        try? await Task.sleep(nanoseconds: 500_000_000)
-                        if searchText == newValue {
-                            performSearch()
-                        }
-                    }
-                }
+                viewModel.performSearch()
+                viewModel.addToRecentSearches(viewModel.searchText)
             }
             .onChange(of: scannedISBN) { oldValue, newValue in
                 if let isbn = newValue {
-                    searchText = isbn
-                    performSearch()
-                    addToRecentSearches(isbn)
+                    viewModel.search(for: isbn)
+                    viewModel.addToRecentSearches(isbn)
                 }
-            }
-            .onAppear {
-                loadRecentSearches()
             }
             .navigationTitle("Add Book")
             .toolbar {
@@ -156,23 +129,6 @@ struct BookSearchView: View {
         }
     }
     
-    private func performSearch() {
-        guard !searchText.isEmpty else { return }
-        
-        isLoading = true
-        errorMessage = nil
-        searchResults = []
-        
-        Task {
-            do {
-                searchResults = try await api.searchBooks(query: searchText)
-            } catch {
-                errorMessage = "Failed to search: \(error.localizedDescription)"
-            }
-            isLoading = false
-        }
-    }
-    
     private func addBook(_ item: BookItem, status: ReadingStatus) {
         let newBook = Book(
             title: item.title,
@@ -189,41 +145,5 @@ struct BookSearchView: View {
         
         modelContext.insert(newBook)
         print("Added book: \(newBook.title) as \(status.rawValue)")
-    }
-    
-    // MARK: - Recent Searches Persistence
-    
-    private func loadRecentSearches() {
-        if let decoded = try? JSONDecoder().decode([String].self, from: recentSearchesData) {
-            recentSearches = decoded
-        }
-    }
-    
-    private func saveRecentSearches() {
-        if let encoded = try? JSONEncoder().encode(recentSearches) {
-            recentSearchesData = encoded
-        }
-    }
-    
-    private func addToRecentSearches(_ term: String) {
-        guard !term.isEmpty else { return }
-        if let index = recentSearches.firstIndex(of: term) {
-            recentSearches.remove(at: index)
-        }
-        recentSearches.insert(term, at: 0)
-        if recentSearches.count > 10 {
-            recentSearches.removeLast()
-        }
-        saveRecentSearches()
-    }
-    
-    private func deleteRecentSearch(at offsets: IndexSet) {
-        recentSearches.remove(atOffsets: offsets)
-        saveRecentSearches()
-    }
-    
-    private func clearRecentSearches() {
-        recentSearches.removeAll()
-        saveRecentSearches()
     }
 }

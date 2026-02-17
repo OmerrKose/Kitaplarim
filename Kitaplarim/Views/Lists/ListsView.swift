@@ -19,19 +19,30 @@ struct ListsView: View {
             List {
                 ForEach(lists) { list in
                     NavigationLink(destination: ListDetailView(list: list)) {
-                        HStack {
-                            Image(systemName: list.symbolName)
-                                .font(.title2)
-                                .foregroundStyle(.indigo)
-                            Text(list.name)
-                            Spacer()
-                            Text("\(list.books?.count ?? 0)")
-                                .foregroundStyle(.secondary)
+                        HStack(spacing: 16) {
+                            ZStack {
+                                Circle()
+                                    .fill(.indigo.opacity(0.1))
+                                    .frame(width: 40, height: 40)
+                                Image(systemName: list.symbolName)
+                                    .font(.headline)
+                                    .foregroundStyle(.indigo)
+                            }
+
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(list.name)
+                                    .font(.headline)
+                                Text("\(list.books?.count ?? 0) books")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
                         }
+                        .padding(.vertical, 4)
                     }
                 }
                 .onDelete(perform: deleteLists)
             }
+            .listStyle(.insetGrouped)
             .navigationTitle("My Lists")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
