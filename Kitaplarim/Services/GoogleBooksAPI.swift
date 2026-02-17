@@ -9,6 +9,7 @@ import Foundation
 
 struct GoogleBooksAPI {
     private let baseURL = "https://www.googleapis.com/books/v1/volumes"
+    private static let decoder = JSONDecoder()
     
     func searchBooks(query: String) async throws -> [BookItem] {
         guard let encodedQuery = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
@@ -25,7 +26,7 @@ struct GoogleBooksAPI {
             throw APIError.requestFailed
         }
         
-        let result = try JSONDecoder().decode(BookResponse.self, from: data)
+        let result = try Self.decoder.decode(BookResponse.self, from: data)
         return result.items ?? []
     }
     
