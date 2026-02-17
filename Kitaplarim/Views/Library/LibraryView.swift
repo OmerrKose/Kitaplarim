@@ -41,6 +41,7 @@ struct LibraryView: View {
                 }
                 .onDelete(perform: deleteBooks)
             }
+            .listStyle(.insetGrouped)
             .searchable(text: $searchText, prompt: "Search in library")
             .navigationTitle("My Library")
             .toolbar {
