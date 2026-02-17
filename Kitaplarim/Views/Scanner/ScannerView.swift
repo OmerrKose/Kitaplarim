@@ -9,8 +9,14 @@ import SwiftUI
 import Vision
 import VisionKit
 
+/// Camera-based barcode scanner for continuous batch scanning.
+/// Uses VisionKit's DataScannerViewController to detect EAN-13 barcodes.
+/// Scanned ISBNs are sent to the ScannerViewModel for lookup.
 struct ScannerView: UIViewControllerRepresentable {
-    @Binding var scannedCode: String?
+    /// The ViewModel that accumulates scanned books
+    let viewModel: ScannerViewModel
+    
+    /// Controls whether the scanner is actively scanning
     @Binding var isScanning: Bool
     
     func makeUIViewController(context: Context) -> DataScannerViewController {
@@ -39,33 +45,40 @@ struct ScannerView: UIViewControllerRepresentable {
         Coordinator(self)
     }
     
+    /// Coordinator handling DataScannerViewController delegate callbacks
     class Coordinator: NSObject, DataScannerViewControllerDelegate {
         var parent: ScannerView
+        
+        /// Tracks ISBNs scanned in the current session to prevent duplicate processing
+        private var recentlyScanned: Set<String> = []
         
         init(_ parent: ScannerView) {
             self.parent = parent
         }
         
         func dataScanner(_ dataScanner: DataScannerViewController, didTapOn item: RecognizedItem) {
-            switch item {
-            case .barcode(let code):
-                parent.scannedCode = code.payloadStringValue
-                parent.isScanning = false
-            default:
-                break
-            }
+            handleItem(item)
         }
         
         func dataScanner(_ dataScanner: DataScannerViewController, didAdd addedItems: [RecognizedItem], allItems: [RecognizedItem]) {
-            // Optional: Auto-scan without tapping
-             guard let item = addedItems.first else { return }
-             switch item {
-             case .barcode(let code):
-                 parent.scannedCode = code.payloadStringValue
-                 parent.isScanning = false
-             default:
-                 break
-             }
+            guard let item = addedItems.first else { return }
+            handleItem(item)
+        }
+        
+        /// Processes a recognized barcode item and sends to ViewModel if not already scanned
+        private func handleItem(_ item: RecognizedItem) {
+            switch item {
+            case .barcode(let code):
+                guard let isbn = code.payloadStringValue else { return }
+                // Prevent handling the same barcode repeatedly in one session
+                guard !recentlyScanned.contains(isbn) else { return }
+                recentlyScanned.insert(isbn)
+                
+                // Add to batch — don't close the scanner
+                parent.viewModel.addScannedISBN(isbn)
+            default:
+                break
+            }
         }
     }
 }

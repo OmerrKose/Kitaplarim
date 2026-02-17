@@ -10,11 +10,14 @@ import SwiftData
 
 @Model
 final class LibraryList {
+    static let maxNameLength = 50
+
     var id: UUID
     var name: String
     var createdDate: Date
     
     var symbolName: String = "list.bullet.circle.fill"
+    var coverImageData: Data?
     
     // Relationships
     @Relationship(inverse: \Book.lists)

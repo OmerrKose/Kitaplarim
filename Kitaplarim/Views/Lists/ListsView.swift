@@ -13,36 +13,36 @@ struct ListsView: View {
     @Query(sort: \LibraryList.name) private var lists: [LibraryList]
     @State private var showCreateAlert = false
     @State private var newListName = ""
+    @State private var searchText = ""
+    
+    var filteredLists: [LibraryList] {
+        guard !searchText.isEmpty else { return lists }
+        let query = searchText.lowercased()
+        return lists.filter { list in
+            // Match list name
+            if list.name.lowercased().contains(query) { return true }
+            // Match any book in the list (title or author)
+            if let books = list.books {
+                return books.contains { book in
+                    book.title.lowercased().contains(query) ||
+                    book.authors.contains { $0.lowercased().contains(query) }
+                }
+            }
+            return false
+        }
+    }
     
     var body: some View {
         NavigationStack {
             List {
-                ForEach(lists) { list in
+                ForEach(filteredLists) { list in
                     NavigationLink(destination: ListDetailView(list: list)) {
-                        HStack(spacing: 16) {
-                            ZStack {
-                                Circle()
-                                    .fill(.indigo.opacity(0.1))
-                                    .frame(width: 40, height: 40)
-                                Image(systemName: list.symbolName)
-                                    .font(.headline)
-                                    .foregroundStyle(.indigo)
-                            }
-
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(list.name)
-                                    .font(.headline)
-                                Text("\(list.books?.count ?? 0) books")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                        .padding(.vertical, 4)
+                        ListRow(list: list, highlightText: searchText)
                     }
                 }
                 .onDelete(perform: deleteLists)
             }
-            .listStyle(.insetGrouped)
+            .searchable(text: $searchText, prompt: "Search lists or books...")
             .navigationTitle("My Lists")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -59,6 +59,7 @@ struct ListsView: View {
                 Button("Create") {
                     createList()
                 }
+                .disabled(newListName.isEmpty || newListName.count > LibraryList.maxNameLength)
             }
             .overlay {
                 if lists.isEmpty {
@@ -67,13 +68,18 @@ struct ListsView: View {
                         systemImage: "list.bullet.rectangle.portrait",
                         description: Text("Create lists to organize your library.")
                     )
+                } else if filteredLists.isEmpty && !searchText.isEmpty {
+                    ContentUnavailableView.search(text: searchText)
                 }
+            }
+            .onAppear {
+                print("ListsView opened")
             }
         }
     }
     
     private func createList() {
-        guard !newListName.isEmpty else { return }
+        guard !newListName.isEmpty && newListName.count <= LibraryList.maxNameLength else { return }
         let list = LibraryList(name: newListName)
         modelContext.insert(list)
         newListName = ""
@@ -81,40 +87,10 @@ struct ListsView: View {
     
     private func deleteLists(offsets: IndexSet) {
         withAnimation {
-            for index in offsets {
-                modelContext.delete(lists[index])
+            let listsToDelete = offsets.map { filteredLists[$0] }
+            for list in listsToDelete {
+                modelContext.delete(list)
             }
-        }
-    }
-}
-
-struct ListDetailView: View {
-    let list: LibraryList
-    @State private var showEditSheet = false
-    
-    var body: some View {
-        List {
-            if let books = list.books, !books.isEmpty {
-                ForEach(books) { book in
-                    NavigationLink(destination: BookDetailView(book: book)) {
-                        LibraryBookRow(book: book)
-                    }
-                }
-            } else {
-                Text("No books in this list")
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .navigationTitle(list.name)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Edit") {
-                    showEditSheet = true
-                }
-            }
-        }
-        .sheet(isPresented: $showEditSheet) {
-            EditListView(list: list)
         }
     }
 }

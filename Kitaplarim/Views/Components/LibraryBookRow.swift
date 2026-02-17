@@ -11,15 +11,30 @@ struct LibraryBookRow: View {
     let book: Book
     
     var body: some View {
-        HStack(alignment: .center, spacing: 16) {
-            // Book Cover with Shadow
-            Group {
-                if let url = book.thumbnailURL {
-                    CachedAsyncImage(url: url) { image in
-                        image.resizable().aspectRatio(contentMode: .fill)
-                    } placeholder: {
-                        Color(uiColor: .secondarySystemBackground)
-                            .overlay(Image(systemName: "book.closed").foregroundStyle(.secondary))
+        HStack(alignment: .top, spacing: 12) {
+            if let coverData = book.coverImageData, let uiImage = UIImage(data: coverData) {
+                Image(uiImage: uiImage)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .frame(width: 50, height: 75)
+                    .cornerRadius(6)
+                    .clipped()
+            } else if let url = book.thumbnailURL {
+                AsyncImage(url: url) { image in
+                    image.resizable().aspectRatio(contentMode: .fill)
+                } placeholder: {
+                    Rectangle().foregroundStyle(.gray.opacity(0.3))
+                }
+                .frame(width: 50, height: 75)
+                .cornerRadius(6)
+            } else {
+                Rectangle()
+                    .foregroundStyle(.gray.opacity(0.3))
+                    .frame(width: 50, height: 75)
+                    .cornerRadius(6)
+                    .overlay {
+                        Image(systemName: "book.closed")
+                            .foregroundStyle(.gray)
                     }
                 } else {
                     Color(uiColor: .secondarySystemBackground)
