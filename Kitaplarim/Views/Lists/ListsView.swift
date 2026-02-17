@@ -48,6 +48,7 @@ struct ListsView: View {
                 Button("Create") {
                     createList()
                 }
+                .disabled(newListName.isEmpty || newListName.count > LibraryList.maxNameLength)
             }
             .overlay {
                 if lists.isEmpty {
@@ -62,7 +63,7 @@ struct ListsView: View {
     }
     
     private func createList() {
-        guard !newListName.isEmpty else { return }
+        guard !newListName.isEmpty && newListName.count <= LibraryList.maxNameLength else { return }
         let list = LibraryList(name: newListName)
         modelContext.insert(list)
         newListName = ""

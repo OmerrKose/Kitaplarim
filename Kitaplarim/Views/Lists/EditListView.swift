@@ -77,7 +77,7 @@ struct EditListView: View {
                         saveChanges()
                         dismiss()
                     }
-                    .disabled(name.isEmpty)
+                    .disabled(name.isEmpty || name.count > LibraryList.maxNameLength)
                 }
             }
             .sheet(isPresented: $showBookSelection) {
