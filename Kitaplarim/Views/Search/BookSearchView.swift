@@ -27,6 +27,8 @@ struct BookSearchView: View {
     @State private var recentSearches: [String] = []
     
     private let api = GoogleBooksAPI()
+    private static let decoder = JSONDecoder()
+    private static let encoder = JSONEncoder()
     
     var body: some View {
         NavigationStack {
@@ -194,13 +196,13 @@ struct BookSearchView: View {
     // MARK: - Recent Searches Persistence
     
     private func loadRecentSearches() {
-        if let decoded = try? JSONDecoder().decode([String].self, from: recentSearchesData) {
+        if let decoded = try? Self.decoder.decode([String].self, from: recentSearchesData) {
             recentSearches = decoded
         }
     }
     
     private func saveRecentSearches() {
-        if let encoded = try? JSONEncoder().encode(recentSearches) {
+        if let encoded = try? Self.encoder.encode(recentSearches) {
             recentSearchesData = encoded
         }
     }
