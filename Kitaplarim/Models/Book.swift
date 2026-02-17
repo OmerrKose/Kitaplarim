@@ -19,6 +19,7 @@ final class Book {
     var publishedDate: String?
     var descriptionText: String?
     var thumbnailURL: URL?
+    var coverImageData: Data?
     var genre: String?
     var addedDate: Date
     

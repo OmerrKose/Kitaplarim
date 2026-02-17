@@ -20,11 +20,6 @@ struct ContentView: View {
                 .tabItem {
                     Label("Lists", systemImage: "list.bullet.rectangle")
                 }
-            
-            BookSearchView()
-                .tabItem {
-                    Label("Add Book", systemImage: "magnifyingglass")
-                }
         }
     }
 }

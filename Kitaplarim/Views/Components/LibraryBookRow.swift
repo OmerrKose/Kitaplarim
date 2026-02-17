@@ -12,7 +12,14 @@ struct LibraryBookRow: View {
     
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            if let url = book.thumbnailURL {
+            if let coverData = book.coverImageData, let uiImage = UIImage(data: coverData) {
+                Image(uiImage: uiImage)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .frame(width: 50, height: 75)
+                    .cornerRadius(6)
+                    .clipped()
+            } else if let url = book.thumbnailURL {
                 AsyncImage(url: url) { image in
                     image.resizable().aspectRatio(contentMode: .fill)
                 } placeholder: {

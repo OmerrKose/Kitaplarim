@@ -14,150 +14,172 @@ struct BookSearchView: View {
     @Environment(\.dismiss) private var dismiss
     
     @State private var searchText = ""
+    @State private var activeQuery = ""
     @State private var searchResults: [BookItem] = []
     @State private var isLoading = false
     @State private var errorMessage: String?
     
     @State private var showScanner = false
-    @State private var scannedISBN: String?
+    @State private var showScannedList = false
     @State private var showManualEntry = false
+    @State private var scannerVM = ScannerViewModel()
     
     // Recent Searches Persistence
     @AppStorage("recentSearches") private var recentSearchesData: Data = Data()
-    @State private var recentSearches: [String] = []
+    @State private var recentSearches: [RecentSearch] = []
     
-    private let api = GoogleBooksAPI()
+    private let api = OpenLibraryAPI()
     
     var body: some View {
-        NavigationStack {
-            List {
-                if !searchText.isEmpty {
-                    // Search Results
-                    if isLoading {
-                        ProgressView()
-                            .frame(maxWidth: .infinity, alignment: .center)
-                            .listRowSeparator(.hidden)
-                    } else if let errorMessage = errorMessage {
-                        Text(errorMessage)
-                            .foregroundStyle(.red)
-                            .listRowSeparator(.hidden)
-                    } else {
-                        ForEach(searchResults) { item in
-                            NavigationLink(destination: BookPreviewDetail(item: item, onAdd: { status in
-                                addBook(item, status: status)
-                            })) {
-                                BookSearchRow(item: item) { status in
-                                    addBook(item, status: status)
-                                }
-                            }
-                        }
-                    }
+        List {
+            if !searchText.isEmpty {
+                // Search Results
+                if isLoading {
+                    ProgressView()
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .listRowSeparator(.hidden)
+                } else if let errorMessage = errorMessage {
+                    Text(errorMessage)
+                        .foregroundStyle(.red)
+                        .listRowSeparator(.hidden)
                 } else {
-                    // Recent Searches
-                    if !recentSearches.isEmpty {
-                        Section {
-                            ForEach(recentSearches, id: \.self) { term in
-                                Button {
-                                    searchText = term
-                                    performSearch()
-                                } label: {
-                                    HStack {
-                                        Image(systemName: "clock.arrow.circlepath")
-                                            .foregroundStyle(.secondary)
-                                        Text(term)
-                                            .foregroundStyle(.primary)
-                                    }
-                                }
-                            }
-                            .onDelete(perform: deleteRecentSearch)
-                        } header: {
-                            HStack {
-                                Text("Recent Searches")
-                                Spacer()
-                                Button("Clear") {
-                                    clearRecentSearches()
-                                }
-                                .font(.caption)
+                    ForEach(searchResults) { item in
+                        NavigationLink(destination: BookPreviewDetail(item: item, onAdd: { status in
+                            addBook(item, status: status)
+                        })) {
+                            BookSearchRow(item: item) { status in
+                                addBook(item, status: status)
                             }
                         }
                     }
                     
+                    if searchResults.isEmpty && !isLoading && errorMessage == nil {
+                        ContentUnavailableView {
+                            Label("No Results", systemImage: "book.closed")
+                        } description: {
+                            Text("No books found for \"\(searchText)\".")
+                        } actions: {
+                            Button("Add Manually") {
+                                showManualEntry = true
+                            }
+                            .buttonStyle(.borderedProminent)
+                        }
+                        .listRowSeparator(.hidden)
+                    }
+                }
+            } else {
+                // Recent Searches
+                if !recentSearches.isEmpty {
                     Section {
-                        Button {
-                            showManualEntry = true
-                        } label: {
-                            Label("Add Book Manually", systemImage: "square.and.pencil")
+                        ForEach(recentSearches) { recent in
+                            Button {
+                                searchText = recent.displayText
+                                activeQuery = recent.query
+                                performSearch(query: recent.query)
+                            } label: {
+                                HStack {
+                                    Image(systemName: "clock.arrow.circlepath")
+                                        .foregroundStyle(.secondary)
+                                    Text(recent.displayText)
+                                        .foregroundStyle(.primary)
+                                }
+                            }
+                        }
+                        .onDelete(perform: deleteRecentSearch)
+                    } header: {
+                        HStack {
+                            Text("Recent Searches")
+                            Spacer()
+                            Button("Clear") {
+                                clearRecentSearches()
+                            }
+                            .font(.caption)
                         }
                     }
                 }
             }
-            .searchable(text: $searchText, prompt: "Search title, author, isbn...")
-            .onSubmit(of: .search) {
-                performSearch()
-                addToRecentSearches(searchText)
-            }
-            .onChange(of: searchText) { oldValue, newValue in
-                if newValue.isEmpty {
-                    searchResults = []
-                    errorMessage = nil
-                } else if newValue.count > 3 {
-                    // Auto-search
-                    Task {
-                        // Debounce slightly to avoid too many requests
-                        try? await Task.sleep(nanoseconds: 500_000_000)
-                        if searchText == newValue {
-                            performSearch()
-                        }
+        }
+        .searchable(text: $searchText, prompt: "Search title, author, isbn...")
+        .onSubmit(of: .search) {
+            activeQuery = searchText
+            performSearch(query: searchText)
+            addToRecentSearches(RecentSearch(displayText: searchText, query: searchText))
+        }
+        .onChange(of: searchText) { oldValue, newValue in
+            if newValue.isEmpty {
+                searchResults = []
+                errorMessage = nil
+                activeQuery = ""
+            } else if newValue.count > 3 && activeQuery.isEmpty {
+                Task {
+                    try? await Task.sleep(nanoseconds: 500_000_000)
+                    if searchText == newValue {
+                        activeQuery = newValue
+                        performSearch(query: newValue)
                     }
                 }
             }
-            .onChange(of: scannedISBN) { oldValue, newValue in
-                if let isbn = newValue {
-                    searchText = isbn
-                    performSearch()
-                    addToRecentSearches(isbn)
+        }
+        .onAppear {
+            print("BookSearchView opened")
+            loadRecentSearches()
+        }
+        .navigationTitle("Search Books")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "xmark.circle")
+                        .font(.title2)
+                        .foregroundStyle(.gray)
                 }
             }
-            .onAppear {
-                loadRecentSearches()
-            }
-            .navigationTitle("Add Book")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showScanner = true
-                    } label: {
-                        Label("Scan Barcode", systemImage: "barcode.viewfinder")
-                    }
+        }
+        .sheet(isPresented: $showScanner) {
+            scannerSheet
+        }
+        .sheet(isPresented: $showScannedList) {
+            ScannedBooksView(viewModel: scannerVM) {
+                // Reopen scanner after dismissing scanned books
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    showScanner = true
                 }
             }
-            .sheet(isPresented: $showScanner) {
-                if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
-                    ZStack(alignment: .topLeading) {
-                        ScannerView(scannedCode: $scannedISBN, isScanning: $showScanner)
-                            .ignoresSafeArea()
-                        
-                        Button {
-                            showScanner = false
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .font(.title)
-                                .foregroundStyle(.white)
-                                .padding()
-                        }
-                    }
-                } else {
-                    Text("Camera access not available or supported.")
-                }
-            }
-            .sheet(isPresented: $showManualEntry) {
-                AddBookManualView()
-            }
+        }
+        .sheet(isPresented: $showManualEntry) {
+            AddBookManualView()
         }
     }
     
-    private func performSearch() {
-        guard !searchText.isEmpty else { return }
+    
+    @ViewBuilder
+    private var scannerSheet: some View {
+        if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
+            ScannerSheetView(
+                viewModel: scannerVM,
+                isScanning: $showScanner,
+                onShowScannedList: {
+                    showScanner = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                        showScannedList = true
+                    }
+                },
+                onDismiss: {
+                    showScanner = false
+                }
+            )
+        } else {
+            Text("Camera access not available or supported.")
+        }
+    }
+    
+    // MARK: - Search
+    
+    
+    private func performSearch(query: String) {
+        guard !query.isEmpty else { return }
         
         isLoading = true
         errorMessage = nil
@@ -165,7 +187,7 @@ struct BookSearchView: View {
         
         Task {
             do {
-                searchResults = try await api.searchBooks(query: searchText)
+                searchResults = try await api.searchBooks(query: query)
             } catch {
                 errorMessage = "Failed to search: \(error.localizedDescription)"
             }
@@ -191,10 +213,10 @@ struct BookSearchView: View {
         print("Added book: \(newBook.title) as \(status.rawValue)")
     }
     
-    // MARK: - Recent Searches Persistence
+    // MARK: - Recent Searches
     
     private func loadRecentSearches() {
-        if let decoded = try? JSONDecoder().decode([String].self, from: recentSearchesData) {
+        if let decoded = try? JSONDecoder().decode([RecentSearch].self, from: recentSearchesData) {
             recentSearches = decoded
         }
     }
@@ -205,12 +227,9 @@ struct BookSearchView: View {
         }
     }
     
-    private func addToRecentSearches(_ term: String) {
-        guard !term.isEmpty else { return }
-        if let index = recentSearches.firstIndex(of: term) {
-            recentSearches.remove(at: index)
-        }
-        recentSearches.insert(term, at: 0)
+    private func addToRecentSearches(_ recent: RecentSearch) {
+        recentSearches.removeAll { $0.query == recent.query }
+        recentSearches.insert(recent, at: 0)
         if recentSearches.count > 10 {
             recentSearches.removeLast()
         }

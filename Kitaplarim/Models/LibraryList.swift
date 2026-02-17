@@ -15,6 +15,7 @@ final class LibraryList {
     var createdDate: Date
     
     var symbolName: String = "list.bullet.circle.fill"
+    var coverImageData: Data?
     
     // Relationships
     @Relationship(inverse: \Book.lists)
