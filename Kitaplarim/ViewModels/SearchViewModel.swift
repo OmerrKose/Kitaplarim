@@ -17,7 +17,7 @@ class SearchViewModel: ObservableObject {
     @Published var errorMessage: String?
     @Published var recentSearches: [String] = []
 
-    private let api = GoogleBooksAPI()
+    private let api = OpenLibraryAPI()
     private var cancellables = Set<AnyCancellable>()
     private let recentSearchesKey = "recentSearches"
 

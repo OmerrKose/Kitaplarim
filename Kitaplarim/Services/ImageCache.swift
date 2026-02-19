@@ -62,7 +62,7 @@ class ImageCache {
         let fileURL = cacheDirectory.appendingPathComponent(filename)
 
         ioQueue.async { [weak self] in
-            guard let self = self else { return }
+            guard self != nil else { return }
             // Check if file exists before writing? No, just overwrite or write if needed.
             // Converting to data is expensive, do it on background queue.
             if let data = image.jpegData(compressionQuality: 0.8) {

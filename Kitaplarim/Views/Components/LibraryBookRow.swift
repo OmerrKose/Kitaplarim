@@ -12,7 +12,8 @@ struct LibraryBookRow: View {
     
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            if let coverData = book.coverImageData, let uiImage = UIImage(data: coverData) {
+            Group {
+                if let coverData = book.coverImageData, let uiImage = UIImage(data: coverData) {
                 Image(uiImage: uiImage)
                     .resizable()
                     .aspectRatio(contentMode: .fill)
@@ -36,9 +37,6 @@ struct LibraryBookRow: View {
                         Image(systemName: "book.closed")
                             .foregroundStyle(.gray)
                     }
-                } else {
-                    Color(uiColor: .secondarySystemBackground)
-                        .overlay(Image(systemName: "book.closed").foregroundStyle(.secondary))
                 }
             }
             .frame(width: 60, height: 90)
