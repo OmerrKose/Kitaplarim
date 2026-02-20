@@ -12,219 +12,351 @@ import PhotosUI
 struct EditListView: View {
     @Environment(\.dismiss) private var dismiss
     @Bindable var list: LibraryList
-    
+
     @State private var name: String
     @State private var symbolName: String
-    @State private var showBookSelection = false
-    
-    // Cover Image
+    @State private var symbolColor: Color
+    @State private var selectedColorName: String   // tracks which color pill is highlighted
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var coverImageData: Data?
-    @State private var useCustomCover: Bool
-    
-    let availableSymbols = [
-        "list.bullet", "list.bullet.circle", "list.bullet.circle.fill",
-        "bookmark", "bookmark.fill", "bookmark.circle", "bookmark.circle.fill",
-        "star", "star.fill", "star.circle", "star.circle.fill",
-        "heart", "heart.fill", "heart.circle", "heart.circle.fill",
-        "book", "book.fill", "book.circle", "book.circle.fill",
-        "person", "person.fill", "person.circle", "person.circle.fill"
+    @State private var showBookSelection = false
+    @State private var coverMode: CoverMode
+    @State private var isIconGridExpanded: Bool = false   // collapses after pick
+
+    enum CoverMode: String, CaseIterable {
+        case icon  = "Icon"
+        case photo = "Photo"
+    }
+
+    // Curated color palette for icons
+    let iconColors: [(name: String, color: Color)] = [
+        ("Indigo",  .indigo),
+        ("Blue",    .blue),
+        ("Purple",  .purple),
+        ("Pink",    .pink),
+        ("Red",     .red),
+        ("Orange",  .orange),
+        ("Yellow",  .yellow),
+        ("Green",   .green),
+        ("Mint",    .mint),
+        ("Teal",    .teal),
+        ("Cyan",    .cyan),
+        ("Brown",   .brown),
     ]
-    
+
+    let availableSymbols: [(category: String, symbols: [String])] = [
+        ("Reading", [
+            "book.fill", "book.closed.fill", "books.vertical.fill", "book.pages.fill",
+            "bookmark.fill", "text.book.closed.fill", "magazine.fill", "newspaper.fill"
+        ]),
+        ("Feelings", [
+            "heart.fill", "star.fill", "flame.fill", "bolt.fill",
+            "sun.max.fill", "moon.fill", "sparkles", "wand.and.stars"
+        ]),
+        ("Categories", [
+            "graduationcap.fill", "brain.fill", "lightbulb.fill", "map.fill",
+            "globe.europe.africa.fill", "camera.fill", "music.note", "film.fill"
+        ]),
+        ("Lists & Tasks", [
+            "list.bullet.circle.fill", "checklist", "tray.full.fill", "folder.fill",
+            "archivebox.fill", "doc.fill", "pin.fill", "flag.fill"
+        ]),
+        ("People & Life", [
+            "person.fill", "person.2.fill", "figure.walk", "house.fill",
+            "gift.fill", "trophy.fill", "medal.fill", "rosette"
+        ]),
+        ("Nature & More", [
+            "leaf.fill", "tree.fill", "hare.fill", "tortoise.fill",
+            "pawprint.fill", "cloud.fill", "drop.fill", "snowflake"
+        ])
+    ]
+
     init(list: LibraryList) {
         self.list = list
         _name = State(initialValue: list.name)
         _symbolName = State(initialValue: list.symbolName)
+        // Load saved color from UserDefaults (fallback: indigo)
+        let savedHex = UserDefaults.standard.string(forKey: "listColor_\(list.id.uuidString)")
+        _symbolColor = State(initialValue: savedHex.flatMap { Color(hex: $0) } ?? .indigo)
+        // We don't need to precisely match the saved color to a name on init;
+        // selectedColorName is only used for the checkmark and will update when user taps a swatch.
+        _selectedColorName = State(initialValue: "Indigo")
         _coverImageData = State(initialValue: list.coverImageData)
-        _useCustomCover = State(initialValue: list.coverImageData != nil)
+        _coverMode = State(initialValue: list.coverImageData != nil ? .photo : .icon)
+        _isIconGridExpanded = State(initialValue: false)
     }
-    
-    
+
     var body: some View {
         NavigationStack {
             Form {
-                // Cover Section
-                Section("Cover") {
+                // MARK: Cover Preview
+                Section {
                     VStack(spacing: 16) {
                         coverPreview
+
+                        Picker("Cover Type", selection: $coverMode) {
+                            ForEach(CoverMode.allCases, id: \.self) { mode in
+                                Label(mode.rawValue,
+                                      systemImage: mode == .icon ? "square.grid.2x2" : "photo")
+                                    .tag(mode)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+
+                        if coverMode == .photo {
+                            photoPickerRow
+                        }
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                 }
-                
-                Section("List Details") {
-                    TextField("List Name", text: $name)
-                    
-                    // Only show icon picker when not using custom cover
-                    if !useCustomCover {
-                        Picker("Icon", selection: $symbolName) {
-                            ForEach(availableSymbols, id: \.self) { symbol in
-                                Label(symbol, systemImage: symbol)
-                                    .labelStyle(.iconOnly)
-                                    .tag(symbol)
+
+                // MARK: Icon Grid (collapsible, only in icon mode)
+                if coverMode == .icon {
+                    Section {
+                        // Header tap to expand/collapse
+                        Button {
+                            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                                isIconGridExpanded.toggle()
+                            }
+                        } label: {
+                            HStack {
+                                Image(systemName: symbolName)
+                                    .foregroundStyle(symbolColor)
+                                    .frame(width: 28)
+                                Text("Change Icon")
+                                    .foregroundStyle(.primary)
+                                Spacer()
+                                Image(systemName: isIconGridExpanded ? "chevron.up" : "chevron.down")
+                                    .foregroundStyle(.secondary)
+                                    .font(.caption)
                             }
                         }
-                        .pickerStyle(.navigationLink)
+
+                        if isIconGridExpanded {
+                            ForEach(availableSymbols, id: \.category) { group in
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text(group.category)
+                                        .font(.caption.bold())
+                                        .foregroundStyle(.secondary)
+                                        .padding(.top, 6)
+
+                                    LazyVGrid(
+                                        columns: Array(repeating: GridItem(.flexible()), count: 6),
+                                        spacing: 10
+                                    ) {
+                                        ForEach(group.symbols, id: \.self) { symbol in
+                                            iconCell(symbol)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } header: {
+                        Text("Icon")
+                    }
+
+                    // Icon color picker
+                    Section("Icon Color") {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 10) {
+                                ForEach(iconColors, id: \.name) { item in
+                                    Button {
+                                        withAnimation(.spring(response: 0.2)) {
+                                            symbolColor = item.color
+                                            selectedColorName = item.name
+                                        }
+                                    } label: {
+                                        ZStack {
+                                            Circle()
+                                                .fill(item.color)
+                                                .frame(width: 32, height: 32)
+                                            if selectedColorName == item.name {
+                                                Image(systemName: "checkmark")
+                                                    .font(.caption.bold())
+                                                    .foregroundStyle(.white)
+                                            }
+                                        }
+                                        .shadow(color: item.color.opacity(0.4), radius: 3)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .padding(.vertical, 6)
+                        }
+                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
                     }
                 }
-                
+
+                // MARK: List Details
+                Section("List Details") {
+                    HStack(spacing: 12) {
+                        Image(systemName: "text.cursor").foregroundStyle(.indigo).frame(width: 22)
+                        TextField("List Name", text: $name)
+                    }
+                }
+
+                // MARK: Books
                 Section("Books") {
                     if let books = list.books, !books.isEmpty {
                         ForEach(books) { book in
-                            Text(book.title)
+                            HStack(spacing: 8) {
+                                Image(systemName: "book.closed").foregroundStyle(.secondary)
+                                Text(book.title).lineLimit(1)
+                            }
                         }
                         .onDelete(perform: deleteBooks)
                     } else {
-                        Text("No books in this list")
-                            .foregroundStyle(.secondary)
+                        Text("No books in this list").foregroundStyle(.secondary)
                     }
-                    
-                    Button("Add Books") {
+                    Button {
                         showBookSelection = true
+                    } label: {
+                        Label("Add Books", systemImage: "plus.circle")
                     }
                 }
             }
             .navigationTitle("Edit List")
             .navigationBarTitleDisplayMode(.inline)
-            .onAppear {
-                print("EditListView opened - \(list.name)")
-            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        dismiss()
-                    }
+                    Button("Cancel") { dismiss() }
                 }
-                
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        saveChanges()
-                        dismiss()
-                    }
-                    .disabled(name.isEmpty || name.count > LibraryList.maxNameLength)
+                    Button("Save") { saveChanges(); dismiss() }
+                        .disabled(name.isEmpty || name.count > LibraryList.maxNameLength)
                 }
             }
             .sheet(isPresented: $showBookSelection) {
                 BookSelectionView(list: list)
             }
-            .onChange(of: selectedPhoto) { oldValue, newValue in
+            .onChange(of: selectedPhoto) { _, newValue in
                 Task {
-                    if let data = try? await newValue?.loadTransferable(type: Data.self) {
-                        if let uiImage = UIImage(data: data),
-                           let compressed = uiImage.jpegData(compressionQuality: 0.7) {
-                            await MainActor.run {
-                                coverImageData = compressed
-                                useCustomCover = true
-                            }
-                        }
+                    if let data = try? await newValue?.loadTransferable(type: Data.self),
+                       let uiImage = UIImage(data: data),
+                       let compressed = uiImage.jpegData(compressionQuality: 0.7) {
+                        await MainActor.run { coverImageData = compressed }
                     }
                 }
             }
+            .onChange(of: coverMode) { _, newMode in
+                if newMode == .icon { coverImageData = nil; selectedPhoto = nil }
+            }
         }
     }
-    
+
     // MARK: - Cover Preview
-    
+
     @ViewBuilder
     private var coverPreview: some View {
         ZStack {
-            if useCustomCover, let coverImageData, let uiImage = UIImage(data: coverImageData) {
-                customCoverView(uiImage: uiImage)
+            if coverMode == .photo, let data = coverImageData, let ui = UIImage(data: data) {
+                Image(uiImage: ui)
+                    .resizable().aspectRatio(contentMode: .fill)
+                    .frame(width: 120, height: 120)
+                    .clipShape(RoundedRectangle(cornerRadius: 20))
+                    .shadow(radius: 6)
             } else {
-                iconCoverView
+                RoundedRectangle(cornerRadius: 20)
+                    .fill(symbolColor.opacity(0.15))
+                    .frame(width: 120, height: 120)
+                    .shadow(radius: 4)
+                    .overlay {
+                        Image(systemName: symbolName)
+                            .font(.system(size: 52))
+                            .foregroundStyle(symbolColor)
+                    }
             }
         }
-        .frame(maxWidth: .infinity)
     }
-    
+
     @ViewBuilder
-    private func customCoverView(uiImage: UIImage) -> some View {
-        Image(uiImage: uiImage)
-            .resizable()
-            .aspectRatio(contentMode: .fill)
-            .frame(width: 200, height: 200)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-            .shadow(radius: 4)
-            .overlay(alignment: .topTrailing) {
-                deleteButton
+    private var photoPickerRow: some View {
+        HStack(spacing: 12) {
+            PhotosPicker(selection: $selectedPhoto, matching: .images) {
+                Label(coverImageData == nil ? "Choose from Photos" : "Change Photo",
+                      systemImage: "photo.on.rectangle.angled")
             }
-            .overlay(alignment: .bottomTrailing) {
-                editButton
+            .buttonStyle(.bordered)
+
+            if coverImageData != nil {
+                Button(role: .destructive) {
+                    withAnimation { coverImageData = nil; selectedPhoto = nil }
+                } label: {
+                    Image(systemName: "trash")
+                }
+                .buttonStyle(.bordered)
             }
+        }
     }
-    
-    @ViewBuilder
-    private var iconCoverView: some View {
-        RoundedRectangle(cornerRadius: 16)
-            .fill(.gray.opacity(0.1))
-            .frame(width: 200, height: 200)
-            .overlay {
-                Image(systemName: symbolName)
-                    .font(.system(size: 80))
-                    .foregroundStyle(.indigo)
-            }
-            .shadow(radius: 4)
-            .overlay(alignment: .bottomTrailing) {
-                addPhotoButton
-            }
-    }
-    
-    @ViewBuilder
-    private var deleteButton: some View {
-        Button(role: .destructive) {
-            withAnimation {
-                coverImageData = nil
-                selectedPhoto = nil
-                useCustomCover = false
+
+    private func iconCell(_ symbol: String) -> some View {
+        let isSelected = symbolName == symbol
+        return Button {
+            withAnimation(.spring(response: 0.2, dampingFraction: 0.65)) {
+                symbolName = symbol
+                // Auto-collapse after picking
+                if isIconGridExpanded {
+                    withAnimation(.spring(response: 0.35)) {
+                        isIconGridExpanded = false
+                    }
+                }
             }
         } label: {
-            Image(systemName: "trash")
-                .font(.title3)
-                .foregroundStyle(.white)
-                .padding(8)
-                .background(.red, in: Circle())
+            Image(systemName: symbol)
+                .font(.title2)
+                .frame(width: 44, height: 44)
+                .foregroundStyle(isSelected ? .white : symbolColor)
+                .background(isSelected ? symbolColor : symbolColor.opacity(0.12))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10)
+                        .stroke(symbolColor.opacity(isSelected ? 0 : 0.2), lineWidth: 1)
+                )
+                .scaleEffect(isSelected ? 1.1 : 1.0)
         }
-        .padding(8)
+        .buttonStyle(.plain)
     }
-    
-    @ViewBuilder
-    private var editButton: some View {
-        PhotosPicker(selection: $selectedPhoto, matching: .images) {
-            Image(systemName: "pencil")
-                .font(.title3)
-                .foregroundStyle(.white)
-                .padding(8)
-                .background(.blue, in: Circle())
-        }
-        .padding(8)
-    }
-    
-    @ViewBuilder
-    private var addPhotoButton: some View {
-        PhotosPicker(selection: $selectedPhoto, matching: .images) {
-            Image(systemName: "photo")
-                .font(.title3)
-                .foregroundStyle(.white)
-                .padding(8)
-                .background(.blue, in: Circle())
-        }
-        .padding(8)
-    }
-    
-    // MARK: - Methods
-    
+
+    // MARK: - Save
+
     private func saveChanges() {
         list.name = name
         list.symbolName = symbolName
-        list.coverImageData = useCustomCover ? coverImageData : nil
+        list.coverImageData = coverMode == .photo ? coverImageData : nil
+        // Persist icon color
+        if let hex = symbolColor.toHex() {
+            UserDefaults.standard.set(hex, forKey: "listColor_\(list.id.uuidString)")
+        }
     }
-    
+
     private func deleteBooks(at offsets: IndexSet) {
         if var books = list.books {
             books.remove(atOffsets: offsets)
             list.books = books
         }
+    }
+}
+
+// MARK: - Color hex helpers
+
+extension Color {
+    init?(hex: String) {
+        let r, g, b: Double
+        let hex = hex.trimmingCharacters(in: .init(charactersIn: "#"))
+        guard hex.count == 6,
+              let val = UInt64(hex, radix: 16) else { return nil }
+        r = Double((val >> 16) & 0xFF) / 255
+        g = Double((val >> 8)  & 0xFF) / 255
+        b = Double(val         & 0xFF) / 255
+        self.init(red: r, green: g, blue: b)
+    }
+
+    func toHex() -> String? {
+        guard let c = UIColor(self).cgColor.components, c.count >= 3 else { return nil }
+        let r = Int(c[0] * 255), g = Int(c[1] * 255), b = Int(c[2] * 255)
+        return String(format: "%02X%02X%02X", r, g, b)
     }
 }
