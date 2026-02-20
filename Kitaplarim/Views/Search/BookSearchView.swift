@@ -8,6 +8,7 @@
 import SwiftUI
 import SwiftData
 import VisionKit
+import AVFoundation
 
 struct BookSearchView: View {
     @Environment(\.modelContext) private var modelContext
@@ -22,6 +23,7 @@ struct BookSearchView: View {
     @State private var showScanner = false
     @State private var showScannedList = false
     @State private var showManualEntry = false
+    @State private var showCameraDeniedAlert = false
     @State private var scannerVM = ScannerViewModel()
     
     // Recent Searches Persistence
@@ -96,6 +98,14 @@ struct BookSearchView: View {
                             .font(.caption)
                         }
                     }
+                } else {
+                    ContentUnavailableView {
+                        Label("Search Books", systemImage: "magnifyingglass")
+                    } description: {
+                        Text("Search title, author or ISBN to find and add books to your library.")
+                    }
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
                 }
             }
         }
@@ -132,7 +142,7 @@ struct BookSearchView: View {
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {
-                    showScanner = true
+                    requestCameraAndOpenScanner()
                 } label: {
                     Image(systemName: "barcode.viewfinder")
                 }
@@ -142,6 +152,16 @@ struct BookSearchView: View {
                     Image(systemName: "square.and.pencil")
                 }
             }
+        }
+        .alert("Camera Access Required", isPresented: $showCameraDeniedAlert) {
+            Button("Open Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+            }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text("Camera access is needed to scan barcodes. Please enable it in Settings > Kitaplarim > Camera.")
         }
         .sheet(isPresented: $showScanner) {
             scannerSheet
@@ -160,6 +180,27 @@ struct BookSearchView: View {
     }
     
     
+    // MARK: - Camera
+
+    private func requestCameraAndOpenScanner() {
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized:
+            showScanner = true
+        case .notDetermined:
+            AVCaptureDevice.requestAccess(for: .video) { granted in
+                DispatchQueue.main.async {
+                    if granted { self.showScanner = true }
+                }
+            }
+        case .denied, .restricted:
+            showCameraDeniedAlert = true
+        @unknown default:
+            showScanner = true
+        }
+    }
+
+    // MARK: - Scanner Sheet
+
     @ViewBuilder
     private var scannerSheet: some View {
         if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
