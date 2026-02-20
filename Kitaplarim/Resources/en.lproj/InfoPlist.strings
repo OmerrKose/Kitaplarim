@@ -1,0 +1,9 @@
+/* 
+  InfoPlist.strings
+  Kitaplarim
+
+  Created by Ömer Köse on 20.02.2026.
+  
+*/
+
+"NSCameraUsageDescription" = "This app needs access to the camera to scan book barcodes.";

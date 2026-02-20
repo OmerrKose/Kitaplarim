@@ -13,16 +13,27 @@ import SwiftData
 struct ScannedBooksView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
-    
+
+    /// Query existing books for duplicate detection
+    @Query private var existingBooks: [Book]
+
     /// The scanner ViewModel containing the list of scanned books
     let viewModel: ScannerViewModel
-    
+
     /// Set of book IDs that have already been added to the library during this session
     @State private var addedBookIds: Set<String> = []
-    
+
+    /// Duplicate check state
+    @State private var pendingDuplicateItem: BookItem?
+    @State private var pendingDuplicateStatus: ReadingStatus = .wantToRead
+    @State private var showDuplicateAlert = false
+
+    /// Shared tab selection for post-add-all navigation
+    @AppStorage("selectedTab") private var selectedTab: Int = 0
+
     /// Callback when view is dismissed to return to scanner
     var onDismiss: (() -> Void)?
-    
+
     var body: some View {
         NavigationStack {
             List {
@@ -37,25 +48,25 @@ struct ScannedBooksView: View {
                     ForEach(viewModel.scannedBooks) { item in
                         HStack(spacing: 12) {
                             // Cover
-                            if let url = item.thumbnailURL {
-                                AsyncImage(url: url) { image in
-                                    image.resizable().aspectRatio(contentMode: .fill)
-                                } placeholder: {
-                                    Rectangle().foregroundStyle(.gray.opacity(0.3))
-                                }
-                                .frame(width: 44, height: 64)
-                                .cornerRadius(6)
-                                .clipped()
-                            } else {
-                                RoundedRectangle(cornerRadius: 6)
-                                    .foregroundStyle(.gray.opacity(0.2))
-                                    .frame(width: 44, height: 64)
-                                    .overlay {
-                                        Image(systemName: "book.closed")
-                                            .foregroundStyle(.gray)
+                            Group {
+                                if let url = item.thumbnailURL {
+                                    AsyncImage(url: url) { image in
+                                        image.resizable().aspectRatio(contentMode: .fill)
+                                    } placeholder: {
+                                        Rectangle().foregroundStyle(.gray.opacity(0.3))
                                     }
+                                } else {
+                                    RoundedRectangle(cornerRadius: 6)
+                                        .foregroundStyle(.gray.opacity(0.2))
+                                        .overlay {
+                                            Image(systemName: "book.closed").foregroundStyle(.gray)
+                                        }
+                                }
                             }
-                            
+                            .frame(width: 44, height: 64)
+                            .cornerRadius(6)
+                            .clipped()
+
                             // Info
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.title)
@@ -67,39 +78,40 @@ struct ScannedBooksView: View {
                                         .foregroundStyle(.secondary)
                                         .lineLimit(1)
                                 }
-                            }
-                            
-                            Spacer()
-                            
-                            // Add button
-                            if addedBookIds.contains(item.id) {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .font(.title2)
-                                    .foregroundStyle(.green)
-                                    .transition(.scale.combined(with: .opacity))
-                            } else {
-                                Menu {
-                                    ForEach(ReadingStatus.allCases) { status in
-                                        Button(status.rawValue) {
-                                            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
-                                                addBook(item, status: status)
-                                            }
-                                        }
+                                // Duplicate indicator — bold orange pill
+                                if isDuplicate(item) {
+                                    HStack(spacing: 3) {
+                                        Image(systemName: "exclamationmark.triangle.fill")
+                                        Text("Already in library")
                                     }
-                                } label: {
-                                    Image(systemName: "plus")
-                                        .font(.title2)
-                                        .foregroundStyle(.blue)
+                                    .font(.caption2.bold())
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 7)
+                                    .padding(.vertical, 3)
+                                    .background(Color.orange)
+                                    .clipShape(Capsule())
                                 }
                             }
+
+                            Spacer()
+
+                            // Add / added indicator
+                            Button {
+                                withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                                    tryAddBook(item, status: .wantToRead)
+                                }
+                            } label: {
+                                Image(systemName: isDuplicate(item) ? "exclamationmark.circle" : "plus.circle.fill")
+                                    .font(.title2)
+                                    .foregroundStyle(isDuplicate(item) ? .orange : .blue)
+                            }
+                            .buttonStyle(.plain)
                         }
                         .padding(.vertical, 4)
                         .transition(.move(edge: .trailing).combined(with: .opacity))
                     }
                     .onDelete { offsets in
-                        withAnimation {
-                            viewModel.removeBook(at: offsets)
-                        }
+                        withAnimation { viewModel.removeBook(at: offsets) }
                     }
                 }
             }
@@ -119,7 +131,7 @@ struct ScannedBooksView: View {
                             .foregroundStyle(.gray)
                     }
                 }
-                
+
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Add All") {
                         addAllBooks()
@@ -127,15 +139,50 @@ struct ScannedBooksView: View {
                     .disabled(viewModel.scannedBooks.isEmpty || allBooksAdded)
                 }
             }
+            // Duplicate warning alert
+            .alert("Already in Library", isPresented: $showDuplicateAlert) {
+                Button("Cancel", role: .cancel) {
+                    pendingDuplicateItem = nil
+                }
+                Button("Add Anyway") {
+                    if let item = pendingDuplicateItem {
+                        addBook(item, status: pendingDuplicateStatus)
+                    }
+                    pendingDuplicateItem = nil
+                }
+            } message: {
+                if let item = pendingDuplicateItem {
+                    Text("\"\(item.title)\" is already in your library. Add it again?")
+                }
+            }
         }
     }
-    
-    /// Returns true if all scanned books have been added to the library
+
+    // MARK: - Helpers
+
     private var allBooksAdded: Bool {
-        viewModel.scannedBooks.allSatisfy { addedBookIds.contains($0.id) }
+        viewModel.scannedBooks.isEmpty
     }
-    
-    /// Adds a single book to the library with the specified reading status
+
+    /// Returns true if a book with the same ISBN already exists in the library
+    private func isDuplicate(_ item: BookItem) -> Bool {
+        guard let isbn = item.isbn13 else { return false }
+        return existingBooks.contains { $0.isbn == isbn }
+    }
+
+    /// Adds a book, checking for duplicates first (shows alert if found)
+    private func tryAddBook(_ item: BookItem, status: ReadingStatus) {
+        if isDuplicate(item) {
+            pendingDuplicateItem = item
+            pendingDuplicateStatus = status
+            showDuplicateAlert = true
+        } else {
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                addBook(item, status: status)
+            }
+        }
+    }
+
     private func addBook(_ item: BookItem, status: ReadingStatus) {
         let newBook = Book(
             title: item.title,
@@ -150,16 +197,31 @@ struct ScannedBooksView: View {
             status: status
         )
         modelContext.insert(newBook)
-        addedBookIds.insert(item.id)
-    }
-    
-    /// Adds all scanned books to the library with "Want to Read" status
-    private func addAllBooks() {
-        for item in viewModel.scannedBooks {
-            guard !addedBookIds.contains(item.id) else { continue }
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.6).delay(Double(viewModel.scannedBooks.firstIndex(where: { $0.id == item.id }) ?? 0) * 0.1)) {
-                addBook(item, status: .wantToRead)
+        // Remove from scanned list after a short delay so the checkmark flashes briefly
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            if let idx = viewModel.scannedBooks.firstIndex(where: { $0.id == item.id }) {
+                withAnimation { viewModel.removeBook(at: IndexSet([idx])) }
             }
+        }
+    }
+
+    /// Adds all non-duplicate books then clears the scanner list.
+    private func addAllBooks() {
+        let toAdd = viewModel.scannedBooks.filter { !isDuplicate($0) }
+        for item in toAdd {
+            let newBook = Book(
+                title: item.title, authors: item.authors, isbn: item.isbn13,
+                pageCount: item.pageCount, publisher: item.publisher,
+                publishedDate: item.publishedDate, descriptionText: item.description,
+                thumbnailURL: item.thumbnailURL, genre: item.genre, status: .wantToRead
+            )
+            modelContext.insert(newBook)
+        }
+        // Clear scanner list immediately
+        viewModel.reset()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            dismiss()
+            selectedTab = 0
         }
     }
 }

@@ -101,9 +101,12 @@ struct BookSearchView: View {
         }
         .searchable(text: $searchText, prompt: "Search title, author, isbn...")
         .onSubmit(of: .search) {
+            addToRecentSearches(RecentSearch(displayText: searchText, query: searchText))
+            // Only perform a new search if the query changed (avoids duplicate calls
+            // when auto-trigger already ran for 3+ char input)
+            guard searchText != activeQuery else { return }
             activeQuery = searchText
             performSearch(query: searchText)
-            addToRecentSearches(RecentSearch(displayText: searchText, query: searchText))
         }
         .onChange(of: searchText) { oldValue, newValue in
             if newValue.isEmpty {
@@ -127,13 +130,16 @@ struct BookSearchView: View {
         .navigationTitle("Search Books")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {
-                    dismiss()
+                    showScanner = true
                 } label: {
-                    Image(systemName: "xmark.circle")
-                        .font(.title2)
-                        .foregroundStyle(.gray)
+                    Image(systemName: "barcode.viewfinder")
+                }
+                Button {
+                    showManualEntry = true
+                } label: {
+                    Image(systemName: "square.and.pencil")
                 }
             }
         }

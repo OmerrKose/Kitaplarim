@@ -22,13 +22,17 @@ final class Book {
     var coverImageData: Data?
     var genre: String?
     var addedDate: Date
-    
+    var finishedDate: Date?    // set automatically when status → .read
+    var rating: Int?           // 1–5 stars
+    var personalNotes: String?
+    var currentPage: Int?      // for reading progress
+
     // Status
     var status: ReadingStatus
-    
+
     // Relationships
     var lists: [LibraryList]?
-    
+
     init(
         id: UUID = UUID(),
         title: String,
@@ -41,7 +45,11 @@ final class Book {
         thumbnailURL: URL? = nil,
         genre: String? = nil,
         status: ReadingStatus = .wantToRead,
-        addedDate: Date = Date()
+        addedDate: Date = Date(),
+        finishedDate: Date? = nil,
+        rating: Int? = nil,
+        personalNotes: String? = nil,
+        currentPage: Int? = nil
     ) {
         self.id = id
         self.title = title
@@ -51,11 +59,14 @@ final class Book {
         self.publisher = publisher
         self.publishedDate = publishedDate
         self.descriptionText = descriptionText
-        self.descriptionText = descriptionText
         self.thumbnailURL = thumbnailURL
         self.genre = genre
         self.status = status
         self.addedDate = addedDate
+        self.finishedDate = finishedDate
+        self.rating = rating
+        self.personalNotes = personalNotes
+        self.currentPage = currentPage
     }
 }
 
@@ -63,6 +74,6 @@ enum ReadingStatus: String, Codable, CaseIterable, Identifiable {
     case wantToRead = "Want to Read"
     case reading = "Reading"
     case read = "Read"
-    
+
     var id: String { rawValue }
 }

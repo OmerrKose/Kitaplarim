@@ -8,173 +8,428 @@
 import SwiftUI
 import SwiftData
 
+// MARK: - Main View
+
 struct BookDetailView: View {
     @Bindable var book: Book
     @Query(sort: \LibraryList.name) private var allLists: [LibraryList]
-    
+    @State private var showEditSheet = false
+    @State private var isEditingNotes = false
+    @State private var notesText = ""
+    @State private var pageInput = ""
+
+    // Parallax tracking (negative = scrolled down)
+    @State private var scrollOffset: CGFloat = 0
+    private let heroHeight: CGFloat = 380
+    private let collapseThreshold: CGFloat = 180
+
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                // Header with blurred background
-                ZStack(alignment: .bottom) {
-                    GeometryReader { proxy in
-                        let minY = proxy.frame(in: .global).minY
-                        let height = proxy.size.height + (minY > 0 ? minY : 0)
-
-                        if let url = book.thumbnailURL {
-                            CachedAsyncImage(url: url) { image in
-                                image
-                                    .resizable()
-                                    .aspectRatio(contentMode: .fill)
-                                    .frame(width: proxy.size.width, height: height)
-                                    .clipped()
-                                    .blur(radius: 20)
-                                    .overlay(Color.black.opacity(0.4))
-                                    .offset(y: minY > 0 ? -minY : 0)
-                            } placeholder: {
-                                Color.gray.opacity(0.3)
-                            }
-                        } else {
-                            Color.gray.opacity(0.3)
-                        }
-                    }
-                    .frame(height: 350)
-                    
-                    // Book Cover & Title
-                    VStack(spacing: 16) {
-                        if let url = book.thumbnailURL {
-                            CachedAsyncImage(url: url) { image in
-                                image
-                                    .resizable()
-                                    .aspectRatio(contentMode: .fit)
-                                    .frame(width: 140, height: 210)
-                                    .cornerRadius(12)
-                                    .shadow(radius: 10, y: 5)
-                            } placeholder: {
-                                Rectangle()
-                                    .foregroundStyle(.gray.opacity(0.3))
-                                    .frame(width: 140, height: 210)
-                                    .cornerRadius(12)
-                            }
-                        } else {
-                            Rectangle()
-                                .foregroundStyle(.gray.opacity(0.3))
-                                .frame(width: 140, height: 210)
-                                .cornerRadius(12)
-                                .overlay(Image(systemName: "book.closed").font(.largeTitle).foregroundStyle(.white))
-                        }
-                        
-                        VStack(spacing: 4) {
-                            Text(book.title)
-                                .font(.title2.bold())
-                                .multilineTextAlignment(.center)
-                                .foregroundStyle(.white)
-                                .shadow(radius: 2)
-
-                            if !book.authors.isEmpty {
-                                Text(book.authors.joined(separator: ", "))
-                                    .font(.headline)
-                                    .foregroundStyle(.white.opacity(0.9))
-                                    .multilineTextAlignment(.center)
-                                    .shadow(radius: 2)
-                            }
-                        }
-                        .padding(.horizontal)
-                    }
-                    .padding(.bottom, 40)
-                    .offset(y: 20) // Push down slightly
+                // Invisible anchor at top — measures scroll offset
+                GeometryReader { geo in
+                    Color.clear
+                        .preference(
+                            key: ScrollOffsetKey.self,
+                            value: geo.frame(in: .named("detailScroll")).minY
+                        )
                 }
-                .frame(height: 350)
-                
-                // Content Body
-                VStack(spacing: 24) {
-                    // Status Picker
-                    Picker("Status", selection: $book.status) {
-                        ForEach(ReadingStatus.allCases) { status in
-                            Text(status.rawValue).tag(status)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .padding(.horizontal)
-                    .padding(.top, 30) // Extra padding for overlap
-                    
-                    // Lists Section
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Lists")
-                            .font(.headline)
-                            .padding(.horizontal)
+                .frame(height: 0)
 
-                        if allLists.isEmpty {
-                            Text("No lists available. Create one in the Lists tab.")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .padding(.horizontal)
-                        } else {
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(spacing: 10) {
-                                    ForEach(allLists) { list in
-                                        listToggle(for: list)
-                                    }
-                                }
-                                .padding(.horizontal)
-                            }
-                        }
-                    }
-
-                    Divider().padding(.horizontal)
-
-                    // Description
-                    if let description = book.descriptionText, !description.isEmpty {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Description")
-                                .font(.headline)
-                            Text(description)
-                                .font(.body)
-                                .foregroundStyle(.secondary)
-                        }
-                        .padding(.horizontal)
-                    }
-                    
-                    Divider().padding(.horizontal)
-
-                    // Details Grid
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Details")
-                            .font(.headline)
-
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), alignment: .top)], alignment: .leading, spacing: 16) {
-                            if let publisher = book.publisher {
-                                DetailItem(title: "Publisher", value: publisher)
-                            }
-                            if let date = book.publishedDate {
-                                DetailItem(title: "Published", value: date)
-                            }
-                            if let pages = book.pageCount {
-                                DetailItem(title: "Pages", value: "\(pages)")
-                            }
-                            if let isbn = book.isbn {
-                                DetailItem(title: "ISBN", value: isbn)
-                            }
-                            if let genre = book.genre {
-                                DetailItem(title: "Genre", value: genre)
-                            }
-                        }
-                    }
-                    .padding(.horizontal)
-                    .padding(.bottom, 40)
-                }
-                .background(Color(uiColor: .systemBackground))
-                .cornerRadius(20)
-                .offset(y: -20) // Slight overlap
+                heroHeader
+                contentCard
             }
+        }
+        .coordinateSpace(name: "detailScroll")
+        .onPreferenceChange(ScrollOffsetKey.self) { value in
+            scrollOffset = value
         }
         .ignoresSafeArea(edges: .top)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                miniNavbarTitle
+                    .opacity(miniTitleOpacity)
+                    .animation(.easeInOut(duration: 0.18), value: scrollOffset)
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Edit") { showEditSheet = true }
+            }
+        }
+        .sheet(isPresented: $showEditSheet) {
+            EditBookView(book: book)
+        }
+        .onAppear {
+            notesText = book.personalNotes ?? ""
+            pageInput = book.currentPage.map { String($0) } ?? ""
+        }
     }
+
+    // MARK: - Parallax maths
+
+    /// Scroll distance past top (positive = scrolled down)
+    private var scrolledPast: CGFloat { max(0, -scrollOffset) }
+
+    /// 1.0 → 0.38 as user scrolls past threshold
+    private var coverScale: CGFloat {
+        let p = min(scrolledPast / collapseThreshold, 1.0)
+        return max(0.38, 1.0 - 0.62 * p)
+    }
+
+    /// Mini title fades in after ~80% of collapseThreshold
+    private var miniTitleOpacity: Double {
+        let start = collapseThreshold * 0.75
+        let end   = collapseThreshold * 1.0
+        return Double(max(0, min((scrolledPast - start) / (end - start), 1)))
+    }
+
+    // MARK: - Mini Navbar Title
+
+    private var miniNavbarTitle: some View {
+        HStack(spacing: 8) {
+            Group {
+                if let data = book.coverImageData, let ui = UIImage(data: data) {
+                    Image(uiImage: ui).resizable().aspectRatio(contentMode: .fill)
+                } else if let url = book.thumbnailURL {
+                    CachedAsyncImage(url: url) { img in img.resizable().aspectRatio(contentMode: .fill) }
+                        placeholder: { Color.gray.opacity(0.3) }
+                } else {
+                    Color.gray.opacity(0.3)
+                        .overlay(Image(systemName: "book.closed").foregroundStyle(.gray))
+                }
+            }
+            .frame(width: 24, height: 36)
+            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .shadow(radius: 2)
+
+            Text(book.title)
+                .font(.headline)
+                .lineLimit(1)
+        }
+    }
+
+    // MARK: - Hero Header
+
+    private var heroHeader: some View {
+        ZStack(alignment: .bottom) {
+            // Blurred parallax background
+            GeometryReader { geo in
+                let minY = geo.frame(in: .named("detailScroll")).minY
+                let stretch = max(0, minY)   // overscroll stretch upward
+                let bgHeight = heroHeight + stretch
+
+                Group {
+                    if let url = book.thumbnailURL {
+                        CachedAsyncImage(url: url) { img in
+                            img.resizable().aspectRatio(contentMode: .fill)
+                        } placeholder: { Color.indigo.opacity(0.5) }
+                    } else {
+                        LinearGradient(
+                            colors: [.indigo.opacity(0.8), .purple.opacity(0.5)],
+                            startPoint: .topLeading, endPoint: .bottomTrailing
+                        )
+                    }
+                }
+                .frame(width: geo.size.width, height: bgHeight)
+                .clipped()
+                .blur(radius: 24)
+                .overlay(Color.black.opacity(0.42))
+                .offset(y: -stretch)   // pin to top on overscroll
+            }
+            .frame(height: heroHeight)
+
+            // Cover + text — cover shrinks on scroll
+            VStack(spacing: 14) {
+                Spacer()
+
+                Group {
+                    if let data = book.coverImageData, let ui = UIImage(data: data) {
+                        Image(uiImage: ui).resizable().aspectRatio(contentMode: .fit)
+                    } else if let url = book.thumbnailURL {
+                        CachedAsyncImage(url: url) { img in
+                            img.resizable().aspectRatio(contentMode: .fit)
+                        } placeholder: {
+                            RoundedRectangle(cornerRadius: 14)
+                                .foregroundStyle(.white.opacity(0.15))
+                                .overlay(Image(systemName: "book.closed").font(.system(size: 48)).foregroundStyle(.white.opacity(0.5)))
+                        }
+                    } else {
+                        RoundedRectangle(cornerRadius: 14)
+                            .foregroundStyle(.white.opacity(0.15))
+                            .overlay(Image(systemName: "book.closed").font(.system(size: 48)).foregroundStyle(.white.opacity(0.5)))
+                    }
+                }
+                .frame(width: 140, height: 210)
+                .cornerRadius(14)
+                .shadow(color: .black.opacity(0.45), radius: 18, y: 10)
+                .scaleEffect(coverScale, anchor: .bottom)
+
+                VStack(spacing: 5) {
+                    Text(book.title)
+                        .font(.title2.bold())
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(.white)
+                        .shadow(radius: 2)
+                        .opacity(Double(coverScale))
+
+                    if !book.authors.isEmpty {
+                        Text(book.authors.joined(separator: ", "))
+                            .font(.subheadline)
+                            .foregroundStyle(.white.opacity(0.8))
+                            .multilineTextAlignment(.center)
+                            .opacity(Double(coverScale))
+                    }
+
+                    StarRatingView(rating: Binding(
+                        get: { book.rating ?? 0 },
+                        set: { book.rating = $0 == book.rating ? nil : $0 }
+                    ))
+                    .padding(.top, 2)
+                    .opacity(Double(coverScale))
+                }
+                .padding(.horizontal)
+                .padding(.bottom, 36)
+            }
+            .frame(height: heroHeight)
+        }
+        .frame(height: heroHeight)
+    }
+
+    // MARK: - Content Card
+
+    private var contentCard: some View {
+        VStack(spacing: 0) {
+            // Status Picker (no divider beneath)
+            Picker("Status", selection: $book.status) {
+                ForEach(ReadingStatus.allCases) { status in
+                    Text(status.rawValue).tag(status)
+                }
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal)
+            .padding(.top, 24)
+            .padding(.bottom, 20)
+            .onChange(of: book.status) { _, newStatus in
+                if newStatus == .read && book.finishedDate == nil {
+                    book.finishedDate = Date()
+                } else if newStatus != .read {
+                    book.finishedDate = nil
+                }
+            }
+
+            // Reading Progress
+            if book.status == .reading, let total = book.pageCount, total > 0 {
+                divider
+                readingProgressSection(totalPages: total)
+            }
+
+            divider
+            listsSection
+            divider
+
+            if let description = book.descriptionText, !description.isEmpty {
+                descriptionSection(text: description)
+                divider
+            }
+
+            notesSection
+            divider
+            detailsSection
+
+            Spacer(minLength: 48)
+        }
+        .background(Color(uiColor: .systemBackground))
+        .cornerRadius(20)
+        .offset(y: -20)
+    }
+
+    // MARK: - Reading Progress
+
+    private func readingProgressSection(totalPages: Int) -> some View {
+        let current = Double(book.currentPage ?? 0)
+        let total = Double(totalPages)
+        let progress = current / total
+
+        return VStack(alignment: .leading, spacing: 14) {
+            Label("Reading Progress", systemImage: "book.pages")
+                .font(.headline)
+
+            HStack {
+                ProgressView(value: progress).tint(.indigo)
+                Text("\(Int(progress * 100))%")
+                    .font(.caption.bold()).foregroundStyle(.indigo)
+                    .frame(width: 36, alignment: .trailing)
+            }
+
+            Slider(
+                value: Binding(
+                    get: { Double(book.currentPage ?? 0) },
+                    set: { newVal in
+                        let page = Int(newVal)
+                        book.currentPage = page
+                        pageInput = String(page)
+                        if page >= totalPages {
+                            withAnimation(.spring(response: 0.4)) {
+                                book.status = .read
+                                book.finishedDate = Date()
+                            }
+                        }
+                    }
+                ),
+                in: 0...Double(totalPages), step: 1
+            )
+            .tint(.indigo)
+
+            HStack {
+                TextField("Page", text: $pageInput)
+                    .keyboardType(.numberPad)
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 80)
+                    .onChange(of: pageInput) { _, val in
+                        if let n = Int(val) {
+                            let clamped = max(0, min(n, totalPages))
+                            book.currentPage = clamped
+                            if clamped >= totalPages {
+                                withAnimation(.spring(response: 0.4)) {
+                                    book.status = .read
+                                    book.finishedDate = Date()
+                                }
+                            }
+                        }
+                    }
+                Text("/ \(totalPages) pages")
+                    .font(.subheadline).foregroundStyle(.secondary)
+                Spacer()
+            }
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 20)
+    }
+
+    // MARK: - Lists
+
+    private var listsSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Lists", systemImage: "list.bullet")
+                .font(.headline)
+                .padding(.horizontal)
+                .padding(.top, 20)
+
+            if allLists.isEmpty {
+                Text("No lists yet.").font(.caption).foregroundStyle(.secondary).padding(.horizontal)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(allLists) { list in listToggle(for: list) }
+                    }
+                    .padding(.horizontal)
+                }
+            }
+        }
+        .padding(.bottom, 20)
+    }
+
+    // MARK: - Description
+
+    private func descriptionSection(text: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Description", systemImage: "text.alignleft").font(.headline)
+            Text(text).font(.body).foregroundStyle(.secondary)
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 20)
+    }
+
+    // MARK: - Notes
+
+    private var notesSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label("My Notes", systemImage: "note.text").font(.headline)
+                Spacer()
+                Button(isEditingNotes ? "Done" : "Edit") {
+                    if isEditingNotes { book.personalNotes = notesText.isEmpty ? nil : notesText }
+                    withAnimation { isEditingNotes.toggle() }
+                }
+                .font(.subheadline).foregroundStyle(.indigo)
+            }
+            .padding(.horizontal)
+
+            if isEditingNotes {
+                TextEditor(text: $notesText)
+                    .frame(minHeight: 120)
+                    .padding(10)
+                    .background(Color(uiColor: .secondarySystemBackground))
+                    .cornerRadius(12)
+                    .padding(.horizontal)
+            } else if let notes = book.personalNotes, !notes.isEmpty {
+                Text(notes).font(.body).foregroundStyle(.secondary).padding(.horizontal)
+            } else {
+                Text("Tap Edit to add a personal note...")
+                    .font(.body).foregroundStyle(.tertiary).italic().padding(.horizontal)
+            }
+        }
+        .padding(.vertical, 20)
+    }
+
+    // MARK: - Details
+
+    private var detailsSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Label("Details", systemImage: "info.circle")
+                .font(.headline)
+                .padding(.horizontal)
+                .padding(.top, 20)
+                .padding(.bottom, 12)
+
+            VStack(spacing: 0) {
+                if let publisher = book.publisher {
+                    detailRow(icon: "building.2", label: "Publisher", value: publisher)
+                    Divider().padding(.leading, 44)
+                }
+                if let date = book.publishedDate {
+                    detailRow(icon: "calendar", label: "Published", value: date)
+                    Divider().padding(.leading, 44)
+                }
+                if let pages = book.pageCount {
+                    detailRow(icon: "doc.text", label: "Pages", value: "\(pages)")
+                    Divider().padding(.leading, 44)
+                }
+                if let isbn = book.isbn {
+                    detailRow(icon: "barcode", label: "ISBN", value: isbn)
+                    Divider().padding(.leading, 44)
+                }
+                if let genre = book.genre {
+                    detailRow(icon: "tag", label: "Genre", value: genre)
+                    Divider().padding(.leading, 44)
+                }
+                detailRow(icon: "clock", label: "Added",
+                          value: book.addedDate.formatted(date: .abbreviated, time: .omitted))
+            }
+            .background(Color(uiColor: .secondarySystemBackground))
+            .cornerRadius(12)
+            .padding(.horizontal)
+            .padding(.bottom, 20)
+        }
+    }
+
+    private func detailRow(icon: String, label: String, value: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon).foregroundStyle(.indigo).frame(width: 22, alignment: .center)
+            Text(label).foregroundStyle(.secondary).frame(width: 80, alignment: .leading)
+            Text(value).foregroundStyle(.primary).lineLimit(2)
+            Spacer()
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+    }
+
+    // MARK: - Helpers
+
+    private var divider: some View { Divider().padding(.horizontal) }
 
     private func listToggle(for list: LibraryList) -> some View {
         let isSelected = book.lists?.contains(list) ?? false
-
         return Button {
             withAnimation {
                 if isSelected {
@@ -191,27 +446,55 @@ struct BookDetailView: View {
             }
             .font(.subheadline.bold())
             .foregroundStyle(isSelected ? .white : .primary)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
+            .padding(.horizontal, 14).padding(.vertical, 8)
             .background(isSelected ? Color.indigo : Color(uiColor: .secondarySystemBackground))
             .clipShape(Capsule())
         }
     }
 }
 
+// MARK: - Scroll Offset Preference Key
+
+private struct ScrollOffsetKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+}
+
+// MARK: - Star Rating
+
+struct StarRatingView: View {
+    @Binding var rating: Int
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(1...5, id: \.self) { star in
+                Image(systemName: star <= rating ? "star.fill" : "star")
+                    .foregroundStyle(star <= rating ? .yellow : .white.opacity(0.5))
+                    .font(.title3)
+                    .onTapGesture {
+                        withAnimation(.spring(response: 0.2, dampingFraction: 0.5)) { rating = star }
+                    }
+                    .scaleEffect(star == rating ? 1.2 : 1.0)
+                    .animation(.spring(response: 0.2), value: rating)
+            }
+        }
+    }
+}
+
+// MARK: - Detail Item (kept for compatibility)
+
 struct DetailItem: View {
     let title: String
     let value: String
+    var icon: String = "info.circle"
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Text(value)
-                .font(.subheadline)
-                .fontWeight(.medium)
-                .lineLimit(2)
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: icon).foregroundStyle(.indigo).frame(width: 18)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.caption).foregroundStyle(.secondary)
+                Text(value).font(.subheadline.weight(.medium)).lineLimit(2)
+            }
         }
     }
 }
