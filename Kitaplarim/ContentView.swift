@@ -32,7 +32,9 @@ struct ContentView: View {
                 SettingsView()
             }
             Tab("Search", systemImage: "magnifyingglass", value: 3, role: .search) {
-                BookSearchView()
+                NavigationStack {
+                    BookSearchView()
+                }
             }
         }
         .preferredColorScheme(preferredColorScheme)

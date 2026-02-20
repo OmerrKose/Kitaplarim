@@ -130,13 +130,16 @@ struct BookSearchView: View {
         .navigationTitle("Search Books")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {
-                    dismiss()
+                    showScanner = true
                 } label: {
-                    Image(systemName: "xmark.circle")
-                        .font(.title2)
-                        .foregroundStyle(.gray)
+                    Image(systemName: "barcode.viewfinder")
+                }
+                Button {
+                    showManualEntry = true
+                } label: {
+                    Image(systemName: "square.and.pencil")
                 }
             }
         }

@@ -66,7 +66,7 @@ struct LibraryView: View {
                             Picker("Status", selection: $selectedStatus) {
                                 Text("All").tag(nil as ReadingStatus?)
                                 ForEach(ReadingStatus.allCases) { status in
-                                    Text(status.rawValue).tag(status as ReadingStatus?)
+                                    Text(LocalizedStringKey(status.rawValue)).tag(status as ReadingStatus?)
                                 }
                             }
                         }
@@ -74,7 +74,7 @@ struct LibraryView: View {
                         Section("Sort By") {
                             Picker("Sort", selection: $sortOption) {
                                 ForEach(SortOption.allCases, id: \.self) { option in
-                                    Text(option.rawValue).tag(option)
+                                    Text(LocalizedStringKey(option.rawValue)).tag(option)
                                 }
                             }
                         }

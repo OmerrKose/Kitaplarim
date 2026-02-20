@@ -83,7 +83,7 @@ struct SettingsView: View {
         }
     }
 
-    private func statRow(_ icon: String, _ color: Color, _ label: String, _ value: String) -> some View {
+    private func statRow(_ icon: String, _ color: Color, _ label: LocalizedStringKey, _ value: String) -> some View {
         HStack {
             Image(systemName: icon).foregroundStyle(color).frame(width: 28)
             Text(label)
@@ -92,7 +92,7 @@ struct SettingsView: View {
         }
     }
 
-    private func infoRow(_ icon: String, _ color: Color, _ label: String, _ value: String) -> some View {
+    private func infoRow(_ icon: String, _ color: Color, _ label: LocalizedStringKey, _ value: String) -> some View {
         HStack {
             Image(systemName: icon).foregroundStyle(color).frame(width: 28)
             Text(label)
