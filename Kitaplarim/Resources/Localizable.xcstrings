@@ -619,6 +619,16 @@
         }
       }
     },
+    "No books here yet." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Burada henüz kitap yok."
+          }
+        }
+      }
+    },
     "No books in this list" : {
       "localizations" : {
         "tr" : {
@@ -938,6 +948,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Liste veya kitap ara..."
+          }
+        }
+      }
+    },
+    "Search title, author or ISBN to find and add books to your library." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kitaplığınıza kitap bulmak ve eklemek için başlık, yazar veya ISBN ile arayın."
           }
         }
       }

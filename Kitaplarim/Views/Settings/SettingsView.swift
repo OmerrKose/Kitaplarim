@@ -51,25 +51,32 @@ struct SettingsView: View {
 
                 // Reading stats
                 Section("Statistics") {
-                    statRow("books.vertical.fill", .indigo,  "Total Books", "\(totalBooks)")
-                    statRow("checkmark.circle.fill", .green, "Read",        "\(readBooks)")
-                    statRow("book.fill",             .blue,  "Reading",     "\(readingBooks)")
-                    statRow("bookmark.fill",         .orange,"Want to Read","\(wantBooks)")
+                    NavigationLink(destination: StatDetailView(status: nil)) {
+                        statRow("books.vertical.fill", .indigo, "Total Books", "\(totalBooks)")
+                    }
+                    NavigationLink(destination: StatDetailView(status: .read)) {
+                        statRow("checkmark.circle.fill", .green, "Read", "\(readBooks)")
+                    }
+                    NavigationLink(destination: StatDetailView(status: .reading)) {
+                        statRow("book.fill", .blue, "Reading", "\(readingBooks)")
+                    }
+                    NavigationLink(destination: StatDetailView(status: .wantToRead)) {
+                        statRow("bookmark.fill", .orange, "Want to Read", "\(wantBooks)")
+                    }
                 }
 
                 // Appearance
                 Section("Appearance") {
-                    HStack {
+                    VStack(alignment: .leading, spacing: 10) {
                         Label("Theme", systemImage: "paintbrush.fill")
-                        Spacer()
-                        Picker("Theme", selection: $colorSchemeRaw) {
-                            Text("System").tag("system")
-                            Text("Light").tag("light")
-                            Text("Dark").tag("dark")
+                            .font(.body)
+                        HStack(spacing: 10) {
+                            themeOption(id: "system", icon: "sparkles", label: "System")
+                            themeOption(id: "light",  icon: "sun.max",  label: "Light")
+                            themeOption(id: "dark",   icon: "moon.stars", label: "Dark")
                         }
-                        .pickerStyle(.menu)
-                        .labelsHidden()
                     }
+                    .padding(.vertical, 6)
                 }
 
                 // App info
@@ -82,6 +89,44 @@ struct SettingsView: View {
             .navigationTitle("Settings")
         }
     }
+
+    // MARK: - Theme Option Card
+
+    @ViewBuilder
+    private func themeOption(id: String, icon: String, label: LocalizedStringKey) -> some View {
+        let isSelected = colorSchemeRaw == id
+        Button {
+            colorSchemeRaw = id
+        } label: {
+            VStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.title2)
+                    .foregroundStyle(isSelected ? .white : .primary)
+                Text(label)
+                    .font(.caption.bold())
+                    .foregroundStyle(isSelected ? .white : .secondary)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+            .background(isSelected
+                ? LinearGradient(colors: [.indigo, .purple],
+                                 startPoint: .topLeading,
+                                 endPoint: .bottomTrailing)
+                : LinearGradient(colors: [Color(.secondarySystemGroupedBackground),
+                                          Color(.secondarySystemGroupedBackground)],
+                                 startPoint: .topLeading,
+                                 endPoint: .bottomTrailing))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .overlay(
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(isSelected ? Color.clear : Color(.separator), lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+        .animation(.easeInOut(duration: 0.2), value: colorSchemeRaw)
+    }
+
+    // MARK: - Row Helpers
 
     private func statRow(_ icon: String, _ color: Color, _ label: LocalizedStringKey, _ value: String) -> some View {
         HStack {
