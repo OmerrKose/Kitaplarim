@@ -7,8 +7,6 @@
 
 import SwiftUI
 
-/// Detail view for a library list, showing all books in the list.
-/// The "Düzenle" button enters book-management mode (add/remove).
 struct ListDetailView: View {
     let list: LibraryList
     @State private var showEditSheet = false
@@ -21,25 +19,22 @@ struct ListDetailView: View {
     private var filteredBooks: [Book] {
         guard !searchText.isEmpty else { return books }
         let q = searchText.lowercased()
-        return books.filter { book in
-            book.title.lowercased().contains(q) ||
-            book.authors.contains(where: { $0.lowercased().contains(q) })
+        return books.filter {
+            $0.title.lowercased().contains(q) ||
+            $0.authors.contains(where: { $0.lowercased().contains(q) })
         }
     }
 
     var body: some View {
         List {
-            if books.isEmpty {
-                Text("No books in this list yet")
-                    .foregroundStyle(.secondary)
-            } else if filteredBooks.isEmpty {
-                Text("No matching books found")
-                    .foregroundStyle(.secondary)
-            } else {
-                ForEach(filteredBooks) { book in
-                    bookRow(book)
-                }
-                .onDelete(perform: deleteHandler)
+            ForEach(filteredBooks) { book in
+                bookRow(book)
+            }
+            .onDelete { offsets in
+                if isManaging { removeBooks(at: offsets) }
+            }
+            .onMove { from, to in
+                if isManaging { moveBooks(from: from, to: to) }
             }
 
             if isManaging {
@@ -51,23 +46,53 @@ struct ListDetailView: View {
                 }
             }
         }
-        .searchable(text: $searchText, prompt: "Search in list…")
-        .navigationTitle(list.name)
-        .navigationBarTitleDisplayMode(.large)
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                manageButton
-                if !isManaging {
-                    editButton
+        .overlay {
+            if books.isEmpty {
+                ContentUnavailableView {
+                    Label("No books in this list yet", systemImage: "books.vertical")
+                } description: {
+                    Text("Add books to start building this list.")
+                } actions: {
+                    Button { showBookPicker = true } label: {
+                        Text("Add Book")
+                    }
+                    .buttonStyle(.borderedProminent)
                 }
+            } else if !searchText.isEmpty && filteredBooks.isEmpty {
+                ContentUnavailableView.search(text: searchText)
             }
         }
-        .environment(\.editMode, .constant(isManaging ? EditMode.active : EditMode.inactive))
+        .searchable(text: $searchText,
+                    placement: .navigationBarDrawer(displayMode: .always),
+                    prompt: "Search in list…")
+        .navigationTitle(list.name)
+        .navigationBarTitleDisplayMode(.large)
+        .environment(\.editMode, .constant(isManaging ? .active : .inactive))
+        .toolbar(content: { listToolbar })
         .sheet(isPresented: $showEditSheet) {
             EditListView(list: list)
         }
         .sheet(isPresented: $showBookPicker) {
             BookSelectionView(list: list)
+        }
+    }
+
+    // MARK: - Toolbar
+
+    @ToolbarContentBuilder
+    private var listToolbar: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            Button {
+                showBookPicker = true
+            } label: {
+                Image(systemName: "plus")
+            }
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            manageButton
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            editButton
         }
     }
 
@@ -84,31 +109,30 @@ struct ListDetailView: View {
         }
     }
 
+    @ViewBuilder
     private var manageButton: some View {
-        Button {
-            withAnimation { isManaging.toggle() }
-        } label: {
-            Text(isManaging ? "Done" : "Edit")
-                .fontWeight(isManaging ? .bold : .regular)
+        if !books.isEmpty {
+            Button {
+                withAnimation { isManaging.toggle() }
+            } label: {
+                Text(isManaging ? "Done" : "Edit")
+                    .fontWeight(isManaging ? .bold : .regular)
+            }
         }
     }
 
+    @ViewBuilder
     private var editButton: some View {
-        Button {
-            showEditSheet = true
-        } label: {
-            Image(systemName: "slider.horizontal.3")
+        if !isManaging && !books.isEmpty {
+            Button {
+                showEditSheet = true
+            } label: {
+                Image(systemName: "slider.horizontal.3")
+            }
         }
-        .opacity(isManaging ? 0 : 1)
-        .disabled(isManaging)
     }
 
     // MARK: - Helpers
-
-    private var deleteHandler: ((IndexSet) -> Void)? {
-        guard isManaging else { return nil }
-        return removeBooks
-    }
 
     private func removeBooks(at offsets: IndexSet) {
         let toRemove = offsets.map { filteredBooks[$0] }
@@ -117,5 +141,11 @@ struct ListDetailView: View {
                 toRemove.contains(where: { $0.id == book.id })
             }
         }
+    }
+
+    private func moveBooks(from source: IndexSet, to destination: Int) {
+        guard var arr = list.books else { return }
+        arr.move(fromOffsets: source, toOffset: destination)
+        list.books = arr
     }
 }

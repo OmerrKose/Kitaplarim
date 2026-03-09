@@ -37,14 +37,30 @@ struct AddBookManualView: View {
                                 .frame(height: 200)
                                 .cornerRadius(12)
                                 .shadow(radius: 4)
+                        } else {
+                            // Placeholder when no cover selected
+                            RoundedRectangle(cornerRadius: 12)
+                                .foregroundStyle(Color(uiColor: .secondarySystemBackground))
+                                .frame(height: 160)
+                                .overlay(
+                                    VStack(spacing: 8) {
+                                        Image(systemName: "book.closed")
+                                            .font(.system(size: 44))
+                                            .foregroundStyle(.secondary)
+                                        Text("No Cover")
+                                            .font(.caption)
+                                            .foregroundStyle(.tertiary)
+                                    }
+                                )
+                                .padding(.horizontal, 40)
                         }
-                        
+
                         HStack(spacing: 16) {
                             PhotosPicker(selection: $selectedPhoto, matching: .images) {
                                 Label(coverImageData == nil ? "Add Cover" : "Change Cover", systemImage: "photo.on.rectangle.angled")
                             }
                             .buttonStyle(.bordered)
-                            
+
                             if coverImageData != nil {
                                 Button(role: .destructive) {
                                     withAnimation {

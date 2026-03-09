@@ -30,7 +30,8 @@ struct BookSearchView: View {
     @AppStorage("recentSearches") private var recentSearchesData: Data = Data()
     @State private var recentSearches: [RecentSearch] = []
     
-    private let api = OpenLibraryAPI()
+    private let openLibraryAPI = OpenLibraryAPI()
+    private let googleBooksAPI = GoogleBooksAPI()
     
     var body: some View {
         List {
@@ -224,17 +225,22 @@ struct BookSearchView: View {
     
     // MARK: - Search
     
-    
     private func performSearch(query: String) {
         guard !query.isEmpty else { return }
-        
+
         isLoading = true
         errorMessage = nil
         searchResults = []
-        
+
         Task {
             do {
-                searchResults = try await api.searchBooks(query: query)
+                let openLibResults = try await openLibraryAPI.searchBooks(query: query)
+                if openLibResults.isEmpty {
+                    // Fallback: Open Library had no results — try Google Books
+                    searchResults = try await googleBooksAPI.searchBooks(query: query)
+                } else {
+                    searchResults = openLibResults
+                }
             } catch {
                 errorMessage = "Failed to search: \(error.localizedDescription)"
             }

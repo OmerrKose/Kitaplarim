@@ -21,7 +21,7 @@ struct BookDetailView: View {
     // Parallax tracking (negative = scrolled down)
     @State private var scrollOffset: CGFloat = 0
     private let heroHeight: CGFloat = 380
-    private let collapseThreshold: CGFloat = 180
+    private let collapseThreshold: CGFloat = 240
 
     var body: some View {
         ScrollView {
@@ -162,7 +162,8 @@ struct BookDetailView: View {
                 .frame(width: 140, height: 210)
                 .cornerRadius(14)
                 .shadow(color: .black.opacity(0.45), radius: 18, y: 10)
-                .scaleEffect(coverScale, anchor: .bottom)
+                .scaleEffect(coverScale, anchor: .top)
+                .offset(y: -scrolledPast * 0.25 * (1 - coverScale) * 2)
 
                 VStack(spacing: 5) {
                     Text(book.title)
@@ -240,7 +241,7 @@ struct BookDetailView: View {
         }
         .background(Color(uiColor: .systemBackground))
         .cornerRadius(20)
-        .offset(y: -20)
+        .padding(.top, 8)
     }
 
     // MARK: - Reading Progress
@@ -347,11 +348,14 @@ struct BookDetailView: View {
             HStack {
                 Label("My Notes", systemImage: "note.text").font(.headline)
                 Spacer()
-                Button(isEditingNotes ? "Done" : "Edit") {
+                Button {
                     if isEditingNotes { book.personalNotes = notesText.isEmpty ? nil : notesText }
                     withAnimation { isEditingNotes.toggle() }
+                } label: {
+                    Image(systemName: isEditingNotes ? "checkmark.circle.fill" : "pencil.circle")
+                        .font(.title3)
+                        .foregroundStyle(isEditingNotes ? .green : .indigo)
                 }
-                .font(.subheadline).foregroundStyle(.indigo)
             }
             .padding(.horizontal)
 
@@ -385,23 +389,23 @@ struct BookDetailView: View {
             VStack(spacing: 0) {
                 if let publisher = book.publisher {
                     detailRow(icon: "building.2", label: "Publisher", value: publisher)
-                    Divider().padding(.leading, 44)
+                    Divider().padding(.leading, 50)
                 }
                 if let date = book.publishedDate {
                     detailRow(icon: "calendar", label: "Published", value: date)
-                    Divider().padding(.leading, 44)
+                    Divider().padding(.leading, 50)
                 }
                 if let pages = book.pageCount {
                     detailRow(icon: "doc.text", label: "Pages", value: "\(pages)")
-                    Divider().padding(.leading, 44)
+                    Divider().padding(.leading, 50)
                 }
                 if let isbn = book.isbn {
                     detailRow(icon: "barcode", label: "ISBN", value: isbn)
-                    Divider().padding(.leading, 44)
+                    Divider().padding(.leading, 50)
                 }
                 if let genre = book.genre {
                     detailRow(icon: "tag", label: "Genre", value: genre)
-                    Divider().padding(.leading, 44)
+                    Divider().padding(.leading, 50)
                 }
                 detailRow(icon: "clock", label: "Added",
                           value: book.addedDate.formatted(date: .abbreviated, time: .omitted))
@@ -416,7 +420,7 @@ struct BookDetailView: View {
     private func detailRow(icon: String, label: String, value: String) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon).foregroundStyle(.indigo).frame(width: 22, alignment: .center)
-            Text(label).foregroundStyle(.secondary).frame(width: 80, alignment: .leading)
+            Text(LocalizedStringKey(label)).foregroundStyle(.secondary).frame(width: 80, alignment: .leading)
             Text(value).foregroundStyle(.primary).lineLimit(2)
             Spacer()
         }
@@ -458,43 +462,4 @@ struct BookDetailView: View {
 private struct ScrollOffsetKey: PreferenceKey {
     static var defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
-}
-
-// MARK: - Star Rating
-
-struct StarRatingView: View {
-    @Binding var rating: Int
-
-    var body: some View {
-        HStack(spacing: 6) {
-            ForEach(1...5, id: \.self) { star in
-                Image(systemName: star <= rating ? "star.fill" : "star")
-                    .foregroundStyle(star <= rating ? .yellow : .white.opacity(0.5))
-                    .font(.title3)
-                    .onTapGesture {
-                        withAnimation(.spring(response: 0.2, dampingFraction: 0.5)) { rating = star }
-                    }
-                    .scaleEffect(star == rating ? 1.2 : 1.0)
-                    .animation(.spring(response: 0.2), value: rating)
-            }
-        }
-    }
-}
-
-// MARK: - Detail Item (kept for compatibility)
-
-struct DetailItem: View {
-    let title: String
-    let value: String
-    var icon: String = "info.circle"
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: icon).foregroundStyle(.indigo).frame(width: 18)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.caption).foregroundStyle(.secondary)
-                Text(value).font(.subheadline.weight(.medium)).lineLimit(2)
-            }
-        }
-    }
 }

@@ -10,7 +10,7 @@ import SwiftData
 
 struct ListsView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \LibraryList.name) private var lists: [LibraryList]
+    @Query(sort: \LibraryList.sortOrder) private var lists: [LibraryList]
     @State private var showCreateAlert = false
     @State private var newListName = ""
     @State private var searchText = ""
@@ -41,6 +41,7 @@ struct ListsView: View {
                     }
                 }
                 .onDelete(perform: deleteLists)
+                .onMove(perform: moveLists)
             }
             .searchable(text: $searchText, prompt: "Search lists or books...")
             .navigationTitle("My Lists")
@@ -85,6 +86,14 @@ struct ListsView: View {
         newListName = ""
     }
     
+    private func moveLists(from source: IndexSet, to destination: Int) {
+        var reordered = lists
+        reordered.move(fromOffsets: source, toOffset: destination)
+        for (index, list) in reordered.enumerated() {
+            list.sortOrder = index
+        }
+    }
+
     private func deleteLists(offsets: IndexSet) {
         withAnimation {
             let listsToDelete = offsets.map { filteredLists[$0] }

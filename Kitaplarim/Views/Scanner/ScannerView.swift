@@ -79,6 +79,10 @@ struct ScannerView: UIViewControllerRepresentable {
                 guard !recentlyScanned.contains(isbn) else { return }
                 recentlyScanned.insert(isbn)
                 parent.viewModel.addScannedISBN(isbn)
+                // Allow rescanning after 1.5s cooldown (ViewModel deduplicates at its level)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                    self?.recentlyScanned.remove(isbn)
+                }
             default:
                 break
             }
