@@ -201,9 +201,9 @@ struct BookDetailView: View {
     private var contentCard: some View {
         VStack(spacing: 0) {
             // Status Picker (no divider beneath)
-            Picker("Status", selection: $book.status) {
+            Picker(LocalizedStringKey("Status"), selection: $book.status) {
                 ForEach(ReadingStatus.allCases) { status in
-                    Text(status.rawValue).tag(status)
+                    Text(LocalizedStringKey(status.rawValue)).tag(status)
                 }
             }
             .pickerStyle(.segmented)
@@ -219,9 +219,9 @@ struct BookDetailView: View {
             }
 
             // Reading Progress
-            if book.status == .reading, let total = book.pageCount, total > 0 {
+            if book.status == .reading {
                 divider
-                readingProgressSection(totalPages: total)
+                readingProgressSection(totalPages: book.pageCount)
             }
 
             divider
@@ -246,51 +246,55 @@ struct BookDetailView: View {
 
     // MARK: - Reading Progress
 
-    private func readingProgressSection(totalPages: Int) -> some View {
+    private func readingProgressSection(totalPages: Int?) -> some View {
         let current = Double(book.currentPage ?? 0)
-        let total = Double(totalPages)
-        let progress = current / total
+        let total = Double(totalPages ?? 0)
+        let hasTotal = total > 0
+        let progress = hasTotal ? (current / total) : 0.0
 
         return VStack(alignment: .leading, spacing: 14) {
-            Label("Reading Progress", systemImage: "book.pages")
+            Label(LocalizedStringKey("Reading Progress"), systemImage: "book.pages")
                 .font(.headline)
 
-            HStack {
-                ProgressView(value: progress).tint(.indigo)
-                Text("\(Int(progress * 100))%")
-                    .font(.caption.bold()).foregroundStyle(.indigo)
-                    .frame(width: 36, alignment: .trailing)
-            }
+            if hasTotal {
+                HStack {
+                    ProgressView(value: progress).tint(.indigo)
+                    Text("\(Int(progress * 100))%")
+                        .font(.caption.bold()).foregroundStyle(.indigo)
+                        .frame(width: 36, alignment: .trailing)
+                }
 
-            Slider(
-                value: Binding(
-                    get: { Double(book.currentPage ?? 0) },
-                    set: { newVal in
-                        let page = Int(newVal)
-                        book.currentPage = page
-                        pageInput = String(page)
-                        if page >= totalPages {
-                            withAnimation(.spring(response: 0.4)) {
-                                book.status = .read
-                                book.finishedDate = Date()
+                Slider(
+                    value: Binding(
+                        get: { Double(book.currentPage ?? 0) },
+                        set: { newVal in
+                            let page = Int(newVal)
+                            book.currentPage = page
+                            pageInput = String(page)
+                            if page >= Int(total) {
+                                withAnimation(.spring(response: 0.4)) {
+                                    book.status = .read
+                                    book.finishedDate = Date()
+                                }
                             }
                         }
-                    }
-                ),
-                in: 0...Double(totalPages), step: 1
-            )
-            .tint(.indigo)
+                    ),
+                    in: 0...total, step: 1
+                )
+                .tint(.indigo)
+            }
 
             HStack {
-                TextField("Page", text: $pageInput)
+                TextField(LocalizedStringKey("Page"), text: $pageInput)
                     .keyboardType(.numberPad)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 80)
                     .onChange(of: pageInput) { _, val in
                         if let n = Int(val) {
-                            let clamped = max(0, min(n, totalPages))
+                            let tPages = totalPages ?? Int.max
+                            let clamped = max(0, min(n, tPages))
                             book.currentPage = clamped
-                            if clamped >= totalPages {
+                            if hasTotal && clamped >= tPages {
                                 withAnimation(.spring(response: 0.4)) {
                                     book.status = .read
                                     book.finishedDate = Date()
@@ -298,8 +302,11 @@ struct BookDetailView: View {
                             }
                         }
                     }
-                Text("/ \(totalPages) pages")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                if let tp = totalPages {
+                    Text("/ \(tp) pages")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
                 Spacer()
             }
         }
@@ -311,13 +318,13 @@ struct BookDetailView: View {
 
     private var listsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label("Lists", systemImage: "list.bullet")
+            Label(LocalizedStringKey("Lists"), systemImage: "list.bullet")
                 .font(.headline)
                 .padding(.horizontal)
                 .padding(.top, 20)
 
             if allLists.isEmpty {
-                Text("No lists yet.").font(.caption).foregroundStyle(.secondary).padding(.horizontal)
+                Text(LocalizedStringKey("No lists yet.")).font(.caption).foregroundStyle(.secondary).padding(.horizontal)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
@@ -334,7 +341,7 @@ struct BookDetailView: View {
 
     private func descriptionSection(text: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label("Description", systemImage: "text.alignleft").font(.headline)
+            Label(LocalizedStringKey("Description"), systemImage: "text.alignleft").font(.headline)
             Text(text).font(.body).foregroundStyle(.secondary)
         }
         .padding(.horizontal)
@@ -346,7 +353,7 @@ struct BookDetailView: View {
     private var notesSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Label("My Notes", systemImage: "note.text").font(.headline)
+                Label(LocalizedStringKey("My Notes"), systemImage: "note.text").font(.headline)
                 Spacer()
                 Button {
                     if isEditingNotes { book.personalNotes = notesText.isEmpty ? nil : notesText }
@@ -369,7 +376,7 @@ struct BookDetailView: View {
             } else if let notes = book.personalNotes, !notes.isEmpty {
                 Text(notes).font(.body).foregroundStyle(.secondary).padding(.horizontal)
             } else {
-                Text("Tap Edit to add a personal note...")
+                Text(LocalizedStringKey("Tap Edit to add a personal note..."))
                     .font(.body).foregroundStyle(.tertiary).italic().padding(.horizontal)
             }
         }
@@ -380,19 +387,55 @@ struct BookDetailView: View {
 
     private var detailsSection: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Label("Details", systemImage: "info.circle")
+            Label(LocalizedStringKey("Details"), systemImage: "info.circle")
                 .font(.headline)
                 .padding(.horizontal)
                 .padding(.top, 20)
                 .padding(.bottom, 12)
 
             VStack(spacing: 0) {
+                // MARK: People & Classification
+                if let translators = book.translators, !translators.isEmpty {
+                    detailRow(icon: "person.2", label: "Translators", value: translators.joined(separator: ", "))
+                    Divider().padding(.leading, 50)
+                }
+                if let categories = book.categories, !categories.isEmpty {
+                    detailRow(icon: "folder", label: "Categories", value: categories.joined(separator: ", "))
+                    Divider().padding(.leading, 50)
+                } else if let genre = book.genre {
+                    // Fallback to legacy genre
+                    detailRow(icon: "folder", label: "Genre", value: genre)
+                    Divider().padding(.leading, 50)
+                }
+                if let tags = book.tags, !tags.isEmpty {
+                    detailRow(icon: "tag", label: "Tags", value: tags.joined(separator: ", "))
+                    Divider().padding(.leading, 50)
+                }
+                if let series = book.series {
+                    let seriesVal = [series, book.seriesNumber].compactMap { $0 }.joined(separator: " #")
+                    detailRow(icon: "books.vertical", label: "Series", value: seriesVal)
+                    Divider().padding(.leading, 50)
+                }
+
+                // MARK: Publication Info
                 if let publisher = book.publisher {
                     detailRow(icon: "building.2", label: "Publisher", value: publisher)
                     Divider().padding(.leading, 50)
                 }
+                if let place = book.publicationPlace {
+                    detailRow(icon: "mappin.and.ellipse", label: "Pub. Place", value: place)
+                    Divider().padding(.leading, 50)
+                }
                 if let date = book.publishedDate {
                     detailRow(icon: "calendar", label: "Published", value: date)
+                    Divider().padding(.leading, 50)
+                }
+                if let origDate = book.originalPublishedDate {
+                    detailRow(icon: "clock.arrow.circlepath", label: "Orig. Pub.", value: origDate)
+                    Divider().padding(.leading, 50)
+                }
+                if let langs = book.languages, !langs.isEmpty {
+                    detailRow(icon: "globe", label: "Languages", value: langs.joined(separator: ", "))
                     Divider().padding(.leading, 50)
                 }
                 if let pages = book.pageCount {
@@ -403,12 +446,19 @@ struct BookDetailView: View {
                     detailRow(icon: "barcode", label: "ISBN", value: isbn)
                     Divider().padding(.leading, 50)
                 }
-                if let genre = book.genre {
-                    detailRow(icon: "tag", label: "Genre", value: genre)
+
+                // MARK: Purchase Info
+                if let pDate = book.purchaseDate {
+                    detailRow(icon: "cart", label: "Purchased", value: pDate.formatted(Date.FormatStyle().day().month(.wide).year()))
                     Divider().padding(.leading, 50)
                 }
+                if let price = book.purchasePrice, let currency = book.purchaseCurrency {
+                    detailRow(icon: "banknote", label: "Price", value: "\(currency) \(String(format: "%.2f", price))")
+                    Divider().padding(.leading, 50)
+                }
+
                 detailRow(icon: "clock", label: "Added",
-                          value: book.addedDate.formatted(date: .abbreviated, time: .omitted))
+                          value: book.addedDate.formatted(Date.FormatStyle().day().month(.wide).year()))
             }
             .background(Color(uiColor: .secondarySystemBackground))
             .cornerRadius(12)
@@ -418,10 +468,10 @@ struct BookDetailView: View {
     }
 
     private func detailRow(icon: String, label: String, value: String) -> some View {
-        HStack(spacing: 12) {
+        HStack(alignment: .top, spacing: 12) {
             Image(systemName: icon).foregroundStyle(.indigo).frame(width: 22, alignment: .center)
-            Text(LocalizedStringKey(label)).foregroundStyle(.secondary).frame(width: 80, alignment: .leading)
-            Text(value).foregroundStyle(.primary).lineLimit(2)
+            Text(LocalizedStringKey(label)).foregroundStyle(.secondary).frame(width: 100, alignment: .leading)
+            Text(value).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
             Spacer()
         }
         .padding(.horizontal, 16)

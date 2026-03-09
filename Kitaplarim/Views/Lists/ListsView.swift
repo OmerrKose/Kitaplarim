@@ -14,14 +14,13 @@ struct ListsView: View {
     @State private var showCreateAlert = false
     @State private var newListName = ""
     @State private var searchText = ""
-    
+    @AppStorage("listsViewIsGrid") private var isGridMode: Bool = true
+
     var filteredLists: [LibraryList] {
         guard !searchText.isEmpty else { return lists }
         let query = searchText.lowercased()
         return lists.filter { list in
-            // Match list name
             if list.name.lowercased().contains(query) { return true }
-            // Match any book in the list (title or author)
             if let books = list.books {
                 return books.contains { book in
                     book.title.lowercased().contains(query) ||
@@ -31,21 +30,40 @@ struct ListsView: View {
             return false
         }
     }
-    
+
+    private let gridColumns = [
+        GridItem(.flexible(), spacing: 12),
+        GridItem(.flexible(), spacing: 12),
+        GridItem(.flexible(), spacing: 12)
+    ]
+
     var body: some View {
         NavigationStack {
-            List {
-                ForEach(filteredLists) { list in
-                    NavigationLink(destination: ListDetailView(list: list)) {
-                        ListRow(list: list, highlightText: searchText)
+            Group {
+                if isGridMode {
+                    gridScrollView
+                } else {
+                    List {
+                        ForEach(filteredLists) { list in
+                            NavigationLink(destination: ListDetailView(list: list)) {
+                                ListRow(list: list, highlightText: searchText)
+                            }
+                        }
+                        .onDelete(perform: deleteLists)
+                        .onMove(perform: moveLists)
                     }
                 }
-                .onDelete(perform: deleteLists)
-                .onMove(perform: moveLists)
             }
             .searchable(text: $searchText, prompt: "Search lists or books...")
             .navigationTitle("My Lists")
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.25)) { isGridMode.toggle() }
+                    } label: {
+                        Image(systemName: isGridMode ? "list.bullet" : "square.grid.3x3")
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         showCreateAlert = true
@@ -57,10 +75,8 @@ struct ListsView: View {
             .alert("New List", isPresented: $showCreateAlert) {
                 TextField("List Name", text: $newListName)
                 Button("Cancel", role: .cancel) { newListName = "" }
-                Button("Create") {
-                    createList()
-                }
-                .disabled(newListName.isEmpty || newListName.count > LibraryList.maxNameLength)
+                Button("Create") { createList() }
+                    .disabled(newListName.isEmpty || newListName.count > LibraryList.maxNameLength)
             }
             .overlay {
                 if lists.isEmpty {
@@ -73,19 +89,32 @@ struct ListsView: View {
                     ContentUnavailableView.search(text: searchText)
                 }
             }
-            .onAppear {
-                print("ListsView opened")
-            }
         }
     }
-    
+
+    private var gridScrollView: some View {
+        ScrollView {
+            LazyVGrid(columns: gridColumns, alignment: .leading, spacing: 12) {
+                ForEach(filteredLists) { list in
+                    NavigationLink(destination: ListDetailView(list: list)) {
+                        ListGridCard(list: list)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+        }
+    }
+
     private func createList() {
         guard !newListName.isEmpty && newListName.count <= LibraryList.maxNameLength else { return }
         let list = LibraryList(name: newListName)
         modelContext.insert(list)
         newListName = ""
     }
-    
+
     private func moveLists(from source: IndexSet, to destination: Int) {
         var reordered = lists
         reordered.move(fromOffsets: source, toOffset: destination)

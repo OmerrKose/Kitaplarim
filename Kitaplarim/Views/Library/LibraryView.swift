@@ -30,6 +30,12 @@ struct LibraryView: View {
         case rating    = "Rating"
     }
 
+    enum ViewMode {
+        case list, grid
+    }
+
+    @AppStorage("libraryViewMode") private var isGridMode: Bool = false
+
     var availableGenres: [String] {
         let all = books.compactMap(\.genre).filter { !$0.isEmpty }
         return Array(Set(all)).sorted()
@@ -54,15 +60,21 @@ struct LibraryView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                ForEach(filteredBooks) { book in
-                    NavigationLink(destination: BookDetailView(book: book)) {
-                        LibraryBookRow(book: book, searchText: searchText)
+            Group {
+                if isGridMode {
+                    scrollGridView
+                } else {
+                    List {
+                        ForEach(filteredBooks) { book in
+                            NavigationLink(destination: BookDetailView(book: book)) {
+                                LibraryBookRow(book: book, searchText: searchText)
+                            }
+                        }
+                        .onDelete(perform: deleteBooks)
                     }
+                    .listStyle(.insetGrouped)
                 }
-                .onDelete(perform: deleteBooks)
             }
-            .listStyle(.insetGrouped)
             .searchable(text: $searchText, prompt: "Search in library")
             .navigationTitle("My Library")
             .toolbar {
@@ -99,6 +111,14 @@ struct LibraryView: View {
                               ? "line.3.horizontal.decrease.circle.fill"
                               : "line.3.horizontal.decrease.circle")
                             .foregroundStyle(isActive ? AnyShapeStyle(.blue) : AnyShapeStyle(.primary))
+                    }
+                }
+
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.25)) { isGridMode.toggle() }
+                    } label: {
+                        Image(systemName: isGridMode ? "list.bullet" : "square.grid.3x3")
                     }
                 }
 
@@ -192,6 +212,28 @@ struct LibraryView: View {
     
     // MARK: - Scanner Sheet
     
+    private let gridColumns = [
+        GridItem(.flexible(), spacing: 12),
+        GridItem(.flexible(), spacing: 12),
+        GridItem(.flexible(), spacing: 12)
+    ]
+
+    private var scrollGridView: some View {
+        ScrollView {
+            LazyVGrid(columns: gridColumns, alignment: .leading, spacing: 12) {
+                ForEach(filteredBooks) { book in
+                    NavigationLink(destination: BookDetailView(book: book)) {
+                        LibraryBookCard(book: book)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+        }
+    }
+
     @ViewBuilder
     private var scannerSheet: some View {
         if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {

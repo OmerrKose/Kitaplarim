@@ -82,17 +82,38 @@ struct ListDetailView: View {
     @ToolbarContentBuilder
     private var listToolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            Button {
-                showBookPicker = true
-            } label: {
-                Image(systemName: "plus")
+            if isManaging {
+                // If actively managing, just show Done explicitly for UX
+                Button {
+                    withAnimation { isManaging.toggle() }
+                } label: {
+                    Text(LocalizedStringKey("Done")).fontWeight(.bold)
+                }
+            } else {
+                Menu {
+                    Button {
+                        showBookPicker = true
+                    } label: {
+                        Label(LocalizedStringKey("Add Book"), systemImage: "plus")
+                    }
+                    
+                    if !books.isEmpty {
+                        Button {
+                            withAnimation { isManaging.toggle() }
+                        } label: {
+                            Label(LocalizedStringKey("Manage List"), systemImage: "list.bullet")
+                        }
+                        
+                        Button {
+                            showEditSheet = true
+                        } label: {
+                            Label(LocalizedStringKey("List Settings"), systemImage: "slider.horizontal.3")
+                        }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
             }
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-            manageButton
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-            editButton
         }
     }
 
@@ -109,28 +130,7 @@ struct ListDetailView: View {
         }
     }
 
-    @ViewBuilder
-    private var manageButton: some View {
-        if !books.isEmpty {
-            Button {
-                withAnimation { isManaging.toggle() }
-            } label: {
-                Text(isManaging ? "Done" : "Edit")
-                    .fontWeight(isManaging ? .bold : .regular)
-            }
-        }
-    }
 
-    @ViewBuilder
-    private var editButton: some View {
-        if !isManaging && !books.isEmpty {
-            Button {
-                showEditSheet = true
-            } label: {
-                Image(systemName: "slider.horizontal.3")
-            }
-        }
-    }
 
     // MARK: - Helpers
 
