@@ -28,8 +28,12 @@ struct GoogleBooksAPI {
         guard let url = components.url else { throw APIError.invalidURL }
 
         let (data, response) = try await URLSession.shared.data(from: url)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else {
-            throw APIError.requestFailed
+        let httpResponse = response as? HTTPURLResponse
+        let statusCode = httpResponse?.statusCode ?? 0
+
+        guard statusCode == 200 else {
+            // Status kodu hata mesajında görünsün: 403 = kota aşımı, 429 = rate limit
+            throw APIError.httpError(statusCode)
         }
 
         guard let result = try? JSONDecoder().decode(GoogleBooksResponse.self, from: data) else {

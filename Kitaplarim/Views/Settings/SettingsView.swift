@@ -20,9 +20,14 @@ struct SettingsView: View {
 
     @State private var showingDeleteAlert = false
     @State private var showIconPicker = false
-    @State private var photoItem: PhotosPickerItem?
     @State private var isEditingName = false
     @State private var editedName = ""
+
+    // Fix 6: PhotosPicker'ı Menu'den bağımsız tut — isPresented ile iOS 17+ API kullanılıyor
+    @State private var showPhotoPicker = false
+    @State private var photoItem: PhotosPickerItem?
+
+    @FocusState private var nameFieldFocused: Bool
 
     private var totalBooks:   Int { books.count }
     private var readBooks:    Int { books.filter { $0.status == .read }.count }
@@ -57,7 +62,10 @@ struct SettingsView: View {
                     HStack(spacing: 16) {
                         // Avatar — tap opens a Menu anchored to the avatar
                         Menu {
-                            PhotosPicker(selection: $photoItem, matching: .images) {
+                            // Fix 6: PhotosPicker'ı Menu label'ı içinde değil, button trigger olarak kullan
+                            Button {
+                                showPhotoPicker = true
+                            } label: {
                                 Label("Fotoğraflardan Seç", systemImage: "photo.on.rectangle.angled")
                             }
                             Button { showIconPicker = true } label: {
@@ -74,17 +82,60 @@ struct SettingsView: View {
                             avatarView
                         }
 
-                        // Name — tap to edit
+                        // Fix 7 & 9: İsim düzenleme — görsel edit modu + Done butonu
                         if isEditingName {
-                            TextField("", text: $editedName, onCommit: {
-                                if !editedName.trimmingCharacters(in: .whitespaces).isEmpty {
-                                    profileName = editedName
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack(spacing: 8) {
+                                    TextField("İsim", text: $editedName)
+                                        .font(.title3.bold())
+                                        .autocorrectionDisabled()
+                                        .focused($nameFieldFocused)
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 6)
+                                        .background(
+                                            RoundedRectangle(cornerRadius: 8)
+                                                .stroke(accentColor, lineWidth: 1.5)
+                                                .background(
+                                                    RoundedRectangle(cornerRadius: 8)
+                                                        .fill(accentColor.opacity(0.06))
+                                                )
+                                        )
+                                        // Fix 9: klavye Done ile kaydeder
+                                        .onSubmit { commitName() }
+                                        .toolbar {
+                                            ToolbarItemGroup(placement: .keyboard) {
+                                                Spacer()
+                                                Button("Bitti") { commitName() }
+                                                    .fontWeight(.semibold)
+                                            }
+                                        }
+
+                                    // Kaydet butonu
+                                    Button {
+                                        commitName()
+                                    } label: {
+                                        Image(systemName: "checkmark.circle.fill")
+                                            .font(.title2)
+                                            .foregroundStyle(accentColor)
+                                    }
+                                    .buttonStyle(.plain)
+
+                                    // İptal butonu
+                                    Button {
+                                        isEditingName = false
+                                        nameFieldFocused = false
+                                    } label: {
+                                        Image(systemName: "xmark.circle.fill")
+                                            .font(.title2)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    .buttonStyle(.plain)
                                 }
-                                isEditingName = false
-                            })
-                            .font(.title3.bold())
-                            .autocorrectionDisabled()
-                            .onAppear { editedName = profileName }
+                            }
+                            .onAppear {
+                                editedName = profileName
+                                nameFieldFocused = true
+                            }
                         } else {
                             VStack(alignment: .leading, spacing: 4) {
                                 Button {
@@ -106,67 +157,69 @@ struct SettingsView: View {
                 .listRowBackground(Color.clear)
 
                 // ─── Stats ────────────────────────────────────────
-                Section("Statistics") {
+                Section("İstatistikler") {
                     NavigationLink(destination: StatDetailView(status: nil)) {
-                        statRow("books.vertical.fill", .indigo, "Total Books", "\(totalBooks)")
+                        statRow("books.vertical.fill", .indigo, "Toplam Kitap", "\(totalBooks)")
                     }
                     NavigationLink(destination: StatDetailView(status: .read)) {
-                        statRow("checkmark.circle.fill", .green, "Read", "\(readBooks)")
+                        statRow("checkmark.circle.fill", .green, "Okunan", "\(readBooks)")
                     }
                     NavigationLink(destination: StatDetailView(status: .reading)) {
-                        statRow("book.fill", .blue, "Reading", "\(readingBooks)")
+                        statRow("book.fill", .blue, "Okunuyor", "\(readingBooks)")
                     }
                     NavigationLink(destination: StatDetailView(status: .wantToRead)) {
-                        statRow("bookmark.fill", .orange, "Want to Read", "\(wantBooks)")
+                        statRow("bookmark.fill", .orange, "Okunacak", "\(wantBooks)")
                     }
                 }
 
                 // ─── Appearance ───────────────────────────────────
-                Section("Appearance") {
+                Section("Görünüm") {
                     VStack(alignment: .leading, spacing: 10) {
-                        Label("Theme", systemImage: "paintbrush.fill").font(.body)
+                        Label("Tema", systemImage: "paintbrush.fill").font(.body)
                         HStack(spacing: 10) {
-                            themeOption(id: "system", icon: "sparkles",    label: "System")
-                            themeOption(id: "light",  icon: "sun.max",     label: "Light")
-                            themeOption(id: "dark",   icon: "moon.stars",  label: "Dark")
+                            themeOption(id: "system", icon: "sparkles",    label: "Sistem")
+                            themeOption(id: "light",  icon: "sun.max",     label: "Açık")
+                            themeOption(id: "dark",   icon: "moon.stars",  label: "Koyu")
                         }
                     }
                     .padding(.vertical, 6)
                 }
 
                 // ─── Data Management ──────────────────────────────
-                Section("Data Management") {
+                Section("Veri Yönetimi") {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(LocalizedStringKey("Your Library Data")).font(.headline)
-                        Text(LocalizedStringKey("All your books, lists, and reading progress are stored locally on your device. No data is sent to external servers."))
+                        Text("Kütüphane Verileriniz").font(.headline)
+                        Text("Tüm kitaplarınız, listeleriniz ve okuma ilerlemeniz cihazınızda yerel olarak saklanır. Harici sunuculara veri gönderilmez.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     .padding(.vertical, 4)
                     Button(role: .destructive) {
                         showingDeleteAlert = true
                     } label: {
-                        Label(LocalizedStringKey("Delete All Books"), systemImage: "trash.fill")
+                        Label("Tüm Kitapları Sil", systemImage: "trash.fill")
                             .frame(maxWidth: .infinity, alignment: .center)
                     }
                 }
 
                 // ─── About ────────────────────────────────────────
-                Section("About") {
-                    infoRow("info.circle", .blue, "Version",   appVersion)
-                    infoRow("hammer",      .gray, "Build",     buildNumber)
-                    infoRow("heart.fill",  .pink, "Developer", "Ömer Köse")
+                Section("Hakkında") {
+                    infoRow("info.circle", .blue, "Sürüm",     appVersion)
+                    infoRow("hammer",      .gray, "Build",      buildNumber)
+                    infoRow("heart.fill",  .pink, "Geliştirici", "Ömer Köse")
                 }
             }
-            .navigationTitle(LocalizedStringKey("Settings"))
-            .alert(LocalizedStringKey("Delete All Books?"), isPresented: $showingDeleteAlert) {
-                Button(LocalizedStringKey("Cancel"), role: .cancel) { }
-                Button(LocalizedStringKey("Delete"), role: .destructive) { deleteAllBooks() }
+            .navigationTitle("Ayarlar")
+            .alert("Tüm Kitaplar Silinsin mi?", isPresented: $showingDeleteAlert) {
+                Button("İptal", role: .cancel) { }
+                Button("Sil", role: .destructive) { deleteAllBooks() }
             } message: {
-                Text(LocalizedStringKey("Are you sure you want to delete your entire library? This action cannot be undone."))
+                Text("Tüm kütüphanenizi silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.")
             }
             .sheet(isPresented: $showIconPicker) {
                 IconColorPickerSheet(iconName: $profileIconName, colorName: $profileIconColorName)
             }
+            // Fix 6: PhotosPicker doğrudan view'e bağlı, Menu içinde değil
+            .photosPicker(isPresented: $showPhotoPicker, selection: $photoItem, matching: .images)
             .onChange(of: photoItem) { _, newItem in
                 Task {
                     if let data = try? await newItem?.loadTransferable(type: Data.self),
@@ -174,6 +227,7 @@ struct SettingsView: View {
                        let compressed = ui.jpegData(compressionQuality: 0.7) {
                         await MainActor.run {
                             profileAvatarBase64 = compressed.base64EncodedString()
+                            photoItem = nil  // Reset for next selection
                         }
                     }
                 }
@@ -181,10 +235,20 @@ struct SettingsView: View {
         }
     }
 
+    // MARK: - Commit name edit
+
+    private func commitName() {
+        let trimmed = editedName.trimmingCharacters(in: .whitespaces)
+        if !trimmed.isEmpty {
+            profileName = trimmed
+        }
+        isEditingName = false
+        nameFieldFocused = false
+    }
+
     // MARK: - Avatar
 
-    @ViewBuilder
-    private var avatarView: some View {
+    var avatarView: some View {
         ZStack {
             if let img = profileImage {
                 Image(uiImage: img)
@@ -221,7 +285,7 @@ struct SettingsView: View {
     // MARK: - Theme Option
 
     @ViewBuilder
-    private func themeOption(id: String, icon: String, label: LocalizedStringKey) -> some View {
+    private func themeOption(id: String, icon: String, label: String) -> some View {
         let isSelected = colorSchemeRaw == id
         Button { colorSchemeRaw = id } label: {
             VStack(spacing: 6) {
@@ -246,7 +310,7 @@ struct SettingsView: View {
 
     // MARK: - Row Helpers
 
-    private func statRow(_ icon: String, _ color: Color, _ label: LocalizedStringKey, _ value: String) -> some View {
+    private func statRow(_ icon: String, _ color: Color, _ label: String, _ value: String) -> some View {
         HStack {
             Image(systemName: icon).foregroundStyle(color).frame(width: 28)
             Text(label)
@@ -255,7 +319,7 @@ struct SettingsView: View {
         }
     }
 
-    private func infoRow(_ icon: String, _ color: Color, _ label: LocalizedStringKey, _ value: String) -> some View {
+    private func infoRow(_ icon: String, _ color: Color, _ label: String, _ value: String) -> some View {
         HStack {
             Image(systemName: icon).foregroundStyle(color).frame(width: 28)
             Text(label)

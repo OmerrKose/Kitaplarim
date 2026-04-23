@@ -43,8 +43,15 @@ struct AddBookManualView: View {
     // Existing suggestions (pulled from all books)
     @Query private var allBooks: [Book]
 
+    private var allAuthors: [String] {
+        Array(Set(allBooks.flatMap { $0.authors })).sorted()
+    }
+    private var allTranslators: [String] {
+        Array(Set(allBooks.compactMap { $0.translators }.flatMap { $0 })).sorted()
+    }
     private var allCategories: [String] {
-        Array(Set(allBooks.compactMap { $0.categories }.flatMap { $0 })).sorted()
+        Array(Set(allBooks.compactMap { $0.categories }.flatMap { $0 }
+                  + allBooks.compactMap { $0.genre })).sorted()
     }
     private var allTags: [String] {
         Array(Set(allBooks.compactMap { $0.tags }.flatMap { $0 })).sorted()
@@ -67,6 +74,7 @@ struct AddBookManualView: View {
                 purchaseSection
             }
             .listStyle(.insetGrouped)
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Add Manually")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -143,18 +151,20 @@ struct AddBookManualView: View {
 
     private var infoSection: some View {
         Section(LocalizedStringKey("Book Info")) {
-            TextField(LocalizedStringKey("Title"), text: $title)
+            labeledField(icon: "text.cursor", label: "Title", text: $title, placeholder: "Book title")
             TokenInputField(
                 title: String(localized: "Author"),
                 placeholder: "Ad Soyad...",
                 tokens: $authors,
-                suggestions: []
+                suggestions: allAuthors,
+                icon: "person.fill"
             )
             TokenInputField(
                 title: String(localized: "Translators"),
                 placeholder: "Çevirmen ekle...",
                 tokens: $translators,
-                suggestions: []
+                suggestions: allTranslators,
+                icon: "person.2"
             )
         }
     }
@@ -165,16 +175,18 @@ struct AddBookManualView: View {
                 title: String(localized: "Categories"),
                 placeholder: "Kategori ekle...",
                 tokens: $categories,
-                suggestions: allCategories
+                suggestions: allCategories,
+                icon: "folder"
             )
             TokenInputField(
                 title: String(localized: "Tags"),
                 placeholder: "Etiket ekle...",
                 tokens: $tags,
-                suggestions: allTags
+                suggestions: allTags,
+                icon: "tag"
             )
-            TextField(LocalizedStringKey("Series"), text: $series)
-            TextField("Seri Numarası...", text: $seriesNumber)
+            labeledField(icon: "books.vertical", label: "Series", text: $series, placeholder: "Seri adı...")
+            labeledField(icon: "number", label: "Series No", text: $seriesNumber, placeholder: "Seri numarası...")
                 .keyboardType(.numberPad)
         }
     }
@@ -185,28 +197,69 @@ struct AddBookManualView: View {
                 title: String(localized: "Publisher"),
                 placeholder: "Yayınevi ekle...",
                 tokens: $publishers,
-                suggestions: allPublishers
+                suggestions: allPublishers,
+                icon: "building.2"
             )
             TokenInputField(
                 title: String(localized: "Languages"),
                 placeholder: "Dil ekle...",
                 tokens: $languages,
-                suggestions: allLanguages
+                suggestions: allLanguages,
+                icon: "globe"
             )
-            TextField(LocalizedStringKey("Pub. Place"), text: $publicationPlace)
-            TextField("YYYY-AA-GG", text: $publishedDate)
-            TextField("Orijinal Yayın Tarihi (YYYY-AA-GG)", text: $originalPublishedDate)
-            TextField(LocalizedStringKey("Pages"), text: $totalPages)
-                .keyboardType(.numberPad)
-            TextField("ISBN", text: $isbn)
+            labeledField(icon: "mappin.and.ellipse", label: "Pub. Place", text: $publicationPlace, placeholder: "Şehir, Ülke...")
+            labeledField(icon: "calendar", label: "Published", text: $publishedDate, placeholder: "YYYY-AA-GG")
+            labeledField(icon: "clock.arrow.circlepath", label: "Orig. Pub.", text: $originalPublishedDate, placeholder: "Orijinal yayın tarihi")
+            HStack(spacing: 12) {
+                Image(systemName: "doc.text").foregroundStyle(.indigo).frame(width: 22)
+                Text(LocalizedStringKey("Pages")).foregroundStyle(.primary)
+                Spacer(minLength: 8)
+                TextField("0", text: $totalPages)
+                    .keyboardType(.numberPad)
+                    .multilineTextAlignment(.trailing)
+                    .foregroundStyle(.secondary)
+                    .toolbar {
+                        ToolbarItemGroup(placement: .keyboard) {
+                            Spacer()
+                            Button("Bitti") {
+                                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                            }
+                            .fontWeight(.semibold)
+                        }
+                    }
+            }
+            labeledField(icon: "barcode", label: "ISBN", text: $isbn, placeholder: "ISBN")
         }
     }
 
     private var purchaseSection: some View {
         Section(LocalizedStringKey("Purchase History")) {
-            TextField("USD, TRY...", text: $purchaseCurrency)
-            TextField("0.00", text: $purchasePriceText)
-                .keyboardType(.decimalPad)
+            HStack(spacing: 12) {
+                Image(systemName: "dollarsign.circle").foregroundStyle(.indigo).frame(width: 22)
+                Text(LocalizedStringKey("Currency")).foregroundStyle(.primary)
+                Spacer(minLength: 8)
+                TextField("USD, TRY...", text: $purchaseCurrency)
+                    .multilineTextAlignment(.trailing)
+                    .foregroundStyle(.secondary)
+            }
+            HStack(spacing: 12) {
+                Image(systemName: "banknote").foregroundStyle(.indigo).frame(width: 22)
+                Text(LocalizedStringKey("Price")).foregroundStyle(.primary)
+                Spacer(minLength: 8)
+                TextField("0.00", text: $purchasePriceText)
+                    .keyboardType(.decimalPad)
+                    .multilineTextAlignment(.trailing)
+                    .foregroundStyle(.secondary)
+                    .toolbar {
+                        ToolbarItemGroup(placement: .keyboard) {
+                            Spacer()
+                            Button("Bitti") {
+                                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                            }
+                            .fontWeight(.semibold)
+                        }
+                    }
+            }
             Toggle(LocalizedStringKey("Date"), isOn: $showPurchaseDate)
             if showPurchaseDate {
                 DatePicker(
@@ -220,9 +273,22 @@ struct AddBookManualView: View {
         }
     }
 
+    // MARK: - Labeled Field helper
+    private func labeledField(icon: String, label: String, text: Binding<String>, placeholder: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon).foregroundStyle(.indigo).frame(width: 22)
+            Text(LocalizedStringKey(label)).foregroundStyle(.primary)
+            Spacer(minLength: 8)
+            TextField(LocalizedStringKey(placeholder), text: text)
+                .multilineTextAlignment(.trailing)
+                .foregroundStyle(.secondary)
+                .textInputAutocapitalization(.never)
+        }
+    }
+
     private func saveBook() {
         let pageCount = Int(totalPages)
-        let price = Double(purchasePriceText)
+        let price = Double(purchasePriceText.replacingOccurrences(of: ",", with: "."))
         let newBook = Book(
             title: title,
             authors: authors.isEmpty ? [] : authors,

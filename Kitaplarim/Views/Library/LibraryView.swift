@@ -24,14 +24,20 @@ struct LibraryView: View {
     @State private var scannerVM = ScannerViewModel()
     @State private var showScannedList = false
     @State private var showCameraDeniedAlert = false
+
+    // Drag-and-drop state (grid)
+    @State private var draggingBookID: UUID? = nil
+    @State private var targetedBookID: UUID? = nil
+
+    // Context menu navigation
+    @State private var contextBookToDetail: Book? = nil
+    @State private var contextBookToEdit: Book? = nil
+
     enum SortOption: String, CaseIterable {
         case dateAdded = "Date Added"
         case name      = "Name"
         case rating    = "Rating"
-    }
-
-    enum ViewMode {
-        case list, grid
+        case manual    = "Manuel Sıra"
     }
 
     @AppStorage("libraryViewMode") private var isGridMode: Bool = false
@@ -44,17 +50,24 @@ struct LibraryView: View {
     var filteredBooks: [Book] {
         let filtered = books.filter { book in
             let statusMatch = selectedStatus == nil || book.status == selectedStatus
-            let genreMatch  = selectedGenre == nil  || book.genre == selectedGenre
+            let genreMatch  = selectedGenre  == nil || book.genre  == selectedGenre
+
+            // Search matches: title, authors, AND publisher name
             let q = searchText.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
             let searchMatch = searchText.isEmpty ||
-                              book.title.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q) ||
-                              book.authors.contains { $0.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q) }
+                book.title.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q) ||
+                book.authors.contains {
+                    $0.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q)
+                } ||
+                (book.publisher ?? "").folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q)
+
             return statusMatch && genreMatch && searchMatch
         }
         switch sortOption {
         case .dateAdded: return filtered
         case .name:      return filtered.sorted { $0.title.localizedCompare($1.title) == .orderedAscending }
         case .rating:    return filtered.sorted { ($0.rating ?? 0) > ($1.rating ?? 0) }
+        case .manual:    return filtered.sorted { ($0.manualSortOrder ?? Int.max) < ($1.manualSortOrder ?? Int.max) }
         }
     }
 
@@ -71,12 +84,20 @@ struct LibraryView: View {
                             }
                         }
                         .onDelete(perform: deleteBooks)
+                        .onMove(perform: moveBooks)
                     }
                     .listStyle(.insetGrouped)
                 }
             }
-            .searchable(text: $searchText, prompt: "Search in library")
-            .navigationTitle("My Library")
+            .searchable(text: $searchText, prompt: "Başlık, yazar veya yayınevi ara...")
+            // Context menu navigation destinations
+            .navigationDestination(item: $contextBookToDetail) { book in
+                BookDetailView(book: book)
+            }
+            .navigationDestination(item: $contextBookToEdit) { book in
+                BookFormView(book: book)
+            }
+            .navigationTitle("Kütüphanem")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {
@@ -124,14 +145,14 @@ struct LibraryView: View {
 
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
-                        Button { showSearchSheet = true } label: {
-                            Label("Search Book", systemImage: "magnifyingglass")
+                        Button { showSearchSheet  = true } label: {
+                            Label("Search Book",   systemImage: "magnifyingglass")
                         }
                         Button { requestCameraAndOpenScanner() } label: {
-                            Label("Scan Barcode", systemImage: "barcode.viewfinder")
+                            Label("Scan Barcode",  systemImage: "barcode.viewfinder")
                         }
-                        Button { showManualEntry = true } label: {
-                            Label("Add Manually", systemImage: "square.and.pencil")
+                        Button { showManualEntry  = true } label: {
+                            Label("Add Manually",  systemImage: "square.and.pencil")
                         }
                     } label: {
                         Image(systemName: "plus")
@@ -146,28 +167,19 @@ struct LibraryView: View {
                         Text("Tap + to search, scan, or manually add books.")
                     } actions: {
                         Menu {
-                            Button {
-                                showSearchSheet = true
-                            } label: {
+                            Button { showSearchSheet = true } label: {
                                 Label("Search Book", systemImage: "magnifyingglass")
                             }
-                            
-                            Button {
-                                requestCameraAndOpenScanner()
-                            } label: {
+                            Button { requestCameraAndOpenScanner() } label: {
                                 Label("Scan Barcode", systemImage: "barcode.viewfinder")
                             }
-                            
-                            Button {
-                                showManualEntry = true
-                            } label: {
+                            Button { showManualEntry = true } label: {
                                 Label("Add Manually", systemImage: "square.and.pencil")
                             }
                         } label: {
                             Text("Add Book")
                                 .font(.headline)
-                                .padding(.horizontal, 20)
-                                .padding(.vertical, 10)
+                                .padding(.horizontal, 20).padding(.vertical, 10)
                         }
                         .buttonStyle(.borderedProminent)
                     }
@@ -176,23 +188,16 @@ struct LibraryView: View {
                 }
             }
             .sheet(isPresented: $showSearchSheet) {
-                NavigationStack {
-                    BookSearchView()
-                }
+                NavigationStack { BookSearchView() }
             }
-            .sheet(isPresented: $showScannerSheet) {
-                scannerSheet
-            }
+            .sheet(isPresented: $showScannerSheet) { scannerSheet }
             .sheet(isPresented: $showScannedList) {
                 ScannedBooksView(viewModel: scannerVM) {
-                    // Reopen scanner after dismissing scanned books
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                        showScannerSheet = true
-                    }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { showScannerSheet = true }
                 }
             }
             .sheet(isPresented: $showManualEntry) {
-                AddBookManualView()
+                BookFormView()          // ← unified form, add mode
             }
             .alert("Camera Access Required", isPresented: $showCameraDeniedAlert) {
                 Button("Open Settings") {
@@ -204,14 +209,12 @@ struct LibraryView: View {
             } message: {
                 Text("Camera access is needed to scan barcodes. Please enable it in Settings > Kitaplarim > Camera.")
             }
-            .onAppear {
-                print("LibraryView opened")
-            }
+            .onAppear { print("LibraryView opened") }
         }
     }
-    
-    // MARK: - Scanner Sheet
-    
+
+    // MARK: - Grid with Drag-and-Drop
+
     private let gridColumns = [
         GridItem(.flexible(), spacing: 12),
         GridItem(.flexible(), spacing: 12),
@@ -225,14 +228,61 @@ struct LibraryView: View {
                     NavigationLink(destination: BookDetailView(book: book)) {
                         LibraryBookCard(book: book)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                            .scaleEffect(targetedBookID == book.id ? 1.05 : 1.0)
+                            .shadow(color: targetedBookID == book.id ? .indigo.opacity(0.4) : .clear,
+                                    radius: targetedBookID == book.id ? 8 : 0)
+                            .animation(.spring(response: 0.2), value: targetedBookID)
                     }
                     .buttonStyle(.plain)
+                    // iOS ana ekranı tarzı basilı tutunca context menu
+                    // Not: contextMenu içinde NavigationLink ikonu gizliyor;
+                    // Button + @State + navigationDestination kullanıyız.
+                    .contextMenu {
+                        Button {
+                            contextBookToDetail = book
+                        } label: {
+                            Label("Detay", systemImage: "book.open")
+                        }
+                        Button {
+                            contextBookToEdit = book
+                        } label: {
+                            Label("Düzenle", systemImage: "pencil")
+                        }
+                        Divider()
+                        Button(role: .destructive) {
+                            withAnimation { modelContext.delete(book) }
+                        } label: {
+                            Label("Sil", systemImage: "trash")
+                        }
+                    }
+                    .draggable(book.id.uuidString) {
+                        // Drag preview küçük kart — kaynağı gri yapmıyoruz
+                        LibraryBookCard(book: book)
+                            .frame(width: 100)
+                            .opacity(0.92)
+                    }
+                    .dropDestination(for: String.self) { items, _ in
+                        targetedBookID = nil
+                        draggingBookID = nil
+                        guard let srcStr = items.first,
+                              let srcID  = UUID(uuidString: srcStr),
+                              let srcBook = filteredBooks.first(where: { $0.id == srcID }),
+                              srcBook.id != book.id else { return false }
+                        swapSortOrder(source: srcBook, target: book)
+                        return true
+                    } isTargeted: { isTargeted in
+                        withAnimation(.spring(response: 0.2)) {
+                            targetedBookID = isTargeted ? book.id : nil
+                        }
+                    }
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .padding(.horizontal, 16).padding(.vertical, 12)
+            .animation(.spring(response: 0.3), value: filteredBooks.map(\.id))
         }
     }
+
+    // MARK: - Scanner Sheet
 
     @ViewBuilder
     private var scannerSheet: some View {
@@ -242,46 +292,50 @@ struct LibraryView: View {
                 isScanning: $showScannerSheet,
                 onShowScannedList: {
                     showScannerSheet = false
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                        showScannedList = true
-                    }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { showScannedList = true }
                 },
-                onDismiss: {
-                    showScannerSheet = false
-                }
+                onDismiss: { showScannerSheet = false }
             )
         } else {
-            Text("Camera access not available or supported.")
-        }
-    }
-    
-    private func deleteBooks(offsets: IndexSet) {
-        withAnimation {
-            for index in offsets {
-                modelContext.delete(filteredBooks[index])
-            }
+            Text("Kamera erişimi mevcut değil veya desteklenmiyor.")
         }
     }
 
-    /// Checks camera permission before opening the scanner.
-    /// - Authorized: opens immediately.
-    /// - Not determined: requests permission, opens if granted.
-    /// - Denied / restricted: shows an alert with a link to Settings.
+    // MARK: - Helpers
+
+    private func deleteBooks(offsets: IndexSet) {
+        withAnimation {
+            for index in offsets { modelContext.delete(filteredBooks[index]) }
+        }
+    }
+
+    private func moveBooks(from source: IndexSet, to destination: Int) {
+        var ordered = filteredBooks
+        ordered.move(fromOffsets: source, toOffset: destination)
+        for (i, book) in ordered.enumerated() { book.manualSortOrder = i }
+        sortOption = .manual
+    }
+
+    private func swapSortOrder(source: Book, target: Book) {
+        let currentOrder = filteredBooks
+        for (i, b) in currentOrder.enumerated() {
+            if b.manualSortOrder == nil { b.manualSortOrder = i }
+        }
+        let tmp = source.manualSortOrder ?? 0
+        source.manualSortOrder = target.manualSortOrder ?? 0
+        target.manualSortOrder = tmp
+        sortOption = .manual
+    }
+
     private func requestCameraAndOpenScanner() {
         switch AVCaptureDevice.authorizationStatus(for: .video) {
-        case .authorized:
-            showScannerSheet = true
+        case .authorized:      showScannerSheet = true
         case .notDetermined:
             AVCaptureDevice.requestAccess(for: .video) { granted in
-                DispatchQueue.main.async {
-                    if granted { showScannerSheet = true }
-                    // If denied, the next call will hit .denied branch
-                }
+                DispatchQueue.main.async { if granted { showScannerSheet = true } }
             }
-        case .denied, .restricted:
-            showCameraDeniedAlert = true
-        @unknown default:
-            showScannerSheet = true
+        case .denied, .restricted: showCameraDeniedAlert = true
+        @unknown default:      showScannerSheet = true
         }
     }
 }

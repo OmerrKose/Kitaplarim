@@ -6,5 +6,9 @@
 	<array>
 		<string>Turkish</string>
 	</array>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Kitap kapağı ve profil fotoğrafı eklemek için fotoğraflarınıza erişmek istiyoruz.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Kitap kapağını fotoğraf kütüphanenize kaydetmek için erişim gereklidir.</string>
 </dict>
 </plist>

@@ -44,6 +44,10 @@ struct BookDetailView: View {
         .onPreferenceChange(ScrollOffsetKey.self) { value in
             scrollOffset = value
         }
+        .scrollDismissesKeyboard(.interactively)
+        .onTapGesture {
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        }
         .ignoresSafeArea(edges: .top)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -57,7 +61,7 @@ struct BookDetailView: View {
             }
         }
         .sheet(isPresented: $showEditSheet) {
-            EditBookView(book: book)
+            BookFormView(book: book)
         }
         .onAppear {
             notesText = book.personalNotes ?? ""
@@ -373,6 +377,19 @@ struct BookDetailView: View {
                     .background(Color(uiColor: .secondarySystemBackground))
                     .cornerRadius(12)
                     .padding(.horizontal)
+                    .toolbar {
+                        ToolbarItemGroup(placement: .keyboard) {
+                            Spacer()
+                            Button("Bitti") {
+                                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                                if isEditingNotes {
+                                    book.personalNotes = notesText.isEmpty ? nil : notesText
+                                    withAnimation { isEditingNotes = false }
+                                }
+                            }
+                            .fontWeight(.semibold)
+                        }
+                    }
             } else if let notes = book.personalNotes, !notes.isEmpty {
                 Text(notes).font(.body).foregroundStyle(.secondary).padding(.horizontal)
             } else {

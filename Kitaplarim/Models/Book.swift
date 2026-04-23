@@ -45,6 +45,7 @@ final class Book {
     var rating: Int?           // 1–5 stars
     var personalNotes: String?
     var currentPage: Int?      // for reading progress
+    var manualSortOrder: Int?  // user-defined drag-and-drop order (nil = use addedDate)
 
     // Status
     var status: ReadingStatus
@@ -79,7 +80,8 @@ final class Book {
         finishedDate: Date? = nil,
         rating: Int? = nil,
         personalNotes: String? = nil,
-        currentPage: Int? = nil
+        currentPage: Int? = nil,
+        manualSortOrder: Int? = nil
     ) {
         self.id = id
         self.title = title
@@ -108,6 +110,7 @@ final class Book {
         self.rating = rating
         self.personalNotes = personalNotes
         self.currentPage = currentPage
+        self.manualSortOrder = manualSortOrder
     }
 }
 

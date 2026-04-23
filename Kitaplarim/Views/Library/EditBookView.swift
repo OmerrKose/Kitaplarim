@@ -15,35 +15,46 @@ struct EditBookView: View {
     @Environment(\.dismiss) private var dismiss
 
     @Query private var allBooks: [Book]
-    
+
     // MARK: - State: Images & Essential
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var title: String = ""
     @State private var authors: [String] = []
-    
+
     // MARK: - State: Classification
     @State private var categories: [String] = []
     @State private var tags: [String] = []
-    
+
     // MARK: - State: Detailed Info
     @State private var translators: [String] = []
     @State private var series: String = ""
     @State private var seriesNumber: String = ""
     @State private var languages: [String] = []
-    
+
     // MARK: - State: Publication Info
     @State private var publisher: String = ""
     @State private var publicationPlace: String = ""
-    @State private var originalPublishedDate: String = ""
-    @State private var publishedDate: String = ""
     @State private var totalPages: String = ""
     @State private var isbn: String = ""
-    
+
+    // Date pickers
+    @State private var publishedDateValue: Date = Date()
+    @State private var hasPublishedDate: Bool = false
+    @State private var originalPublishedDateValue: Date = Date()
+    @State private var hasOriginalPublishedDate: Bool = false
+
     // MARK: - State: Purchase Info
     @State private var hasPurchaseDate: Bool = false
     @State private var purchaseDate: Date = Date()
     @State private var purchasePrice: String = ""
     @State private var purchaseCurrency: String = ""
+
+    // Shared date formatter
+    private let dateFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd"
+        return f
+    }()
 
     var body: some View {
         NavigationStack {
@@ -72,24 +83,25 @@ struct EditBookView: View {
                 // MARK: Info
                 Section {
                     labeledField(icon: "text.cursor", label: "Title", text: $title, placeholder: "Book title")
-                    TokenInputField(title: "Author(s)", placeholder: "Add author...", tokens: $authors, suggestions: allAuthors)
+                        .textInputAutocapitalization(.words)
+                    TokenInputField(title: "Author(s)", placeholder: "Add author...", tokens: $authors, suggestions: allAuthors, icon: "person.fill")
                 } header: {
                     Text(LocalizedStringKey("Book Info"))
                 }
 
                 // MARK: Classification (Tags/Genres)
                 Section {
-                    TokenInputField(title: "Categories", placeholder: "Add category...", tokens: $categories, suggestions: allCategories)
-                    TokenInputField(title: "Tags", placeholder: "Add tag...", tokens: $tags, suggestions: allTags)
+                    TokenInputField(title: "Categories", placeholder: "Add category...", tokens: $categories, suggestions: allCategories, icon: "folder")
+                    TokenInputField(title: "Tags", placeholder: "Add tag...", tokens: $tags, suggestions: allTags, icon: "tag")
                 } header: {
                     Text(LocalizedStringKey("Classification"))
                 }
-                
+
                 // MARK: Details & Series
                 Section {
-                    TokenInputField(title: "Translators", placeholder: "Add translator...", tokens: $translators, suggestions: allTranslators)
-                    TokenInputField(title: "Languages", placeholder: "Add language...", tokens: $languages, suggestions: allLanguages)
-                    
+                    TokenInputField(title: "Translators", placeholder: "Add translator...", tokens: $translators, suggestions: allTranslators, icon: "person.2")
+                    TokenInputField(title: "Languages", placeholder: "Add language...", tokens: $languages, suggestions: allLanguages, icon: "globe")
+
                     labeledField(icon: "books.vertical", label: "Series", text: $series, placeholder: "Series name")
                     if !series.isEmpty {
                         labeledField(icon: "number", label: "Number", text: $seriesNumber, placeholder: "Volume or number")
@@ -102,29 +114,71 @@ struct EditBookView: View {
                 Section {
                     labeledField(icon: "building.2", label: "Publisher", text: $publisher, placeholder: "Publisher name")
                     labeledField(icon: "mappin.and.ellipse", label: "Pub. Place", text: $publicationPlace, placeholder: "City, Country")
-                    labeledField(icon: "calendar", label: "Published", text: $publishedDate, placeholder: "e.g. 2023 or YYYY-MM-DD")
-                    labeledField(icon: "clock.arrow.circlepath", label: "Orig. Pub.", text: $originalPublishedDate, placeholder: "Original year")
-                    
+
+                    // Published Date – DatePicker
+                    VStack(alignment: .leading, spacing: 6) {
+                        Toggle(isOn: $hasPublishedDate) {
+                            HStack(spacing: 12) {
+                                Image(systemName: "calendar").foregroundStyle(.indigo).frame(width: 22)
+                                Text(LocalizedStringKey("Published"))
+                            }
+                        }
+                        .tint(.indigo)
+                        if hasPublishedDate {
+                            DatePicker("", selection: $publishedDateValue, displayedComponents: .date)
+                                .datePickerStyle(.graphical)
+                                .labelsHidden()
+                        }
+                    }
+
+                    // Original Published Date – DatePicker
+                    VStack(alignment: .leading, spacing: 6) {
+                        Toggle(isOn: $hasOriginalPublishedDate) {
+                            HStack(spacing: 12) {
+                                Image(systemName: "clock.arrow.circlepath").foregroundStyle(.indigo).frame(width: 22)
+                                Text(LocalizedStringKey("Orig. Pub."))
+                            }
+                        }
+                        .tint(.indigo)
+                        if hasOriginalPublishedDate {
+                            DatePicker("", selection: $originalPublishedDateValue, displayedComponents: .date)
+                                .datePickerStyle(.graphical)
+                                .labelsHidden()
+                        }
+                    }
+
                     HStack(spacing: 12) {
                         Image(systemName: "doc.text").foregroundStyle(.indigo).frame(width: 22)
                         Text(LocalizedStringKey("Pages")).foregroundStyle(.primary)
                         Spacer(minLength: 8)
-                        TextField("0", text: $totalPages).keyboardType(.numberPad).multilineTextAlignment(.trailing).foregroundStyle(.secondary)
+                        TextField("0", text: $totalPages)
+                            .keyboardType(.numberPad)
+                            .multilineTextAlignment(.trailing)
+                            .foregroundStyle(.secondary)
+                            .toolbar {
+                                ToolbarItemGroup(placement: .keyboard) {
+                                    Spacer()
+                                    Button("Bitti") {
+                                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                                    }
+                                    .fontWeight(.semibold)
+                                }
+                            }
                     }
-                    
+
                     labeledField(icon: "barcode", label: "ISBN", text: $isbn, placeholder: "ISBN-10 or 13")
                 } header: {
                     Text(LocalizedStringKey("Publication"))
                 }
-                
+
                 // MARK: Purchase History
                 Section {
                     Toggle(LocalizedStringKey("Add Purchase Info"), isOn: $hasPurchaseDate)
                         .tint(.indigo)
-                    
+
                     if hasPurchaseDate {
                         DatePicker(LocalizedStringKey("Date"), selection: $purchaseDate, displayedComponents: .date)
-                        
+
                         HStack(spacing: 12) {
                             Image(systemName: "banknote").foregroundStyle(.indigo).frame(width: 22)
                             Text(LocalizedStringKey("Price")).foregroundStyle(.primary)
@@ -133,6 +187,15 @@ struct EditBookView: View {
                                 TextField("0.00", text: $purchasePrice)
                                     .keyboardType(.decimalPad)
                                     .multilineTextAlignment(.trailing)
+                                    .toolbar {
+                                        ToolbarItemGroup(placement: .keyboard) {
+                                            Spacer()
+                                            Button("Bitti") {
+                                                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                                            }
+                                            .fontWeight(.semibold)
+                                        }
+                                    }
                                 Divider()
                                 TextField("USD, TRY...", text: $purchaseCurrency)
                                     .frame(width: 80)
@@ -145,6 +208,7 @@ struct EditBookView: View {
                     Text(LocalizedStringKey("Purchase History"))
                 }
             }
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle(LocalizedStringKey("Edit Book"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -183,7 +247,7 @@ struct EditBookView: View {
     private func populateData() {
         title = book.title
         authors = book.authors
-        
+
         // Combine legacy genre and categories
         var cats = book.categories ?? []
         if let g = book.genre, !cats.contains(g) { cats.append(g) }
@@ -193,14 +257,32 @@ struct EditBookView: View {
         series = book.series ?? ""
         seriesNumber = book.seriesNumber ?? ""
         languages = book.languages ?? []
-        
+
         publisher = book.publisher ?? ""
         publicationPlace = book.publicationPlace ?? ""
-        originalPublishedDate = book.originalPublishedDate ?? ""
-        publishedDate = book.publishedDate ?? ""
+
+        // Parse existing string dates
+        if let pDateStr = book.publishedDate, let date = dateFormatter.date(from: pDateStr) {
+            hasPublishedDate = true
+            publishedDateValue = date
+        } else if let pDateStr = book.publishedDate, !pDateStr.isEmpty,
+                  let yearDate = Calendar.current.date(from: DateComponents(year: Int(pDateStr))) {
+            hasPublishedDate = true
+            publishedDateValue = yearDate
+        }
+
+        if let oDateStr = book.originalPublishedDate, let date = dateFormatter.date(from: oDateStr) {
+            hasOriginalPublishedDate = true
+            originalPublishedDateValue = date
+        } else if let oDateStr = book.originalPublishedDate, !oDateStr.isEmpty,
+                  let yearDate = Calendar.current.date(from: DateComponents(year: Int(oDateStr))) {
+            hasOriginalPublishedDate = true
+            originalPublishedDateValue = yearDate
+        }
+
         totalPages = book.pageCount.map { String($0) } ?? ""
         isbn = book.isbn ?? ""
-        
+
         if let pDate = book.purchaseDate {
             hasPurchaseDate = true
             purchaseDate = pDate
@@ -212,7 +294,6 @@ struct EditBookView: View {
     // MARK: - Cover Preview
     @ViewBuilder
     private var coverPreview: some View {
-        // [Existing Cover Layout preserved exactly]
         VStack(spacing: 12) {
             Group {
                 if let data = book.coverImageData, let uiImage = UIImage(data: data) {
@@ -248,6 +329,7 @@ struct EditBookView: View {
             TextField(LocalizedStringKey(placeholder), text: text)
                 .multilineTextAlignment(.trailing)
                 .foregroundStyle(.secondary)
+                .textInputAutocapitalization(.never)
         }
     }
 
@@ -255,23 +337,26 @@ struct EditBookView: View {
     private func saveChanges() {
         book.title = title
         book.authors = authors.isEmpty ? ["Unknown"] : authors
-        
+
         book.categories = categories.isEmpty ? nil : categories
         book.genre = categories.first // Maintain backwards compat
         book.tags = tags.isEmpty ? nil : tags
         book.translators = translators.isEmpty ? nil : translators
-        
+
         book.series = series.isEmpty ? nil : series
         book.seriesNumber = seriesNumber.isEmpty ? nil : seriesNumber
         book.languages = languages.isEmpty ? nil : languages
-        
+
         book.publisher = publisher.isEmpty ? nil : publisher
         book.publicationPlace = publicationPlace.isEmpty ? nil : publicationPlace
-        book.originalPublishedDate = originalPublishedDate.isEmpty ? nil : originalPublishedDate
-        book.publishedDate = publishedDate.isEmpty ? nil : publishedDate
+
+        // Save dates as "yyyy-MM-dd" strings
+        book.publishedDate = hasPublishedDate ? dateFormatter.string(from: publishedDateValue) : nil
+        book.originalPublishedDate = hasOriginalPublishedDate ? dateFormatter.string(from: originalPublishedDateValue) : nil
+
         book.pageCount = Int(totalPages)
         book.isbn = isbn.isEmpty ? nil : isbn
-        
+
         if hasPurchaseDate {
             book.purchaseDate = purchaseDate
             book.purchasePrice = Double(purchasePrice.replacingOccurrences(of: ",", with: "."))

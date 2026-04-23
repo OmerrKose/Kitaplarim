@@ -24,8 +24,8 @@ struct EditListView: View {
     @State private var isIconGridExpanded: Bool = false   // collapses after pick
 
     enum CoverMode: String, CaseIterable {
-        case icon  = "Icon"
-        case photo = "Photo"
+        case icon  = "Simge"
+        case photo = "Fotoğraf"
     }
 
     // Curated color palette for icons
@@ -94,7 +94,7 @@ struct EditListView: View {
                     VStack(spacing: 16) {
                         coverPreview
 
-                        Picker("Cover Type", selection: $coverMode) {
+                        Picker("Kapat Türü", selection: $coverMode) {
                             ForEach(CoverMode.allCases, id: \.self) { mode in
                                 Label(mode.rawValue,
                                       systemImage: mode == .icon ? "square.grid.2x2" : "photo")
@@ -126,7 +126,7 @@ struct EditListView: View {
                                 Image(systemName: symbolName)
                                     .foregroundStyle(symbolColor)
                                     .frame(width: 28)
-                                Text("Change Icon")
+                                Text("Simge Değiştir")
                                     .foregroundStyle(.primary)
                                 Spacer()
                                 Image(systemName: isIconGridExpanded ? "chevron.up" : "chevron.down")
@@ -155,11 +155,11 @@ struct EditListView: View {
                             }
                         }
                     } header: {
-                        Text("Icon")
+                        Text("Simge")
                     }
 
                     // Icon color picker
-                    Section("Icon Color") {
+                    Section("Simge Rengi") {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 10) {
                                 ForEach(iconColors, id: \.name) { item in
@@ -191,15 +191,15 @@ struct EditListView: View {
                 }
 
                 // MARK: List Details
-                Section("List Details") {
+                Section("Liste Detayları") {
                     HStack(spacing: 12) {
                         Image(systemName: "text.cursor").foregroundStyle(.indigo).frame(width: 22)
-                        TextField("List Name", text: $name)
+                        TextField("Liste Adı", text: $name)
                     }
                 }
 
                 // MARK: Books
-                Section("Books") {
+                Section("Kitaplar") {
                     if let books = list.books, !books.isEmpty {
                         ForEach(books) { book in
                             HStack(spacing: 8) {
@@ -209,23 +209,23 @@ struct EditListView: View {
                         }
                         .onDelete(perform: deleteBooks)
                     } else {
-                        Text("No books in this list").foregroundStyle(.secondary)
+                        Text("Bu listede henüz kitap yok").foregroundStyle(.secondary)
                     }
                     Button {
                         showBookSelection = true
                     } label: {
-                        Label("Add Books", systemImage: "plus.circle")
+                        Label("Kitap Ekle", systemImage: "plus.circle")
                     }
                 }
             }
-            .navigationTitle("Edit List")
+            .navigationTitle("Listeyi Düzenle")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("İptal") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { saveChanges(); dismiss() }
+                    Button("Kaydet") { saveChanges(); dismiss() }
                         .disabled(name.isEmpty || name.count > LibraryList.maxNameLength)
                 }
             }
@@ -276,7 +276,7 @@ struct EditListView: View {
     private var photoPickerRow: some View {
         HStack(spacing: 12) {
             PhotosPicker(selection: $selectedPhoto, matching: .images) {
-                Label(coverImageData == nil ? "Choose from Photos" : "Change Photo",
+                Label(coverImageData == nil ? "Fotoğraflardan Seç" : "Fotoğrafı Değiştir",
                       systemImage: "photo.on.rectangle.angled")
             }
             .buttonStyle(.bordered)
