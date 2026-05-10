@@ -173,10 +173,8 @@ struct BookSearchView: View {
                 }
             }
         }
-        .onChange(of: searchScope) { _, _ in
-            searchResults = []
-            errorMessage = nil
-            activeQuery = ""
+        .onAppear {
+            loadRecentSearches()
         }
         .onAppear { loadRecentSearches() }
         .navigationTitle("Kitap Ara")
@@ -449,6 +447,9 @@ struct BookSearchView: View {
             status: status
         )
         modelContext.insert(newBook)
+        #if DEBUG
+        print("Added book: \(newBook.title) as \(status.rawValue)")
+        #endif
     }
 
     // MARK: - Recent Searches
