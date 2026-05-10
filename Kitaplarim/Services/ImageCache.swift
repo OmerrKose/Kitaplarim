@@ -17,18 +17,21 @@ class ImageCache {
     private let cacheDirectory: URL
     private let ioQueue = DispatchQueue(label: "com.kitaplarim.ImageCache.io", qos: .background)
 
-    private init() {
+    internal init(cacheDirectory: URL? = nil) {
         // Set limits for memory cache
         cache.countLimit = 100 // Keep up to 100 images
         cache.totalCostLimit = 1024 * 1024 * 50 // 50 MB
 
         // Setup disk cache directory
-        if let cachesDir = fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first {
-            cacheDirectory = cachesDir.appendingPathComponent("ImageCache")
-            try? fileManager.createDirectory(at: cacheDirectory, withIntermediateDirectories: true)
+        if let cacheDirectory = cacheDirectory {
+            self.cacheDirectory = cacheDirectory
+        } else if let cachesDir = fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first {
+            self.cacheDirectory = cachesDir.appendingPathComponent("ImageCache")
         } else {
-            cacheDirectory = URL(fileURLWithPath: NSTemporaryDirectory())
+            self.cacheDirectory = URL(fileURLWithPath: NSTemporaryDirectory())
         }
+
+        try? fileManager.createDirectory(at: self.cacheDirectory, withIntermediateDirectories: true)
     }
 
     // Memory Cache (Synchronous, fast)
