@@ -71,18 +71,6 @@ class ImageCache {
         }
     }
 
-    func removeImage(for url: URL) {
-        let key = url.absoluteString as NSString
-        cache.removeObject(forKey: key)
-
-        let filename = sha256(url.absoluteString)
-        let fileURL = cacheDirectory.appendingPathComponent(filename)
-
-        ioQueue.async {
-            try? FileManager.default.removeItem(at: fileURL)
-        }
-    }
-
     func clearCache() {
         cache.removeAllObjects()
         ioQueue.async { [weak self] in
