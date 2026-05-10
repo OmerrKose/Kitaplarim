@@ -169,9 +169,6 @@ struct LibraryView: View {
             } message: {
                 Text("Camera access is needed to scan barcodes. Please enable it in Settings > Kitaplarim > Camera.")
             }
-            .onAppear {
-                print("LibraryView opened")
-            }
         }
     }
     
@@ -369,7 +366,6 @@ struct ScannerSheetView: View {
         }
         .ignoresSafeArea()
         .onAppear {
-            print("ScannerSheetView opened")
             startInactivityTimer()
             // Show warmup overlay then clear it after camera has time to init
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
@@ -379,7 +375,6 @@ struct ScannerSheetView: View {
             }
         }
         .onDisappear {
-            print("ScannerSheetView closed")
             stopInactivityTimer()
         }
         .onChange(of: viewModel.scannedCount) { oldValue, newValue in

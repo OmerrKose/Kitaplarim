@@ -72,9 +72,6 @@ struct ListsView: View {
                     ContentUnavailableView.search(text: searchText)
                 }
             }
-            .onAppear {
-                print("ListsView opened")
-            }
         }
     }
     

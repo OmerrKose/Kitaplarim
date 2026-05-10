@@ -134,7 +134,6 @@ struct BookSearchView: View {
             }
         }
         .onAppear {
-            print("BookSearchView opened")
             loadRecentSearches()
         }
         .navigationTitle("Search Books")
@@ -257,7 +256,9 @@ struct BookSearchView: View {
         )
         
         modelContext.insert(newBook)
+        #if DEBUG
         print("Added book: \(newBook.title) as \(status.rawValue)")
+        #endif
     }
     
     // MARK: - Recent Searches
