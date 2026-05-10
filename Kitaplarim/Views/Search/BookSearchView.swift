@@ -14,38 +14,28 @@ struct BookSearchView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     
-    @State private var searchText = ""
-    @State private var activeQuery = ""
-    @State private var searchResults: [BookItem] = []
-    @State private var isLoading = false
-    @State private var errorMessage: String?
+    @State private var viewModel = SearchViewModel()
+    @State private var scannerVM = ScannerViewModel()
     
     @State private var showScanner = false
     @State private var showScannedList = false
     @State private var showManualEntry = false
     @State private var showCameraDeniedAlert = false
-    @State private var scannerVM = ScannerViewModel()
-    
-    // Recent Searches Persistence
-    @AppStorage("recentSearches") private var recentSearchesData: Data = Data()
-    @State private var recentSearches: [RecentSearch] = []
-    
-    private let api = OpenLibraryAPI()
     
     var body: some View {
         List {
-            if !searchText.isEmpty {
+            if !viewModel.searchText.isEmpty {
                 // Search Results
-                if isLoading {
+                if viewModel.isLoading {
                     ProgressView()
                         .frame(maxWidth: .infinity, alignment: .center)
                         .listRowSeparator(.hidden)
-                } else if let errorMessage = errorMessage {
+                } else if let errorMessage = viewModel.errorMessage {
                     Text(errorMessage)
                         .foregroundStyle(.red)
                         .listRowSeparator(.hidden)
                 } else {
-                    ForEach(searchResults) { item in
+                    ForEach(viewModel.searchResults) { item in
                         NavigationLink(destination: BookPreviewDetail(item: item, onAdd: { status in
                             addBook(item, status: status)
                         })) {
@@ -55,11 +45,11 @@ struct BookSearchView: View {
                         }
                     }
                     
-                    if searchResults.isEmpty && !isLoading && errorMessage == nil {
+                    if viewModel.searchResults.isEmpty && !viewModel.isLoading && viewModel.errorMessage == nil {
                         ContentUnavailableView {
                             Label("No Results", systemImage: "book.closed")
                         } description: {
-                            Text("No books found for \"\(searchText)\".")
+                            Text("No books found for \"\(viewModel.searchText)\".")
                         } actions: {
                             Button("Add Manually") {
                                 showManualEntry = true
@@ -71,13 +61,12 @@ struct BookSearchView: View {
                 }
             } else {
                 // Recent Searches
-                if !recentSearches.isEmpty {
+                if !viewModel.recentSearches.isEmpty {
                     Section {
-                        ForEach(recentSearches) { recent in
+                        ForEach(viewModel.recentSearches) { recent in
                             Button {
-                                searchText = recent.displayText
-                                activeQuery = recent.query
-                                performSearch(query: recent.query)
+                                viewModel.searchText = recent.displayText
+                                viewModel.performSearch(query: recent.query)
                             } label: {
                                 HStack {
                                     Image(systemName: "clock.arrow.circlepath")
@@ -87,13 +76,13 @@ struct BookSearchView: View {
                                 }
                             }
                         }
-                        .onDelete(perform: deleteRecentSearch)
+                        .onDelete(perform: viewModel.deleteRecentSearch)
                     } header: {
                         HStack {
                             Text("Recent Searches")
                             Spacer()
                             Button("Clear") {
-                                clearRecentSearches()
+                                viewModel.clearRecentSearches()
                             }
                             .font(.caption)
                         }
@@ -109,33 +98,16 @@ struct BookSearchView: View {
                 }
             }
         }
-        .searchable(text: $searchText, prompt: "Search title, author, isbn...")
+        .searchable(text: $viewModel.searchText, prompt: "Search title, author, isbn...")
         .onSubmit(of: .search) {
-            addToRecentSearches(RecentSearch(displayText: searchText, query: searchText))
+            viewModel.addToRecentSearches(RecentSearch(displayText: viewModel.searchText, query: viewModel.searchText))
             // Only perform a new search if the query changed (avoids duplicate calls
             // when auto-trigger already ran for 3+ char input)
-            guard searchText != activeQuery else { return }
-            activeQuery = searchText
-            performSearch(query: searchText)
+            guard viewModel.searchText != viewModel.activeQuery else { return }
+            viewModel.performSearch(query: viewModel.searchText)
         }
-        .onChange(of: searchText) { oldValue, newValue in
-            if newValue.isEmpty {
-                searchResults = []
-                errorMessage = nil
-                activeQuery = ""
-            } else if newValue.count > 3 && activeQuery.isEmpty {
-                Task {
-                    try? await Task.sleep(nanoseconds: 500_000_000)
-                    if searchText == newValue {
-                        activeQuery = newValue
-                        performSearch(query: newValue)
-                    }
-                }
-            }
-        }
-        .onAppear {
-            print("BookSearchView opened")
-            loadRecentSearches()
+        .onChange(of: viewModel.searchText) { _, _ in
+            viewModel.handleSearchTextChange()
         }
         .navigationTitle("Search Books")
         .navigationBarTitleDisplayMode(.inline)
@@ -222,25 +194,7 @@ struct BookSearchView: View {
         }
     }
     
-    // MARK: - Search
-    
-    
-    private func performSearch(query: String) {
-        guard !query.isEmpty else { return }
-        
-        isLoading = true
-        errorMessage = nil
-        searchResults = []
-        
-        Task {
-            do {
-                searchResults = try await api.searchBooks(query: query)
-            } catch {
-                errorMessage = "Failed to search: \(error.localizedDescription)"
-            }
-            isLoading = false
-        }
-    }
+    // MARK: - Persistence
     
     private func addBook(_ item: BookItem, status: ReadingStatus) {
         let newBook = Book(
@@ -257,39 +211,8 @@ struct BookSearchView: View {
         )
         
         modelContext.insert(newBook)
+        #if DEBUG
         print("Added book: \(newBook.title) as \(status.rawValue)")
-    }
-    
-    // MARK: - Recent Searches
-    
-    private func loadRecentSearches() {
-        if let decoded = try? JSONDecoder().decode([RecentSearch].self, from: recentSearchesData) {
-            recentSearches = decoded
-        }
-    }
-    
-    private func saveRecentSearches() {
-        if let encoded = try? JSONEncoder().encode(recentSearches) {
-            recentSearchesData = encoded
-        }
-    }
-    
-    private func addToRecentSearches(_ recent: RecentSearch) {
-        recentSearches.removeAll { $0.query == recent.query }
-        recentSearches.insert(recent, at: 0)
-        if recentSearches.count > 10 {
-            recentSearches.removeLast()
-        }
-        saveRecentSearches()
-    }
-    
-    private func deleteRecentSearch(at offsets: IndexSet) {
-        recentSearches.remove(atOffsets: offsets)
-        saveRecentSearches()
-    }
-    
-    private func clearRecentSearches() {
-        recentSearches.removeAll()
-        saveRecentSearches()
+        #endif
     }
 }
