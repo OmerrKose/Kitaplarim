@@ -91,9 +91,6 @@ struct AddBookManualView: View {
             .listStyle(.insetGrouped)
             .navigationTitle("Add Manually")
             .navigationBarTitleDisplayMode(.inline)
-            .onAppear {
-                print("AddBookManualView opened")
-            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {

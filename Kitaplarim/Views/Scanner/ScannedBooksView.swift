@@ -117,9 +117,6 @@ struct ScannedBooksView: View {
             }
             .navigationTitle("Scanned Books (\(viewModel.scannedCount))")
             .navigationBarTitleDisplayMode(.inline)
-            .onAppear {
-                print("ScannedBooksView opened")
-            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
