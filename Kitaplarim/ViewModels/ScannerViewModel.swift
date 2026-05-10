@@ -25,6 +25,7 @@ class ScannerViewModel {
     private var scannedISBNs: Set<String> = []
     
     private let api = OpenLibraryAPI()
+    private let googleBooksAPI = GoogleBooksAPI()
     
     /// Number of books successfully scanned and looked up
     var scannedCount: Int { scannedBooks.count }
@@ -45,12 +46,20 @@ class ScannerViewModel {
                 if let book = try await api.searchByISBN(isbn: isbn) {
                     scannedBooks.append(book)
                 } else {
-                    // Fallback: try general search with ISBN
+                    // Fallback 1: Open Library text search with ISBN
                     let results = try await api.searchBooks(query: isbn)
                     if let first = results.first {
                         scannedBooks.append(first)
                     } else {
-                        lastError = "No book found for ISBN: \(isbn)"
+                        // Fallback 2: Google Books
+                        let gbResults = try await googleBooksAPI.searchBooks(query: isbn)
+                        if let first = gbResults.first {
+                            scannedBooks.append(first)
+                        } else {
+                            lastError = "No book found for ISBN: \(isbn)"
+                            // Allow retry — remove so same ISBN can be scanned again
+                            scannedISBNs.remove(isbn)
+                        }
                     }
                 }
             } catch {

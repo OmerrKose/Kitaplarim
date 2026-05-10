@@ -7,22 +7,16 @@
 
 import SwiftUI
 
-/// Row view for displaying a library list with cover image, name, and book count.
-/// Supports search highlighting by showing matching book titles.
+/// Modern list row for a library list.
 struct ListRow: View {
-    /// The library list to display
     let list: LibraryList
-    
-    /// Optional search text to highlight matching books
     var highlightText: String = ""
-    
-    /// Up to 3 books with cover images (for fallback display when list has no custom cover)
+
     private var bookCovers: [Book] {
         let books = list.books ?? []
         return Array(books.filter { $0.thumbnailURL != nil || $0.coverImageData != nil }.prefix(3))
     }
-    
-    /// Books that match the search query (for subtitle display)
+
     private var matchingBooks: [Book] {
         guard !highlightText.isEmpty else { return [] }
         let query = highlightText.lowercased()
@@ -31,67 +25,81 @@ struct ListRow: View {
             book.authors.contains { $0.lowercased().contains(query) }
         }
     }
-    
+
     var body: some View {
-        HStack(spacing: 12) {
-            if let coverData = list.coverImageData, let uiImage = UIImage(data: coverData) {
-                Image(uiImage: uiImage)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-                    .frame(width: 50, height: 50)
-                    .cornerRadius(10)
-                    .clipped()
-            } else if !bookCovers.isEmpty {
-                ZStack {
-                    ForEach(Array(bookCovers.enumerated()), id: \.element.id) { index, book in
-                        bookCoverView(for: book)
-                            .frame(width: 32, height: 44)
-                            .cornerRadius(4)
-                            .shadow(radius: 1)
-                            .offset(x: CGFloat(index) * 8)
-                    }
-                }
-                .frame(width: 50, height: 50, alignment: .leading)
-            } else {
-                Image(systemName: list.symbolName)
-                    .font(.title2)
-                    .foregroundStyle(.indigo)
-                    .frame(width: 50, height: 50)
-            }
-            
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: 14) {
+            // Cover thumbnail
+            coverThumbnail
+                .frame(width: 52, height: 52)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .shadow(color: .black.opacity(0.15), radius: 3, x: 0, y: 2)
+
+            VStack(alignment: .leading, spacing: 4) {
                 Text(list.name)
-                    .font(.headline)
-                Text("\(list.books?.count ?? 0) books")
-                    .font(.caption)
+                    .font(.system(.body, design: .default, weight: .semibold))
+                    .lineLimit(1)
+
+                let count = list.books?.count ?? 0
+                Text("\(count) kitap")
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
-                
-                // Show matching books when searching
+
                 if !matchingBooks.isEmpty {
                     Text(matchingBooks.map { $0.title }.prefix(2).joined(separator: ", "))
-                        .font(.caption2)
+                        .font(.caption)
                         .foregroundStyle(.blue)
                         .lineLimit(1)
                 }
             }
-            
+
             Spacer()
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 6)
     }
-    
+
+    @ViewBuilder
+    private var coverThumbnail: some View {
+        if let data = list.coverImageData, let img = UIImage(data: data) {
+            Image(uiImage: img).resizable().aspectRatio(contentMode: .fill)
+        } else if !bookCovers.isEmpty {
+            // Stacked covers
+            ZStack {
+                ForEach(Array(bookCovers.enumerated()), id: \.element.id) { index, book in
+                    bookCoverView(for: book)
+                        .frame(width: 36, height: 52)
+                        .clipShape(RoundedRectangle(cornerRadius: 5))
+                        .shadow(radius: 1)
+                        .offset(x: CGFloat(index) * 7, y: CGFloat(index) * -1)
+                }
+            }
+            .frame(width: 52, height: 52, alignment: .leading)
+        } else {
+            // Icon fallback
+            ZStack {
+                LinearGradient(
+                    colors: [.indigo.opacity(0.75), .purple.opacity(0.55)],
+                    startPoint: .topLeading, endPoint: .bottomTrailing
+                )
+                Image(systemName: list.symbolName)
+                    .font(.title3.weight(.medium))
+                    .foregroundStyle(.white)
+            }
+        }
+    }
+
     @ViewBuilder
     private func bookCoverView(for book: Book) -> some View {
-        if let coverData = book.coverImageData, let uiImage = UIImage(data: coverData) {
-            Image(uiImage: uiImage)
-                .resizable()
-                .aspectRatio(contentMode: .fill)
+        if let data = book.coverImageData, let img = UIImage(data: data) {
+            Image(uiImage: img).resizable().aspectRatio(contentMode: .fill)
         } else if let url = book.thumbnailURL {
-            AsyncImage(url: url) { image in
-                image.resizable().aspectRatio(contentMode: .fill)
-            } placeholder: {
-                Rectangle().foregroundStyle(.gray.opacity(0.3))
+            AsyncImage(url: url) { phase in
+                switch phase {
+                case .success(let img): img.resizable().aspectRatio(contentMode: .fill)
+                default: Rectangle().foregroundStyle(.gray.opacity(0.3))
+                }
             }
+        } else {
+            Rectangle().foregroundStyle(.gray.opacity(0.3))
         }
     }
 }

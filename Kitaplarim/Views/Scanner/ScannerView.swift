@@ -24,8 +24,8 @@ struct ScannerView: UIViewControllerRepresentable {
             recognizedDataTypes: [.barcode(symbologies: [.ean13])],
             qualityLevel: .balanced,
             recognizesMultipleItems: false,
-            isHighFrameRateTrackingEnabled: false, // reduce startup cost
-            isHighlightingEnabled: true
+            isHighFrameRateTrackingEnabled: false,
+            isHighlightingEnabled: false  // disables yellow corner overlays
         )
         scannerViewController.delegate = context.coordinator
         return scannerViewController
@@ -58,27 +58,44 @@ struct ScannerView: UIViewControllerRepresentable {
         /// Tracks ISBNs scanned in the current session to prevent duplicate processing
         private var recentlyScanned: Set<String> = []
 
+        // Normalized viewfinder ROI (center of screen, matching 280×180 cutout on ~390×844 screen)
+        // x: 0.5 ± 0.36 = [0.14, 0.86], y: 0.5 ± 0.107 = [0.393, 0.607]
+        private let roiRect = CGRect(x: 0.14, y: 0.35, width: 0.72, height: 0.30)
+
         init(_ parent: ScannerView) {
             self.parent = parent
         }
 
         func dataScanner(_ dataScanner: DataScannerViewController, didTapOn item: RecognizedItem) {
-            handleItem(item)
+            handleItem(item, in: dataScanner)
         }
 
         func dataScanner(_ dataScanner: DataScannerViewController, didAdd addedItems: [RecognizedItem], allItems: [RecognizedItem]) {
             guard let item = addedItems.first else { return }
-            handleItem(item)
+            handleItem(item, in: dataScanner)
         }
 
-        /// Processes a recognized barcode item and sends to ViewModel if not already scanned
-        private func handleItem(_ item: RecognizedItem) {
+        /// Processes a recognized barcode item only if its center falls within the viewfinder ROI
+        private func handleItem(_ item: RecognizedItem, in scanner: DataScannerViewController) {
             switch item {
             case .barcode(let code):
                 guard let isbn = code.payloadStringValue else { return }
                 guard !recentlyScanned.contains(isbn) else { return }
+
+                // ROI check: bounds are in view-space points; normalize by scanner view size
+                let viewSize = scanner.view.bounds.size
+                guard viewSize.width > 0, viewSize.height > 0 else { break }
+                let bounds = code.bounds
+                let centerX = (bounds.topLeft.x + bounds.bottomRight.x) / 2 / viewSize.width
+                let centerY = (bounds.topLeft.y + bounds.bottomRight.y) / 2 / viewSize.height
+                guard roiRect.contains(CGPoint(x: centerX, y: centerY)) else { return }
+
                 recentlyScanned.insert(isbn)
                 parent.viewModel.addScannedISBN(isbn)
+                // Allow rescanning after 1.5s cooldown
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                    self?.recentlyScanned.remove(isbn)
+                }
             default:
                 break
             }

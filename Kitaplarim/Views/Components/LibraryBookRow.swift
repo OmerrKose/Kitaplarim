@@ -2,66 +2,52 @@
 //  LibraryBookRow.swift
 //  Kitaplarim
 //
-//  Created by Ömer Köse on 15.02.2026.
-//
 
 import SwiftUI
 
+/// Modern list row for a book in the library.
 struct LibraryBookRow: View {
     let book: Book
     var searchText: String = ""
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            // Cover + date stacked on the left
-            VStack(spacing: 4) {
-                coverImage
-                    .frame(width: 60, height: 90)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .shadow(color: .black.opacity(0.15), radius: 4, x: 0, y: 2)
+        HStack(spacing: 14) {
+            // Cover
+            coverImage
+                .frame(width: 52, height: 74)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .shadow(color: .black.opacity(0.18), radius: 3, x: 0, y: 2)
 
-                dateLabel
-                    .font(.system(size: 9, weight: .regular))
-                    .foregroundStyle(.tertiary)
-                    .multilineTextAlignment(.center)
-            }
-            .frame(width: 60)
-
-            // Text content
+            // Info
             VStack(alignment: .leading, spacing: 5) {
-                Text(highlighted(book.title, query: searchText))
-                    .font(.headline)
+                Text(book.title)
+                    .font(.system(.body, design: .default, weight: .semibold))
                     .lineLimit(2)
 
-                if !book.authors.isEmpty {
-                    Text(book.authors.joined(separator: ", "))
+                if let author = book.authors.first {
+                    Text(author)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
 
-                if let rating = book.rating, rating > 0 {
-                    HStack(spacing: 2) {
-                        ForEach(1...5, id: \.self) { star in
-                            Image(systemName: star <= rating ? "star.fill" : "star")
-                                .font(.caption2)
-                                .foregroundStyle(star <= rating ? .yellow : .secondary.opacity(0.4))
-                        }
-                    }
-                }
+                Spacer().frame(height: 2)
 
-                HStack {
-                    if let genre = book.genre {
-                        Text(genre)
-                            .font(.caption2.bold())
-                            .padding(.horizontal, 6).padding(.vertical, 3)
-                            .background(Color.secondary.opacity(0.1))
-                            .foregroundStyle(.secondary)
-                            .clipShape(Capsule())
+                statusBadge(for: book.status)
+            }
+
+            Spacer()
+
+            // Rating dots or chevron placeholder
+            if let rating = book.rating, rating > 0 {
+                VStack(spacing: 2) {
+                    ForEach(0..<5) { i in
+                        Circle()
+                            .fill(i < rating ? Color.yellow : Color.gray.opacity(0.2))
+                            .frame(width: 5, height: 5)
                     }
-                    Spacer()
-                    statusView(for: book.status)
                 }
+                .padding(.trailing, 2)
             }
         }
         .padding(.vertical, 6)
@@ -71,69 +57,44 @@ struct LibraryBookRow: View {
 
     @ViewBuilder
     private var coverImage: some View {
-        if let coverData = book.coverImageData, let uiImage = UIImage(data: coverData) {
-            Image(uiImage: uiImage)
-                .resizable().aspectRatio(contentMode: .fill)
+        if let data = book.coverImageData, let uiImage = UIImage(data: data) {
+            Image(uiImage: uiImage).resizable().aspectRatio(contentMode: .fill)
         } else if let url = book.thumbnailURL {
-            AsyncImage(url: url) { image in
-                image.resizable().aspectRatio(contentMode: .fill)
-            } placeholder: {
-                Rectangle().foregroundStyle(.gray.opacity(0.3))
+            AsyncImage(url: url) { phase in
+                switch phase {
+                case .success(let img): img.resizable().aspectRatio(contentMode: .fill)
+                default: placeholder
+                }
             }
         } else {
-            Rectangle()
-                .foregroundStyle(.gray.opacity(0.3))
-                .overlay { Image(systemName: "book.closed").foregroundStyle(.gray) }
+            placeholder
         }
     }
 
-    // MARK: - Date (shown below cover)
-
-    @ViewBuilder
-    private var dateLabel: some View {
-        if book.status == .read, let finished = book.finishedDate {
-            Text(finished.formatted(.dateTime.day().month(.abbreviated)))
-        } else {
-            Text(book.addedDate.formatted(.dateTime.day().month(.abbreviated)))
-        }
-    }
-
-    // MARK: - Search Highlight
-
-    private func highlighted(_ text: String, query: String) -> AttributedString {
-        var attributed = AttributedString(text)
-        guard !query.isEmpty else { return attributed }
-        let normalizedQuery = query.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-        let normalizedText  = text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-        var searchStart = normalizedText.startIndex
-        while let range = normalizedText.range(of: normalizedQuery, range: searchStart..<normalizedText.endIndex) {
-            // Map range from normalized string back to original by character offset
-            let startOffset = normalizedText.distance(from: normalizedText.startIndex, to: range.lowerBound)
-            let length      = normalizedText.distance(from: range.lowerBound, to: range.upperBound)
-            let origStart   = text.index(text.startIndex, offsetBy: startOffset, limitedBy: text.endIndex) ?? text.endIndex
-            let origEnd     = text.index(origStart, offsetBy: length, limitedBy: text.endIndex) ?? text.endIndex
-            if let attrS = AttributedString.Index(origStart, within: attributed),
-               let attrE = AttributedString.Index(origEnd,   within: attributed) {
-                attributed[attrS..<attrE].foregroundColor = UIColor.systemIndigo
-                attributed[attrS..<attrE].font = UIFont.boldSystemFont(ofSize: UIFont.labelFontSize)
+    private var placeholder: some View {
+        RoundedRectangle(cornerRadius: 8)
+            .foregroundStyle(Color(uiColor: .tertiarySystemFill))
+            .overlay {
+                Image(systemName: "book.closed")
+                    .foregroundStyle(.gray.opacity(0.5))
+                    .font(.title3)
             }
-            searchStart = range.upperBound
-        }
-        return attributed
     }
 
     // MARK: - Status Badge
 
     @ViewBuilder
-    private func statusView(for status: ReadingStatus) -> some View {
+    private func statusBadge(for status: ReadingStatus) -> some View {
         HStack(spacing: 4) {
             Image(systemName: statusIcon(for: status))
-            Text(status.rawValue)
+                .font(.system(size: 9, weight: .bold))
+            Text(LocalizedStringKey(status.rawValue))
+                .font(.system(size: 11, weight: .bold))
         }
-        .font(.caption.bold())
         .foregroundStyle(statusColor(status))
-        .padding(.horizontal, 8).padding(.vertical, 4)
-        .background(statusColor(status).opacity(0.1))
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .background(statusColor(status).opacity(0.12))
         .clipShape(Capsule())
     }
 

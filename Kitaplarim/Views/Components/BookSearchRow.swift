@@ -90,7 +90,10 @@ struct BookSearchRow: View {
             .menuStyle(.button)
             .buttonStyle(.borderless)
         }
-        .padding(.vertical, 8)
         .contentShape(Rectangle()) // Make entire row tappable for NavigationLink
+        .padding(12)
+        .background(Color(uiColor: .secondarySystemGroupedBackground))
+        .cornerRadius(16)
+        .shadow(color: .black.opacity(0.08), radius: 8, x: 0, y: 4)
     }
 }

@@ -7,8 +7,6 @@
 
 import SwiftUI
 
-/// Detail view for a library list, showing all books in the list.
-/// The "Düzenle" button enters book-management mode (add/remove).
 struct ListDetailView: View {
     let list: LibraryList
     @State private var showEditSheet = false
@@ -16,58 +14,118 @@ struct ListDetailView: View {
     @State private var showBookPicker = false
     @State private var searchText = ""
 
+    // Kitap çakışma uyarısı için
+    @State private var showDuplicateBookAlert = false
+    @State private var pendingBooks: [Book] = []
+
     private var books: [Book] { list.books ?? [] }
 
     private var filteredBooks: [Book] {
         guard !searchText.isEmpty else { return books }
-        let q = searchText.lowercased()
-        return books.filter { book in
-            book.title.lowercased().contains(q) ||
-            book.authors.contains(where: { $0.lowercased().contains(q) })
+        let q = searchText.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+        return books.filter {
+            $0.title.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q) ||
+            $0.authors.contains(where: {
+                $0.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q)
+            }) ||
+            ($0.publisher ?? "").folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q)
         }
     }
 
     var body: some View {
         List {
-            if books.isEmpty {
-                Text("No books in this list yet")
-                    .foregroundStyle(.secondary)
-            } else if filteredBooks.isEmpty {
-                Text("No matching books found")
-                    .foregroundStyle(.secondary)
-            } else {
-                ForEach(filteredBooks) { book in
-                    bookRow(book)
-                }
-                .onDelete(perform: deleteHandler)
+            ForEach(filteredBooks) { book in
+                bookRow(book)
+            }
+            .onDelete { offsets in
+                if isManaging { removeBooks(at: offsets) }
+            }
+            .onMove { from, to in
+                if isManaging { moveBooks(from: from, to: to) }
             }
 
             if isManaging {
                 Button {
                     showBookPicker = true
                 } label: {
-                    Label("Add Book", systemImage: "plus.circle")
+                    Label("Kitap Ekle", systemImage: "plus.circle")
                         .foregroundStyle(.indigo)
                 }
             }
         }
-        .searchable(text: $searchText, prompt: "Search in list…")
-        .navigationTitle(list.name)
-        .navigationBarTitleDisplayMode(.large)
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                manageButton
-                if !isManaging {
-                    editButton
+        .overlay {
+            if books.isEmpty {
+                ContentUnavailableView {
+                    Label("Bu listede henüz kitap yok", systemImage: "books.vertical")
+                } description: {
+                    Text("Başlamak için kitap ekle.")
+                } actions: {
+                    Button { showBookPicker = true } label: { Text("Kitap Ekle") }
+                        .buttonStyle(.borderedProminent)
                 }
+            } else if !searchText.isEmpty && filteredBooks.isEmpty {
+                ContentUnavailableView.search(text: searchText)
             }
         }
-        .environment(\.editMode, .constant(isManaging ? EditMode.active : EditMode.inactive))
+        .searchable(text: $searchText,
+                    placement: .navigationBarDrawer(displayMode: .always),
+                    prompt: "Başlık, yazar veya yayınevi ara...")
+        .navigationTitle(list.name)
+        .navigationBarTitleDisplayMode(.large)
+        .environment(\.editMode, .constant(isManaging ? .active : .inactive))
+        .toolbar(content: { listToolbar })
         .sheet(isPresented: $showEditSheet) {
             EditListView(list: list)
         }
         .sheet(isPresented: $showBookPicker) {
-            BookSelectionView(list: list)
+            BookSelectionView(list: list, onSave: handleBookSelection)
+        }
+        // Çakışma uyarısı
+        .alert("Kitaplar Zaten Listede", isPresented: $showDuplicateBookAlert) {
+            Button("İptal", role: .cancel) { pendingBooks = [] }
+            Button("Yine de Ekle") { confirmAddBooks() }
+        } message: {
+            let duplicateCount = pendingBooks.filter { books.contains($0) }.count
+            Text("\(duplicateCount) kitap zaten bu listede mevcut. Yine de eklemek ister misiniz?")
+        }
+    }
+
+    // MARK: - Toolbar
+
+    @ToolbarContentBuilder
+    private var listToolbar: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            if isManaging {
+                Button {
+                    withAnimation { isManaging.toggle() }
+                } label: {
+                    Text("Bitti").fontWeight(.bold)
+                }
+            } else {
+                Menu {
+                    Button {
+                        showBookPicker = true
+                    } label: {
+                        Label("Kitap Ekle", systemImage: "plus")
+                    }
+
+                    if !books.isEmpty {
+                        Button {
+                            withAnimation { isManaging.toggle() }
+                        } label: {
+                            Label("Listeyi Düzenle", systemImage: "list.bullet")
+                        }
+
+                        Button {
+                            showEditSheet = true
+                        } label: {
+                            Label("Liste Ayarları", systemImage: "slider.horizontal.3")
+                        }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+            }
         }
     }
 
@@ -84,31 +142,28 @@ struct ListDetailView: View {
         }
     }
 
-    private var manageButton: some View {
-        Button {
-            withAnimation { isManaging.toggle() }
-        } label: {
-            Text(isManaging ? "Done" : "Edit")
-                .fontWeight(isManaging ? .bold : .regular)
+    // MARK: - Book Selection Handler (with duplicate check)
+
+    private func handleBookSelection(_ selectedBooks: [Book]) {
+        let duplicates = selectedBooks.filter { selected in
+            books.contains(where: { $0.id == selected.id })
+        }
+
+        if duplicates.isEmpty {
+            list.books = selectedBooks
+        } else {
+            // Çakışma var — uyarı göster
+            pendingBooks = selectedBooks
+            showDuplicateBookAlert = true
         }
     }
 
-    private var editButton: some View {
-        Button {
-            showEditSheet = true
-        } label: {
-            Image(systemName: "slider.horizontal.3")
-        }
-        .opacity(isManaging ? 0 : 1)
-        .disabled(isManaging)
+    private func confirmAddBooks() {
+        list.books = pendingBooks
+        pendingBooks = []
     }
 
     // MARK: - Helpers
-
-    private var deleteHandler: ((IndexSet) -> Void)? {
-        guard isManaging else { return nil }
-        return removeBooks
-    }
 
     private func removeBooks(at offsets: IndexSet) {
         let toRemove = offsets.map { filteredBooks[$0] }
@@ -117,5 +172,11 @@ struct ListDetailView: View {
                 toRemove.contains(where: { $0.id == book.id })
             }
         }
+    }
+
+    private func moveBooks(from source: IndexSet, to destination: Int) {
+        guard var arr = list.books else { return }
+        arr.move(fromOffsets: source, toOffset: destination)
+        list.books = arr
     }
 }

@@ -75,7 +75,9 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
             }
         } catch {
             if !Task.isCancelled {
+                #if DEBUG
                 print("Failed to load image: \(error.localizedDescription)")
+                #endif
             }
             await MainActor.run { self.isLoading = false }
         }
