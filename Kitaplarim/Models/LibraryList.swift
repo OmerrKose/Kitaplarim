@@ -15,7 +15,8 @@ final class LibraryList {
     var id: UUID
     var name: String
     var createdDate: Date
-    
+    var sortOrder: Int = 0
+
     var symbolName: String = "list.bullet.circle.fill"
     var coverImageData: Data?
     

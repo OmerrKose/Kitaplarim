@@ -11,153 +11,131 @@ struct BookPreviewDetail: View {
     let item: BookItem
     let onAdd: (ReadingStatus) -> Void
     @Environment(\.dismiss) private var dismiss
-    
+
     var body: some View {
         ScrollView {
-            VStack(spacing: 0) {
-                // Header
-                ZStack(alignment: .bottom) {
-                    GeometryReader { proxy in
-                        let minY = proxy.frame(in: .global).minY
-                        let height = proxy.size.height + (minY > 0 ? minY : 0)
-
-                        if let url = item.thumbnailURL {
-                            CachedAsyncImage(url: url) { image in
-                                image
-                                    .resizable()
-                                    .aspectRatio(contentMode: .fill)
-                                    .frame(width: proxy.size.width, height: height)
-                                    .clipped()
-                                    .blur(radius: 20)
-                                    .overlay(Color.black.opacity(0.4))
-                                    .offset(y: minY > 0 ? -minY : 0)
-                            } placeholder: {
-                                Color.gray.opacity(0.3)
-                            }
-                        } else {
-                            Color.gray.opacity(0.3)
+            VStack(spacing: 24) {
+                // MARK: - Hero Cover Art
+                VStack(spacing: 16) {
+                    if let url = item.thumbnailURL {
+                        CachedAsyncImage(url: url) { image in
+                            image
+                                .resizable()
+                                .aspectRatio(contentMode: .fit)
+                                .frame(width: 160, height: 240)
+                                .clipShape(UnevenRoundedRectangle(cornerRadii: .init(topLeading: 8, bottomLeading: 8, bottomTrailing: 8, topTrailing: 8)))
+                                // Modern large drop shadow directly on the cover
+                                .shadow(color: .black.opacity(0.35), radius: 24, x: 0, y: 12)
+                                .shadow(color: .black.opacity(0.15), radius: 8, x: 0, y: 4)
+                        } placeholder: {
+                            RoundedRectangle(cornerRadius: 12)
+                                .foregroundStyle(Color(uiColor: .systemGray5))
+                                .frame(width: 160, height: 240)
+                                .overlay(ProgressView())
                         }
+                    } else {
+                        RoundedRectangle(cornerRadius: 12)
+                            .foregroundStyle(Color(uiColor: .systemGray5))
+                            .frame(width: 160, height: 240)
+                            .overlay(Image(systemName: "book.closed").font(.system(size: 48)).foregroundStyle(.gray.opacity(0.5)))
+                            .shadow(color: .black.opacity(0.2), radius: 12, x: 0, y: 6)
                     }
-                    .frame(height: 350)
-                    
-                    VStack(spacing: 16) {
-                        if let url = item.thumbnailURL {
-                            CachedAsyncImage(url: url) { image in
-                                image
-                                    .resizable()
-                                    .aspectRatio(contentMode: .fit)
-                                    .frame(width: 140, height: 210)
-                                    .cornerRadius(12)
-                                    .shadow(radius: 10, y: 5)
-                            } placeholder: {
-                                Rectangle()
-                                    .foregroundStyle(.gray.opacity(0.3))
-                                    .frame(width: 140, height: 210)
-                                    .cornerRadius(12)
-                            }
-                        } else {
-                            Rectangle()
-                                .foregroundStyle(.gray.opacity(0.3))
-                                .frame(width: 140, height: 210)
-                                .cornerRadius(12)
-                                .overlay(Image(systemName: "book.closed").font(.largeTitle).foregroundStyle(.white))
-                        }
-                        
-                        VStack(spacing: 4) {
-                            Text(item.title)
-                                .font(.title2.bold())
-                                .multilineTextAlignment(.center)
-                                .foregroundStyle(.white)
-                                .shadow(radius: 2)
 
-                            if !item.authors.isEmpty {
-                                Text(item.authors.joined(separator: ", "))
-                                    .font(.headline)
-                                    .foregroundStyle(.white.opacity(0.9))
-                                    .multilineTextAlignment(.center)
-                                    .shadow(radius: 2)
-                            }
-                        }
-                        .padding(.horizontal)
-                    }
-                    .padding(.bottom, 40)
-                    .offset(y: 20)
-                }
-                .frame(height: 350)
-                
-                VStack(spacing: 24) {
-                    // Add Button
-                    Menu {
-                        ForEach(ReadingStatus.allCases) { status in
-                            Button {
-                                onAdd(status)
-                                dismiss()
-                            } label: {
-                                Label(status.rawValue, systemImage: statusIcon(for: status))
-                            }
-                        }
-                    } label: {
-                        HStack {
-                            Image(systemName: "plus.circle.fill")
-                            Text("Add to Library")
-                        }
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.blue)
-                        .foregroundStyle(.white)
-                        .cornerRadius(12)
-                    }
-                    .padding(.horizontal)
-                    .padding(.top, 30)
-                    
-                    Divider().padding(.horizontal)
+                    // Title & Author
+                    VStack(spacing: 6) {
+                        Text(item.title)
+                            .font(.title2)
+                            .fontWeight(.bold)
+                            .multilineTextAlignment(.center)
+                            .foregroundStyle(.primary)
+                            .padding(.horizontal)
 
-                    if let description = item.description {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Description")
+                        if !item.authors.isEmpty {
+                            Text(item.authors.joined(separator: ", "))
                                 .font(.headline)
-                            Text(description)
-                                .font(.body)
                                 .foregroundStyle(.secondary)
-                        }
-                        .padding(.horizontal)
-                    }
-
-                    Divider().padding(.horizontal)
-
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Details")
-                            .font(.headline)
-
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), alignment: .top)], alignment: .leading, spacing: 16) {
-                            if let publisher = item.publisher {
-                                PreviewDetailItem(title: "Publisher", value: publisher)
-                            }
-                            if let date = item.publishedDate {
-                                PreviewDetailItem(title: "Published", value: date)
-                            }
-                            if let pages = item.pageCount {
-                                PreviewDetailItem(title: "Pages", value: "\(pages)")
-                            }
-                            if let isbn = item.isbn13 {
-                                PreviewDetailItem(title: "ISBN", value: isbn)
-                            }
-                            if let genre = item.genre {
-                                PreviewDetailItem(title: "Genre", value: genre)
-                            }
+                                .multilineTextAlignment(.center)
+                                .padding(.horizontal)
                         }
                     }
-                    .padding(.horizontal)
-                    .padding(.bottom, 40)
                 }
-                .background(Color(uiColor: .systemBackground))
-                .cornerRadius(20)
-                .offset(y: -20)
+                .padding(.top, 24)
+
+                // MARK: - App Store Style Meta Stats Banner
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 24) {
+                        Spacer(minLength: 8)
+                        if let date = item.publishedDate {
+                            MetaStatBox(title: "YAYIN", value: String(date.prefix(4))) // Just the year if possible
+                        }
+                        if let genre = item.genre {
+                            MetaStatBox(title: "TÜR", value: genre)
+                        }
+                        if let pages = item.pageCount {
+                            MetaStatBox(title: "SAYFA", value: "\(pages)")
+                        }
+                        if let publisher = item.publisher {
+                            MetaStatBox(title: "YAYINEVİ", value: publisher)
+                        }
+                        if let isbn = item.isbn13 {
+                            MetaStatBox(title: "ISBN", value: isbn)
+                        }
+                        Spacer(minLength: 8)
+                    }
+                }
+                .padding(.bottom, 8)
+
+                // MARK: - Primary Action Button
+                Menu {
+                    ForEach(ReadingStatus.allCases) { status in
+                        Button {
+                            onAdd(status)
+                            dismiss()
+                        } label: {
+                            Label(status.rawValue, systemImage: statusIcon(for: status))
+                        }
+                    }
+                } label: {
+                    HStack {
+                        Image(systemName: "plus.circle.fill")
+                        Text("Kütüphaneye Ekle")
+                    }
+                    .font(.headline.bold())
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .background(Color.indigo)
+                    .foregroundStyle(.white)
+                    .clipShape(Capsule())
+                    .padding(.horizontal, 24)
+                }
+
+                Divider().padding(.horizontal, 24).padding(.top, 8)
+
+                // MARK: - Description Area
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Kitap Hakkında")
+                        .font(.title3.bold())
+
+                    if let description = item.description, !description.isEmpty {
+                        Text(description)
+                            .font(.body)
+                            .foregroundStyle(.secondary)
+                            .lineSpacing(6)
+                    } else {
+                        Text("Bu kitap için herhangi bir açıklama bulunmuyor.")
+                            .font(.body)
+                            .foregroundStyle(.secondary.opacity(0.8))
+                            .italic()
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 24)
+                
+                Spacer(minLength: 60)
             }
         }
-        .ignoresSafeArea(edges: .top)
         .navigationBarTitleDisplayMode(.inline)
+        .background(Color(uiColor: .systemGroupedBackground))
     }
 
     private func statusIcon(for status: ReadingStatus) -> String {
@@ -169,19 +147,23 @@ struct BookPreviewDetail: View {
     }
 }
 
-private struct PreviewDetailItem: View {
+// MARK: - Meta Stat Box UI Component
+private struct MetaStatBox: View {
     let title: String
     let value: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.caption)
+        VStack(spacing: 4) {
+            Text(title.uppercased())
+                .font(.caption2)
+                .fontWeight(.bold)
                 .foregroundStyle(.secondary)
+            
             Text(value)
                 .font(.subheadline)
-                .fontWeight(.medium)
-                .lineLimit(2)
+                .fontWeight(.bold)
+                .foregroundStyle(.primary)
+                .lineLimit(1)
         }
     }
 }

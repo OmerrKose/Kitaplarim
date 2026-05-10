@@ -120,13 +120,23 @@ struct ScannedBooksView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
-                        dismiss()
-                        onDismiss?()
+                        dismiss()          // X: close only, do NOT reopen scanner
                     } label: {
                         Image(systemName: "xmark.circle")
                             .font(.title2)
                             .foregroundStyle(.gray)
                     }
+                }
+
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        dismiss()
+                        onDismiss?()       // Scan More: dismiss then reopen scanner
+                    } label: {
+                        Label("Scan More", systemImage: "barcode.viewfinder")
+                            .font(.subheadline)
+                    }
+                    .disabled(viewModel.isLookingUp)
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
