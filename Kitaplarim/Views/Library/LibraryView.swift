@@ -52,14 +52,8 @@ struct LibraryView: View {
             let statusMatch = selectedStatus == nil || book.status == selectedStatus
             let genreMatch  = selectedGenre  == nil || book.genre  == selectedGenre
 
-            // Search matches: title, authors, AND publisher name
-            let q = searchText.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-            let searchMatch = searchText.isEmpty ||
-                book.title.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q) ||
-                book.authors.contains {
-                    $0.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q)
-                } ||
-                (book.publisher ?? "").folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q)
+            // Search matches utilizing domain model logic
+            let searchMatch = book.matches(query: searchText)
 
             return statusMatch && genreMatch && searchMatch
         }

@@ -18,46 +18,137 @@ struct BookDetailView: View {
     @State private var notesText = ""
     @State private var pageInput = ""
 
-    // Parallax tracking (negative = scrolled down)
-    @State private var scrollOffset: CGFloat = 0
-    private let heroHeight: CGFloat = 380
-    private let collapseThreshold: CGFloat = 240
-
     var body: some View {
         ScrollView {
-            VStack(spacing: 0) {
-                // Invisible anchor at top — measures scroll offset
-                GeometryReader { geo in
-                    Color.clear
-                        .preference(
-                            key: ScrollOffsetKey.self,
-                            value: geo.frame(in: .named("detailScroll")).minY
-                        )
-                }
-                .frame(height: 0)
+            VStack(spacing: 24) {
+                
+                // MARK: - Hero Cover Art
+                VStack(spacing: 16) {
+                    Group {
+                        if let data = book.coverImageData, let ui = UIImage(data: data) {
+                            Image(uiImage: ui).resizable().aspectRatio(contentMode: .fit)
+                        } else if let url = book.thumbnailURL {
+                            CachedAsyncImage(url: url) { img in
+                                img.resizable().aspectRatio(contentMode: .fit)
+                            } placeholder: {
+                                RoundedRectangle(cornerRadius: 12)
+                                    .foregroundStyle(Color(uiColor: .systemGray5))
+                                    .overlay(ProgressView())
+                            }
+                        } else {
+                            RoundedRectangle(cornerRadius: 12)
+                                .foregroundStyle(Color(uiColor: .systemGray5))
+                                .overlay(Image(systemName: "book.closed").font(.system(size: 48)).foregroundStyle(.gray.opacity(0.5)))
+                        }
+                    }
+                    .frame(width: 160, height: 240)
+                    .cornerRadius(8)
+                    // Modern large drop shadow directly on the cover
+                    .shadow(color: .black.opacity(0.35), radius: 24, x: 0, y: 12)
+                    .shadow(color: .black.opacity(0.15), radius: 8, x: 0, y: 4)
 
-                heroHeader
-                contentCard
+                    // Title & Authors
+                    VStack(spacing: 6) {
+                        Text(book.title)
+                            .font(.title2)
+                            .fontWeight(.bold)
+                            .multilineTextAlignment(.center)
+                            .foregroundStyle(.primary)
+                            .padding(.horizontal)
+
+                        if !book.authors.isEmpty {
+                            Text(book.authors.joined(separator: ", "))
+                                .font(.headline)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+                                .padding(.horizontal)
+                        }
+                        
+                        StarRatingView(rating: Binding(
+                            get: { book.rating ?? 0 },
+                            set: { book.rating = $0 == book.rating ? nil : $0 }
+                        ))
+                        .padding(.top, 4)
+                    }
+                }
+                .padding(.top, 24)
+
+                // MARK: - App Store Style Meta Stats
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 24) {
+                        Spacer(minLength: 8)
+                        if let date = book.publishedDate {
+                            MetaStatBox(title: "YAYIN", value: String(date.prefix(4)))
+                        }
+                        if let genre = book.genre ?? book.categories?.first {
+                            MetaStatBox(title: "TÜR", value: genre)
+                        }
+                        if let pages = book.pageCount {
+                            MetaStatBox(title: "SAYFA", value: "\(pages)")
+                        }
+                        if let publisher = book.publisher {
+                            MetaStatBox(title: "YAYINEVİ", value: publisher)
+                        }
+                        Spacer(minLength: 8)
+                    }
+                }
+                
+                // MARK: - Content Cards
+                VStack(spacing: 0) {
+                    
+                    // Status Picker
+                    Picker(LocalizedStringKey("Status"), selection: $book.status) {
+                        ForEach(ReadingStatus.allCases) { status in
+                            Text(LocalizedStringKey(status.rawValue)).tag(status)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal)
+                    .padding(.top, 24)
+                    .padding(.bottom, 20)
+                    .onChange(of: book.status) { _, newStatus in
+                        if newStatus == .read && book.finishedDate == nil {
+                            book.finishedDate = Date()
+                        } else if newStatus != .read {
+                            book.finishedDate = nil
+                        }
+                    }
+
+                    // Reading Progress
+                    if book.status == .reading {
+                        divider
+                        readingProgressSection(totalPages: book.pageCount)
+                    }
+
+                    divider
+                    listsSection
+                    divider
+
+                    if let description = book.descriptionText, !description.isEmpty {
+                        descriptionSection(text: description)
+                        divider
+                    }
+
+                    notesSection
+                    divider
+                    detailsSection
+
+                    Spacer(minLength: 48)
+                }
+                .background(Color(uiColor: .systemBackground))
+                .clipShape(
+                    UnevenRoundedRectangle(cornerRadii: .init(topLeading: 24, bottomLeading: 0, bottomTrailing: 0, topTrailing: 24))
+                )
             }
-        }
-        .coordinateSpace(name: "detailScroll")
-        .onPreferenceChange(ScrollOffsetKey.self) { value in
-            scrollOffset = value
         }
         .scrollDismissesKeyboard(.interactively)
         .onTapGesture {
             UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         }
-        .ignoresSafeArea(edges: .top)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .principal) {
-                miniNavbarTitle
-                    .opacity(miniTitleOpacity)
-                    .animation(.easeInOut(duration: 0.18), value: scrollOffset)
-            }
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Edit") { showEditSheet = true }
+                Button("Düzenle") { showEditSheet = true }
             }
         }
         .sheet(isPresented: $showEditSheet) {
@@ -67,189 +158,10 @@ struct BookDetailView: View {
             notesText = book.personalNotes ?? ""
             pageInput = book.currentPage.map { String($0) } ?? ""
         }
+        .background(Color(uiColor: .systemGroupedBackground))
     }
 
-    // MARK: - Parallax maths
-
-    /// Scroll distance past top (positive = scrolled down)
-    private var scrolledPast: CGFloat { max(0, -scrollOffset) }
-
-    /// 1.0 → 0.38 as user scrolls past threshold
-    private var coverScale: CGFloat {
-        let p = min(scrolledPast / collapseThreshold, 1.0)
-        return max(0.38, 1.0 - 0.62 * p)
-    }
-
-    /// Mini title fades in after ~80% of collapseThreshold
-    private var miniTitleOpacity: Double {
-        let start = collapseThreshold * 0.75
-        let end   = collapseThreshold * 1.0
-        return Double(max(0, min((scrolledPast - start) / (end - start), 1)))
-    }
-
-    // MARK: - Mini Navbar Title
-
-    private var miniNavbarTitle: some View {
-        HStack(spacing: 8) {
-            Group {
-                if let data = book.coverImageData, let ui = UIImage(data: data) {
-                    Image(uiImage: ui).resizable().aspectRatio(contentMode: .fill)
-                } else if let url = book.thumbnailURL {
-                    CachedAsyncImage(url: url) { img in img.resizable().aspectRatio(contentMode: .fill) }
-                        placeholder: { Color.gray.opacity(0.3) }
-                } else {
-                    Color.gray.opacity(0.3)
-                        .overlay(Image(systemName: "book.closed").foregroundStyle(.gray))
-                }
-            }
-            .frame(width: 24, height: 36)
-            .clipShape(RoundedRectangle(cornerRadius: 4))
-            .shadow(radius: 2)
-
-            Text(book.title)
-                .font(.headline)
-                .lineLimit(1)
-        }
-    }
-
-    // MARK: - Hero Header
-
-    private var heroHeader: some View {
-        ZStack(alignment: .bottom) {
-            // Blurred parallax background
-            GeometryReader { geo in
-                let minY = geo.frame(in: .named("detailScroll")).minY
-                let stretch = max(0, minY)   // overscroll stretch upward
-                let bgHeight = heroHeight + stretch
-
-                Group {
-                    if let url = book.thumbnailURL {
-                        CachedAsyncImage(url: url) { img in
-                            img.resizable().aspectRatio(contentMode: .fill)
-                        } placeholder: { Color.indigo.opacity(0.5) }
-                    } else {
-                        LinearGradient(
-                            colors: [.indigo.opacity(0.8), .purple.opacity(0.5)],
-                            startPoint: .topLeading, endPoint: .bottomTrailing
-                        )
-                    }
-                }
-                .frame(width: geo.size.width, height: bgHeight)
-                .clipped()
-                .blur(radius: 24)
-                .overlay(Color.black.opacity(0.42))
-                .offset(y: -stretch)   // pin to top on overscroll
-            }
-            .frame(height: heroHeight)
-
-            // Cover + text — cover shrinks on scroll
-            VStack(spacing: 14) {
-                Spacer()
-
-                Group {
-                    if let data = book.coverImageData, let ui = UIImage(data: data) {
-                        Image(uiImage: ui).resizable().aspectRatio(contentMode: .fit)
-                    } else if let url = book.thumbnailURL {
-                        CachedAsyncImage(url: url) { img in
-                            img.resizable().aspectRatio(contentMode: .fit)
-                        } placeholder: {
-                            RoundedRectangle(cornerRadius: 14)
-                                .foregroundStyle(.white.opacity(0.15))
-                                .overlay(Image(systemName: "book.closed").font(.system(size: 48)).foregroundStyle(.white.opacity(0.5)))
-                        }
-                    } else {
-                        RoundedRectangle(cornerRadius: 14)
-                            .foregroundStyle(.white.opacity(0.15))
-                            .overlay(Image(systemName: "book.closed").font(.system(size: 48)).foregroundStyle(.white.opacity(0.5)))
-                    }
-                }
-                .frame(width: 140, height: 210)
-                .cornerRadius(14)
-                .shadow(color: .black.opacity(0.45), radius: 18, y: 10)
-                .scaleEffect(coverScale, anchor: .top)
-                .offset(y: -scrolledPast * 0.25 * (1 - coverScale) * 2)
-
-                VStack(spacing: 5) {
-                    Text(book.title)
-                        .font(.title2.bold())
-                        .multilineTextAlignment(.center)
-                        .foregroundStyle(.white)
-                        .shadow(radius: 2)
-                        .opacity(Double(coverScale))
-
-                    if !book.authors.isEmpty {
-                        Text(book.authors.joined(separator: ", "))
-                            .font(.subheadline)
-                            .foregroundStyle(.white.opacity(0.8))
-                            .multilineTextAlignment(.center)
-                            .opacity(Double(coverScale))
-                    }
-
-                    StarRatingView(rating: Binding(
-                        get: { book.rating ?? 0 },
-                        set: { book.rating = $0 == book.rating ? nil : $0 }
-                    ))
-                    .padding(.top, 2)
-                    .opacity(Double(coverScale))
-                }
-                .padding(.horizontal)
-                .padding(.bottom, 36)
-            }
-            .frame(height: heroHeight)
-        }
-        .frame(height: heroHeight)
-    }
-
-    // MARK: - Content Card
-
-    private var contentCard: some View {
-        VStack(spacing: 0) {
-            // Status Picker (no divider beneath)
-            Picker(LocalizedStringKey("Status"), selection: $book.status) {
-                ForEach(ReadingStatus.allCases) { status in
-                    Text(LocalizedStringKey(status.rawValue)).tag(status)
-                }
-            }
-            .pickerStyle(.segmented)
-            .padding(.horizontal)
-            .padding(.top, 24)
-            .padding(.bottom, 20)
-            .onChange(of: book.status) { _, newStatus in
-                if newStatus == .read && book.finishedDate == nil {
-                    book.finishedDate = Date()
-                } else if newStatus != .read {
-                    book.finishedDate = nil
-                }
-            }
-
-            // Reading Progress
-            if book.status == .reading {
-                divider
-                readingProgressSection(totalPages: book.pageCount)
-            }
-
-            divider
-            listsSection
-            divider
-
-            if let description = book.descriptionText, !description.isEmpty {
-                descriptionSection(text: description)
-                divider
-            }
-
-            notesSection
-            divider
-            detailsSection
-
-            Spacer(minLength: 48)
-        }
-        .background(Color(uiColor: .systemBackground))
-        .cornerRadius(20)
-        .padding(.top, 8)
-    }
-
-    // MARK: - Reading Progress
-
+    // MARK: - Reading Progress Section
     private func readingProgressSection(totalPages: Int?) -> some View {
         let current = Double(book.currentPage ?? 0)
         let total = Double(totalPages ?? 0)
@@ -307,7 +219,7 @@ struct BookDetailView: View {
                         }
                     }
                 if let tp = totalPages {
-                    Text("/ \(tp) pages")
+                    Text("/ \(tp) sayfalar")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -318,8 +230,7 @@ struct BookDetailView: View {
         .padding(.vertical, 20)
     }
 
-    // MARK: - Lists
-
+    // MARK: - Lists Section
     private var listsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Label(LocalizedStringKey("Lists"), systemImage: "list.bullet")
@@ -341,23 +252,24 @@ struct BookDetailView: View {
         .padding(.bottom, 20)
     }
 
-    // MARK: - Description
-
+    // MARK: - Description Section
     private func descriptionSection(text: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             Label(LocalizedStringKey("Description"), systemImage: "text.alignleft").font(.headline)
-            Text(text).font(.body).foregroundStyle(.secondary)
+            Text(text)
+                .font(.body)
+                .lineSpacing(6)
+                .foregroundStyle(.secondary)
         }
         .padding(.horizontal)
         .padding(.vertical, 20)
     }
 
-    // MARK: - Notes
-
+    // MARK: - Notes Section
     private var notesSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Label(LocalizedStringKey("My Notes"), systemImage: "note.text").font(.headline)
+                Label("Kişisel Notlarım", systemImage: "note.text").font(.headline)
                 Spacer()
                 Button {
                     if isEditingNotes { book.personalNotes = notesText.isEmpty ? nil : notesText }
@@ -391,17 +303,23 @@ struct BookDetailView: View {
                         }
                     }
             } else if let notes = book.personalNotes, !notes.isEmpty {
-                Text(notes).font(.body).foregroundStyle(.secondary).padding(.horizontal)
+                Text(notes)
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .lineSpacing(4)
+                    .padding(.horizontal)
             } else {
-                Text(LocalizedStringKey("Tap Edit to add a personal note..."))
-                    .font(.body).foregroundStyle(.tertiary).italic().padding(.horizontal)
+                Text("Not eklemek için düzenle ikonuna dokunun...")
+                    .font(.body)
+                    .foregroundStyle(.tertiary)
+                    .italic()
+                    .padding(.horizontal)
             }
         }
         .padding(.vertical, 20)
     }
 
-    // MARK: - Details
-
+    // MARK: - Details Section
     private var detailsSection: some View {
         VStack(alignment: .leading, spacing: 0) {
             Label(LocalizedStringKey("Details"), systemImage: "info.circle")
@@ -411,52 +329,44 @@ struct BookDetailView: View {
                 .padding(.bottom, 12)
 
             VStack(spacing: 0) {
-                // MARK: People & Classification
+                // MARK: Classification & People
                 if let translators = book.translators, !translators.isEmpty {
-                    detailRow(icon: "person.2", label: "Translators", value: translators.joined(separator: ", "))
+                    detailRow(icon: "person.2", label: "Çevirmenler", value: translators.joined(separator: ", "))
                     Divider().padding(.leading, 50)
                 }
                 if let categories = book.categories, !categories.isEmpty {
-                    detailRow(icon: "folder", label: "Categories", value: categories.joined(separator: ", "))
-                    Divider().padding(.leading, 50)
-                } else if let genre = book.genre {
-                    // Fallback to legacy genre
-                    detailRow(icon: "folder", label: "Genre", value: genre)
+                    detailRow(icon: "folder", label: "Kategoriler", value: categories.joined(separator: ", "))
                     Divider().padding(.leading, 50)
                 }
                 if let tags = book.tags, !tags.isEmpty {
-                    detailRow(icon: "tag", label: "Tags", value: tags.joined(separator: ", "))
+                    detailRow(icon: "tag", label: "Etiketler", value: tags.joined(separator: ", "))
                     Divider().padding(.leading, 50)
                 }
                 if let series = book.series {
                     let seriesVal = [series, book.seriesNumber].compactMap { $0 }.joined(separator: " #")
-                    detailRow(icon: "books.vertical", label: "Series", value: seriesVal)
+                    detailRow(icon: "books.vertical", label: "Seri", value: seriesVal)
                     Divider().padding(.leading, 50)
                 }
 
                 // MARK: Publication Info
                 if let publisher = book.publisher {
-                    detailRow(icon: "building.2", label: "Publisher", value: publisher)
+                    detailRow(icon: "building.2", label: "Yayınevi", value: publisher)
                     Divider().padding(.leading, 50)
                 }
                 if let place = book.publicationPlace {
-                    detailRow(icon: "mappin.and.ellipse", label: "Pub. Place", value: place)
+                    detailRow(icon: "mappin.and.ellipse", label: "Basım Yeri", value: place)
                     Divider().padding(.leading, 50)
                 }
                 if let date = book.publishedDate {
-                    detailRow(icon: "calendar", label: "Published", value: date)
-                    Divider().padding(.leading, 50)
-                }
-                if let origDate = book.originalPublishedDate {
-                    detailRow(icon: "clock.arrow.circlepath", label: "Orig. Pub.", value: origDate)
+                    detailRow(icon: "calendar", label: "Yayın Tarihi", value: date)
                     Divider().padding(.leading, 50)
                 }
                 if let langs = book.languages, !langs.isEmpty {
-                    detailRow(icon: "globe", label: "Languages", value: langs.joined(separator: ", "))
+                    detailRow(icon: "globe", label: "Diller", value: langs.joined(separator: ", "))
                     Divider().padding(.leading, 50)
                 }
                 if let pages = book.pageCount {
-                    detailRow(icon: "doc.text", label: "Pages", value: "\(pages)")
+                    detailRow(icon: "doc.text", label: "Sayfa Sayısı", value: "\(pages)")
                     Divider().padding(.leading, 50)
                 }
                 if let isbn = book.isbn {
@@ -466,15 +376,15 @@ struct BookDetailView: View {
 
                 // MARK: Purchase Info
                 if let pDate = book.purchaseDate {
-                    detailRow(icon: "cart", label: "Purchased", value: pDate.formatted(Date.FormatStyle().day().month(.wide).year()))
+                    detailRow(icon: "cart", label: "Satın Alma", value: pDate.formatted(Date.FormatStyle().day().month(.wide).year()))
                     Divider().padding(.leading, 50)
                 }
                 if let price = book.purchasePrice, let currency = book.purchaseCurrency {
-                    detailRow(icon: "banknote", label: "Price", value: "\(currency) \(String(format: "%.2f", price))")
+                    detailRow(icon: "banknote", label: "Fiyat", value: "\(currency) \(String(format: "%.2f", price))")
                     Divider().padding(.leading, 50)
                 }
 
-                detailRow(icon: "clock", label: "Added",
+                detailRow(icon: "clock", label: "Eklenme Tarihi",
                           value: book.addedDate.formatted(Date.FormatStyle().day().month(.wide).year()))
             }
             .background(Color(uiColor: .secondarySystemBackground))
@@ -485,14 +395,23 @@ struct BookDetailView: View {
     }
 
     private func detailRow(icon: String, label: String, value: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: icon).foregroundStyle(.indigo).frame(width: 22, alignment: .center)
-            Text(LocalizedStringKey(label)).foregroundStyle(.secondary).frame(width: 100, alignment: .leading)
-            Text(value).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: icon)
+                .foregroundStyle(.indigo)
+                .frame(width: 24, alignment: .center)
+            Text(label)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .frame(width: 100, alignment: .leading)
+            Text(value)
+                .font(.subheadline)
+                .fontWeight(.medium)
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer()
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(.vertical, 10)
     }
 
     // MARK: - Helpers
@@ -524,9 +443,23 @@ struct BookDetailView: View {
     }
 }
 
-// MARK: - Scroll Offset Preference Key
+// MARK: - Meta Stat Box UI Component
+private struct MetaStatBox: View {
+    let title: String
+    let value: String
 
-private struct ScrollOffsetKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+    var body: some View {
+        VStack(spacing: 4) {
+            Text(title.uppercased())
+                .font(.caption2)
+                .fontWeight(.bold)
+                .foregroundStyle(.secondary)
+            
+            Text(value)
+                .font(.subheadline)
+                .fontWeight(.bold)
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+        }
+    }
 }

@@ -29,14 +29,12 @@ struct ListsView: View {
 
     var filteredLists: [LibraryList] {
         guard !searchText.isEmpty else { return lists }
-        let query = searchText.lowercased()
+        let query = searchText.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+        
         return lists.filter { list in
-            if list.name.lowercased().contains(query) { return true }
+            if list.name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(query) { return true }
             if let books = list.books {
-                return books.contains { book in
-                    book.title.lowercased().contains(query) ||
-                    book.authors.contains { $0.lowercased().contains(query) }
-                }
+                return books.contains { $0.matches(query: searchText) }
             }
             return false
         }

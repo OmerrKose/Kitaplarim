@@ -238,7 +238,7 @@ struct BookFormView: View {
 
     private var infoSection: some View {
         Section {
-            labeledField(icon: "text.cursor", label: "Başlık", text: $title, placeholder: "Kitap başlığı")
+            FormTextFieldRow(icon: "text.cursor", label: "Başlık", text: $title, placeholder: "Kitap başlığı")
             TokenInputField(title: "Yazar(lar)", placeholder: "Yazar ekle...",
                             tokens: $authors, suggestions: allAuthors, icon: "person.fill")
         } header: {
@@ -263,9 +263,9 @@ struct BookFormView: View {
                             tokens: $translators, suggestions: allTranslators, icon: "person.2")
             TokenInputField(title: "Diller", placeholder: "Dil ekle...",
                             tokens: $languages, suggestions: allLanguages, icon: "globe")
-            labeledField(icon: "books.vertical", label: "Seri", text: $series, placeholder: "Seri adı")
+            FormTextFieldRow(icon: "books.vertical", label: "Seri", text: $series, placeholder: "Seri adı")
             if !series.isEmpty {
-                labeledField(icon: "number", label: "Numara", text: $seriesNumber, placeholder: "Cilt / numara")
+                FormTextFieldRow(icon: "number", label: "Numara", text: $seriesNumber, placeholder: "Cilt / numara")
             }
         } header: {
             Text("Detaylar")
@@ -277,7 +277,7 @@ struct BookFormView: View {
             TokenInputField(title: "Yayınevi", placeholder: "Yayınevi ekle...",
                             tokens: $publishers, suggestions: allPublishers, icon: "building.2")
 
-            labeledField(icon: "mappin.and.ellipse", label: "Yayın Yeri",
+            FormTextFieldRow(icon: "mappin.and.ellipse", label: "Yayın Yeri",
                          text: $publicationPlace, placeholder: "Şehir, Ülke")
 
             // Yayın Tarihi — toggle yok, her zaman görünür, opsiyonel temizlenebilir
@@ -294,10 +294,10 @@ struct BookFormView: View {
                 date: $originalPublishedDate
             )
 
-            labeledField(icon: "doc.text", label: "Sayfa Sayısı", text: $totalPages,
+            FormTextFieldRow(icon: "doc.text", label: "Sayfa Sayısı", text: $totalPages,
                          placeholder: "0", keyboardType: .numberPad)
 
-            labeledField(icon: "barcode", label: "ISBN", text: $isbn, placeholder: "ISBN-10 veya 13")
+            FormTextFieldRow(icon: "barcode", label: "ISBN", text: $isbn, placeholder: "ISBN-10 veya 13")
 
         } header: {
             Text("Yayın Bilgileri")
@@ -319,10 +319,10 @@ struct BookFormView: View {
                     )
                 )
 
-                labeledField(icon: "dollarsign.circle", label: "Para Birimi",
+                FormTextFieldRow(icon: "dollarsign.circle", label: "Para Birimi",
                              text: $purchaseCurrency, placeholder: "USD, TRY...")
 
-                labeledField(icon: "banknote", label: "Fiyat",
+                FormTextFieldRow(icon: "banknote", label: "Fiyat",
                              text: $purchasePrice, placeholder: "0,00", keyboardType: .decimalPad)
             }
         } header: {
@@ -383,25 +383,6 @@ struct BookFormView: View {
         }
     }
 
-    /// Consistent labeled row: icon + label on the left, trailing text field on the right.
-    private func labeledField(
-        icon: String,
-        label: String,
-        text: Binding<String>,
-        placeholder: String,
-        keyboardType: UIKeyboardType = .default
-    ) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon).foregroundStyle(.indigo).frame(width: 22)
-            Text(LocalizedStringKey(label)).foregroundStyle(.primary)
-            Spacer(minLength: 8)
-            TextField(LocalizedStringKey(placeholder), text: text)
-                .keyboardType(keyboardType)
-                .multilineTextAlignment(.trailing)
-                .foregroundStyle(.secondary)
-                .textInputAutocapitalization(.never)
-        }
-    }
 
     // ──────────────────────────────────────────────────────────
     // MARK: - Populate (edit mode only)

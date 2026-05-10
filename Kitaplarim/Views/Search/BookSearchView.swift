@@ -20,8 +20,10 @@ enum SearchScope: String, CaseIterable, Identifiable {
 struct BookSearchView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isSearching) private var isSearching
 
     @State private var searchText = ""
+    @State private var isSearchActive = false
     @State private var activeQuery = ""
     @State private var searchResults: [BookItem] = []
     @State private var isLoading = false
@@ -49,21 +51,27 @@ struct BookSearchView: View {
     // Kütüphanede filtrelenmiş sonuçlar
     private var libraryResults: [Book] {
         guard !searchText.isEmpty else { return [] }
-        let q = searchText.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-        return allBooks.filter { book in
-            book.title.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q) ||
-            book.authors.contains {
-                $0.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q)
-            } ||
-            (book.publisher ?? "").folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q)
-        }
+        return allBooks.filter { $0.matches(query: searchText) }
     }
 
     var body: some View {
         // Scope picker: safeAreaInset ile List'in üstüne, search bar'ın hemen altına yerleşiyor
         List {
-            // ─── Son Aramalar — scope'tan bağımsız, online'da görünür ───────
-            if searchScope == .online && !recentSearches.isEmpty {
+            // Floating Kapsam Seçici safeAreaInset'e taşındı.
+
+            if isLoading {
+                HStack {
+                    Spacer()
+                    ProgressView("Kitaplar aranıyor...")
+                        .padding()
+                    Spacer()
+                }
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+            }
+
+            // ─── Son Aramalar — scope'tan bağımsız, sadece online ve boşken ─
+            if searchScope == .online && !recentSearches.isEmpty && searchText.isEmpty {
                 Section {
                     ForEach(recentSearches) { recent in
                         Button {
@@ -101,38 +109,42 @@ struct BookSearchView: View {
                 }
             } else {
                 if searchScope == .library {
-                    ContentUnavailableView {
-                        Label("Kütüphanede Ara", systemImage: "books.vertical")
-                    } description: {
-                        Text("Kütüphanendeki kitaplar arasında arama yap.")
-                    }
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
+                    CustomEmptyStateView(
+                        icon: "books.vertical",
+                        title: "Kütüphanede Ara",
+                        description: "Kütüphanendeki kitaplar arasında arama yap."
+                    )
                 } else if recentSearches.isEmpty {
-                    ContentUnavailableView {
-                        Label("Kitap Ara", systemImage: "magnifyingglass")
-                    } description: {
-                        Text("Başlık, yazar veya ISBN ile kitap ara ve kütüphanene ekle.")
-                    }
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
+                    CustomEmptyStateView(
+                        icon: "magnifyingglass",
+                        title: "Kitap Ara",
+                        description: "Başlık, yazar veya ISBN ile kitap ara ve kütüphanene ekle."
+                    )
                 }
             }
         }
-        // ─── Scope picker: List'in üstünde, search bar'ın hemen altında ────
         .safeAreaInset(edge: .top, spacing: 0) {
-            Picker("Kapsam", selection: $searchScope) {
-                ForEach(SearchScope.allCases) { scope in
-                    Text(scope.rawValue).tag(scope)
+            if isSearchActive || !searchText.isEmpty {
+                VStack(spacing: 0) {
+                    Picker("Kapsam", selection: $searchScope) {
+                        ForEach(SearchScope.allCases) { scope in
+                            Text(scope.rawValue).tag(scope)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                    .background(.regularMaterial)
+                    
+                    Divider()
                 }
+                .transition(.move(edge: .top).combined(with: .opacity))
+                .animation(.easeInOut(duration: 0.2), value: isSearchActive)
             }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .background(.bar)  // navigation bar'la aynı malzeme
         }
         .searchable(
             text: $searchText,
+            isPresented: $isSearchActive,
             placement: .navigationBarDrawer(displayMode: .always),
             prompt: searchScope == .online ? "Çevrimiçi kitap ara..." : "Kütüphanende ara..."
         )
@@ -149,10 +161,12 @@ struct BookSearchView: View {
                 searchResults = []
                 errorMessage = nil
                 activeQuery = ""
-            } else if searchScope == .online && newValue.count > 3 && activeQuery.isEmpty {
+            } else if searchScope == .online && newValue.count >= 3 {
+                // Debounce implemented to reduce 429 Rate Limit error occurrences
+                activeQuery = ""
                 Task {
                     try? await Task.sleep(nanoseconds: 500_000_000)
-                    if searchText == newValue {
+                    if searchText == newValue && activeQuery.isEmpty {
                         activeQuery = newValue
                         performSearch(query: newValue)
                     }
@@ -200,13 +214,7 @@ struct BookSearchView: View {
 
     @ViewBuilder
     private var onlineResultsSection: some View {
-        if isLoading {
-            Section {
-                ProgressView()
-                    .frame(maxWidth: .infinity, alignment: .center)
-            }
-            .listRowSeparator(.hidden)
-        } else if let msg = errorMessage {
+        if let msg = errorMessage {
             Section {
                 VStack(spacing: 12) {
                     Image(systemName: "wifi.exclamationmark")
@@ -235,18 +243,18 @@ struct BookSearchView: View {
             }
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
+        } else if isLoading {
+            // Zaten yukarıda spinner eklendiğinden buraya eklemeye gerek yok
         } else if searchResults.isEmpty {
             Section {
-                ContentUnavailableView {
-                    Label("Sonuç Yok", systemImage: "book.closed")
-                } description: {
-                    Text("\"\(searchText)\" için kitap bulunamadı.")
-                } actions: {
-                    Button("Manuel Ekle") { showManualEntry = true }
-                        .buttonStyle(.borderedProminent)
-                }
+                CustomEmptyStateView(
+                    icon: "book.closed",
+                    title: "Sonuç Yok",
+                    description: "\"\(searchText)\" için kitap bulunamadı.",
+                    actionTitle: "Manuel Ekle",
+                    action: { showManualEntry = true }
+                )
             }
-            .listRowSeparator(.hidden)
         } else {
             Section {
                 ForEach(searchResults) { item in
@@ -268,13 +276,12 @@ struct BookSearchView: View {
     private var libraryResultsSection: some View {
         if libraryResults.isEmpty {
             Section {
-                ContentUnavailableView {
-                    Label("Sonuç Yok", systemImage: "books.vertical")
-                } description: {
-                    Text("Kütüphanende \"\(searchText)\" ile eşleşen kitap yok.")
-                }
+                CustomEmptyStateView(
+                    icon: "books.vertical",
+                    title: "Sonuç Yok",
+                    description: "Kütüphanende \"\(searchText)\" ile eşleşen kitap yok."
+                )
             }
-            .listRowSeparator(.hidden)
         } else {
             Section {
                 ForEach(libraryResults) { book in
@@ -387,14 +394,24 @@ struct BookSearchView: View {
 
         Task {
             do {
-                // Google Books önce — description ve kapak içeriyor
-                let googleResults = try await googleBooksAPI.searchBooks(query: query)
+                // 1. Google Books dene, eğer hata fırlatırsa (Örn 429 Kota Açımı) sessizce geç.
+                var googleResults = [BookItem]()
+                do {
+                    googleResults = try await googleBooksAPI.searchBooks(query: query)
+                } catch {
+                    googleResults = []
+                }
+                
                 if !googleResults.isEmpty {
                     await MainActor.run { searchResults = googleResults }
                 } else {
-                    // Fallback: OpenLibrary
+                    // 2. Google Books başarısız olursa OpenLibrary kullan (Fallback)
                     let openResults = try await openLibraryAPI.searchBooks(query: query)
-                    await MainActor.run { searchResults = openResults }
+                    if openResults.isEmpty {
+                        await MainActor.run { searchResults = [] }
+                    } else {
+                        await MainActor.run { searchResults = openResults }
+                    }
                 }
             } catch let urlError as URLError {
                 let msg: String
