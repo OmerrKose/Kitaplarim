@@ -86,11 +86,11 @@ struct ListsView: View {
     }
     
     private func deleteLists(offsets: IndexSet) {
+        let idsToDelete = offsets.map { filteredLists[$0].id }
         withAnimation {
-            let listsToDelete = offsets.map { filteredLists[$0] }
-            for list in listsToDelete {
-                modelContext.delete(list)
-            }
+            try? modelContext.delete(model: LibraryList.self, where: #Predicate { list in
+                idsToDelete.contains(list.id)
+            })
         }
     }
 }

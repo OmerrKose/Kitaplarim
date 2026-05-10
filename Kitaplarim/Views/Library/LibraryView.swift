@@ -199,10 +199,11 @@ struct LibraryView: View {
     }
     
     private func deleteBooks(offsets: IndexSet) {
+        let idsToDelete = offsets.map { filteredBooks[$0].id }
         withAnimation {
-            for index in offsets {
-                modelContext.delete(filteredBooks[index])
-            }
+            try? modelContext.delete(model: Book.self, where: #Predicate { book in
+                idsToDelete.contains(book.id)
+            })
         }
     }
 
