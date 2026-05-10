@@ -83,15 +83,6 @@ class ImageCache {
         }
     }
 
-    func clearCache() {
-        cache.removeAllObjects()
-        ioQueue.async { [weak self] in
-            guard let self = self else { return }
-            try? self.fileManager.removeItem(at: self.cacheDirectory)
-            try? self.fileManager.createDirectory(at: self.cacheDirectory, withIntermediateDirectories: true)
-        }
-    }
-
     private func sha256(_ string: String) -> String {
         let inputData = Data(string.utf8)
         let hashed = SHA256.hash(data: inputData)
