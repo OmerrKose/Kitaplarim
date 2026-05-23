@@ -20,7 +20,6 @@ enum SearchScope: String, CaseIterable, Identifiable {
 struct BookSearchView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.isSearching) private var isSearching
 
     @State private var searchText = ""
     @State private var isSearchActive = false
@@ -35,118 +34,47 @@ struct BookSearchView: View {
     @State private var showCameraDeniedAlert = false
     @State private var scannerVM = ScannerViewModel()
 
-    // Kapsam seçici — safeAreaInset ile üstte sabit durur
     @State private var searchScope: SearchScope = .online
 
-    // Recent Searches Persistence
     @AppStorage("recentSearches") private var recentSearchesData: Data = Data()
     @State private var recentSearches: [RecentSearch] = []
 
-    // Kütüphane araması için
     @Query private var allBooks: [Book]
 
     private let openLibraryAPI = OpenLibraryAPI()
     private let googleBooksAPI = GoogleBooksAPI()
 
-    // Kütüphanede filtrelenmiş sonuçlar
     private var libraryResults: [Book] {
         guard !searchText.isEmpty else { return [] }
         return allBooks.filter { $0.matches(query: searchText) }
     }
 
     var body: some View {
-        // Scope picker: safeAreaInset ile List'in üstüne, search bar'ın hemen altına yerleşiyor
-        List {
-            // Floating Kapsam Seçici safeAreaInset'e taşındı.
+        VStack(spacing: 0) {
+            // ── Scope switcher (Apple Music pill style) ────────────────
+            scopeSwitcher
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 10)
 
-            if isLoading {
-                HStack {
-                    Spacer()
-                    ProgressView("Kitaplar aranıyor...")
-                        .padding()
-                    Spacer()
-                }
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
-            }
+            Divider().opacity(0.4)
 
-            // ─── Son Aramalar — scope'tan bağımsız, sadece online ve boşken ─
-            if searchScope == .online && !recentSearches.isEmpty && searchText.isEmpty {
-                Section {
-                    ForEach(recentSearches) { recent in
-                        Button {
-                            searchText = recent.displayText
-                            activeQuery = recent.query
-                            performSearch(query: recent.query)
-                        } label: {
-                            HStack {
-                                Image(systemName: "clock.arrow.circlepath")
-                                    .foregroundStyle(.secondary)
-                                    .frame(width: 18)
-                                Text(recent.displayText)
-                                    .foregroundStyle(.primary)
-                            }
-                        }
-                    }
-                    .onDelete(perform: deleteRecentSearch)
-                } header: {
-                    HStack {
-                        Text("Son Aramalar")
-                        Spacer()
-                        Button("Temizle") { clearRecentSearches() }
-                            .font(.caption)
+            // ── Content ────────────────────────────────────────────────
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    if searchText.isEmpty {
+                        emptySearchContent
+                    } else {
+                        searchContent
                     }
                 }
-            }
-
-            // ─── İçerik alanı ──────────────────────────────────────────────
-            if !searchText.isEmpty {
-                switch searchScope {
-                case .online:
-                    onlineResultsSection
-                case .library:
-                    libraryResultsSection
-                }
-            } else {
-                if searchScope == .library {
-                    CustomEmptyStateView(
-                        icon: "books.vertical",
-                        title: "Kütüphanede Ara",
-                        description: "Kütüphanendeki kitaplar arasında arama yap."
-                    )
-                } else if recentSearches.isEmpty {
-                    CustomEmptyStateView(
-                        icon: "magnifyingglass",
-                        title: "Kitap Ara",
-                        description: "Başlık, yazar veya ISBN ile kitap ara ve kütüphanene ekle."
-                    )
-                }
-            }
-        }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if isSearchActive || !searchText.isEmpty {
-                VStack(spacing: 0) {
-                    Picker("Kapsam", selection: $searchScope) {
-                        ForEach(SearchScope.allCases) { scope in
-                            Text(scope.rawValue).tag(scope)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                    .background(.regularMaterial)
-                    
-                    Divider()
-                }
-                .transition(.move(edge: .top).combined(with: .opacity))
-                .animation(.easeInOut(duration: 0.2), value: isSearchActive)
             }
         }
         .searchable(
             text: $searchText,
             isPresented: $isSearchActive,
             placement: .navigationBarDrawer(displayMode: .always),
-            prompt: searchScope == .online ? "Çevrimiçi kitap ara..." : "Kütüphanende ara..."
+            prompt: searchScope == .online ? "Başlık, yazar veya ISBN..." : "Kütüphanende ara..."
         )
         .onSubmit(of: .search) {
             if searchScope == .online {
@@ -162,7 +90,6 @@ struct BookSearchView: View {
                 errorMessage = nil
                 activeQuery = ""
             } else if searchScope == .online && newValue.count >= 3 {
-                // Debounce implemented to reduce 429 Rate Limit error occurrences
                 activeQuery = ""
                 Task {
                     try? await Task.sleep(nanoseconds: 500_000_000)
@@ -173,8 +100,20 @@ struct BookSearchView: View {
                 }
             }
         }
-        .onAppear {
-            loadRecentSearches()
+        .onChange(of: searchScope) { _, _ in
+            // Scope değişince online araması yeniden tetiklensin
+            if !searchText.isEmpty && searchScope == .online {
+                activeQuery = ""
+                searchResults = []
+                errorMessage = nil
+                Task {
+                    try? await Task.sleep(nanoseconds: 200_000_000)
+                    if !searchText.isEmpty {
+                        activeQuery = searchText
+                        performSearch(query: searchText)
+                    }
+                }
+            }
         }
         .onAppear { loadRecentSearches() }
         .navigationTitle("Kitap Ara")
@@ -197,7 +136,7 @@ struct BookSearchView: View {
             }
             Button("İptal", role: .cancel) { }
         } message: {
-            Text("Barkod taramak için kamera erişimi gerekli. Ayarlar > Kitaplarim > Kamera'dan etkinleştirin.")
+            Text("Barkod taramak için kamera erişimi gerekli.")
         }
         .sheet(isPresented: $showScanner) { scannerSheet }
         .sheet(isPresented: $showScannedList) {
@@ -205,147 +144,350 @@ struct BookSearchView: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { showScanner = true }
             }
         }
-        .sheet(isPresented: $showManualEntry) { AddBookManualView() }
+        .sheet(isPresented: $showManualEntry) { BookFormView() }
     }
 
-    // MARK: - Online Results Section
+    // MARK: - Scope Switcher (Apple Music style)
+
+    private var scopeSwitcher: some View {
+        HStack(spacing: 0) {
+            ForEach(SearchScope.allCases) { scope in
+                Button {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+                        searchScope = scope
+                    }
+                } label: {
+                    Text(scope.rawValue)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(searchScope == scope ? .white : .primary)
+                        .padding(.vertical, 8)
+                        .frame(maxWidth: .infinity)
+                        .background {
+                            if searchScope == scope {
+                                Capsule()
+                                    .fill(Color.accentColor)
+                                    .matchedGeometryEffect(id: "scopeBackground", in: scopeNamespace)
+                            }
+                        }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(3)
+        .background(Color(uiColor: .secondarySystemFill), in: Capsule())
+    }
+
+    @Namespace private var scopeNamespace
+
+    // MARK: - Empty State (before any search)
 
     @ViewBuilder
-    private var onlineResultsSection: some View {
-        if let msg = errorMessage {
-            Section {
-                VStack(spacing: 12) {
-                    Image(systemName: "wifi.exclamationmark")
-                        .font(.largeTitle)
-                        .foregroundStyle(.orange)
-                    Text("Arama Yapılamadı")
-                        .font(.headline)
-                    Text(msg)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                    HStack(spacing: 12) {
-                        Button("Tekrar Dene") {
-                            errorMessage = nil
-                            activeQuery = ""
-                            performSearch(query: searchText)
-                        }
-                        .buttonStyle(.borderedProminent)
-
-                        Button("Manuel Ekle") { showManualEntry = true }
-                            .buttonStyle(.bordered)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 16)
-            }
-            .listRowSeparator(.hidden)
-            .listRowBackground(Color.clear)
-        } else if isLoading {
-            // Zaten yukarıda spinner eklendiğinden buraya eklemeye gerek yok
-        } else if searchResults.isEmpty {
-            Section {
-                CustomEmptyStateView(
-                    icon: "book.closed",
-                    title: "Sonuç Yok",
-                    description: "\"\(searchText)\" için kitap bulunamadı.",
-                    actionTitle: "Manuel Ekle",
-                    action: { showManualEntry = true }
-                )
-            }
+    private var emptySearchContent: some View {
+        if searchScope == .online {
+            onlineEmptyState
         } else {
-            Section {
-                ForEach(searchResults) { item in
-                    NavigationLink(destination: BookPreviewDetail(item: item, onAdd: { status in
-                        addBook(item, status: status)
-                    })) {
-                        BookSearchRow(item: item) { status in
-                            addBook(item, status: status)
-                        }
-                    }
-                }
-            }
+            libraryEmptyState
         }
     }
 
-    // MARK: - Library Results Section
+    private var onlineEmptyState: some View {
+        VStack(spacing: 0) {
+            // Son aramalar
+            if !recentSearches.isEmpty {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack {
+                        Text("Son Aramalar")
+                            .font(.system(size: 17, weight: .bold))
+                        Spacer()
+                        Button("Temizle") { clearRecentSearches() }
+                            .font(.system(size: 14))
+                            .foregroundStyle(Color.accentColor)
+                    }
+                    .padding(.horizontal, 16)
 
-    @ViewBuilder
-    private var libraryResultsSection: some View {
-        if libraryResults.isEmpty {
-            Section {
-                CustomEmptyStateView(
-                    icon: "books.vertical",
-                    title: "Sonuç Yok",
-                    description: "Kütüphanende \"\(searchText)\" ile eşleşen kitap yok."
-                )
-            }
-        } else {
-            Section {
-                ForEach(libraryResults) { book in
-                    NavigationLink(destination: BookDetailView(book: book)) {
-                        HStack(spacing: 12) {
-                            Group {
-                                if let data = book.coverImageData, let ui = UIImage(data: data) {
-                                    Image(uiImage: ui)
-                                        .resizable().aspectRatio(contentMode: .fill)
-                                } else if let url = book.thumbnailURL {
-                                    AsyncImage(url: url) { phase in
-                                        if case .success(let img) = phase {
-                                            img.resizable().aspectRatio(contentMode: .fill)
-                                        } else {
-                                            Color(uiColor: .tertiarySystemFill)
-                                        }
-                                    }
-                                } else {
-                                    Color(uiColor: .tertiarySystemFill)
-                                        .overlay {
-                                            Image(systemName: "book.closed").foregroundStyle(.secondary)
-                                        }
+                    // Chip grid
+                    FlowLayout(spacing: 8) {
+                        ForEach(recentSearches) { recent in
+                            Button {
+                                searchText = recent.displayText
+                                activeQuery = recent.query
+                                performSearch(query: recent.query)
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "clock")
+                                        .font(.system(size: 12))
+                                        .foregroundStyle(.secondary)
+                                    Text(recent.displayText)
+                                        .font(.system(size: 14))
+                                        .foregroundStyle(.primary)
                                 }
-                            }
-                            .frame(width: 40, height: 56)
-                            .clipShape(RoundedRectangle(cornerRadius: 6))
-
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(book.title).font(.subheadline.bold()).lineLimit(2)
-                                if !book.authors.isEmpty {
-                                    Text(book.authors.joined(separator: ", "))
-                                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                                }
-                                HStack(spacing: 4) {
-                                    Image(systemName: statusIcon(book.status))
-                                        .font(.system(size: 9, weight: .bold))
-                                    Text(LocalizedStringKey(book.status.rawValue))
-                                        .font(.system(size: 10, weight: .semibold))
-                                }
-                                .foregroundStyle(statusColor(book.status))
-                                .padding(.horizontal, 7).padding(.vertical, 2)
-                                .background(statusColor(book.status).opacity(0.12))
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 7)
+                                .background(Color(uiColor: .secondarySystemFill))
                                 .clipShape(Capsule())
                             }
+                            .buttonStyle(.plain)
                         }
-                        .padding(.vertical, 4)
                     }
+                    .padding(.horizontal, 16)
+                }
+                .padding(.top, 20)
+            } else {
+                // Hiç arama yoksa büyük prompt
+                VStack(spacing: 16) {
+                    Image(systemName: "magnifyingglass.circle.fill")
+                        .font(.system(size: 64))
+                        .foregroundStyle(.quaternary)
+                        .padding(.top, 60)
+
+                    Text("Kitap Ara")
+                        .font(.system(size: 22, weight: .bold))
+
+                    Text("Başlık, yazar veya ISBN ile çevrimiçi kitap ara,\nkütüphanene ekle.")
+                        .font(.system(size: 15))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 32)
                 }
             }
         }
     }
 
-    private func statusIcon(_ status: ReadingStatus) -> String {
-        switch status {
-        case .wantToRead: return "bookmark.fill"
-        case .reading:    return "book.fill"
-        case .read:       return "checkmark.circle.fill"
+    private var libraryEmptyState: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "books.vertical.circle.fill")
+                .font(.system(size: 64))
+                .foregroundStyle(.quaternary)
+                .padding(.top, 60)
+
+            Text("Kütüphanende Ara")
+                .font(.system(size: 22, weight: .bold))
+
+            Text("Eklediğin kitaplar arasında başlık,\nyazar veya yayınevi ile ara.")
+                .font(.system(size: 15))
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 32)
         }
     }
 
-    private func statusColor(_ status: ReadingStatus) -> Color {
-        switch status {
-        case .wantToRead: return .orange
-        case .reading:    return .blue
-        case .read:       return .green
+    // MARK: - Search Content
+
+    @ViewBuilder
+    private var searchContent: some View {
+        switch searchScope {
+        case .online:
+            onlineResultsContent
+        case .library:
+            libraryResultsContent
         }
+    }
+
+    // MARK: - Online Results
+
+    @ViewBuilder
+    private var onlineResultsContent: some View {
+        if isLoading {
+            loadingView
+        } else if let msg = errorMessage {
+            errorView(msg)
+        } else if searchResults.isEmpty {
+            noResultsView(scope: .online)
+        } else {
+            resultHeader(count: searchResults.count, label: "Çevrimiçi Sonuç")
+
+            ForEach(Array(searchResults.enumerated()), id: \.element.id) { index, item in
+                NavigationLink(destination: BookPreviewDetail(item: item, onAdd: { status in
+                    addBook(item, status: status)
+                })) {
+                    BookSearchRow(item: item) { status in
+                        addBook(item, status: status)
+                    }
+                }
+                .buttonStyle(.plain)
+
+                if index < searchResults.count - 1 {
+                    Divider()
+                        .padding(.leading, 82)
+                }
+            }
+        }
+    }
+
+    // MARK: - Library Results
+
+    @ViewBuilder
+    private var libraryResultsContent: some View {
+        if libraryResults.isEmpty {
+            noResultsView(scope: .library)
+        } else {
+            resultHeader(count: libraryResults.count, label: "Kütüphanende")
+
+            ForEach(Array(libraryResults.enumerated()), id: \.element.id) { index, book in
+                NavigationLink(destination: BookDetailView(book: book)) {
+                    libraryBookRow(book)
+                }
+                .buttonStyle(.plain)
+
+                if index < libraryResults.count - 1 {
+                    Divider()
+                        .padding(.leading, 82)
+                }
+            }
+        }
+    }
+
+    private func libraryBookRow(_ book: Book) -> some View {
+        HStack(alignment: .center, spacing: 14) {
+
+            // Cover
+            Group {
+                if let data = book.coverImageData, let ui = UIImage(data: data) {
+                    Image(uiImage: ui).resizable().aspectRatio(contentMode: .fill)
+                } else if let url = book.thumbnailURL {
+                    AsyncImage(url: url) { phase in
+                        if case .success(let img) = phase {
+                            img.resizable().aspectRatio(contentMode: .fill)
+                        } else {
+                            libraryPlaceholder
+                        }
+                    }
+                } else {
+                    libraryPlaceholder
+                }
+            }
+            .frame(width: 52, height: 76)
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .shadow(color: .black.opacity(0.12), radius: 4, x: 0, y: 2)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(book.title)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(2)
+
+                if !book.authors.isEmpty {
+                    Text(book.authors.joined(separator: ", "))
+                        .font(.system(size: 13))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+
+                HStack(spacing: 4) {
+                    Image(systemName: book.status.icon)
+                        .font(.system(size: 9, weight: .bold))
+                    Text(LocalizedStringKey(book.status.rawValue))
+                        .font(.system(size: 11, weight: .semibold))
+                }
+                .foregroundStyle(book.status.color)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 2)
+                .background(book.status.color.opacity(0.12))
+                .clipShape(Capsule())
+            }
+
+            Spacer(minLength: 0)
+
+            Image(systemName: "chevron.right")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.tertiary)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+    }
+
+    private var libraryPlaceholder: some View {
+        Rectangle()
+            .foregroundStyle(Color(uiColor: .tertiarySystemFill))
+            .overlay {
+                Image(systemName: "book.closed")
+                    .foregroundStyle(Color(uiColor: .secondaryLabel))
+                    .font(.system(size: 18))
+            }
+    }
+
+    // MARK: - Shared Sub-views
+
+    private var loadingView: some View {
+        VStack(spacing: 14) {
+            ProgressView()
+                .scaleEffect(1.2)
+            Text("Kitaplar aranıyor...")
+                .font(.system(size: 14))
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 60)
+    }
+
+    private func errorView(_ msg: String) -> some View {
+        VStack(spacing: 16) {
+            Image(systemName: "wifi.exclamationmark")
+                .font(.system(size: 48))
+                .foregroundStyle(.orange)
+                .padding(.top, 40)
+
+            Text("Arama Yapılamadı")
+                .font(.system(size: 18, weight: .bold))
+
+            Text(msg)
+                .font(.system(size: 14))
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 32)
+
+            HStack(spacing: 12) {
+                Button("Tekrar Dene") {
+                    errorMessage = nil
+                    activeQuery = ""
+                    performSearch(query: searchText)
+                }
+                .buttonStyle(.borderedProminent)
+
+                Button("Manuel Ekle") { showManualEntry = true }
+                    .buttonStyle(.bordered)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func noResultsView(scope: SearchScope) -> some View {
+        VStack(spacing: 16) {
+            Image(systemName: scope == .online ? "book.closed.fill" : "books.vertical.fill")
+                .font(.system(size: 48))
+                .foregroundStyle(.quaternary)
+                .padding(.top, 40)
+
+            Text("Sonuç Bulunamadı")
+                .font(.system(size: 18, weight: .bold))
+
+            Text(scope == .online
+                 ? "\"\(searchText)\" için çevrimiçi kitap bulunamadı."
+                 : "Kütüphanende \"\(searchText)\" ile eşleşen kitap yok.")
+                .font(.system(size: 14))
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 32)
+
+            if scope == .online {
+                Button("Manuel Ekle") { showManualEntry = true }
+                    .buttonStyle(.borderedProminent)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func resultHeader(count: Int, label: String) -> some View {
+        HStack {
+            Text("\(count) \(label)")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .textCase(.uppercase)
+            Spacer()
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 16)
+        .padding(.bottom, 4)
     }
 
     // MARK: - Camera
@@ -381,7 +523,7 @@ struct BookSearchView: View {
         }
     }
 
-    // MARK: - Search (Google Books önce, OpenLibrary fallback)
+    // MARK: - Search
 
     private func performSearch(query: String) {
         guard !query.isEmpty else { return }
@@ -392,24 +534,18 @@ struct BookSearchView: View {
 
         Task {
             do {
-                // 1. Google Books dene, eğer hata fırlatırsa (Örn 429 Kota Açımı) sessizce geç.
                 var googleResults = [BookItem]()
                 do {
                     googleResults = try await googleBooksAPI.searchBooks(query: query)
                 } catch {
                     googleResults = []
                 }
-                
+
                 if !googleResults.isEmpty {
                     await MainActor.run { searchResults = googleResults }
                 } else {
-                    // 2. Google Books başarısız olursa OpenLibrary kullan (Fallback)
                     let openResults = try await openLibraryAPI.searchBooks(query: query)
-                    if openResults.isEmpty {
-                        await MainActor.run { searchResults = [] }
-                    } else {
-                        await MainActor.run { searchResults = openResults }
-                    }
+                    await MainActor.run { searchResults = openResults }
                 }
             } catch let urlError as URLError {
                 let msg: String
@@ -424,7 +560,6 @@ struct BookSearchView: View {
             } catch let apiError as APIError {
                 await MainActor.run { errorMessage = apiError.localizedDescription }
             } catch {
-                // Google Books API veya OpenLibrary genel hatası
                 await MainActor.run {
                     errorMessage = "Sonuç alınamadı. İnternet bağlantınızı kontrol edin."
                 }
@@ -447,9 +582,6 @@ struct BookSearchView: View {
             status: status
         )
         modelContext.insert(newBook)
-        #if DEBUG
-        print("Added book: \(newBook.title) as \(status.rawValue)")
-        #endif
     }
 
     // MARK: - Recent Searches
@@ -481,5 +613,54 @@ struct BookSearchView: View {
     private func clearRecentSearches() {
         recentSearches.removeAll()
         saveRecentSearches()
+    }
+}
+
+// MARK: - FlowLayout (chip grid için)
+
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = computeRows(proposal: proposal, subviews: subviews)
+        let height = rows.map { $0.map { $0.size.height }.max() ?? 0 }.reduce(0, +)
+            + CGFloat(max(0, rows.count - 1)) * spacing
+        return CGSize(width: proposal.width ?? 0, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let rows = computeRows(proposal: proposal, subviews: subviews)
+        var y = bounds.minY
+        for row in rows {
+            let rowHeight = row.map { $0.size.height }.max() ?? 0
+            var x = bounds.minX
+            for item in row {
+                item.view.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(item.size))
+                x += item.size.width + spacing
+            }
+            y += rowHeight + spacing
+        }
+    }
+
+    private struct RowItem {
+        let view: LayoutSubview
+        let size: CGSize
+    }
+
+    private func computeRows(proposal: ProposedViewSize, subviews: Subviews) -> [[RowItem]] {
+        let maxWidth = proposal.width ?? .infinity
+        var rows: [[RowItem]] = [[]]
+        var currentX: CGFloat = 0
+
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if currentX + size.width > maxWidth && !rows.last!.isEmpty {
+                rows.append([])
+                currentX = 0
+            }
+            rows[rows.count - 1].append(RowItem(view: subview, size: size))
+            currentX += size.width + spacing
+        }
+        return rows
     }
 }

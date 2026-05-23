@@ -96,28 +96,13 @@ struct LibraryBookCard: View {
     @ViewBuilder
     private func statusBadge(for status: ReadingStatus) -> some View {
         HStack(spacing: 3) {
-            Image(systemName: statusIcon(for: status)).font(.system(size: 8, weight: .bold))
+            Image(systemName: status.icon).font(.system(size: 8, weight: .bold))
             Text(LocalizedStringKey(status.rawValue)).font(.system(size: 9, weight: .bold))
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 7).padding(.vertical, 3)
-        .background(statusColor(status).opacity(0.85))
+        .background(status.color.opacity(0.85))
         .clipShape(Capsule())
     }
 
-    private func statusIcon(for status: ReadingStatus) -> String {
-        switch status {
-        case .wantToRead: return "bookmark.fill"
-        case .reading:    return "book.fill"
-        case .read:       return "checkmark.circle.fill"
-        }
-    }
-
-    private func statusColor(_ status: ReadingStatus) -> Color {
-        switch status {
-        case .wantToRead: return .orange
-        case .reading:    return .blue
-        case .read:       return .green
-        }
-    }
 }

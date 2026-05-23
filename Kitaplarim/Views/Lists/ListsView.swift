@@ -235,11 +235,4 @@ struct ListsView: View {
     private func deleteList(_ list: LibraryList) {
         withAnimation { modelContext.delete(list) }
     }
-
-    private func deleteLists(offsets: IndexSet) {
-        withAnimation {
-            let listsToDelete = offsets.map { filteredLists[$0] }
-            for list in listsToDelete { modelContext.delete(list) }
-        }
-    }
 }

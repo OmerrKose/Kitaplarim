@@ -92,7 +92,7 @@ struct BookPreviewDetail: View {
                             onAdd(status)
                             dismiss()
                         } label: {
-                            Label(status.rawValue, systemImage: statusIcon(for: status))
+                            Label(status.rawValue, systemImage: status.icon)
                         }
                     }
                 } label: {
@@ -138,32 +138,4 @@ struct BookPreviewDetail: View {
         .background(Color(uiColor: .systemGroupedBackground))
     }
 
-    private func statusIcon(for status: ReadingStatus) -> String {
-        switch status {
-        case .wantToRead: return "bookmark"
-        case .reading: return "book"
-        case .read: return "checkmark"
-        }
-    }
-}
-
-// MARK: - Meta Stat Box UI Component
-private struct MetaStatBox: View {
-    let title: String
-    let value: String
-
-    var body: some View {
-        VStack(spacing: 4) {
-            Text(title.uppercased())
-                .font(.caption2)
-                .fontWeight(.bold)
-                .foregroundStyle(.secondary)
-            
-            Text(value)
-                .font(.subheadline)
-                .fontWeight(.bold)
-                .foregroundStyle(.primary)
-                .lineLimit(1)
-        }
-    }
 }

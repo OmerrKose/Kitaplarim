@@ -2,98 +2,95 @@
 //  BookSearchRow.swift
 //  Kitaplarim
 //
-//  Created by Ömer Köse on 15.02.2026.
-//
 
 import SwiftUI
 
 struct BookSearchRow: View {
     let item: BookItem
     let onAdd: (ReadingStatus) -> Void
-    
+
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            if let url = item.thumbnailURL {
-                CachedAsyncImage(url: url) { image in
-                    image.resizable().aspectRatio(contentMode: .fill)
-                } placeholder: {
-                    Rectangle().foregroundStyle(.gray.opacity(0.3))
-                }
-                .frame(width: 60, height: 90)
-                .cornerRadius(8)
-            } else {
-                Rectangle()
-                    .foregroundStyle(.gray.opacity(0.3))
-                    .frame(width: 60, height: 90)
-                    .cornerRadius(8)
-                    .overlay {
-                        Image(systemName: "book.closed")
-                            .foregroundStyle(.gray)
+        HStack(alignment: .center, spacing: 14) {
+
+            // ── Cover ──────────────────────────────────────────────────
+            Group {
+                if let url = item.thumbnailURL {
+                    CachedAsyncImage(url: url) { image in
+                        image.resizable().aspectRatio(contentMode: .fill)
+                    } placeholder: {
+                        coverPlaceholder
                     }
+                } else {
+                    coverPlaceholder
+                }
             }
-            
-            VStack(alignment: .leading, spacing: 6) {
+            .frame(width: 52, height: 76)
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .shadow(color: .black.opacity(0.12), radius: 4, x: 0, y: 2)
+
+            // ── Metadata ───────────────────────────────────────────────
+            VStack(alignment: .leading, spacing: 4) {
                 Text(item.title)
-                    .font(.headline)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.primary)
                     .lineLimit(2)
-                
+
                 if !item.authors.isEmpty {
                     Text(item.authors.joined(separator: ", "))
-                        .font(.subheadline)
+                        .font(.system(size: 13))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-                
-                if let genre = item.genre {
-                     Text(genre)
-                         .font(.caption2.bold())
-                         .padding(.horizontal, 8)
-                         .padding(.vertical, 4)
-                         .background(.indigo.opacity(0.15))
-                         .foregroundStyle(.indigo)
-                         .cornerRadius(8)
-                 }
-                
-                if let year = item.publishedDate?.prefix(4) {
-                    Text(String(year))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+
+                HStack(spacing: 6) {
+                    if let genre = item.genre {
+                        Text(genre)
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(.indigo)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2)
+                            .background(.indigo.opacity(0.1))
+                            .clipShape(Capsule())
+                    }
+                    if let year = item.publishedDate?.prefix(4) {
+                        Text(String(year))
+                            .font(.system(size: 12))
+                            .foregroundStyle(.tertiary)
+                    }
                 }
             }
-            
-            Spacer()
-            
+
+            Spacer(minLength: 0)
+
+            // ── Add Button ─────────────────────────────────────────────
             Menu {
                 ForEach(ReadingStatus.allCases) { status in
-                    Button {
-                        onAdd(status)
-                    } label: {
-                        Text(status.rawValue)
-                        if status == .wantToRead {
-                            Image(systemName: "bookmark")
-                        } else if status == .reading {
-                            Image(systemName: "book")
-                        } else {
-                            Image(systemName: "checkmark")
-                        }
+                    Button { onAdd(status) } label: {
+                        Label(status.rawValue, systemImage: status.icon)
                     }
                 }
             } label: {
                 Image(systemName: "plus")
-                    .font(.system(size: 20, weight: .bold))
+                    .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(.white)
-                    .frame(width: 36, height: 36)
-                    .background(Color.blue)
+                    .frame(width: 30, height: 30)
+                    .background(Color.accentColor)
                     .clipShape(Circle())
-                    .shadow(radius: 2)
             }
             .menuStyle(.button)
             .buttonStyle(.borderless)
         }
-        .contentShape(Rectangle()) // Make entire row tappable for NavigationLink
-        .padding(12)
-        .background(Color(uiColor: .secondarySystemGroupedBackground))
-        .cornerRadius(16)
-        .shadow(color: .black.opacity(0.08), radius: 8, x: 0, y: 4)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+    }
+
+    private var coverPlaceholder: some View {
+        Rectangle()
+            .foregroundStyle(Color(uiColor: .tertiarySystemFill))
+            .overlay {
+                Image(systemName: "book.closed")
+                    .foregroundStyle(Color(uiColor: .secondaryLabel))
+                    .font(.system(size: 18))
+            }
     }
 }

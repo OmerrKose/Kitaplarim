@@ -26,7 +26,6 @@ struct LibraryView: View {
     @State private var showCameraDeniedAlert = false
 
     // Drag-and-drop state (grid)
-    @State private var draggingBookID: UUID? = nil
     @State private var targetedBookID: UUID? = nil
 
     // Context menu navigation
@@ -206,6 +205,65 @@ struct LibraryView: View {
         }
     }
 
+    // MARK: - Grid View
+
+    private let gridColumns = [
+        GridItem(.flexible(), spacing: 12),
+        GridItem(.flexible(), spacing: 12),
+        GridItem(.flexible(), spacing: 12)
+    ]
+
+    private var scrollGridView: some View {
+        ScrollView {
+            LazyVGrid(columns: gridColumns, alignment: .leading, spacing: 12) {
+                ForEach(filteredBooks) { book in
+                    NavigationLink(destination: BookDetailView(book: book)) {
+                        LibraryBookCard(book: book)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                            .scaleEffect(targetedBookID == book.id ? 1.05 : 1.0)
+                            .shadow(color: targetedBookID == book.id ? .indigo.opacity(0.4) : .clear,
+                                    radius: targetedBookID == book.id ? 8 : 0)
+                            .animation(.spring(response: 0.2), value: targetedBookID)
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        Button { contextBookToDetail = book } label: {
+                            Label("Detayları Gör", systemImage: "book")
+                        }
+                        Button { contextBookToEdit = book } label: {
+                            Label("Düzenle", systemImage: "pencil")
+                        }
+                        Divider()
+                        Button(role: .destructive) {
+                            modelContext.delete(book)
+                        } label: {
+                            Label("Sil", systemImage: "trash")
+                        }
+                    }
+                    .draggable(book.id.uuidString) {
+                        LibraryBookCard(book: book).frame(width: 100).opacity(0.9)
+                    }
+                    .dropDestination(for: String.self) { items, _ in
+                        targetedBookID = nil
+                        guard let sourceIDStr = items.first,
+                              let sourceID = UUID(uuidString: sourceIDStr),
+                              let sourceBook = filteredBooks.first(where: { $0.id == sourceID }),
+                              sourceBook.id != book.id else { return false }
+                        swapSortOrder(source: sourceBook, target: book)
+                        return true
+                    } isTargeted: { isTargeted in
+                        withAnimation(.spring(response: 0.2)) {
+                            targetedBookID = isTargeted ? book.id : nil
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .animation(.spring(response: 0.3), value: filteredBooks.map(\.id))
+        }
+    }
+
     // MARK: - Scanner Sheet
 
     @ViewBuilder
@@ -227,168 +285,9 @@ struct LibraryView: View {
 
     // MARK: - Helpers
 
-struct ScannerSheetView: View {
-    let viewModel: ScannerViewModel
-    @Binding var isScanning: Bool
-    let onShowScannedList: () -> Void
-    let onDismiss: () -> Void
-
-    @State private var inactivityTimer: Timer?
-    @State private var showInactivityAlert = false
-
-    // Genie animation state
-    @State private var flyingBooks: [FlyingBook] = []
-    @State private var badgeFrame: CGRect = .zero
-    @State private var isCameraReady = false
-
-    // Viewfinder dimensions
-    private let viewfinderWidth: CGFloat = 280
-    private let viewfinderHeight: CGFloat = 180
-    private let cornerRadius: CGFloat = 16
-
-    var body: some View {
-        GeometryReader { geometry in
-            ZStack {
-                // Camera
-                ScannerView(viewModel: viewModel, isScanning: $isScanning)
-                    .ignoresSafeArea()
-
-                // Camera warmup overlay
-                if !isCameraReady {
-                    Color.black.ignoresSafeArea()
-                    VStack(spacing: 16) {
-                        ProgressView()
-                            .tint(.white)
-                            .scaleEffect(1.4)
-                        Text("Starting camera...")
-                            .font(.subheadline)
-                            .foregroundStyle(.white.opacity(0.7))
-                    }
-                }
-
-                // Dimmed overlay with precise cutout
-                let centerX = geometry.size.width / 2
-                let centerY = geometry.size.height / 2
-
-                ZStack {
-                    Color.black.opacity(0.5).ignoresSafeArea()
-                    RoundedRectangle(cornerRadius: cornerRadius)
-                        .frame(width: viewfinderWidth, height: viewfinderHeight)
-                        .position(x: centerX, y: centerY)
-                        .blendMode(.destinationOut)
-                }
-                .compositingGroup()
-                .allowsHitTesting(false)
-
-                // White border
-                RoundedRectangle(cornerRadius: cornerRadius)
-                    .stroke(.white, lineWidth: 3)
-                    .frame(width: viewfinderWidth, height: viewfinderHeight)
-                    .position(x: centerX, y: centerY)
-                    .shadow(color: .white.opacity(0.5), radius: 8)
-                    .allowsHitTesting(false)
-
-                // UI Controls
-                VStack {
-                    HStack {
-                        Button { onDismiss() } label: {
-                            Image(systemName: "xmark.circle")
-                                .font(.largeTitle)
-                                .foregroundStyle(.white.opacity(0.9))
-                                .shadow(radius: 4)
-                        }
-                        .padding()
-                        Spacer()
-                        if viewModel.isLookingUp {
-                            ProgressView().tint(.white).padding()
-                        }
-                    }
-
-                    Spacer()
-
-                    // Scanned Books badge — capture its frame for genie target
-                    Button { onShowScannedList() } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "books.vertical")
-                            Text("Scanned Books").fontWeight(.semibold)
-                            if viewModel.scannedCount > 0 {
-                                Text("\(viewModel.scannedCount)")
-                                    .font(.caption.bold())
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 2)
-                                    .background(.white.opacity(0.3))
-                                    .clipShape(Capsule())
-                            }
-                        }
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 24)
-                        .padding(.vertical, 14)
-                        .background(.ultraThinMaterial)
-                        .clipShape(Capsule())
-                        .shadow(radius: 4)
-                    }
-                    .background(
-                        GeometryReader { bp in
-                            Color.clear.onAppear {
-                                badgeFrame = bp.frame(in: .global)
-                            }
-                        }
-                    )
-                    .padding(.bottom, 40)
-
-                    if let error = viewModel.lastError {
-                        Text(error)
-                            .font(.caption)
-                            .foregroundStyle(.white)
-                            .padding(8)
-                            .background(.red.opacity(0.8))
-                            .cornerRadius(8)
-                            .padding(.bottom, 8)
-                    }
-                }
-
-                // Genie flying book cards
-                ForEach(flyingBooks) { fb in
-                    GenieBookCard(
-                        item: fb.item,
-                        startPosition: CGPoint(x: centerX, y: centerY),
-                        endPosition: CGPoint(
-                            x: badgeFrame.midX - geometry.frame(in: .global).minX,
-                            y: badgeFrame.midY - geometry.frame(in: .global).minY
-                        ),
-                        onFinish: {
-                            flyingBooks.removeAll { $0.id == fb.id }
-                        }
-                    )
-                }
-            }
-        }
-        .ignoresSafeArea()
-        .onAppear {
-            startInactivityTimer()
-            // Show warmup overlay then clear it after camera has time to init
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-                withAnimation(.easeOut(duration: 0.3)) {
-                    isCameraReady = true
-                }
-            }
-        }
-        .onDisappear {
-            stopInactivityTimer()
-        }
-        .onChange(of: viewModel.scannedCount) { oldValue, newValue in
-            if newValue > oldValue, let lastBook = viewModel.scannedBooks.last {
-                resetInactivityTimer()
-                // Trigger genie animation for the new book
-                let fb = FlyingBook(item: lastBook)
-                flyingBooks.append(fb)
-            }
-        }
-        .alert("Scanner Inactive", isPresented: $showInactivityAlert) {
-            Button("Keep Scanning") { resetInactivityTimer() }
-            Button("Close", role: .cancel) { handleTimeoutClose() }
-        } message: {
-            Text("No barcode has been scanned for 30 seconds. Would you like to continue?")
+    private func deleteBooks(at offsets: IndexSet) {
+        for i in offsets {
+            modelContext.delete(filteredBooks[i])
         }
     }
 

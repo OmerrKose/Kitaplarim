@@ -86,31 +86,16 @@ struct LibraryBookRow: View {
     @ViewBuilder
     private func statusBadge(for status: ReadingStatus) -> some View {
         HStack(spacing: 4) {
-            Image(systemName: statusIcon(for: status))
+            Image(systemName: status.icon)
                 .font(.system(size: 9, weight: .bold))
             Text(LocalizedStringKey(status.rawValue))
                 .font(.system(size: 11, weight: .bold))
         }
-        .foregroundStyle(statusColor(status))
+        .foregroundStyle(status.color)
         .padding(.horizontal, 8)
         .padding(.vertical, 3)
-        .background(statusColor(status).opacity(0.12))
+        .background(status.color.opacity(0.12))
         .clipShape(Capsule())
     }
 
-    private func statusIcon(for status: ReadingStatus) -> String {
-        switch status {
-        case .wantToRead: return "bookmark.fill"
-        case .reading:    return "book.fill"
-        case .read:       return "checkmark.circle.fill"
-        }
-    }
-
-    private func statusColor(_ status: ReadingStatus) -> Color {
-        switch status {
-        case .wantToRead: return .orange
-        case .reading:    return .blue
-        case .read:       return .green
-        }
-    }
 }
