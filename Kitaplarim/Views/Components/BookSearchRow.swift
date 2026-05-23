@@ -7,7 +7,9 @@ import SwiftUI
 
 struct BookSearchRow: View {
     let item: BookItem
+    let existingBook: Book?          // nil → henüz eklenmemiş
     let onAdd: (ReadingStatus) -> Void
+    let onChangeStatus: (Book, ReadingStatus) -> Void
 
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
@@ -62,26 +64,60 @@ struct BookSearchRow: View {
 
             Spacer(minLength: 0)
 
-            // ── Add Button ─────────────────────────────────────────────
+            // ── Durum / Ekle Butonu ────────────────────────────────────
             Menu {
-                ForEach(ReadingStatus.allCases) { status in
-                    Button { onAdd(status) } label: {
-                        Label(status.rawValue, systemImage: status.icon)
+                if let book = existingBook {
+                    // Mevcut durum işaretli göster, değiştirme seçenekleri
+                    ForEach(ReadingStatus.allCases) { status in
+                        Button { onChangeStatus(book, status) } label: {
+                            Label {
+                                Text(status.rawValue)
+                            } icon: {
+                                if book.status == status {
+                                    Image(systemName: "checkmark")
+                                } else {
+                                    Image(systemName: status.icon)
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    ForEach(ReadingStatus.allCases) { status in
+                        Button { onAdd(status) } label: {
+                            Label(status.rawValue, systemImage: status.icon)
+                        }
                     }
                 }
             } label: {
-                Image(systemName: "plus")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 30, height: 30)
-                    .background(Color.accentColor)
-                    .clipShape(Circle())
+                statusButtonLabel
             }
             .menuStyle(.button)
             .buttonStyle(.borderless)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
+    }
+
+    // ── Buton görünümü: eklenmişse durum ikonu, değilse + ──────────────
+    @ViewBuilder
+    private var statusButtonLabel: some View {
+        if let book = existingBook {
+            Image(systemName: book.status.icon)
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(book.status.color)
+                .frame(width: 30, height: 30)
+                .background(book.status.color.opacity(0.15))
+                .clipShape(Circle())
+                .transition(.scale.combined(with: .opacity))
+        } else {
+            Image(systemName: "plus")
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 30, height: 30)
+                .background(Color.accentColor)
+                .clipShape(Circle())
+                .transition(.scale.combined(with: .opacity))
+        }
     }
 
     private var coverPlaceholder: some View {

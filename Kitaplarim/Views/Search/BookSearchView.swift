@@ -49,6 +49,29 @@ struct BookSearchView: View {
         return allBooks.filter { $0.matches(query: searchText) }
     }
 
+    /// ISBN'e göre O(1) lookup tablosu — allBooks zaten bellekte
+    private var libraryISBNIndex: [String: Book] {
+        Dictionary(
+            allBooks.compactMap { book -> (String, Book)? in
+                guard let isbn = book.isbn, !isbn.isEmpty else { return nil }
+                return (isbn, book)
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
+    }
+
+    /// Arama sonucundaki bir kitabın kütüphanede zaten olup olmadığını döner
+    private func existingBook(for item: BookItem) -> Book? {
+        // 1. ISBN eşleşmesi (en güvenilir)
+        if let isbn = item.isbn13, !isbn.isEmpty,
+           let match = libraryISBNIndex[isbn] { return match }
+        // 2. Başlık fallback (ISBN yoksa)
+        let normalizedTitle = item.title.lowercased().trimmingCharacters(in: .whitespaces)
+        return allBooks.first {
+            $0.title.lowercased().trimmingCharacters(in: .whitespaces) == normalizedTitle
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             // ── Scope switcher (Apple Music pill style) ────────────────
@@ -297,14 +320,19 @@ struct BookSearchView: View {
             resultHeader(count: searchResults.count, label: "Çevrimiçi Sonuç")
 
             ForEach(Array(searchResults.enumerated()), id: \.element.id) { index, item in
+                let matched = existingBook(for: item)
                 NavigationLink(destination: BookPreviewDetail(item: item, onAdd: { status in
                     addBook(item, status: status)
                 })) {
-                    BookSearchRow(item: item) { status in
-                        addBook(item, status: status)
-                    }
+                    BookSearchRow(
+                        item: item,
+                        existingBook: matched,
+                        onAdd: { status in addBook(item, status: status) },
+                        onChangeStatus: { book, status in changeStatus(book, to: status) }
+                    )
                 }
                 .buttonStyle(.plain)
+                .animation(.spring(response: 0.3), value: matched?.status)
 
                 if index < searchResults.count - 1 {
                     Divider()
@@ -582,6 +610,12 @@ struct BookSearchView: View {
             status: status
         )
         modelContext.insert(newBook)
+    }
+
+    private func changeStatus(_ book: Book, to status: ReadingStatus) {
+        withAnimation(.spring(response: 0.3)) {
+            book.status = status
+        }
     }
 
     // MARK: - Recent Searches
