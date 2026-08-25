@@ -29,115 +29,239 @@ struct OCRScannerView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                // MARK: - Image Source Buttons
-                Section("Görüntü Kaynağı") {
-                    VStack(spacing: 10) {
-                        // PhotosPicker Full-Width Button
-                        PhotosPicker(selection: $photoItem, matching: .images) {
-                            HStack {
-                                Image(systemName: "photo.on.rectangle")
-                                    .font(.subheadline)
-                                Text("Fotoğraf Galerisinden Seç")
-                                    .font(.subheadline.bold())
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.85)
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .font(.caption.bold())
-                                    .foregroundStyle(.white.opacity(0.7))
-                            }
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.indigo)
+            ScrollView {
+                VStack(spacing: AppSpacing.lg) {
 
-                        // Camera Picker Full-Width Button
-                        Button {
-                            if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                                showCameraPicker = true
-                            } else {
-                                errorMessage = "Kamera bu cihazda kullanılamıyor."
+                    // MARK: - Action Buttons (Görüntü Kaynağı)
+                    VStack(spacing: AppSpacing.sm) {
+                        Text("Metin Tarama Yöntemi")
+                            .font(.caption.bold())
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 4)
+
+                        HStack(spacing: AppSpacing.md) {
+                            // PhotosPicker Option Card
+                            PhotosPicker(selection: $photoItem, matching: .images) {
+                                VStack(spacing: 8) {
+                                    ZStack {
+                                        Circle()
+                                            .fill(Color.indigo.opacity(0.12))
+                                            .frame(width: 44, height: 44)
+                                        Image(systemName: "photo.stack.fill")
+                                            .font(.title3)
+                                            .foregroundStyle(.indigo)
+                                    }
+
+                                    Text("Fotoğraf Seç")
+                                        .font(.subheadline.bold())
+                                        .foregroundStyle(.primary)
+
+                                    Text("Galeriden tarama")
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 14)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 16)
+                                        .fill(Color(.secondarySystemGroupedBackground))
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 16)
+                                        .stroke(Color(.separator).opacity(0.4), lineWidth: 1)
+                                )
                             }
-                        } label: {
-                            HStack {
-                                Image(systemName: "camera")
-                                    .font(.subheadline)
-                                Text("Kamera ile Canlı Tara")
-                                    .font(.subheadline.bold())
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.85)
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .font(.caption.bold())
-                                    .foregroundStyle(.indigo.opacity(0.7))
+                            .buttonStyle(.plain)
+
+                            // Camera Option Card
+                            Button {
+                                if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                                    showCameraPicker = true
+                                } else {
+                                    errorMessage = "Kamera bu cihazda kullanılamıyor."
+                                }
+                            } label: {
+                                VStack(spacing: 8) {
+                                    ZStack {
+                                        Circle()
+                                            .fill(Color.purple.opacity(0.12))
+                                            .frame(width: 44, height: 44)
+                                        Image(systemName: "camera.viewfinder")
+                                            .font(.title3)
+                                            .foregroundStyle(.purple)
+                                    }
+
+                                    Text("Kamera ile Tara")
+                                        .font(.subheadline.bold())
+                                        .foregroundStyle(.primary)
+
+                                    Text("Anında fotoğrafla")
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 14)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 16)
+                                        .fill(Color(.secondarySystemGroupedBackground))
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 16)
+                                        .stroke(Color(.separator).opacity(0.4), lineWidth: 1)
+                                )
                             }
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .frame(maxWidth: .infinity)
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.bordered)
-                        .tint(.indigo)
                     }
-                    .padding(.vertical, 4)
 
+                    // MARK: - Processing Indicator & Errors
                     if isProcessing {
                         HStack(spacing: 12) {
                             ProgressView()
+                                .tint(.indigo)
                             Text("Görüntüdeki metin taranıyor...")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .font(.subheadline.bold())
+                                .foregroundStyle(.indigo)
                         }
-                        .padding(.vertical, 6)
+                        .frame(maxWidth: .infinity)
+                        .padding(AppSpacing.md)
+                        .background(
+                            RoundedRectangle(cornerRadius: 14)
+                                .fill(Color.indigo.opacity(0.08))
+                        )
                     }
 
                     if let error = errorMessage {
-                        Text(error)
-                            .font(.caption)
-                            .foregroundStyle(.red)
+                        HStack {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundStyle(.red)
+                            Text(error)
+                                .font(.caption.bold())
+                                .foregroundStyle(.red)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(AppSpacing.md)
+                        .background(RoundedRectangle(cornerRadius: 14).fill(Color.red.opacity(0.08)))
                     }
 
+                    // MARK: - Image Preview
                     if let image = selectedImage {
-                        Image(uiImage: image)
-                            .resizable()
-                            .aspectRatio(contentMode: .fit)
-                            .frame(maxHeight: 180)
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
-                            .padding(.vertical, 4)
-                    }
-                }
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Seçilen Görüntü")
+                                .font(.caption.bold())
+                                .foregroundStyle(.secondary)
 
-                // MARK: - Extracted Quote Text
-                Section("Alıntı Metni") {
-                    TextEditor(text: $quoteText)
-                        .frame(minHeight: 120)
-                        .overlay(alignment: .topLeading) {
-                            if quoteText.isEmpty && !isProcessing {
-                                Text("Metin buraya gelecek veya elle girebilirsiniz...")
-                                    .font(.body)
-                                    .foregroundStyle(.tertiary)
-                                    .padding(.top, 8)
-                                    .padding(.leading, 5)
+                            ZStack(alignment: .topTrailing) {
+                                Image(uiImage: image)
+                                    .resizable()
+                                    .aspectRatio(contentMode: .fit)
+                                    .frame(maxHeight: 180)
+                                    .clipShape(RoundedRectangle(cornerRadius: 14))
+
+                                Button {
+                                    withAnimation {
+                                        selectedImage = nil
+                                        photoItem = nil
+                                    }
+                                } label: {
+                                    Image(systemName: "xmark.circle.fill")
+                                        .font(.title3)
+                                        .foregroundStyle(.white)
+                                        .background(Circle().fill(Color.black.opacity(0.6)))
+                                }
+                                .padding(8)
                             }
                         }
-                }
-
-                // MARK: - Additional Details
-                Section("Alıntı Detayları") {
-                    HStack {
-                        Text("Sayfa No:")
-                        Spacer()
-                        TextField("Örn: 42", text: $pageInput)
-                            .keyboardType(.numberPad)
-                            .multilineTextAlignment(.trailing)
-                            .frame(width: 100)
                     }
 
-                    TextField("Kişisel Not (İsteğe bağlı)", text: $noteInput)
+                    // MARK: - Extracted Quote Text Box
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Label("Alıntı Metni", systemImage: "quote.opening")
+                                .font(.headline)
+                            Spacer()
+                            if !quoteText.isEmpty {
+                                Text("\(quoteText.count) karakter")
+                                    .font(.caption2)
+                                    .foregroundStyle(.tertiary)
+                            }
+                        }
+
+                        ZStack(alignment: .topLeading) {
+                            TextEditor(text: $quoteText)
+                                .font(.system(.body, design: .serif))
+                                .frame(minHeight: 130)
+                                .padding(8)
+                                .background(Color(.secondarySystemGroupedBackground))
+                                .clipShape(RoundedRectangle(cornerRadius: 12))
+
+                            if quoteText.isEmpty && !isProcessing {
+                                Text("Metin buraya gelecek veya elle yazabilirsiniz...")
+                                    .font(.system(.body, design: .serif))
+                                    .foregroundStyle(.tertiary)
+                                    .padding(.top, 16)
+                                    .padding(.leading, 14)
+                                    .allowsHitTesting(false)
+                            }
+                        }
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(Color(.separator).opacity(0.5), lineWidth: 1)
+                        )
+                    }
+
+                    // MARK: - Additional Details (Sayfa No & Not)
+                    VStack(alignment: .leading, spacing: AppSpacing.md) {
+                        Text("Detaylar")
+                            .font(.caption.bold())
+                            .foregroundStyle(.secondary)
+
+                        VStack(spacing: 12) {
+                            HStack {
+                                Image(systemName: "doc.text")
+                                    .foregroundStyle(.indigo)
+                                    .frame(width: 24)
+                                Text("Sayfa Numarası")
+                                    .font(.subheadline)
+                                Spacer()
+                                TextField("Örn: 42", text: $pageInput)
+                                    .keyboardType(.numberPad)
+                                    .multilineTextAlignment(.trailing)
+                                    .frame(width: 90)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(Color(.tertiarySystemGroupedBackground))
+                                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                            }
+
+                            Divider()
+
+                            HStack(alignment: .top) {
+                                Image(systemName: "note.text")
+                                    .foregroundStyle(.indigo)
+                                    .frame(width: 24)
+                                    .padding(.top, 4)
+                                TextField("Kişisel Not (İsteğe bağlı)", text: $noteInput, axis: .vertical)
+                                    .font(.subheadline)
+                                    .lineLimit(1...3)
+                            }
+                        }
+                        .padding(AppSpacing.md)
+                        .background(
+                            RoundedRectangle(cornerRadius: 16)
+                                .fill(Color(.secondarySystemGroupedBackground))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16)
+                                .stroke(Color(.separator).opacity(0.4), lineWidth: 1)
+                        )
+                    }
+
                 }
+                .padding(AppSpacing.md)
             }
+            .background(Color(.systemGroupedBackground))
             .navigationTitle("Alıntı Tara & Ekle")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
