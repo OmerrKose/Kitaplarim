@@ -289,23 +289,25 @@ struct BookDetailView: View {
 
                 Spacer(minLength: 8)
 
-                Button {
-                    showOCRScanner = true
-                } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: "camera.viewfinder")
-                        Text("Alıntı Tara")
-                            .font(.subheadline.bold())
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.85)
+                if !book.safeQuotes.isEmpty {
+                    Button {
+                        showOCRScanner = true
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "camera.viewfinder")
+                            Text("Alıntı Tara")
+                                .font(.subheadline.bold())
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
+                        }
+                        .foregroundStyle(.indigo)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Color.indigo.opacity(0.1))
+                        .clipShape(Capsule())
                     }
-                    .foregroundStyle(.indigo)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Color.indigo.opacity(0.1))
-                    .clipShape(Capsule())
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
             .padding(.horizontal)
 
