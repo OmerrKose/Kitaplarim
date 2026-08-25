@@ -53,6 +53,13 @@ final class Book {
     // Relationships
     var lists: [LibraryList]?
 
+    // Computed helpers for cleaner access
+    var safeCategories: [String] { categories ?? [] }
+    var safeTags: [String] { tags ?? [] }
+    var safeTranslators: [String] { translators ?? [] }
+    var safeLanguages: [String] { languages ?? [] }
+    var safeAuthors: [String] { authors.isEmpty ? [] : authors } // authors is non-optional already
+
     init(
         id: UUID = UUID(),
         title: String,

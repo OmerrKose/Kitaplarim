@@ -7,30 +7,6 @@
 
 import Foundation
 
-// MARK: - API Error
-
-enum APIError: Error {
-    case invalidURL
-    case requestFailed
-    case decodingFailed
-    case httpError(Int)  // HTTP durum kodu ile hata (ör. 403 kota, 429 rate limit)
-
-    var localizedDescription: String {
-        switch self {
-        case .invalidURL:        return "Geçersiz URL."
-        case .requestFailed:     return "İstek başarısız."
-        case .decodingFailed:    return "Veri çözümlenemedi."
-        case .httpError(let code):
-            switch code {
-            case 403: return "Google Books API kota sınırına ulaşıldı (HTTP 403). Manuel arama deneyin."
-            case 429: return "Çok fazla istek gönderildi, biraz bekleyin (HTTP 429)."
-            case 500...599: return "Sunucu hatası (HTTP \(code)). Lütfen tekrar deneyin."
-            default: return "HTTP Hata \(code). Lütfen tekrar deneyin."
-            }
-        }
-    }
-}
-
 // MARK: - Search Response Models
 
 struct OpenLibrarySearchResponse: Codable {

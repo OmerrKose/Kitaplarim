@@ -32,8 +32,8 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
         guard let url = url else { return }
         if image != nil { return } // Already loaded
 
-        // 1. Check Memory Cache (Fast, Synchronous)
-        if let cachedImage = ImageCache.shared.image(for: url) {
+        // 1. Check Memory Cache (Fast, Synchronous but actor call needs await in this context though memory cache accessor itself doesn't need to block long)
+        if let cachedImage = await ImageCache.shared.image(for: url) {
             self.image = cachedImage
             return
         }
@@ -46,7 +46,7 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
             if Task.isCancelled { return }
 
             // Populate memory cache
-            ImageCache.shared.insert(diskImage, for: url)
+            await ImageCache.shared.insert(diskImage, for: url)
             await MainActor.run {
                 self.image = diskImage
                 self.isLoading = false
@@ -65,7 +65,7 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
             if Task.isCancelled { return }
 
             if let uiImage = UIImage(data: data) {
-                ImageCache.shared.insert(uiImage, for: url)
+                await ImageCache.shared.insert(uiImage, for: url)
                 await MainActor.run {
                     self.image = uiImage
                     self.isLoading = false

@@ -13,10 +13,25 @@ struct LibraryBookRow: View {
     var body: some View {
         HStack(spacing: 14) {
             // Cover
-            coverImage
-                .frame(width: 52, height: 74)
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .shadow(color: .black.opacity(0.18), radius: 3, x: 0, y: 2)
+            ZStack(alignment: .bottom) {
+                coverImage
+                    .frame(width: 52, height: 74)
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
+                
+                // Reading progress indicator
+                if book.status == .reading, let pageCount = book.pageCount, let currentPage = book.currentPage, pageCount > 0 {
+                    GeometryReader { geo in
+                        let ratio = min(max(CGFloat(currentPage) / CGFloat(pageCount), 0), 1)
+                        RoundedRectangle(cornerRadius: 1)
+                            .fill(AppColors.primary)
+                            .frame(width: geo.size.width * ratio, height: 2)
+                    }
+                    .frame(height: 2)
+                    .frame(width: 52)
+                    .padding(.bottom, -6)
+                }
+            }
+            .appShadow(AppShadow.card)
 
             // Info
             VStack(alignment: .leading, spacing: 5) {
@@ -40,11 +55,11 @@ struct LibraryBookRow: View {
 
             // Rating dots or chevron placeholder
             if let rating = book.rating, rating > 0 {
-                VStack(spacing: 2) {
+                HStack(spacing: 2) {
                     ForEach(0..<5) { i in
-                        Circle()
-                            .fill(i < rating ? Color.yellow : Color.gray.opacity(0.2))
-                            .frame(width: 5, height: 5)
+                        Image(systemName: i < rating ? "star.fill" : "star")
+                            .font(.system(size: 9))
+                            .foregroundColor(Color.yellow)
                     }
                 }
                 .padding(.trailing, 2)
@@ -63,7 +78,9 @@ struct LibraryBookRow: View {
             AsyncImage(url: url) { phase in
                 switch phase {
                 case .success(let img): img.resizable().aspectRatio(contentMode: .fill)
-                default: placeholder
+                case .empty: SkeletonShape(height: 74, cornerRadius: AppRadius.sm)
+                case .failure: placeholder
+                @unknown default: placeholder
                 }
             }
         } else {
@@ -72,7 +89,7 @@ struct LibraryBookRow: View {
     }
 
     private var placeholder: some View {
-        RoundedRectangle(cornerRadius: 8)
+        RoundedRectangle(cornerRadius: AppRadius.sm)
             .foregroundStyle(Color(uiColor: .tertiarySystemFill))
             .overlay {
                 Image(systemName: "book.closed")

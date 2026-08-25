@@ -7,8 +7,13 @@
 
 import Foundation
 
-struct OpenLibraryAPI {
-    private static let decoder = JSONDecoder()
+struct OpenLibraryAPI: Sendable {
+    private let decoder = JSONDecoder()
+    private let session: URLSession
+
+    nonisolated init(session: URLSession = URLSession.shared) {
+        self.session = session
+    }
     
     // MARK: - General Search
     
@@ -28,13 +33,13 @@ struct OpenLibraryAPI {
         print("Fetching search results")
         #endif
         
-        let (data, response) = try await URLSession.shared.data(from: url)
+        let (data, response) = try await session.data(from: url)
         
-        guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
-            throw APIError.requestFailed
+        if let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode != 200 {
+            throw AppError.httpError(httpResponse.statusCode)
         }
         
-        let result = try Self.decoder.decode(OpenLibrarySearchResponse.self, from: data)
+        let result = try decoder.decode(OpenLibrarySearchResponse.self, from: data)
         return result.docs.map { $0.toBookItem() }
     }
     
@@ -56,14 +61,14 @@ struct OpenLibraryAPI {
         print("Fetching ISBN data")
         #endif
         
-        let (data, response) = try await URLSession.shared.data(from: url)
+        let (data, response) = try await session.data(from: url)
         
-        guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
-            throw APIError.requestFailed
+        if let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode != 200 {
+            throw AppError.httpError(httpResponse.statusCode)
         }
         
         // Response is a dictionary keyed by "ISBN:<number>"
-        let result = try Self.decoder.decode([String: OpenLibraryBookData].self, from: data)
+        let result = try decoder.decode([String: OpenLibraryBookData].self, from: data)
         
         guard let bookData = result["ISBN:\(isbn)"] else {
             return nil

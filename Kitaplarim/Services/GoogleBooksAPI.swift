@@ -7,12 +7,19 @@
 
 import Foundation
 
-struct GoogleBooksAPI {
+struct GoogleBooksAPI: Sendable {
     private let baseURL = "https://www.googleapis.com/books/v1"
 
     // Optional: add a free API key from console.cloud.google.com for higher quota.
     // Without a key the API still works for personal use (shared IP quota).
-    private let apiKey: String? = nil
+    // Set via GoogleBooksAPI(apiKey: "your_key") or via xcconfig
+    private let apiKey: String?
+    private let session: URLSession
+
+    nonisolated init(apiKey: String? = nil, session: URLSession = URLSession.shared) {
+        self.apiKey = apiKey
+        self.session = session
+    }
 
     func searchBooks(query: String) async throws -> [BookItem] {
         var components = URLComponents(string: "\(baseURL)/volumes")!
@@ -27,7 +34,7 @@ struct GoogleBooksAPI {
 
         guard let url = components.url else { throw APIError.invalidURL }
 
-        let (data, response) = try await URLSession.shared.data(from: url)
+        let (data, response) = try await session.data(from: url)
         let httpResponse = response as? HTTPURLResponse
         let statusCode = httpResponse?.statusCode ?? 0
 
@@ -36,8 +43,14 @@ struct GoogleBooksAPI {
             throw APIError.httpError(statusCode)
         }
 
-        guard let result = try? JSONDecoder().decode(GoogleBooksResponse.self, from: data) else {
-            throw APIError.decodingFailed
+        let result: GoogleBooksResponse
+        do {
+            result = try JSONDecoder().decode(GoogleBooksResponse.self, from: data)
+        } catch {
+            #if DEBUG
+            print("[GoogleBooksAPI] Decoding error: \(error)")
+            #endif
+            throw AppError.decodingFailed(underlying: error)
         }
 
         return result.items?.compactMap { $0.toBookItem() } ?? []

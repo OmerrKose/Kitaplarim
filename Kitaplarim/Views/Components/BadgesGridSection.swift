@@ -1,0 +1,198 @@
+//
+//  BadgesGridSection.swift
+//  Kitaplarim
+//
+//  Created by Ömer Köse on 25.02.2026.
+//
+
+import SwiftUI
+
+struct BadgesGridSection: View {
+    let badges: [Badge]
+    @State private var selectedBadge: Badge?
+
+    private var unlockedCount: Int {
+        badges.filter { $0.isUnlocked }.count
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.md) {
+            // Section Header
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Başarım Rozetleri")
+                        .font(.headline)
+                        .foregroundStyle(.primary)
+                    Text("\(unlockedCount) / \(badges.count) Rozet Açıldı")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "trophy.fill")
+                    .font(.title2)
+                    .foregroundStyle(.yellow)
+            }
+
+            // Grid of Badges
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 14) {
+                ForEach(badges) { badge in
+                    BadgeItemCell(badge: badge) {
+                        selectedBadge = badge
+                    }
+                }
+            }
+        }
+        .padding(AppSpacing.md)
+        .background(
+            RoundedRectangle(cornerRadius: 16)
+                .fill(Color(.secondarySystemGroupedBackground))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(Color(.separator).opacity(0.5), lineWidth: 1)
+        )
+        .sheet(item: $selectedBadge) { badge in
+            BadgeDetailSheet(badge: badge)
+        }
+    }
+}
+
+// MARK: - Badge Item Cell
+
+struct BadgeItemCell: View {
+    let badge: Badge
+    let onTap: () -> Void
+
+    var body: some View {
+        Button(action: onTap) {
+            VStack(spacing: 8) {
+                ZStack {
+                    Circle()
+                        .fill(
+                            badge.isUnlocked
+                                ? LinearGradient(colors: [.amber, .orange], startPoint: .topLeading, endPoint: .bottomTrailing)
+                                : LinearGradient(colors: [Color(.systemGray5), Color(.systemGray4)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                        )
+                        .frame(width: 56, height: 56)
+
+                    Image(systemName: badge.iconName)
+                        .font(.system(size: 24, weight: .semibold))
+                        .foregroundStyle(badge.isUnlocked ? .white : Color(.systemGray))
+
+                    if !badge.isUnlocked {
+                        Image(systemName: "lock.fill")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(.white)
+                            .padding(4)
+                            .background(Circle().fill(Color.black.opacity(0.6)))
+                            .offset(x: 18, y: 18)
+                    }
+                }
+
+                Text(badge.title)
+                    .font(.caption.bold())
+                    .foregroundStyle(badge.isUnlocked ? .primary : .secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+
+                if !badge.isUnlocked {
+                    ProgressView(value: badge.progressFraction)
+                        .tint(.orange)
+                        .scaleEffect(y: 0.6, anchor: .center)
+                        .padding(.horizontal, 4)
+                } else {
+                    Text("Kazanıldı")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(.orange)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: - Badge Detail Sheet
+
+struct BadgeDetailSheet: View {
+    let badge: Badge
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: AppSpacing.lg) {
+                Spacer()
+
+                ZStack {
+                    Circle()
+                        .fill(
+                            badge.isUnlocked
+                                ? LinearGradient(colors: [.amber, .orange], startPoint: .topLeading, endPoint: .bottomTrailing)
+                                : LinearGradient(colors: [Color(.systemGray5), Color(.systemGray4)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                        )
+                        .frame(width: 100, height: 100)
+                        .shadow(color: badge.isUnlocked ? .orange.opacity(0.4) : .clear, radius: 12, x: 0, y: 6)
+
+                    Image(systemName: badge.iconName)
+                        .font(.system(size: 44, weight: .bold))
+                        .foregroundStyle(badge.isUnlocked ? .white : Color(.systemGray))
+                }
+
+                VStack(spacing: 6) {
+                    Text(badge.title)
+                        .font(.title2.bold())
+                        .foregroundStyle(.primary)
+
+                    Text(badge.category.title)
+                        .font(.caption.bold())
+                        .foregroundStyle(.indigo)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(Color.indigo.opacity(0.1))
+                        .clipShape(Capsule())
+                }
+
+                Text(badge.description)
+                    .font(.body)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 24)
+
+                VStack(spacing: 8) {
+                    HStack {
+                        Text("İlerleme:")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Text("\(badge.currentProgress) / \(badge.targetProgress)")
+                            .font(.subheadline.bold())
+                    }
+
+                    ProgressView(value: badge.progressFraction)
+                        .tint(badge.isUnlocked ? .orange : .indigo)
+                }
+                .padding()
+                .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemGroupedBackground)))
+                .padding(.horizontal, 24)
+
+                Spacer()
+            }
+            .navigationTitle("Başarım Detayı")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Tamam") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium])
+    }
+}
+
+// Extension helper for amber color if needed
+private extension Color {
+    static var amber: Color {
+        Color(red: 1.0, green: 0.75, blue: 0.0)
+    }
+}

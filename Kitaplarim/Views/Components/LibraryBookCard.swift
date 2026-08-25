@@ -12,6 +12,7 @@ struct LibraryBookCard: View {
     let book: Book
 
     private let coverHeight: CGFloat = 160
+    @State private var isPressed = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -34,8 +35,8 @@ struct LibraryBookCard: View {
                 statusBadge(for: book.status)
                     .padding(7)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .shadow(color: .black.opacity(0.2), radius: 4, x: 0, y: 2)
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+            .appShadow(AppShadow.card)
 
             // ─── Title & Author ───────────────────────────────────
             VStack(alignment: .leading, spacing: 2) {
@@ -61,6 +62,13 @@ struct LibraryBookCard: View {
             .frame(height: 52, alignment: .top)
         }
         .frame(maxWidth: .infinity)
+        .scaleEffect(isPressed ? 0.97 : 1.0)
+        .animation(AppAnimation.springSnappy, value: isPressed)
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in isPressed = true }
+                .onEnded { _ in isPressed = false }
+        )
     }
 
     // MARK: - Cover
@@ -73,7 +81,9 @@ struct LibraryBookCard: View {
             AsyncImage(url: url) { phase in
                 switch phase {
                 case .success(let img): img.resizable().aspectRatio(contentMode: .fill)
-                default: placeholder
+                case .empty: SkeletonShape(height: coverHeight)
+                case .failure: placeholder
+                @unknown default: placeholder
                 }
             }
         } else {

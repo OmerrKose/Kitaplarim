@@ -9,7 +9,7 @@ import Foundation
 
 /// Unified model for book data from any API source.
 /// Used for search results and previews before being saved as a `Book`.
-struct BookItem: Identifiable {
+struct BookItem: Identifiable, Hashable, Sendable {
     let id: String
     let title: String
     let authors: [String]
@@ -20,4 +20,22 @@ struct BookItem: Identifiable {
     let genre: String?
     let thumbnailURL: URL?
     let isbn13: String?
+}
+
+extension BookItem {
+    /// Creates a new Book SwiftData model from this DTO.
+    func toBook(status: ReadingStatus = .wantToRead) -> Book {
+        Book(
+            title: title,
+            authors: authors,
+            isbn: isbn13,
+            pageCount: pageCount,
+            publisher: publisher,
+            publishedDate: publishedDate,
+            descriptionText: description,
+            thumbnailURL: thumbnailURL,
+            genre: genre,
+            status: status
+        )
+    }
 }

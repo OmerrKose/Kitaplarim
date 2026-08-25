@@ -13,10 +13,8 @@ import AVFoundation
 struct LibraryView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Book.addedDate, order: .reverse) private var books: [Book]
-    @State private var selectedStatus: ReadingStatus?
-    @State private var selectedGenre: String?
-    @State private var searchText = ""
-    @State private var sortOption: SortOption = .dateAdded
+    
+    @State private var viewModel = LibraryViewModel()
 
     @State private var showSearchSheet = false
     @State private var showScannerSheet = false
@@ -32,57 +30,27 @@ struct LibraryView: View {
     @State private var contextBookToDetail: Book? = nil
     @State private var contextBookToEdit: Book? = nil
 
-    enum SortOption: String, CaseIterable {
-        case dateAdded = "Date Added"
-        case name      = "Name"
-        case rating    = "Rating"
-        case manual    = "Manuel Sıra"
-    }
-
-    @AppStorage("libraryViewMode") private var isGridMode: Bool = false
-
-    var availableGenres: [String] {
-        let all = books.compactMap(\.genre).filter { !$0.isEmpty }
-        return Array(Set(all)).sorted()
-    }
-
-    var filteredBooks: [Book] {
-        let filtered = books.filter { book in
-            let statusMatch = selectedStatus == nil || book.status == selectedStatus
-            let genreMatch  = selectedGenre  == nil || book.genre  == selectedGenre
-
-            // Search matches utilizing domain model logic
-            let searchMatch = book.matches(query: searchText)
-
-            return statusMatch && genreMatch && searchMatch
-        }
-        switch sortOption {
-        case .dateAdded: return filtered
-        case .name:      return filtered.sorted { $0.title.localizedCompare($1.title) == .orderedAscending }
-        case .rating:    return filtered.sorted { ($0.rating ?? 0) > ($1.rating ?? 0) }
-        case .manual:    return filtered.sorted { ($0.manualSortOrder ?? Int.max) < ($1.manualSortOrder ?? Int.max) }
-        }
-    }
-
     var body: some View {
         NavigationStack {
             Group {
-                if isGridMode {
+                if viewModel.isGridMode {
                     scrollGridView
                 } else {
                     List {
-                        ForEach(filteredBooks) { book in
+                        ForEach(viewModel.filteredBooks(books)) { book in
                             NavigationLink(destination: BookDetailView(book: book)) {
-                                LibraryBookRow(book: book, searchText: searchText)
+                                LibraryBookRow(book: book, searchText: viewModel.searchText)
                             }
                         }
                         .onDelete(perform: deleteBooks)
-                        .onMove(perform: moveBooks)
+                        .onMove { source, destination in
+                            viewModel.moveBooks(viewModel.filteredBooks(books), from: source, to: destination)
+                        }
                     }
                     .listStyle(.insetGrouped)
                 }
             }
-            .searchable(text: $searchText, prompt: "Başlık, yazar veya yayınevi ara...")
+            .searchable(text: $viewModel.searchText, prompt: "Başlık, yazar veya yayınevi ara...")
             // Context menu navigation destinations
             .navigationDestination(item: $contextBookToDetail) { book in
                 BookDetailView(book: book)
@@ -95,32 +63,32 @@ struct LibraryView: View {
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {
                         Section("Filter by Status") {
-                            Picker("Status", selection: $selectedStatus) {
+                            Picker("Status", selection: $viewModel.selectedStatus) {
                                 Text("All").tag(nil as ReadingStatus?)
                                 ForEach(ReadingStatus.allCases) { status in
                                     Text(LocalizedStringKey(status.rawValue)).tag(status as ReadingStatus?)
                                 }
                             }
                         }
-                        if !availableGenres.isEmpty {
+                        if !viewModel.availableGenres(from: books).isEmpty {
                             Section("Filter by Genre") {
-                                Picker("Genre", selection: $selectedGenre) {
+                                Picker("Genre", selection: $viewModel.selectedGenre) {
                                     Text("All").tag(nil as String?)
-                                    ForEach(availableGenres, id: \.self) { genre in
+                                    ForEach(viewModel.availableGenres(from: books), id: \.self) { genre in
                                         Text(genre).tag(genre as String?)
                                     }
                                 }
                             }
                         }
                         Section("Sort By") {
-                            Picker("Sort", selection: $sortOption) {
-                                ForEach(SortOption.allCases, id: \.self) { option in
+                            Picker("Sort", selection: $viewModel.sortOption) {
+                                ForEach(LibraryViewModel.SortOption.allCases, id: \.self) { option in
                                     Text(LocalizedStringKey(option.rawValue)).tag(option)
                                 }
                             }
                         }
                     } label: {
-                        let isActive = selectedStatus != nil || selectedGenre != nil || sortOption != .dateAdded
+                        let isActive = viewModel.isFiltered
                         Label("Filter", systemImage: isActive
                               ? "line.3.horizontal.decrease.circle.fill"
                               : "line.3.horizontal.decrease.circle")
@@ -130,9 +98,9 @@ struct LibraryView: View {
 
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
-                        withAnimation(.easeInOut(duration: 0.25)) { isGridMode.toggle() }
+                        viewModel.toggleGridMode()
                     } label: {
-                        Image(systemName: isGridMode ? "list.bullet" : "square.grid.3x3")
+                        Image(systemName: viewModel.isGridMode ? "list.bullet" : "square.grid.3x3")
                     }
                 }
 
@@ -155,7 +123,20 @@ struct LibraryView: View {
             .overlay {
                 if books.isEmpty {
                     ContentUnavailableView {
-                        Label("No Books Yet", systemImage: "books.vertical.fill")
+                        Label {
+                            Text("No Books Yet")
+                        } icon: {
+                            if #available(iOS 17.0, *) {
+                                Image(systemName: "books.vertical.fill")
+                                    .font(.system(size: 56))
+                                    .foregroundStyle(.tertiary)
+                                    .symbolEffect(.wiggle.byLayer, options: .repeating.speed(0.4))
+                            } else {
+                                Image(systemName: "books.vertical.fill")
+                                    .font(.system(size: 56))
+                                    .foregroundStyle(.tertiary)
+                            }
+                        }
                     } description: {
                         Text("Tap + to search, scan, or manually add books.")
                     } actions: {
@@ -176,8 +157,8 @@ struct LibraryView: View {
                         }
                         .buttonStyle(.borderedProminent)
                     }
-                } else if filteredBooks.isEmpty {
-                    ContentUnavailableView.search(text: searchText)
+                } else if viewModel.filteredBooks(books).isEmpty {
+                    ContentUnavailableView.search(text: viewModel.searchText)
                 }
             }
             .sheet(isPresented: $showSearchSheet) {
@@ -216,7 +197,7 @@ struct LibraryView: View {
     private var scrollGridView: some View {
         ScrollView {
             LazyVGrid(columns: gridColumns, alignment: .leading, spacing: 12) {
-                ForEach(filteredBooks) { book in
+                ForEach(viewModel.filteredBooks(books)) { book in
                     NavigationLink(destination: BookDetailView(book: book)) {
                         LibraryBookCard(book: book)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -247,9 +228,9 @@ struct LibraryView: View {
                         targetedBookID = nil
                         guard let sourceIDStr = items.first,
                               let sourceID = UUID(uuidString: sourceIDStr),
-                              let sourceBook = filteredBooks.first(where: { $0.id == sourceID }),
+                              let sourceBook = viewModel.filteredBooks(books).first(where: { $0.id == sourceID }),
                               sourceBook.id != book.id else { return false }
-                        swapSortOrder(source: sourceBook, target: book)
+                        viewModel.swapSortOrder(source: sourceBook, target: book, in: viewModel.filteredBooks(books))
                         return true
                     } isTargeted: { isTargeted in
                         withAnimation(.spring(response: 0.2)) {
@@ -260,7 +241,7 @@ struct LibraryView: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
-            .animation(.spring(response: 0.3), value: filteredBooks.map(\.id))
+            .animation(.spring(response: 0.3), value: viewModel.filteredBooks(books).map(\.id))
         }
     }
 
@@ -286,27 +267,10 @@ struct LibraryView: View {
     // MARK: - Helpers
 
     private func deleteBooks(at offsets: IndexSet) {
+        let filtered = viewModel.filteredBooks(books)
         for i in offsets {
-            modelContext.delete(filteredBooks[i])
+            modelContext.delete(filtered[i])
         }
-    }
-
-    private func moveBooks(from source: IndexSet, to destination: Int) {
-        var ordered = filteredBooks
-        ordered.move(fromOffsets: source, toOffset: destination)
-        for (i, book) in ordered.enumerated() { book.manualSortOrder = i }
-        sortOption = .manual
-    }
-
-    private func swapSortOrder(source: Book, target: Book) {
-        let currentOrder = filteredBooks
-        for (i, b) in currentOrder.enumerated() {
-            if b.manualSortOrder == nil { b.manualSortOrder = i }
-        }
-        let tmp = source.manualSortOrder ?? 0
-        source.manualSortOrder = target.manualSortOrder ?? 0
-        target.manualSortOrder = tmp
-        sortOption = .manual
     }
 
     private func requestCameraAndOpenScanner() {

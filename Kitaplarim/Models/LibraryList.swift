@@ -18,11 +18,14 @@ final class LibraryList {
     var sortOrder: Int = 0
 
     var symbolName: String = "list.bullet.circle.fill"
-    var coverImageData: Data?
+    @Attribute(.externalStorage) var coverImageData: Data?
+    var hexColor: String? = nil
     
     // Relationships
     @Relationship(inverse: \Book.lists)
     var books: [Book]?
+    
+    var safeBooks: [Book] { books ?? [] }
     
     init(id: UUID = UUID(), name: String, symbolName: String = "list.bullet.circle.fill", createdDate: Date = Date()) {
         self.id = id

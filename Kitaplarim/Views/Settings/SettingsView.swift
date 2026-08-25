@@ -8,6 +8,7 @@
 import SwiftUI
 import SwiftData
 import PhotosUI
+import Charts
 
 struct SettingsView: View {
     @AppStorage("appColorScheme") private var colorSchemeRaw: String = "system"
@@ -19,6 +20,8 @@ struct SettingsView: View {
     @Query private var books: [Book]
 
     @State private var showingDeleteAlert = false
+    @State private var toast: ToastMessage? = nil
+    @State private var statsVM = StatisticsViewModel()
     @State private var showIconPicker = false
     @State private var isEditingName = false
     @State private var editedName = ""
@@ -157,7 +160,26 @@ struct SettingsView: View {
                 .listRowBackground(Color.clear)
 
                 // ─── Stats ────────────────────────────────────────
-                Section("İstatistikler") {
+                Section("İstatistikler & Hedefler") {
+                    NavigationLink(destination: ReadingGoalsDashboardView()) {
+                        HStack {
+                            Image(systemName: "target")
+                                .foregroundStyle(.purple)
+                                .frame(width: 28)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Okuma Hedefleri & Analiz")
+                                    .fontWeight(.medium)
+                                Text("Yıllık Hedef, Grafikler & Rozetler")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption.bold())
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+
                     NavigationLink(destination: StatDetailView(status: nil)) {
                         statRow("books.vertical.fill", .indigo, "Toplam Kitap", "\(totalBooks)")
                     }
@@ -169,6 +191,50 @@ struct SettingsView: View {
                     }
                     NavigationLink(destination: StatDetailView(status: .wantToRead)) {
                         statRow("bookmark.fill", .orange, "Okunacak", "\(wantBooks)")
+                    }
+                    
+                    if totalBooks > 0 {
+                        HStack {
+                            Spacer()
+                            Chart {
+                                SectorMark(
+                                    angle: .value("Okunan", readBooks),
+                                    innerRadius: .ratio(0.6),
+                                    angularInset: 2
+                                )
+                                .foregroundStyle(.green)
+                                .cornerRadius(4)
+                                
+                                SectorMark(
+                                    angle: .value("Okunuyor", readingBooks),
+                                    innerRadius: .ratio(0.6),
+                                    angularInset: 2
+                                )
+                                .foregroundStyle(.blue)
+                                .cornerRadius(4)
+                                
+                                SectorMark(
+                                    angle: .value("Okunacak", wantBooks),
+                                    innerRadius: .ratio(0.6),
+                                    angularInset: 2
+                                )
+                                .foregroundStyle(.orange)
+                                .cornerRadius(4)
+                            }
+                            .frame(width: 120, height: 120)
+                            .overlay {
+                                VStack(spacing: 2) {
+                                    Text("\(totalBooks)")
+                                        .font(.title3.bold())
+                                    Text("kitap")
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            Spacer()
+                        }
+                        .listRowBackground(Color.clear)
+                        .padding(.vertical, AppSpacing.sm)
                     }
                 }
 
@@ -211,7 +277,10 @@ struct SettingsView: View {
             .navigationTitle("Ayarlar")
             .alert("Tüm Kitaplar Silinsin mi?", isPresented: $showingDeleteAlert) {
                 Button("İptal", role: .cancel) { }
-                Button("Sil", role: .destructive) { deleteAllBooks() }
+                Button("Sil", role: .destructive) { 
+                    deleteAllBooks() 
+                    toast = ToastMessage(message: "Tüm kitaplar silindi", type: .warning)
+                }
             } message: {
                 Text("Tüm kütüphanenizi silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.")
             }
@@ -224,13 +293,21 @@ struct SettingsView: View {
                 Task {
                     if let data = try? await newItem?.loadTransferable(type: Data.self),
                        let ui = UIImage(data: data),
-                       let compressed = ui.jpegData(compressionQuality: 0.7) {
+                       // TODO: Migrate to file-based storage for better performance
+                       let compressed = ui.jpegData(compressionQuality: 0.5) {
                         await MainActor.run {
                             profileAvatarBase64 = compressed.base64EncodedString()
                             photoItem = nil  // Reset for next selection
                         }
                     }
                 }
+            }
+            .toast($toast)
+            .onAppear {
+                statsVM.update(from: books)
+            }
+            .onChange(of: books.count) { _, _ in
+                statsVM.update(from: books)
             }
         }
     }

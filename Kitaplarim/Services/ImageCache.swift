@@ -1,94 +1,87 @@
-//
-//  ImageCache.swift
-//  Kitaplarim
-//
-//  Created by Ömer Köse on 15.02.2026.
-//
-
 import Foundation
 import UIKit
 import CryptoKit
 
-class ImageCache {
+actor ImageCache {
     static let shared = ImageCache()
-
-    private let cache = NSCache<NSString, UIImage>()
+    
+    private let memoryCache = NSCache<NSString, UIImage>()
     private let fileManager = FileManager.default
     private let cacheDirectory: URL
-    private let ioQueue = DispatchQueue(label: "com.kitaplarim.ImageCache.io", qos: .background)
-
-    internal init(cacheDirectory: URL? = nil) {
-        // Set limits for memory cache
-        cache.countLimit = 100 // Keep up to 100 images
-        cache.totalCostLimit = 1024 * 1024 * 50 // 50 MB
-
-        // Setup disk cache directory
-        if let cacheDirectory = cacheDirectory {
-            self.cacheDirectory = cacheDirectory
-        } else if let cachesDir = fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first {
+    
+    init(cacheDirectory: URL? = nil) {
+        memoryCache.countLimit = 100
+        memoryCache.totalCostLimit = 1024 * 1024 * 50 // 50 MB
+        
+        if let dir = cacheDirectory {
+            self.cacheDirectory = dir
+        } else if let cachesDir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first {
             self.cacheDirectory = cachesDir.appendingPathComponent("ImageCache")
         } else {
             self.cacheDirectory = URL(fileURLWithPath: NSTemporaryDirectory())
         }
-
-        try? fileManager.createDirectory(at: self.cacheDirectory, withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(at: self.cacheDirectory, withIntermediateDirectories: true)
     }
-
-    // Memory Cache (Synchronous, fast)
+    
+    // MARK: - Memory Cache
+    
     func image(for url: URL) -> UIImage? {
-        let key = url.absoluteString as NSString
-        return cache.object(forKey: key)
+        memoryCache.object(forKey: url.absoluteString as NSString)
     }
-
-    // Disk Cache (Asynchronous, slow)
+    
+    // MARK: - Disk Cache
+    
     func loadFromDisk(for url: URL) async -> UIImage? {
-        let key = url.absoluteString
-        let filename = sha256(key)
-        let fileURL = cacheDirectory.appendingPathComponent(filename)
-
+        let fileURL = diskURL(for: url)
         return await Task.detached(priority: .background) {
-            if let data = try? Data(contentsOf: fileURL), let image = UIImage(data: data) {
-                return image
-            }
-            return nil
+            guard let data = try? Data(contentsOf: fileURL) else { return nil }
+            return UIImage(data: data)
         }.value
     }
-
+    
     func insert(_ image: UIImage, for url: URL) {
-        let key = url.absoluteString as NSString
-
-        // Save to memory cache (Thread-safe)
-        cache.setObject(image, forKey: key)
-
-        // Save to disk cache (async)
-        let filename = sha256(url.absoluteString)
-        let fileURL = cacheDirectory.appendingPathComponent(filename)
-
-        ioQueue.async { [weak self] in
-            guard self != nil else { return }
-            // Check if file exists before writing? No, just overwrite or write if needed.
-            // Converting to data is expensive, do it on background queue.
+        memoryCache.setObject(image, forKey: url.absoluteString as NSString)
+        let fileURL = diskURL(for: url)
+        Task.detached(priority: .background) {
             if let data = image.jpegData(compressionQuality: 0.8) {
                 try? data.write(to: fileURL)
             }
         }
     }
-
+    
     func removeImage(for url: URL) {
-        let key = url.absoluteString as NSString
-        cache.removeObject(forKey: key)
-
-        let filename = sha256(url.absoluteString)
-        let fileURL = cacheDirectory.appendingPathComponent(filename)
-
-        ioQueue.async {
+        memoryCache.removeObject(forKey: url.absoluteString as NSString)
+        let fileURL = diskURL(for: url)
+        Task.detached(priority: .background) {
             try? FileManager.default.removeItem(at: fileURL)
         }
     }
-
+    
+    /// Removes disk cache entries older than the given number of days.
+    func clearOldEntries(olderThanDays days: Int = 30) {
+        let cutoff = Date().addingTimeInterval(-Double(days) * 86400)
+        Task.detached(priority: .background) { [cacheDirectory = self.cacheDirectory] in
+            guard let files = try? FileManager.default.contentsOfDirectory(
+                at: cacheDirectory, includingPropertiesForKeys: [.contentModificationDateKey]
+            ) else { return }
+            for file in files {
+                let attrs = try? file.resourceValues(forKeys: [.contentModificationDateKey])
+                if let modified = attrs?.contentModificationDate, modified < cutoff {
+                    try? FileManager.default.removeItem(at: file)
+                }
+            }
+        }
+    }
+    
+    // MARK: - Private
+    
+    private func diskURL(for url: URL) -> URL {
+        cacheDirectory.appendingPathComponent(sha256(url.absoluteString))
+    }
+    
     private func sha256(_ string: String) -> String {
-        let inputData = Data(string.utf8)
-        let hashed = SHA256.hash(data: inputData)
-        return hashed.compactMap { String(format: "%02x", $0) }.joined()
+        let data = Data(string.utf8)
+        let hash = SHA256.hash(data: data)
+        return hash.compactMap { String(format: "%02x", $0) }.joined()
     }
 }

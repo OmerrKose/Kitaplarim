@@ -1,17 +1,11 @@
-//
-//  ScannerViewModel.swift
-//  Kitaplarim
-//
-//  Created by Ömer Köse on 16.02.2026.
-//
-
 import SwiftUI
 import Observation
 
 /// ViewModel for managing batch barcode scanning.
 /// Accumulates multiple scanned ISBNs and performs lookups in the background.
 @Observable
-class ScannerViewModel {
+@MainActor
+final class ScannerViewModel {
     /// List of successfully looked-up books from scanned ISBNs
     var scannedBooks: [BookItem] = []
     
@@ -24,8 +18,12 @@ class ScannerViewModel {
     /// Set of already-scanned ISBNs to prevent duplicates
     private var scannedISBNs: Set<String> = []
     
-    private let api = OpenLibraryAPI()
-    private let googleBooksAPI = GoogleBooksAPI()
+    private let searchService: BookSearchService
+    private var activeTasks: [String: Task<Void, Never>] = [:] // ISBN → Task
+    
+    init(searchService: BookSearchService? = nil) {
+        self.searchService = searchService ?? BookSearchService()
+    }
     
     /// Number of books successfully scanned and looked up
     var scannedCount: Int { scannedBooks.count }
@@ -41,34 +39,35 @@ class ScannerViewModel {
         isLookingUp = true
         lastError = nil
         
-        Task { @MainActor in
+        let task = Task {
+            defer { 
+                Task { @MainActor in 
+                    self.activeTasks.removeValue(forKey: isbn)
+                    if self.activeTasks.isEmpty { self.isLookingUp = false }
+                }
+            }
             do {
-                if let book = try await api.searchByISBN(isbn: isbn) {
-                    scannedBooks.append(book)
-                } else {
-                    // Fallback 1: Open Library text search with ISBN
-                    let results = try await api.searchBooks(query: isbn)
-                    if let first = results.first {
-                        scannedBooks.append(first)
-                    } else {
-                        // Fallback 2: Google Books
-                        let gbResults = try await googleBooksAPI.searchBooks(query: isbn)
-                        if let first = gbResults.first {
-                            scannedBooks.append(first)
+                let book = try await searchService.lookupISBN(isbn)
+                if !Task.isCancelled {
+                    await MainActor.run {
+                        if let book { 
+                            self.scannedBooks.append(book) 
                         } else {
-                            lastError = "No book found for ISBN: \(isbn)"
-                            // Allow retry — remove so same ISBN can be scanned again
-                            scannedISBNs.remove(isbn)
+                            self.lastError = "ISBN \(isbn) için kitap bulunamadı"
+                            self.scannedISBNs.remove(isbn)
                         }
                     }
                 }
             } catch {
-                lastError = "Lookup failed: \(error.localizedDescription)"
-                // Remove from set so user can retry
-                scannedISBNs.remove(isbn)
+                if !Task.isCancelled {
+                    await MainActor.run {
+                        self.lastError = error.localizedDescription
+                        self.scannedISBNs.remove(isbn)
+                    }
+                }
             }
-            isLookingUp = false
         }
+        activeTasks[isbn] = task
     }
     
     /// Removes books at the specified indices from the scanned list.
@@ -86,6 +85,8 @@ class ScannerViewModel {
     
     /// Resets the ViewModel to initial state, clearing all scanned books and ISBNs.
     func reset() {
+        activeTasks.values.forEach { $0.cancel() }
+        activeTasks.removeAll()
         scannedBooks.removeAll()
         scannedISBNs.removeAll()
         isLookingUp = false

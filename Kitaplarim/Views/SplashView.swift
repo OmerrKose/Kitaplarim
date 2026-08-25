@@ -42,6 +42,13 @@ struct SplashView: View {
                         )
                         .frame(width: 140, height: 140)
                         .scaleEffect(iconScale)
+                        .phaseAnimator([false, true]) { content, phase in
+                            content
+                                .scaleEffect(phase ? 1.1 : 1.0)
+                                .opacity(phase ? 0.8 : 1.0)
+                        } animation: { _ in
+                            .easeInOut(duration: 1.5).repeatForever(autoreverses: true)
+                        }
 
                     // Icon background
                     RoundedRectangle(cornerRadius: 26, style: .continuous)
@@ -77,6 +84,10 @@ struct SplashView: View {
         }
         .opacity(screenOpacity)
         .onAppear { runAnimation() }
+        .task {
+            try? await Task.sleep(for: .seconds(1.85))
+            isVisible = false
+        }
     }
 
     private func runAnimation() {
@@ -93,9 +104,6 @@ struct SplashView: View {
         // Hold, then fade out the whole splash
         withAnimation(.easeInOut(duration: 0.4).delay(1.4)) {
             screenOpacity = 0
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.85) {
-            isVisible = false
         }
     }
 }

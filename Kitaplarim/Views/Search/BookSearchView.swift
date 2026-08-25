@@ -10,43 +10,25 @@ import SwiftData
 import VisionKit
 import AVFoundation
 
-// Arama kapsamı
-enum SearchScope: String, CaseIterable, Identifiable {
-    case online  = "Çevrimiçi"
-    case library = "Kütüphanem"
-    var id: String { rawValue }
-}
-
 struct BookSearchView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
-    @State private var searchText = ""
+    @State private var viewModel = SearchViewModel()
     @State private var isSearchActive = false
-    @State private var activeQuery = ""
-    @State private var searchResults: [BookItem] = []
-    @State private var isLoading = false
-    @State private var errorMessage: String?
-
+    
     @State private var showScanner = false
     @State private var showScannedList = false
     @State private var showManualEntry = false
     @State private var showCameraDeniedAlert = false
     @State private var scannerVM = ScannerViewModel()
 
-    @State private var searchScope: SearchScope = .online
-
-    @AppStorage("recentSearches") private var recentSearchesData: Data = Data()
-    @State private var recentSearches: [RecentSearch] = []
-
     @Query private var allBooks: [Book]
-
-    private let openLibraryAPI = OpenLibraryAPI()
-    private let googleBooksAPI = GoogleBooksAPI()
+    @State private var toast: ToastMessage? = nil
 
     private var libraryResults: [Book] {
-        guard !searchText.isEmpty else { return [] }
-        return allBooks.filter { $0.matches(query: searchText) }
+        guard !viewModel.searchText.isEmpty else { return [] }
+        return allBooks.filter { $0.matches(query: viewModel.searchText) }
     }
 
     /// ISBN'e göre O(1) lookup tablosu — allBooks zaten bellekte
@@ -85,7 +67,7 @@ struct BookSearchView: View {
             // ── Content ────────────────────────────────────────────────
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    if searchText.isEmpty {
+                    if viewModel.searchText.isEmpty {
                         emptySearchContent
                     } else {
                         searchContent
@@ -94,51 +76,29 @@ struct BookSearchView: View {
             }
         }
         .searchable(
-            text: $searchText,
+            text: $viewModel.searchText,
             isPresented: $isSearchActive,
             placement: .navigationBarDrawer(displayMode: .always),
-            prompt: searchScope == .online ? "Başlık, yazar veya ISBN..." : "Kütüphanende ara..."
+            prompt: viewModel.searchScope == .online ? "Başlık, yazar veya ISBN..." : "Kütüphanende ara..."
         )
         .onSubmit(of: .search) {
-            if searchScope == .online {
-                addToRecentSearches(RecentSearch(displayText: searchText, query: searchText))
-                guard searchText != activeQuery else { return }
-                activeQuery = searchText
-                performSearch(query: searchText)
+            if viewModel.searchScope == .online {
+                viewModel.addToRecentSearches(viewModel.searchText)
+                viewModel.search(query: viewModel.searchText)
             }
         }
-        .onChange(of: searchText) { _, newValue in
-            if newValue.isEmpty {
-                searchResults = []
-                errorMessage = nil
-                activeQuery = ""
-            } else if searchScope == .online && newValue.count >= 3 {
-                activeQuery = ""
-                Task {
-                    try? await Task.sleep(nanoseconds: 500_000_000)
-                    if searchText == newValue && activeQuery.isEmpty {
-                        activeQuery = newValue
-                        performSearch(query: newValue)
-                    }
-                }
+        .task(id: viewModel.searchText) {
+            guard !viewModel.searchText.isEmpty, viewModel.searchScope == .online else { return }
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled else { return }
+            viewModel.search(query: viewModel.searchText)
+        }
+        .onChange(of: viewModel.searchScope) { _, newValue in
+            if newValue == .online {
+                viewModel.clearResults()
             }
         }
-        .onChange(of: searchScope) { _, _ in
-            // Scope değişince online araması yeniden tetiklensin
-            if !searchText.isEmpty && searchScope == .online {
-                activeQuery = ""
-                searchResults = []
-                errorMessage = nil
-                Task {
-                    try? await Task.sleep(nanoseconds: 200_000_000)
-                    if !searchText.isEmpty {
-                        activeQuery = searchText
-                        performSearch(query: searchText)
-                    }
-                }
-            }
-        }
-        .onAppear { loadRecentSearches() }
+        .toast($toast)
         .navigationTitle("Kitap Ara")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -177,16 +137,16 @@ struct BookSearchView: View {
             ForEach(SearchScope.allCases) { scope in
                 Button {
                     withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-                        searchScope = scope
+                        viewModel.searchScope = scope
                     }
                 } label: {
                     Text(scope.rawValue)
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(searchScope == scope ? .white : .primary)
+                        .foregroundStyle(viewModel.searchScope == scope ? .white : .primary)
                         .padding(.vertical, 8)
                         .frame(maxWidth: .infinity)
                         .background {
-                            if searchScope == scope {
+                            if viewModel.searchScope == scope {
                                 Capsule()
                                     .fill(Color.accentColor)
                                     .matchedGeometryEffect(id: "scopeBackground", in: scopeNamespace)
@@ -206,7 +166,7 @@ struct BookSearchView: View {
 
     @ViewBuilder
     private var emptySearchContent: some View {
-        if searchScope == .online {
+        if viewModel.searchScope == .online {
             onlineEmptyState
         } else {
             libraryEmptyState
@@ -216,13 +176,13 @@ struct BookSearchView: View {
     private var onlineEmptyState: some View {
         VStack(spacing: 0) {
             // Son aramalar
-            if !recentSearches.isEmpty {
+            if !viewModel.recentSearches.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack {
                         Text("Son Aramalar")
                             .font(.system(size: 17, weight: .bold))
                         Spacer()
-                        Button("Temizle") { clearRecentSearches() }
+                        Button("Temizle") { viewModel.clearRecentSearches() }
                             .font(.system(size: 14))
                             .foregroundStyle(Color.accentColor)
                     }
@@ -230,11 +190,10 @@ struct BookSearchView: View {
 
                     // Chip grid
                     FlowLayout(spacing: 8) {
-                        ForEach(recentSearches) { recent in
+                        ForEach(viewModel.recentSearches) { recent in
                             Button {
-                                searchText = recent.displayText
-                                activeQuery = recent.query
-                                performSearch(query: recent.query)
+                                viewModel.searchText = recent.displayText
+                                viewModel.search(query: recent.query)
                             } label: {
                                 HStack(spacing: 6) {
                                     Image(systemName: "clock")
@@ -298,7 +257,7 @@ struct BookSearchView: View {
 
     @ViewBuilder
     private var searchContent: some View {
-        switch searchScope {
+        switch viewModel.searchScope {
         case .online:
             onlineResultsContent
         case .library:
@@ -310,35 +269,43 @@ struct BookSearchView: View {
 
     @ViewBuilder
     private var onlineResultsContent: some View {
-        if isLoading {
+        if viewModel.isLoading {
             loadingView
-        } else if let msg = errorMessage {
+        } else if let msg = viewModel.errorMessage {
             errorView(msg)
-        } else if searchResults.isEmpty {
+        } else if viewModel.searchResults.isEmpty {
             noResultsView(scope: .online)
         } else {
-            resultHeader(count: searchResults.count, label: "Çevrimiçi Sonuç")
+            resultHeader(count: viewModel.searchResults.count, label: "Çevrimiçi Sonuç")
 
-            ForEach(Array(searchResults.enumerated()), id: \.element.id) { index, item in
-                let matched = existingBook(for: item)
-                NavigationLink(destination: BookPreviewDetail(item: item, onAdd: { status in
-                    addBook(item, status: status)
-                })) {
-                    BookSearchRow(
-                        item: item,
-                        existingBook: matched,
-                        onAdd: { status in addBook(item, status: status) },
-                        onChangeStatus: { book, status in changeStatus(book, to: status) }
-                    )
-                }
-                .buttonStyle(.plain)
-                .animation(.spring(response: 0.3), value: matched?.status)
-
-                if index < searchResults.count - 1 {
-                    Divider()
-                        .padding(.leading, 82)
+            VStack(spacing: 0) {
+                ForEach(Array(viewModel.searchResults.enumerated()), id: \.element.id) { index, item in
+                    let matched = existingBook(for: item)
+                    NavigationLink(destination: BookPreviewDetail(item: item, onAdd: { status in
+                        viewModel.addBook(item, status: status, context: modelContext)
+                        toast = ToastMessage(message: "Kitap eklendi", type: .success)
+                    })) {
+                        BookSearchRow(
+                            item: item,
+                            existingBook: matched,
+                            onAdd: { status in 
+                                viewModel.addBook(item, status: status, context: modelContext)
+                                toast = ToastMessage(message: "Kitap eklendi", type: .success)
+                            },
+                            onChangeStatus: { book, status in viewModel.changeStatus(book, to: status) }
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .animation(.spring(response: 0.3), value: matched?.status)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+    
+                    if index < viewModel.searchResults.count - 1 {
+                        Divider()
+                            .padding(.leading, 82)
+                    }
                 }
             }
+            .animation(AppAnimation.spring, value: viewModel.searchResults.count)
         }
     }
 
@@ -437,15 +404,23 @@ struct BookSearchView: View {
     // MARK: - Shared Sub-views
 
     private var loadingView: some View {
-        VStack(spacing: 14) {
-            ProgressView()
-                .scaleEffect(1.2)
-            Text("Kitaplar aranıyor...")
-                .font(.system(size: 14))
-                .foregroundStyle(.secondary)
+        VStack(spacing: 0) {
+            ForEach(0..<4, id: \.self) { _ in
+                HStack(spacing: AppSpacing.md) {
+                    SkeletonShape(width: 52, height: 76, cornerRadius: AppRadius.sm)
+                    VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                        SkeletonShape(height: 16)
+                        SkeletonShape(width: 120, height: 12)
+                        SkeletonShape(width: 80, height: 10)
+                    }
+                    Spacer()
+                }
+                .padding(.horizontal, AppSpacing.md)
+                .padding(.vertical, AppSpacing.sm + 2)
+                Divider().padding(.leading, 82)
+            }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 60)
+        .padding(.top, AppSpacing.md)
     }
 
     private func errorView(_ msg: String) -> some View {
@@ -466,9 +441,7 @@ struct BookSearchView: View {
 
             HStack(spacing: 12) {
                 Button("Tekrar Dene") {
-                    errorMessage = nil
-                    activeQuery = ""
-                    performSearch(query: searchText)
+                    viewModel.retrySearch()
                 }
                 .buttonStyle(.borderedProminent)
 
@@ -490,8 +463,8 @@ struct BookSearchView: View {
                 .font(.system(size: 18, weight: .bold))
 
             Text(scope == .online
-                 ? "\"\(searchText)\" için çevrimiçi kitap bulunamadı."
-                 : "Kütüphanende \"\(searchText)\" ile eşleşen kitap yok.")
+                 ? "\"\(viewModel.searchText)\" için çevrimiçi kitap bulunamadı."
+                 : "Kütüphanende \"\(viewModel.searchText)\" ile eşleşen kitap yok.")
                 .font(.system(size: 14))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -551,103 +524,7 @@ struct BookSearchView: View {
         }
     }
 
-    // MARK: - Search
-
-    private func performSearch(query: String) {
-        guard !query.isEmpty else { return }
-
-        isLoading = true
-        errorMessage = nil
-        searchResults = []
-
-        Task {
-            do {
-                var googleResults = [BookItem]()
-                do {
-                    googleResults = try await googleBooksAPI.searchBooks(query: query)
-                } catch {
-                    googleResults = []
-                }
-
-                if !googleResults.isEmpty {
-                    await MainActor.run { searchResults = googleResults }
-                } else {
-                    let openResults = try await openLibraryAPI.searchBooks(query: query)
-                    await MainActor.run { searchResults = openResults }
-                }
-            } catch let urlError as URLError {
-                let msg: String
-                switch urlError.code {
-                case .notConnectedToInternet: msg = "İnternet bağlantısı yok."
-                case .timedOut:               msg = "Bağlantı zaman aşımına uğradı."
-                case .cannotFindHost,
-                     .cannotConnectToHost:    msg = "Sunucuya bağlanılamadı."
-                default:                      msg = "Ağ hatası oluştu."
-                }
-                await MainActor.run { errorMessage = msg }
-            } catch let apiError as APIError {
-                await MainActor.run { errorMessage = apiError.localizedDescription }
-            } catch {
-                await MainActor.run {
-                    errorMessage = "Sonuç alınamadı. İnternet bağlantınızı kontrol edin."
-                }
-            }
-            await MainActor.run { isLoading = false }
-        }
-    }
-
-    private func addBook(_ item: BookItem, status: ReadingStatus) {
-        let newBook = Book(
-            title: item.title,
-            authors: item.authors,
-            isbn: item.isbn13,
-            pageCount: item.pageCount,
-            publisher: item.publisher,
-            publishedDate: item.publishedDate,
-            descriptionText: item.description,
-            thumbnailURL: item.thumbnailURL,
-            genre: item.genre,
-            status: status
-        )
-        modelContext.insert(newBook)
-    }
-
-    private func changeStatus(_ book: Book, to status: ReadingStatus) {
-        withAnimation(.spring(response: 0.3)) {
-            book.status = status
-        }
-    }
-
-    // MARK: - Recent Searches
-
-    private func loadRecentSearches() {
-        if let decoded = try? JSONDecoder().decode([RecentSearch].self, from: recentSearchesData) {
-            recentSearches = decoded
-        }
-    }
-
-    private func saveRecentSearches() {
-        if let encoded = try? JSONEncoder().encode(recentSearches) {
-            recentSearchesData = encoded
-        }
-    }
-
-    private func addToRecentSearches(_ recent: RecentSearch) {
-        recentSearches.removeAll { $0.query == recent.query }
-        recentSearches.insert(recent, at: 0)
-        if recentSearches.count > 10 { recentSearches.removeLast() }
-        saveRecentSearches()
-    }
-
-    private func deleteRecentSearch(at offsets: IndexSet) {
-        recentSearches.remove(atOffsets: offsets)
-        saveRecentSearches()
-    }
-
-    private func clearRecentSearches() {
-        recentSearches.removeAll()
-        saveRecentSearches()
-    }
+    // Methods delegated to ViewModel
 }
 
 // MARK: - FlowLayout (chip grid için)

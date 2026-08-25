@@ -8,8 +8,15 @@
 import SwiftUI
 import SwiftData
 
+enum AppTab: Int, Hashable {
+    case library = 0
+    case lists = 1
+    case settings = 2
+    case search = 3
+}
+
 struct ContentView: View {
-    @AppStorage("selectedTab") var selectedTab: Int = 0
+    @AppStorage("selectedTab") var selectedTab: AppTab = .library
     @AppStorage("appColorScheme") private var colorSchemeRaw: String = "system"
     @State private var showSplash = true
 
@@ -24,16 +31,16 @@ struct ContentView: View {
     var body: some View {
         ZStack {
             TabView(selection: $selectedTab) {
-                Tab("Library", systemImage: "books.vertical", value: 0) {
+                Tab("Library", systemImage: "books.vertical", value: AppTab.library) {
                     LibraryView()
                 }
-                Tab("Lists", systemImage: "list.bullet.rectangle", value: 1) {
+                Tab("Lists", systemImage: "list.bullet.rectangle", value: AppTab.lists) {
                     ListsView()
                 }
-                Tab("Settings", systemImage: "gearshape", value: 2) {
+                Tab("Settings", systemImage: "gearshape", value: AppTab.settings) {
                     SettingsView()
                 }
-                Tab("Search", systemImage: "magnifyingglass", value: 3, role: .search) {
+                Tab("Search", systemImage: "magnifyingglass", value: AppTab.search, role: .search) {
                     NavigationStack {
                         BookSearchView()
                     }
