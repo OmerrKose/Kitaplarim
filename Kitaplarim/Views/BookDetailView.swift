@@ -14,6 +14,7 @@ struct BookDetailView: View {
     @Bindable var book: Book
     @Query(sort: \LibraryList.name) private var allLists: [LibraryList]
     @State private var showEditSheet = false
+    @State private var showOCRScanner = false
     @State private var isEditingNotes = false
     @State private var notesText = ""
     @State private var pageInput = ""
@@ -129,6 +130,9 @@ struct BookDetailView: View {
                         divider
                     }
 
+                    quotesSection
+                    divider
+
                     notesSection
                     divider
                     detailsSection
@@ -153,6 +157,17 @@ struct BookDetailView: View {
         }
         .sheet(isPresented: $showEditSheet) {
             BookFormView(book: book)
+        }
+        .sheet(isPresented: $showOCRScanner) {
+            OCRScannerView(
+                bookTitle: book.title,
+                defaultPage: book.currentPage
+            ) { newQuote in
+                withAnimation {
+                    if book.quotes == nil { book.quotes = [] }
+                    book.quotes?.append(newQuote)
+                }
+            }
         }
         .onAppear {
             notesText = book.personalNotes ?? ""
@@ -262,6 +277,57 @@ struct BookDetailView: View {
                 .foregroundStyle(.secondary)
         }
         .padding(.horizontal)
+        .padding(.vertical, 20)
+    }
+
+    // MARK: - Quotes Section
+    private var quotesSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label("Alıntılar & Sözler", systemImage: "quote.opening")
+                    .font(.headline)
+                Spacer()
+                Button {
+                    showOCRScanner = true
+                } label: {
+                    Label("Alıntı Ekle / Tara", systemImage: "camera.viewfinder")
+                        .font(.subheadline.bold())
+                        .foregroundStyle(.indigo)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Color.indigo.opacity(0.1))
+                        .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal)
+
+            if book.safeQuotes.isEmpty {
+                VStack(spacing: 8) {
+                    Text("Henüz bir alıntı eklenmedi.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    Text("Kitabınızdan beğendiğiniz cümleleri kamerayla veya elle ekleyebilirsiniz.")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 16)
+                .padding(.horizontal)
+            } else {
+                VStack(spacing: 12) {
+                    ForEach(book.safeQuotes) { quote in
+                        QuoteCardView(quote: quote, bookTitle: book.title) {
+                            withAnimation {
+                                book.quotes?.removeAll(where: { $0.id == quote.id })
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal)
+            }
+        }
         .padding(.vertical, 20)
     }
 

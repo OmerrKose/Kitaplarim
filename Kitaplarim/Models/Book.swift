@@ -44,6 +44,7 @@ final class Book {
     var finishedDate: Date?    // set automatically when status → .read
     var rating: Int?           // 1–5 stars
     var personalNotes: String?
+    var quotes: [BookQuote]?
     var currentPage: Int?      // for reading progress
     var manualSortOrder: Int?  // user-defined drag-and-drop order (nil = use addedDate)
 
@@ -59,6 +60,7 @@ final class Book {
     var safeTranslators: [String] { translators ?? [] }
     var safeLanguages: [String] { languages ?? [] }
     var safeAuthors: [String] { authors.isEmpty ? [] : authors } // authors is non-optional already
+    var safeQuotes: [BookQuote] { quotes ?? [] }
 
     init(
         id: UUID = UUID(),
@@ -87,6 +89,7 @@ final class Book {
         finishedDate: Date? = nil,
         rating: Int? = nil,
         personalNotes: String? = nil,
+        quotes: [BookQuote]? = nil,
         currentPage: Int? = nil,
         manualSortOrder: Int? = nil
     ) {
@@ -116,6 +119,7 @@ final class Book {
         self.finishedDate = finishedDate
         self.rating = rating
         self.personalNotes = personalNotes
+        self.quotes = quotes
         self.currentPage = currentPage
         self.manualSortOrder = manualSortOrder
     }
