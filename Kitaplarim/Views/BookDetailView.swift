@@ -283,40 +283,58 @@ struct BookDetailView: View {
     // MARK: - Quotes Section
     private var quotesSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Label("Alıntılar & Sözler", systemImage: "quote.opening")
+            HStack(alignment: .center) {
+                Label("Alıntılar", systemImage: "quote.opening")
                     .font(.headline)
-                Spacer()
+
+                Spacer(minLength: 8)
+
                 Button {
                     showOCRScanner = true
                 } label: {
-                    Label("Alıntı Ekle / Tara", systemImage: "camera.viewfinder")
-                        .font(.subheadline.bold())
-                        .foregroundStyle(.indigo)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(Color.indigo.opacity(0.1))
-                        .clipShape(Capsule())
+                    HStack(spacing: 5) {
+                        Image(systemName: "camera.viewfinder")
+                        Text("Alıntı Tara")
+                            .font(.subheadline.bold())
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                    }
+                    .foregroundStyle(.indigo)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(Color.indigo.opacity(0.1))
+                    .clipShape(Capsule())
                 }
                 .buttonStyle(.plain)
             }
             .padding(.horizontal)
 
             if book.safeQuotes.isEmpty {
-                VStack(spacing: 8) {
-                    Text("Henüz bir alıntı eklenmedi.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    Text("Kitabınızdan beğendiğiniz cümleleri kamerayla veya elle ekleyebilirsiniz.")
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
-                        .multilineTextAlignment(.center)
+                Button {
+                    showOCRScanner = true
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "camera")
+                            .font(.subheadline)
+                            .foregroundStyle(.indigo)
+                        Text("Kamerayla veya elle alıntı ekleyin...")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Image(systemName: "plus.circle.fill")
+                            .font(.subheadline)
+                            .foregroundStyle(.indigo)
+                    }
+                    .padding(12)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12)
+                            .fill(Color(uiColor: .secondarySystemBackground))
+                    )
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 16)
+                .buttonStyle(.plain)
                 .padding(.horizontal)
             } else {
-                VStack(spacing: 12) {
+                VStack(spacing: 10) {
                     ForEach(book.safeQuotes) { quote in
                         QuoteCardView(quote: quote, bookTitle: book.title) {
                             withAnimation {
@@ -328,7 +346,7 @@ struct BookDetailView: View {
                 .padding(.horizontal)
             }
         }
-        .padding(.vertical, 20)
+        .padding(.vertical, 14)
     }
 
     // MARK: - Notes Section

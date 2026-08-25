@@ -30,18 +30,31 @@ struct OCRScannerView: View {
     var body: some View {
         NavigationStack {
             Form {
-                // MARK: - Image Input Section
+                // MARK: - Image Source Buttons
                 Section("Görüntü Kaynağı") {
-                    HStack(spacing: 12) {
-                        // PhotosPicker
+                    VStack(spacing: 10) {
+                        // PhotosPicker Full-Width Button
                         PhotosPicker(selection: $photoItem, matching: .images) {
-                            Label("Fotoğraflardan Seç", systemImage: "photo.on.rectangle")
-                                .frame(maxWidth: .infinity)
+                            HStack {
+                                Image(systemName: "photo.on.rectangle")
+                                    .font(.subheadline)
+                                Text("Fotoğraf Galerisinden Seç")
+                                    .font(.subheadline.bold())
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.85)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.bold())
+                                    .foregroundStyle(.white.opacity(0.7))
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
                         .tint(.indigo)
 
-                        // Camera Picker
+                        // Camera Picker Full-Width Button
                         Button {
                             if UIImagePickerController.isSourceTypeAvailable(.camera) {
                                 showCameraPicker = true
@@ -49,8 +62,21 @@ struct OCRScannerView: View {
                                 errorMessage = "Kamera bu cihazda kullanılamıyor."
                             }
                         } label: {
-                            Label("Kamera", systemImage: "camera")
-                                .frame(maxWidth: .infinity)
+                            HStack {
+                                Image(systemName: "camera")
+                                    .font(.subheadline)
+                                Text("Kamera ile Canlı Tara")
+                                    .font(.subheadline.bold())
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.85)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.bold())
+                                    .foregroundStyle(.indigo.opacity(0.7))
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.bordered)
                         .tint(.indigo)
