@@ -252,7 +252,7 @@ struct SettingsView: View {
                 }
 
                 // ─── Data Management ──────────────────────────────
-                Section("Veri Yönetimi") {
+                Section {
                     NavigationLink(destination: ImportExportView()) {
                         HStack {
                             Image(systemName: "arrow.triangle.2.circlepath")
@@ -272,18 +272,24 @@ struct SettingsView: View {
                         }
                     }
 
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Kütüphane Verileriniz").font(.headline)
-                        Text("Tüm kitaplarınız, listeleriniz ve okuma ilerlemeniz cihazınızda yerel ve CloudKit ile iCloud hesabınızda güvenle saklanır.")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, 4)
                     Button(role: .destructive) {
                         showingDeleteAlert = true
                     } label: {
                         Label("Tüm Kitapları Sil", systemImage: "trash.fill")
                             .frame(maxWidth: .infinity, alignment: .center)
                     }
+                } header: {
+                    Text("Veri Yönetimi")
+                } footer: {
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: "lock.shield.fill")
+                            .foregroundStyle(.indigo)
+                            .font(.caption)
+                        Text(AppStrings.Messages.dataStorageNote)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.top, 6)
                 }
 
                 // ─── About ────────────────────────────────────────

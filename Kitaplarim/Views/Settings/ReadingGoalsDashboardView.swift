@@ -121,11 +121,18 @@ struct ReadingGoalsDashboardView: View {
                                 endPoint: .top
                             )
                         )
-                        .cornerRadius(4)
+                        .cornerRadius(6)
                     }
-                    .frame(height: 180)
+                    .frame(height: 210)
+                    .padding(.bottom, 8)
                     .chartYAxis {
                         AxisMarks(position: .leading)
+                    }
+                    .chartXAxis {
+                        AxisMarks { value in
+                            AxisValueLabel()
+                                .font(.caption2)
+                        }
                     }
                 }
                 .padding(AppSpacing.md)
