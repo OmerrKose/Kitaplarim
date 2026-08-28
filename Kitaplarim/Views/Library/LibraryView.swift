@@ -32,26 +32,34 @@ struct LibraryView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if viewModel.isGridMode {
-                    scrollGridView
-                } else {
-                    List {
-                        ForEach(viewModel.filteredBooks(books)) { book in
-                            NavigationLink(destination: BookDetailView(book: book)) {
-                                LibraryBookRow(book: book, searchText: viewModel.searchText)
+            VStack(spacing: 0) {
+                // Grouping Selector Pills
+                if !books.isEmpty {
+                    groupingPicker
+                }
+
+                Group {
+                    if viewModel.groupingMode != .all {
+                        groupedSectionsView
+                    } else if viewModel.isGridMode {
+                        scrollGridView
+                    } else {
+                        List {
+                            ForEach(viewModel.filteredBooks(books)) { book in
+                                NavigationLink(destination: BookDetailView(book: book)) {
+                                    LibraryBookRow(book: book, searchText: viewModel.searchText)
+                                }
+                            }
+                            .onDelete(perform: deleteBooks)
+                            .onMove { source, destination in
+                                viewModel.moveBooks(viewModel.filteredBooks(books), from: source, to: destination)
                             }
                         }
-                        .onDelete(perform: deleteBooks)
-                        .onMove { source, destination in
-                            viewModel.moveBooks(viewModel.filteredBooks(books), from: source, to: destination)
-                        }
+                        .listStyle(.insetGrouped)
                     }
-                    .listStyle(.insetGrouped)
                 }
             }
             .searchable(text: $viewModel.searchText, prompt: "Başlık, yazar veya yayınevi ara...")
-            // Context menu navigation destinations
             .navigationDestination(item: $contextBookToDetail) { book in
                 BookDetailView(book: book)
             }
@@ -102,6 +110,7 @@ struct LibraryView: View {
                     } label: {
                         Image(systemName: viewModel.isGridMode ? "list.bullet" : "square.grid.3x3")
                     }
+                    .disabled(viewModel.groupingMode != .all)
                 }
 
                 ToolbarItem(placement: .topBarTrailing) {
@@ -171,7 +180,7 @@ struct LibraryView: View {
                 }
             }
             .sheet(isPresented: $showManualEntry) {
-                BookFormView()          // ← unified form, add mode
+                BookFormView()
             }
             .alert("Camera Access Required", isPresented: $showCameraDeniedAlert) {
                 Button("Open Settings") {
@@ -184,6 +193,81 @@ struct LibraryView: View {
                 Text("Camera access is needed to scan barcodes. Please enable it in Settings > Kitaplarim > Camera.")
             }
         }
+    }
+
+    // MARK: - Grouping Selector Bar
+
+    private var groupingPicker: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(LibraryViewModel.GroupingMode.allCases) { mode in
+                    Button {
+                        withAnimation(.spring(response: 0.25)) {
+                            viewModel.groupingMode = mode
+                        }
+                    } label: {
+                        Text(mode.rawValue)
+                            .font(.caption.bold())
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 6)
+                            .background(
+                                viewModel.groupingMode == mode
+                                    ? Color.indigo
+                                    : Color(.secondarySystemGroupedBackground)
+                            )
+                            .foregroundStyle(viewModel.groupingMode == mode ? .white : .primary)
+                            .clipShape(Capsule())
+                            .overlay(
+                                Capsule().stroke(viewModel.groupingMode == mode ? Color.clear : Color(.separator), lineWidth: 1)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+        }
+        .background(Color(.systemGroupedBackground))
+    }
+
+    // MARK: - Grouped View (Author, Publisher, Category)
+
+    private var currentGroupedData: [(title: String, books: [Book])] {
+        switch viewModel.groupingMode {
+        case .byAuthor:
+            return viewModel.groupedByAuthor(books)
+        case .byPublisher:
+            return viewModel.groupedByPublisher(books)
+        case .byCategory:
+            return viewModel.groupedByCategory(books)
+        case .all:
+            return []
+        }
+    }
+
+    private var groupedSectionsView: some View {
+        List {
+            ForEach(currentGroupedData, id: \.title) { group in
+                Section {
+                    ForEach(group.books) { book in
+                        NavigationLink(destination: BookDetailView(book: book)) {
+                            LibraryBookRow(book: book, searchText: viewModel.searchText)
+                        }
+                    }
+                } header: {
+                    HStack {
+                        Text(group.title)
+                            .font(.subheadline.bold())
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        Text("\(group.books.count) kitap")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
     }
 
     // MARK: - Grid View

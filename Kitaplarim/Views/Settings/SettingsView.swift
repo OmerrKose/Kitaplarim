@@ -199,7 +199,7 @@ struct SettingsView: View {
                             Chart {
                                 SectorMark(
                                     angle: .value("Okunan", readBooks),
-                                    innerRadius: .ratio(0.6),
+                                    innerRadius: .ratio(0.65),
                                     angularInset: 2
                                 )
                                 .foregroundStyle(.green)
@@ -207,7 +207,7 @@ struct SettingsView: View {
                                 
                                 SectorMark(
                                     angle: .value("Okunuyor", readingBooks),
-                                    innerRadius: .ratio(0.6),
+                                    innerRadius: .ratio(0.65),
                                     angularInset: 2
                                 )
                                 .foregroundStyle(.blue)
@@ -215,17 +215,17 @@ struct SettingsView: View {
                                 
                                 SectorMark(
                                     angle: .value("Okunacak", wantBooks),
-                                    innerRadius: .ratio(0.6),
+                                    innerRadius: .ratio(0.65),
                                     angularInset: 2
                                 )
                                 .foregroundStyle(.orange)
                                 .cornerRadius(4)
                             }
-                            .frame(width: 120, height: 120)
+                            .frame(width: 130, height: 130)
                             .overlay {
                                 VStack(spacing: 2) {
                                     Text("\(totalBooks)")
-                                        .font(.title3.bold())
+                                        .font(.title2.bold())
                                     Text("kitap")
                                         .font(.caption2)
                                         .foregroundStyle(.secondary)
@@ -233,8 +233,7 @@ struct SettingsView: View {
                             }
                             Spacer()
                         }
-                        .listRowBackground(Color.clear)
-                        .padding(.vertical, AppSpacing.sm)
+                        .padding(.vertical, 8)
                     }
                 }
 
@@ -275,8 +274,23 @@ struct SettingsView: View {
                     Button(role: .destructive) {
                         showingDeleteAlert = true
                     } label: {
-                        Label("Tüm Kitapları Sil", systemImage: "trash.fill")
-                            .frame(maxWidth: .infinity, alignment: .center)
+                        HStack {
+                            Image(systemName: "trash.fill")
+                                .foregroundStyle(.red)
+                                .frame(width: 28)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Tüm Kitapları Sil")
+                                    .fontWeight(.medium)
+                                    .foregroundStyle(.red)
+                                Text("Kütüphanedeki tüm kitap ve alıntı verilerini sıfırlar")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption.bold())
+                                .foregroundStyle(.tertiary)
+                        }
                     }
                 } header: {
                     Text("Veri Yönetimi")
@@ -290,6 +304,7 @@ struct SettingsView: View {
                             .foregroundStyle(.secondary)
                     }
                     .padding(.top, 6)
+                    .padding(.bottom, 60)
                 }
 
                 // ─── About ────────────────────────────────────────

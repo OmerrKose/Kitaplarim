@@ -137,13 +137,14 @@ struct BookDetailView: View {
                     divider
                     detailsSection
 
-                    Spacer(minLength: 48)
+                    Spacer(minLength: 80)
                 }
                 .background(Color(uiColor: .systemBackground))
                 .clipShape(
                     UnevenRoundedRectangle(cornerRadii: .init(topLeading: 24, bottomLeading: 0, bottomTrailing: 0, topTrailing: 24))
                 )
             }
+            .padding(.bottom, 60)
         }
         .scrollDismissesKeyboard(.interactively)
         .onTapGesture {

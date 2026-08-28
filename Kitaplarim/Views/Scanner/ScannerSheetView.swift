@@ -29,9 +29,14 @@ struct ScannerSheetView: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                // Camera
-                ScannerView(viewModel: viewModel, isScanning: $isScanning)
-                    .ignoresSafeArea()
+                // Camera View (blurred & paused during lookup)
+                ScannerView(viewModel: viewModel, isScanning: .init(
+                    get: { isScanning && !viewModel.isLookingUp },
+                    set: { isScanning = $0 }
+                ))
+                .ignoresSafeArea()
+                .blur(radius: viewModel.isLookingUp ? 12 : 0)
+                .animation(.easeInOut(duration: 0.25), value: viewModel.isLookingUp)
 
                 // Camera warmup overlay
                 if !isCameraReady {
@@ -40,7 +45,7 @@ struct ScannerSheetView: View {
                         ProgressView()
                             .tint(.white)
                             .scaleEffect(1.4)
-                        Text("Starting camera...")
+                        Text("Kamera başlatılıyor...")
                             .font(.subheadline)
                             .foregroundStyle(.white.opacity(0.7))
                     }
@@ -51,7 +56,7 @@ struct ScannerSheetView: View {
                 let centerY = geometry.size.height / 2
 
                 ZStack {
-                    Color.black.opacity(0.5).ignoresSafeArea()
+                    Color.black.opacity(viewModel.isLookingUp ? 0.7 : 0.5).ignoresSafeArea()
                     RoundedRectangle(cornerRadius: cornerRadius)
                         .frame(width: viewfinderWidth, height: viewfinderHeight)
                         .position(x: centerX, y: centerY)
@@ -60,28 +65,53 @@ struct ScannerSheetView: View {
                 .compositingGroup()
                 .allowsHitTesting(false)
 
-                // White border
+                // Viewfinder White border
                 RoundedRectangle(cornerRadius: cornerRadius)
-                    .stroke(.white, lineWidth: 3)
+                    .stroke(viewModel.isLookingUp ? Color.indigo : Color.white, lineWidth: 3)
                     .frame(width: viewfinderWidth, height: viewfinderHeight)
                     .position(x: centerX, y: centerY)
-                    .shadow(color: .white.opacity(0.5), radius: 8)
+                    .shadow(color: viewModel.isLookingUp ? Color.indigo.opacity(0.8) : Color.white.opacity(0.5), radius: 8)
                     .allowsHitTesting(false)
+
+                // ─── Center Glassmorphic Lookup HUD ─────────────────────────────
+                if viewModel.isLookingUp {
+                    VStack(spacing: 16) {
+                        ProgressView()
+                            .tint(.white)
+                            .scaleEffect(1.4)
+
+                        VStack(spacing: 4) {
+                            Text("Kitap Bilgileri Aranıyor...")
+                                .font(.headline.bold())
+                                .foregroundStyle(.white)
+                            Text("Lütfen kamerayı sabit tutun")
+                                .font(.caption)
+                                .foregroundStyle(.white.opacity(0.8))
+                        }
+                    }
+                    .padding(.horizontal, 28)
+                    .padding(.vertical, 22)
+                    .background(
+                        RoundedRectangle(cornerRadius: 20)
+                            .fill(.ultraThinMaterial)
+                            .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.3), lineWidth: 1))
+                    )
+                    .shadow(color: .black.opacity(0.3), radius: 16, x: 0, y: 8)
+                    .transition(.scale.combined(with: .opacity))
+                    .position(x: centerX, y: centerY)
+                }
 
                 // UI Controls
                 VStack {
                     HStack {
                         Button { onDismiss() } label: {
-                            Image(systemName: "xmark.circle")
-                                .font(.largeTitle)
+                            Image(systemName: "xmark.circle.fill")
+                                .font(.title)
                                 .foregroundStyle(.white.opacity(0.9))
                                 .shadow(radius: 4)
                         }
                         .padding()
                         Spacer()
-                        if viewModel.isLookingUp {
-                            ProgressView().tint(.white).padding()
-                        }
                     }
 
                     Spacer()
@@ -89,8 +119,8 @@ struct ScannerSheetView: View {
                     // Scanned Books badge — capture its frame for genie target
                     Button { onShowScannedList() } label: {
                         HStack(spacing: 8) {
-                            Image(systemName: "books.vertical")
-                            Text("Scanned Books").fontWeight(.semibold)
+                            Image(systemName: "books.vertical.fill")
+                            Text("Taranan Kitaplar").fontWeight(.semibold)
                             if viewModel.scannedCount > 0 {
                                 Text("\(viewModel.scannedCount)")
                                     .font(.caption.bold())
@@ -118,11 +148,12 @@ struct ScannerSheetView: View {
 
                     if let error = viewModel.lastError {
                         Text(error)
-                            .font(.caption)
+                            .font(.caption.bold())
                             .foregroundStyle(.white)
-                            .padding(8)
-                            .background(.red.opacity(0.8))
-                            .cornerRadius(8)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .background(.red.opacity(0.85))
+                            .clipShape(Capsule())
                             .padding(.bottom, 8)
                     }
                 }
@@ -159,15 +190,16 @@ struct ScannerSheetView: View {
         .onChange(of: viewModel.scannedCount) { oldValue, newValue in
             if newValue > oldValue, let lastBook = viewModel.scannedBooks.last {
                 resetInactivityTimer()
+                HapticManager.notification(.success)
                 let fb = FlyingBook(item: lastBook)
                 flyingBooks.append(fb)
             }
         }
-        .alert("Scanner Inactive", isPresented: $showInactivityAlert) {
-            Button("Keep Scanning") { resetInactivityTimer() }
-            Button("Close", role: .cancel) { handleTimeoutClose() }
+        .alert("Tarayıcı Beklemede", isPresented: $showInactivityAlert) {
+            Button("Taramaya Devam Et") { resetInactivityTimer() }
+            Button("Kapat", role: .cancel) { handleTimeoutClose() }
         } message: {
-            Text("No barcode has been scanned for 30 seconds. Would you like to continue?")
+            Text("30 saniyedir herhangi bir barkod taranmadı. Taramaya devam etmek istiyor musunuz?")
         }
     }
 

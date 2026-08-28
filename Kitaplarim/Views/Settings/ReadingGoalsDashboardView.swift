@@ -14,6 +14,7 @@ struct ReadingGoalsDashboardView: View {
 
     @State private var statsVM = StatisticsViewModel()
     @State private var selectedYear: Int = Calendar.current.component(.year, from: Date())
+    @State private var showDetailedAnalytics = false
     @AppStorage("yearlyReadingGoal_2026") private var yearlyGoal2026: Int = 12
     @AppStorage("yearlyReadingGoal_2025") private var yearlyGoal2025: Int = 12
 
@@ -98,9 +99,14 @@ struct ReadingGoalsDashboardView: View {
                 VStack(alignment: .leading, spacing: AppSpacing.md) {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Aylık Okuma Grafiği")
-                                .font(.headline)
-                            Text("\(String(selectedYear)) Yılı Tamamlanan Kitaplar")
+                            HStack {
+                                Text("Aylık Okuma Grafiği")
+                                    .font(.headline)
+                                Image(systemName: "arrow.up.left.and.arrow.down.right")
+                                    .font(.caption2)
+                                    .foregroundStyle(.indigo)
+                            }
+                            Text("\(String(selectedYear)) Yılı Tamamlanan Kitaplar (Detay için dokunun)")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -134,6 +140,10 @@ struct ReadingGoalsDashboardView: View {
                                 .font(.caption2)
                         }
                     }
+                }
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    showDetailedAnalytics = true
                 }
                 .padding(AppSpacing.md)
                 .background(
@@ -192,6 +202,9 @@ struct ReadingGoalsDashboardView: View {
         .background(Color(.systemGroupedBackground))
         .navigationTitle("Okuma Analizi & Hedefler")
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showDetailedAnalytics) {
+            DetailedAnalyticsSheet()
+        }
         .onAppear {
             statsVM.selectedYear = selectedYear
             statsVM.update(from: books)

@@ -16,6 +16,18 @@ final class LibraryViewModel {
     var showManualEntry = false
     var showCameraDeniedAlert = false
     
+    // Grouping State
+    var groupingMode: GroupingMode = .all
+
+    enum GroupingMode: String, CaseIterable, Identifiable {
+        case all = "Tüm Kitaplar"
+        case byAuthor = "Yazarlar"
+        case byPublisher = "Yayınevleri"
+        case byCategory = "Kategoriler"
+
+        var id: String { rawValue }
+    }
+    
     enum SortOption: String, CaseIterable {
         case dateAdded = "Date Added"
         case name      = "Name"
@@ -71,5 +83,52 @@ final class LibraryViewModel {
         source.manualSortOrder = target.manualSortOrder ?? 0
         target.manualSortOrder = tmp
         sortOption = .manual
+    }
+
+    // MARK: - Grouping Helpers
+
+    func groupedByAuthor(_ books: [Book]) -> [(title: String, books: [Book])] {
+        let filtered = filteredBooks(books)
+        var groups = [String: [Book]]()
+
+        for book in filtered {
+            let authorList = book.authors.isEmpty ? ["Belirtilmemiş Yazar"] : book.authors
+            for author in authorList {
+                let trimmed = author.trimmingCharacters(in: .whitespaces)
+                let name = trimmed.isEmpty ? "Belirtilmemiş Yazar" : trimmed
+                groups[name, default: []].append(book)
+            }
+        }
+
+        return groups.map { (title: $0.key, books: $0.value) }
+            .sorted { $0.title.localizedCompare($1.title) == .orderedAscending }
+    }
+
+    func groupedByPublisher(_ books: [Book]) -> [(title: String, books: [Book])] {
+        let filtered = filteredBooks(books)
+        var groups = [String: [Book]]()
+
+        for book in filtered {
+            let pub = book.publisher?.trimmingCharacters(in: .whitespaces)
+            let name = (pub == nil || pub!.isEmpty) ? "Belirtilmemiş Yayınevi" : pub!
+            groups[name, default: []].append(book)
+        }
+
+        return groups.map { (title: $0.key, books: $0.value) }
+            .sorted { $0.title.localizedCompare($1.title) == .orderedAscending }
+    }
+
+    func groupedByCategory(_ books: [Book]) -> [(title: String, books: [Book])] {
+        let filtered = filteredBooks(books)
+        var groups = [String: [Book]]()
+
+        for book in filtered {
+            let cat = book.genre ?? book.categories?.first
+            let name = (cat == nil || cat!.trimmingCharacters(in: .whitespaces).isEmpty) ? "Kategorisiz" : cat!.trimmingCharacters(in: .whitespaces)
+            groups[name, default: []].append(book)
+        }
+
+        return groups.map { (title: $0.key, books: $0.value) }
+            .sorted { $0.title.localizedCompare($1.title) == .orderedAscending }
     }
 }
