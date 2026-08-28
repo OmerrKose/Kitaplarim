@@ -175,6 +175,7 @@ struct BookDetailView: View {
             pageInput = book.currentPage.map { String($0) } ?? ""
         }
         .background(Color(uiColor: .systemGroupedBackground))
+        .logViewAppearance("BookDetailView")
     }
 
     // MARK: - Reading Progress Section

@@ -192,6 +192,7 @@ struct LibraryView: View {
             } message: {
                 Text("Camera access is needed to scan barcodes. Please enable it in Settings > Kitaplarim > Camera.")
             }
+            .logViewAppearance("LibraryView")
         }
     }
 

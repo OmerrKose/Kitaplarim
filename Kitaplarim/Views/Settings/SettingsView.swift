@@ -174,9 +174,6 @@ struct SettingsView: View {
                                     .foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Image(systemName: "chevron.right")
-                                .font(.caption.bold())
-                                .foregroundStyle(.tertiary)
                         }
                     }
 
@@ -265,9 +262,6 @@ struct SettingsView: View {
                                     .foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Image(systemName: "chevron.right")
-                                .font(.caption.bold())
-                                .foregroundStyle(.tertiary)
                         }
                     }
 
@@ -287,9 +281,6 @@ struct SettingsView: View {
                                     .foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Image(systemName: "chevron.right")
-                                .font(.caption.bold())
-                                .foregroundStyle(.tertiary)
                         }
                     }
                 } header: {
@@ -303,8 +294,7 @@ struct SettingsView: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
-                    .padding(.top, 6)
-                    .padding(.bottom, 60)
+                    .padding(.top, 4)
                 }
 
                 // ─── About ────────────────────────────────────────
@@ -314,7 +304,9 @@ struct SettingsView: View {
                     infoRow("heart.fill",  .pink, "Geliştirici", "Ömer Köse")
                 }
             }
+            .padding(.bottom, 60)
             .navigationTitle("Ayarlar")
+            .logViewAppearance("SettingsView")
             .alert("Tüm Kitaplar Silinsin mi?", isPresented: $showingDeleteAlert) {
                 Button("İptal", role: .cancel) { }
                 Button("Sil", role: .destructive) { 

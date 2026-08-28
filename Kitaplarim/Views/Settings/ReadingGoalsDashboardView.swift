@@ -216,6 +216,7 @@ struct ReadingGoalsDashboardView: View {
         .onChange(of: books.count) { _, _ in
             statsVM.update(from: books)
         }
+        .logViewAppearance("ReadingGoalsDashboardView")
     }
 
     // MARK: - Metric Tile Helper

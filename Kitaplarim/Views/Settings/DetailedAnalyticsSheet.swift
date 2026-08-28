@@ -18,6 +18,18 @@ struct DetailedAnalyticsSheet: View {
 
     private let monthNames = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
 
+    // Dynamically available years from library data
+    private var availableYears: [Int] {
+        let current = Calendar.current.component(.year, from: Date())
+        var years = Set<Int>([current, current - 1])
+        for book in books {
+            if let d = book.finishedDate {
+                years.insert(Calendar.current.component(.year, from: d))
+            }
+        }
+        return Array(years).sorted(by: >)
+    }
+
     // Filter books completed in selected year
     private var readBooksInYear: [Book] {
         books.filter { book in
@@ -75,18 +87,45 @@ struct DetailedAnalyticsSheet: View {
             ScrollView {
                 VStack(spacing: AppSpacing.lg) {
 
-                    // ─── Year Picker ──────────────────────────────────────────
-                    Picker("Yıl", selection: $selectedYear) {
-                        ForEach((2020...2030), id: \.self) { y in
-                            Text(String(y)).tag(y)
+                    // ─── Year Selector Menu Button ───────────────────────────────
+                    HStack {
+                        Text("İnceleme Yılı")
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        Menu {
+                            ForEach(availableYears, id: \.self) { year in
+                                Button {
+                                    withAnimation { selectedYear = year }
+                                } label: {
+                                    HStack {
+                                        Text(String(year))
+                                        if selectedYear == year {
+                                            Image(systemName: "checkmark")
+                                        }
+                                    }
+                                }
+                            }
+                        } label: {
+                            HStack(spacing: 6) {
+                                Text(String(selectedYear))
+                                    .font(.subheadline.bold())
+                                Image(systemName: "chevron.down")
+                                    .font(.caption.bold())
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 8)
+                            .background(Color.indigo.opacity(0.12))
+                            .foregroundStyle(.indigo)
+                            .clipShape(Capsule())
                         }
                     }
-                    .pickerStyle(.segmented)
+                    .padding(.horizontal, AppSpacing.sm)
 
                     // ─── Interactive Monthly Bar Chart Card ────────────────────
                     VStack(alignment: .leading, spacing: AppSpacing.md) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("Aylık Okuma İncelesi")
+                            Text("Aylık Okuma İncelemesi")
                                 .font(.headline)
                             Text("Detayları ve o ay okunan kitapları görmek için bir çubuğa dokunun.")
                                 .font(.caption)
@@ -252,6 +291,7 @@ struct DetailedAnalyticsSheet: View {
                     Button("Kapat") { dismiss() }
                 }
             }
+            .logViewAppearance("DetailedAnalyticsSheet")
         }
     }
 }

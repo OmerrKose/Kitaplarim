@@ -102,6 +102,12 @@ struct BookSearchView: View {
         .navigationTitle("Kitap Ara")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button { dismiss() } label: {
+                    Text("Kapat")
+                        .fontWeight(.medium)
+                }
+            }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button { requestCameraAndOpenScanner() } label: {
                     Image(systemName: "barcode.viewfinder")
@@ -111,6 +117,7 @@ struct BookSearchView: View {
                 }
             }
         }
+        .logViewAppearance("BookSearchView")
         .alert("Kamera Erişimi Gerekli", isPresented: $showCameraDeniedAlert) {
             Button("Ayarları Aç") {
                 if let url = URL(string: UIApplication.openSettingsURLString) {
