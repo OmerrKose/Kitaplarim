@@ -285,7 +285,7 @@ struct SettingsView: View {
                         Image(systemName: "lock.shield.fill")
                             .foregroundStyle(.indigo)
                             .font(.caption)
-                        Text(AppStrings.Messages.dataStorageNote)
+                        Text("Tüm kitaplarınız, listeleriniz ve okuma ilerlemeniz cihazınızda yerel ve CloudKit ile iCloud hesabınızda güvenle saklanır.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

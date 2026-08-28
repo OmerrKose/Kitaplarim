@@ -25,4 +25,18 @@ extension ReadingStatus {
         case .read:       return .green
         }
     }
+
+    /// Xcode String Catalog (Localizable.xcstrings) localized key
+    var localizedKey: LocalizedStringKey {
+        LocalizedStringKey(rawValue)
+    }
+
+    /// Yerelleştirilmiş başlık (Metin kataloğundan otomatik çekilir)
+    var localizedTitle: String {
+        switch self {
+        case .wantToRead: return String(localized: "Want to Read")
+        case .reading:    return String(localized: "Reading")
+        case .read:       return String(localized: "Read")
+        }
+    }
 }
