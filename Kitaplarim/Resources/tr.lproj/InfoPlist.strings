@@ -6,4 +6,6 @@
   
 */
 
-"NSCameraUsageDescription" = "Kitap barkodlarını taramak için kamera erişimine ihtiyaç var.";
+"NSCameraUsageDescription" = "Kitap barkodlarını taramak ve sayfalardan metin/alıntı ayıklamak için kamera erişimi gereklidir.";
+"NSPhotoLibraryUsageDescription" = "Kitap kapağı, alıntı metni taraması ve profil fotoğrafı seçimi için fotoğraflarınıza erişim gereklidir.";
+"NSPhotoLibraryAddUsageDescription" = "Kitap kapaklarını ve alıntı görsellerini galerinize kaydetmek için izin gereklidir.";

@@ -5,10 +5,13 @@
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>Turkish</string>
+		<string>en</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Kitap barkodlarını taramak ve sayfalardan metin/alıntı ayıklamak için kamera erişimi gereklidir.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Kitap kapağı ve profil fotoğrafı eklemek için fotoğraflarınıza erişmek istiyoruz.</string>
+	<string>Kitap kapağı, alıntı metni taraması ve profil fotoğrafı seçimi için fotoğraflarınıza erişim gereklidir.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Kitap kapağını fotoğraf kütüphanenize kaydetmek için erişim gereklidir.</string>
+	<string>Kitap kapaklarını ve alıntı görsellerini galerinize kaydetmek için izin gereklidir.</string>
 </dict>
 </plist>

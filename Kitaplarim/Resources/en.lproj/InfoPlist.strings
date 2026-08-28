@@ -6,4 +6,6 @@
   
 */
 
-"NSCameraUsageDescription" = "This app needs access to the camera to scan book barcodes.";
+"NSCameraUsageDescription" = "Camera access is required to scan book barcodes and recognize text quotes from pages.";
+"NSPhotoLibraryUsageDescription" = "Photo library access is required to select book covers, scan quote images, and set profile pictures.";
+"NSPhotoLibraryAddUsageDescription" = "Permission is required to save book covers and quote images to your photo library.";
