@@ -84,6 +84,7 @@ struct SplashView: View {
         }
         .opacity(screenOpacity)
         .onAppear { runAnimation() }
+        .logViewAppearance("SplashView")
         .task {
             try? await Task.sleep(for: .seconds(1.85))
             isVisible = false

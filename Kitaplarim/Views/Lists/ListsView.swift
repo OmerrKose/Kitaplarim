@@ -124,6 +124,7 @@ struct ListsView: View {
                     ContentUnavailableView.search(text: viewModel.searchText)
                 }
             }
+            .logViewAppearance("ListsView")
         }
     }
 

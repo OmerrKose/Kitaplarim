@@ -73,5 +73,6 @@ struct StatDetailView: View {
                     .foregroundStyle(color)
             }
         }
+        .logViewAppearance("StatDetailView")
     }
 }

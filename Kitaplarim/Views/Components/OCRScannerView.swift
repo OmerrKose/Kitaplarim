@@ -297,6 +297,7 @@ struct OCRScannerView: View {
                     pageInput = String(p)
                 }
             }
+            .logViewAppearance("OCRScannerView")
         }
     }
 

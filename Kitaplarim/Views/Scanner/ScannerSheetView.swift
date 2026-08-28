@@ -201,6 +201,7 @@ struct ScannerSheetView: View {
         } message: {
             Text("30 saniyedir herhangi bir barkod taranmadı. Taramaya devam etmek istiyor musunuz?")
         }
+        .logViewAppearance("ScannerSheetView")
     }
 
     private func handleTimeoutClose() {

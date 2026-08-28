@@ -162,6 +162,7 @@ struct ScannedBooksView: View {
                     Text("\"\(item.title)\" is already in your library. Add it again?")
                 }
             }
+            .logViewAppearance("ScannedBooksView")
         }
     }
 

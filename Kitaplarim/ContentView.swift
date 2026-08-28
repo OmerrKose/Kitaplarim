@@ -54,6 +54,7 @@ struct ContentView: View {
                     .transition(.opacity)
             }
         }
+        .logViewAppearance("ContentView")
     }
 }
 

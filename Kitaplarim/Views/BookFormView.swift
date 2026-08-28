@@ -156,6 +156,7 @@ struct BookFormView: View {
                     }
                 }
             }
+            .logViewAppearance("BookFormView")
         }
     }
 

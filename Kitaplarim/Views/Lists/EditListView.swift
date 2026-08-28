@@ -244,6 +244,7 @@ struct EditListView: View {
             .onChange(of: coverMode) { _, newMode in
                 if newMode == .icon { coverImageData = nil; selectedPhoto = nil }
             }
+            .logViewAppearance("EditListView")
         }
     }
 

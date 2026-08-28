@@ -136,6 +136,7 @@ struct BookPreviewDetail: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .background(Color(uiColor: .systemGroupedBackground))
+        .logViewAppearance("BookPreviewDetail")
     }
 
 }

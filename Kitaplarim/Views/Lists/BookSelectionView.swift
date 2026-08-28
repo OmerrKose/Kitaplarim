@@ -89,6 +89,7 @@ struct BookSelectionView: View {
                     }
                 }
             }
+            .logViewAppearance("BookSelectionView")
         }
     }
 

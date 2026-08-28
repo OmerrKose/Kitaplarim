@@ -169,6 +169,7 @@ struct ImportExportView: View {
         } message: {
             Text("\(importedCount) kitap kütüphanenize başarıyla eklendi.\(skippedCount > 0 ? " (\(skippedCount) zaten kütüphanede mevcut olduğu için atlandı)" : "")")
         }
+        .logViewAppearance("ImportExportView")
     }
 
     // MARK: - Import Logic

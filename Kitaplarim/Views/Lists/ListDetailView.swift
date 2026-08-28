@@ -88,6 +88,7 @@ struct ListDetailView: View {
             let duplicateCount = pendingBooks.filter { books.contains($0) }.count
             Text("\(duplicateCount) kitap zaten bu listede mevcut. Yine de eklemek ister misiniz?")
         }
+        .logViewAppearance("ListDetailView")
     }
 
     // MARK: - Toolbar
