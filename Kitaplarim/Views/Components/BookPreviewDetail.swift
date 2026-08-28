@@ -92,7 +92,7 @@ struct BookPreviewDetail: View {
                             onAdd(status)
                             dismiss()
                         } label: {
-                            Label(status.localizedTitle, systemImage: status.icon)
+                            Label(status.localizedKey, systemImage: status.icon)
                         }
                     }
                 } label: {

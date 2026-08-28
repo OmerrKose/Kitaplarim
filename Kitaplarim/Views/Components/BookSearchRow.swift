@@ -71,7 +71,7 @@ struct BookSearchRow: View {
                     ForEach(ReadingStatus.allCases) { status in
                         Button { onChangeStatus(book, status) } label: {
                             Label {
-                                Text(status.localizedTitle)
+                                Text(status.localizedKey)
                             } icon: {
                                 if book.status == status {
                                     Image(systemName: "checkmark")
@@ -84,7 +84,7 @@ struct BookSearchRow: View {
                 } else {
                     ForEach(ReadingStatus.allCases) { status in
                         Button { onAdd(status) } label: {
-                            Label(status.localizedTitle, systemImage: status.icon)
+                            Label(status.localizedKey, systemImage: status.icon)
                         }
                     }
                 }
