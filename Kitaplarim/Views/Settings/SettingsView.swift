@@ -253,9 +253,28 @@ struct SettingsView: View {
 
                 // ─── Data Management ──────────────────────────────
                 Section("Veri Yönetimi") {
+                    NavigationLink(destination: ImportExportView()) {
+                        HStack {
+                            Image(systemName: "arrow.triangle.2.circlepath")
+                                .foregroundStyle(.indigo)
+                                .frame(width: 28)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Yedekleme & İçe Aktarma")
+                                    .fontWeight(.medium)
+                                Text("Goodreads CSV & Kütüphane Yedeği")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption.bold())
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Kütüphane Verileriniz").font(.headline)
-                        Text("Tüm kitaplarınız, listeleriniz ve okuma ilerlemeniz cihazınızda yerel olarak saklanır. Harici sunuculara veri gönderilmez.")
+                        Text("Tüm kitaplarınız, listeleriniz ve okuma ilerlemeniz cihazınızda yerel ve CloudKit ile iCloud hesabınızda güvenle saklanır.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     .padding(.vertical, 4)
