@@ -145,15 +145,7 @@ struct ReadingGoalsDashboardView: View {
                 .onTapGesture {
                     showDetailedAnalytics = true
                 }
-                .padding(AppSpacing.md)
-                .background(
-                    RoundedRectangle(cornerRadius: 16)
-                        .fill(Color(.secondarySystemGroupedBackground))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16)
-                        .stroke(Color(.separator).opacity(0.5), lineWidth: 1)
-                )
+                .appCardStyle()
 
                 // ─── Top Genres Breakdown ──────────────────────────────────────
                 if !statsVM.topGenres.isEmpty {
@@ -182,15 +174,7 @@ struct ReadingGoalsDashboardView: View {
                             }
                         }
                     }
-                    .padding(AppSpacing.md)
-                    .background(
-                        RoundedRectangle(cornerRadius: 16)
-                            .fill(Color(.secondarySystemGroupedBackground))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 16)
-                            .stroke(Color(.separator).opacity(0.5), lineWidth: 1)
-                    )
+                    .appCardStyle()
                 }
 
                 // ─── Badges & Achievements Section ─────────────────────────────
@@ -243,15 +227,7 @@ struct ReadingGoalsDashboardView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .padding(AppSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color(.secondarySystemGroupedBackground))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(Color(.separator).opacity(0.5), lineWidth: 1)
-        )
+        .appCardStyle()
     }
 }

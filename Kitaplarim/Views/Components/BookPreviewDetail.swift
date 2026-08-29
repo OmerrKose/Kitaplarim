@@ -17,29 +17,14 @@ struct BookPreviewDetail: View {
             VStack(spacing: 24) {
                 // MARK: - Hero Cover Art
                 VStack(spacing: 16) {
-                    if let url = item.thumbnailURL {
-                        CachedAsyncImage(url: url) { image in
-                            image
-                                .resizable()
-                                .aspectRatio(contentMode: .fit)
-                                .frame(width: 160, height: 240)
-                                .clipShape(UnevenRoundedRectangle(cornerRadii: .init(topLeading: 8, bottomLeading: 8, bottomTrailing: 8, topTrailing: 8)))
-                                // Modern large drop shadow directly on the cover
-                                .shadow(color: .black.opacity(0.35), radius: 24, x: 0, y: 12)
-                                .shadow(color: .black.opacity(0.15), radius: 8, x: 0, y: 4)
-                        } placeholder: {
-                            RoundedRectangle(cornerRadius: 12)
-                                .foregroundStyle(Color(uiColor: .systemGray5))
-                                .frame(width: 160, height: 240)
-                                .overlay(ProgressView())
-                        }
-                    } else {
-                        RoundedRectangle(cornerRadius: 12)
-                            .foregroundStyle(Color(uiColor: .systemGray5))
-                            .frame(width: 160, height: 240)
-                            .overlay(Image(systemName: "book.closed").font(.system(size: 48)).foregroundStyle(.gray.opacity(0.5)))
-                            .shadow(color: .black.opacity(0.2), radius: 12, x: 0, y: 6)
-                    }
+                    BookCoverView(
+                        item: item,
+                        width: 160,
+                        height: 240,
+                        cornerRadius: 8,
+                        shadowRadius: 12,
+                        shadowY: 6
+                    )
 
                     // Title & Author
                     VStack(spacing: 6) {
@@ -66,7 +51,7 @@ struct BookPreviewDetail: View {
                     HStack(spacing: 24) {
                         Spacer(minLength: 8)
                         if let date = item.publishedDate {
-                            MetaStatBox(title: "YAYIN", value: String(date.prefix(4))) // Just the year if possible
+                            MetaStatBox(title: "YAYIN", value: String(date.prefix(4)))
                         }
                         if let genre = item.genre {
                             MetaStatBox(title: "TÜR", value: genre)
@@ -138,5 +123,4 @@ struct BookPreviewDetail: View {
         .background(Color(uiColor: .systemGroupedBackground))
         .logViewAppearance("BookPreviewDetail")
     }
-
 }

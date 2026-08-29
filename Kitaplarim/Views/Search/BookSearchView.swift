@@ -118,16 +118,7 @@ struct BookSearchView: View {
             }
         }
         .logViewAppearance("BookSearchView")
-        .alert("Kamera Erişimi Gerekli", isPresented: $showCameraDeniedAlert) {
-            Button("Ayarları Aç") {
-                if let url = URL(string: UIApplication.openSettingsURLString) {
-                    UIApplication.shared.open(url)
-                }
-            }
-            Button("İptal", role: .cancel) { }
-        } message: {
-            Text("Barkod taramak için kamera erişimi gerekli.")
-        }
+        .cameraPermissionAlert(isPresented: $showCameraDeniedAlert)
         .sheet(isPresented: $showScanner) { scannerSheet }
         .sheet(isPresented: $showScannedList) {
             ScannedBooksView(viewModel: scannerVM) {
@@ -343,24 +334,7 @@ struct BookSearchView: View {
         HStack(alignment: .center, spacing: 14) {
 
             // Cover
-            Group {
-                if let data = book.coverImageData, let ui = UIImage(data: data) {
-                    Image(uiImage: ui).resizable().aspectRatio(contentMode: .fill)
-                } else if let url = book.thumbnailURL {
-                    AsyncImage(url: url) { phase in
-                        if case .success(let img) = phase {
-                            img.resizable().aspectRatio(contentMode: .fill)
-                        } else {
-                            libraryPlaceholder
-                        }
-                    }
-                } else {
-                    libraryPlaceholder
-                }
-            }
-            .frame(width: 52, height: 76)
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .shadow(color: .black.opacity(0.12), radius: 4, x: 0, y: 2)
+            BookCoverView(book: book, width: 52, height: 76, cornerRadius: 8)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(book.title)
@@ -375,17 +349,7 @@ struct BookSearchView: View {
                         .lineLimit(1)
                 }
 
-                HStack(spacing: 4) {
-                    Image(systemName: book.status.icon)
-                        .font(.system(size: 9, weight: .bold))
-                    Text(LocalizedStringKey(book.status.rawValue))
-                        .font(.system(size: 11, weight: .semibold))
-                }
-                .foregroundStyle(book.status.color)
-                .padding(.horizontal, 7)
-                .padding(.vertical, 2)
-                .background(book.status.color.opacity(0.12))
-                .clipShape(Capsule())
+                ReadingStatusBadge(status: book.status)
             }
 
             Spacer(minLength: 0)
@@ -396,16 +360,6 @@ struct BookSearchView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-    }
-
-    private var libraryPlaceholder: some View {
-        Rectangle()
-            .foregroundStyle(Color(uiColor: .tertiarySystemFill))
-            .overlay {
-                Image(systemName: "book.closed")
-                    .foregroundStyle(Color(uiColor: .secondaryLabel))
-                    .font(.system(size: 18))
-            }
     }
 
     // MARK: - Shared Sub-views
@@ -501,15 +455,10 @@ struct BookSearchView: View {
     // MARK: - Camera
 
     private func requestCameraAndOpenScanner() {
-        switch AVCaptureDevice.authorizationStatus(for: .video) {
-        case .authorized:      showScanner = true
-        case .notDetermined:
-            AVCaptureDevice.requestAccess(for: .video) { granted in
-                DispatchQueue.main.async { if granted { self.showScanner = true } }
-            }
-        case .denied, .restricted: showCameraDeniedAlert = true
-        @unknown default:      showScanner = true
-        }
+        CameraPermissionHelper.requestCameraAccess(
+            onAuthorized: { showScanner = true },
+            onDenied: { showCameraDeniedAlert = true }
+        )
     }
 
     // MARK: - Scanner Sheet

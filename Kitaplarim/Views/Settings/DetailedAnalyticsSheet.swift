@@ -210,15 +210,7 @@ struct DetailedAnalyticsSheet: View {
                             .transition(.scale.combined(with: .opacity))
                         }
                     }
-                    .padding(AppSpacing.md)
-                    .background(
-                        RoundedRectangle(cornerRadius: 16)
-                            .fill(Color(.secondarySystemGroupedBackground))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 16)
-                            .stroke(Color(.separator).opacity(0.5), lineWidth: 1)
-                    )
+                    .appCardStyle()
 
                     // ─── Top Authors Chart ──────────────────────────────────────
                     if !topAuthorsData.isEmpty {
@@ -239,15 +231,7 @@ struct DetailedAnalyticsSheet: View {
                             }
                             .frame(height: CGFloat(topAuthorsData.count * 36 + 20))
                         }
-                        .padding(AppSpacing.md)
-                        .background(
-                            RoundedRectangle(cornerRadius: 16)
-                                .fill(Color(.secondarySystemGroupedBackground))
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16)
-                                .stroke(Color(.separator).opacity(0.5), lineWidth: 1)
-                        )
+                        .appCardStyle()
                     }
 
                     // ─── Top Publishers Chart ────────────────────────────────────
@@ -269,15 +253,7 @@ struct DetailedAnalyticsSheet: View {
                             }
                             .frame(height: CGFloat(topPublishersData.count * 36 + 20))
                         }
-                        .padding(AppSpacing.md)
-                        .background(
-                            RoundedRectangle(cornerRadius: 16)
-                                .fill(Color(.secondarySystemGroupedBackground))
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16)
-                                .stroke(Color(.separator).opacity(0.5), lineWidth: 1)
-                        )
+                        .appCardStyle()
                     }
 
                 }

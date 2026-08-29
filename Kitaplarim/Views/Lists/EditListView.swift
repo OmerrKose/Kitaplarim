@@ -340,24 +340,3 @@ struct EditListView: View {
         }
     }
 }
-
-// MARK: - Color hex helpers
-
-extension Color {
-    init?(hex: String) {
-        let r, g, b: Double
-        let hex = hex.trimmingCharacters(in: .init(charactersIn: "#"))
-        guard hex.count == 6,
-              let val = UInt64(hex, radix: 16) else { return nil }
-        r = Double((val >> 16) & 0xFF) / 255
-        g = Double((val >> 8)  & 0xFF) / 255
-        b = Double(val         & 0xFF) / 255
-        self.init(red: r, green: g, blue: b)
-    }
-
-    func toHex() -> String? {
-        guard let c = UIColor(self).cgColor.components, c.count >= 3 else { return nil }
-        let r = Int(c[0] * 255), g = Int(c[1] * 255), b = Int(c[2] * 255)
-        return String(format: "%02X%02X%02X", r, g, b)
-    }
-}

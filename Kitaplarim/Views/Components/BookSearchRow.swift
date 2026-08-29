@@ -2,6 +2,8 @@
 //  BookSearchRow.swift
 //  Kitaplarim
 //
+//  Created by Ömer Köse on 15.02.2026.
+//
 
 import SwiftUI
 
@@ -15,20 +17,7 @@ struct BookSearchRow: View {
         HStack(alignment: .center, spacing: 14) {
 
             // ── Cover ──────────────────────────────────────────────────
-            Group {
-                if let url = item.thumbnailURL {
-                    CachedAsyncImage(url: url) { image in
-                        image.resizable().aspectRatio(contentMode: .fill)
-                    } placeholder: {
-                        coverPlaceholder
-                    }
-                } else {
-                    coverPlaceholder
-                }
-            }
-            .frame(width: 52, height: 76)
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .shadow(color: .black.opacity(0.12), radius: 4, x: 0, y: 2)
+            BookCoverView(item: item, width: 52, height: 76, cornerRadius: 8)
 
             // ── Metadata ───────────────────────────────────────────────
             VStack(alignment: .leading, spacing: 4) {
@@ -118,15 +107,5 @@ struct BookSearchRow: View {
                 .clipShape(Circle())
                 .transition(.scale.combined(with: .opacity))
         }
-    }
-
-    private var coverPlaceholder: some View {
-        Rectangle()
-            .foregroundStyle(Color(uiColor: .tertiarySystemFill))
-            .overlay {
-                Image(systemName: "book.closed")
-                    .foregroundStyle(Color(uiColor: .secondaryLabel))
-                    .font(.system(size: 18))
-            }
     }
 }

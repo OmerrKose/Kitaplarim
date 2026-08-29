@@ -48,24 +48,7 @@ struct ScannedBooksView: View {
                     ForEach(viewModel.scannedBooks) { item in
                         HStack(spacing: 12) {
                             // Cover
-                            Group {
-                                if let url = item.thumbnailURL {
-                                    AsyncImage(url: url) { image in
-                                        image.resizable().aspectRatio(contentMode: .fill)
-                                    } placeholder: {
-                                        Rectangle().foregroundStyle(.gray.opacity(0.3))
-                                    }
-                                } else {
-                                    RoundedRectangle(cornerRadius: 6)
-                                        .foregroundStyle(.gray.opacity(0.2))
-                                        .overlay {
-                                            Image(systemName: "book.closed").foregroundStyle(.gray)
-                                        }
-                                }
-                            }
-                            .frame(width: 44, height: 64)
-                            .cornerRadius(6)
-                            .clipped()
+                            BookCoverView(item: item, width: 44, height: 64, cornerRadius: 6)
 
                             // Info
                             VStack(alignment: .leading, spacing: 2) {

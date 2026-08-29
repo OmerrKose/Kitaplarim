@@ -2,6 +2,8 @@
 //  LibraryBookRow.swift
 //  Kitaplarim
 //
+//  Created by Ömer Köse on 15.02.2026.
+//
 
 import SwiftUI
 
@@ -12,11 +14,9 @@ struct LibraryBookRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            // Cover
+            // Cover with reading progress line
             ZStack(alignment: .bottom) {
-                coverImage
-                    .frame(width: 52, height: 74)
-                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
+                BookCoverView(book: book, width: 52, height: 74, cornerRadius: AppRadius.sm)
                 
                 // Reading progress indicator
                 if book.status == .reading, let pageCount = book.pageCount, let currentPage = book.currentPage, pageCount > 0 {
@@ -31,7 +31,6 @@ struct LibraryBookRow: View {
                     .padding(.bottom, -6)
                 }
             }
-            .appShadow(AppShadow.card)
 
             // Info
             VStack(alignment: .leading, spacing: 5) {
@@ -48,12 +47,12 @@ struct LibraryBookRow: View {
 
                 Spacer().frame(height: 2)
 
-                statusBadge(for: book.status)
+                ReadingStatusBadge(status: book.status)
             }
 
             Spacer()
 
-            // Rating dots or chevron placeholder
+            // Rating stars
             if let rating = book.rating, rating > 0 {
                 HStack(spacing: 2) {
                     ForEach(0..<5) { i in
@@ -67,52 +66,4 @@ struct LibraryBookRow: View {
         }
         .padding(.vertical, 6)
     }
-
-    // MARK: - Cover
-
-    @ViewBuilder
-    private var coverImage: some View {
-        if let data = book.coverImageData, let uiImage = UIImage(data: data) {
-            Image(uiImage: uiImage).resizable().aspectRatio(contentMode: .fill)
-        } else if let url = book.thumbnailURL {
-            AsyncImage(url: url) { phase in
-                switch phase {
-                case .success(let img): img.resizable().aspectRatio(contentMode: .fill)
-                case .empty: SkeletonShape(height: 74, cornerRadius: AppRadius.sm)
-                case .failure: placeholder
-                @unknown default: placeholder
-                }
-            }
-        } else {
-            placeholder
-        }
-    }
-
-    private var placeholder: some View {
-        RoundedRectangle(cornerRadius: AppRadius.sm)
-            .foregroundStyle(Color(uiColor: .tertiarySystemFill))
-            .overlay {
-                Image(systemName: "book.closed")
-                    .foregroundStyle(.gray.opacity(0.5))
-                    .font(.title3)
-            }
-    }
-
-    // MARK: - Status Badge
-
-    @ViewBuilder
-    private func statusBadge(for status: ReadingStatus) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: status.icon)
-                .font(.system(size: 9, weight: .bold))
-            Text(LocalizedStringKey(status.rawValue))
-                .font(.system(size: 11, weight: .bold))
-        }
-        .foregroundStyle(status.color)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 3)
-        .background(status.color.opacity(0.12))
-        .clipShape(Capsule())
-    }
-
 }

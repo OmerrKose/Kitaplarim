@@ -529,26 +529,7 @@ struct IconColorPickerSheet: View {
                     Button("Tamam") { dismiss() }
                 }
             }
-        }
-    }
-}
-
-// MARK: - Color.named helper
-
-extension Color {
-    static func named(_ name: String) -> Color? {
-        switch name {
-        case "indigo":  return .indigo
-        case "purple":  return .purple
-        case "blue":    return .blue
-        case "teal":    return .teal
-        case "green":   return .green
-        case "orange":  return .orange
-        case "red":     return .red
-        case "pink":    return .pink
-        case "brown":   return .brown
-        case "gray":    return .gray
-        default:        return nil
+            .logViewAppearance("IconColorPickerSheet")
         }
     }
 }

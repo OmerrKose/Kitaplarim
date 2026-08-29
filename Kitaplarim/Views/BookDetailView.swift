@@ -25,28 +25,14 @@ struct BookDetailView: View {
                 
                 // MARK: - Hero Cover Art
                 VStack(spacing: 16) {
-                    Group {
-                        if let data = book.coverImageData, let ui = UIImage(data: data) {
-                            Image(uiImage: ui).resizable().aspectRatio(contentMode: .fit)
-                        } else if let url = book.thumbnailURL {
-                            CachedAsyncImage(url: url) { img in
-                                img.resizable().aspectRatio(contentMode: .fit)
-                            } placeholder: {
-                                RoundedRectangle(cornerRadius: 12)
-                                    .foregroundStyle(Color(uiColor: .systemGray5))
-                                    .overlay(ProgressView())
-                            }
-                        } else {
-                            RoundedRectangle(cornerRadius: 12)
-                                .foregroundStyle(Color(uiColor: .systemGray5))
-                                .overlay(Image(systemName: "book.closed").font(.system(size: 48)).foregroundStyle(.gray.opacity(0.5)))
-                        }
-                    }
-                    .frame(width: 160, height: 240)
-                    .cornerRadius(8)
-                    // Modern large drop shadow directly on the cover
-                    .shadow(color: .black.opacity(0.35), radius: 24, x: 0, y: 12)
-                    .shadow(color: .black.opacity(0.15), radius: 8, x: 0, y: 4)
+                    BookCoverView(
+                        book: book,
+                        width: 160,
+                        height: 240,
+                        cornerRadius: 8,
+                        shadowRadius: 24,
+                        shadowY: 12
+                    )
 
                     // Title & Authors
                     VStack(spacing: 6) {
@@ -147,9 +133,7 @@ struct BookDetailView: View {
             .padding(.bottom, 60)
         }
         .scrollDismissesKeyboard(.interactively)
-        .onTapGesture {
-            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-        }
+        .dismissKeyboardOnTap()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -464,7 +448,7 @@ struct BookDetailView: View {
 
                 // MARK: Purchase Info
                 if let pDate = book.purchaseDate {
-                    detailRow(icon: "cart", label: "Satın Alma", value: pDate.formatted(Date.FormatStyle().day().month(.wide).year()))
+                    detailRow(icon: "cart", label: "Satın Alma", value: pDate.appFormattedMedium)
                     Divider().padding(.leading, 50)
                 }
                 if let price = book.purchasePrice, let currency = book.purchaseCurrency {
@@ -473,7 +457,7 @@ struct BookDetailView: View {
                 }
 
                 detailRow(icon: "clock", label: "Eklenme Tarihi",
-                          value: book.addedDate.formatted(Date.FormatStyle().day().month(.wide).year()))
+                          value: book.addedDate.appFormattedMedium)
             }
             .background(Color(uiColor: .secondarySystemBackground))
             .cornerRadius(12)

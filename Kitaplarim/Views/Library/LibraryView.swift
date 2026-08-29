@@ -182,16 +182,7 @@ struct LibraryView: View {
             .sheet(isPresented: $showManualEntry) {
                 BookFormView()
             }
-            .alert("Camera Access Required", isPresented: $showCameraDeniedAlert) {
-                Button("Open Settings") {
-                    if let url = URL(string: UIApplication.openSettingsURLString) {
-                        UIApplication.shared.open(url)
-                    }
-                }
-                Button("Cancel", role: .cancel) { }
-            } message: {
-                Text("Camera access is needed to scan barcodes. Please enable it in Settings > Kitaplarim > Camera.")
-            }
+            .cameraPermissionAlert(isPresented: $showCameraDeniedAlert)
             .logViewAppearance("LibraryView")
         }
     }
@@ -359,14 +350,9 @@ struct LibraryView: View {
     }
 
     private func requestCameraAndOpenScanner() {
-        switch AVCaptureDevice.authorizationStatus(for: .video) {
-        case .authorized:      showScannerSheet = true
-        case .notDetermined:
-            AVCaptureDevice.requestAccess(for: .video) { granted in
-                DispatchQueue.main.async { if granted { showScannerSheet = true } }
-            }
-        case .denied, .restricted: showCameraDeniedAlert = true
-        @unknown default:      showScannerSheet = true
-        }
+        CameraPermissionHelper.requestCameraAccess(
+            onAuthorized: { showScannerSheet = true },
+            onDenied: { showCameraDeniedAlert = true }
+        )
     }
 }

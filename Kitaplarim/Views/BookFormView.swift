@@ -11,20 +11,6 @@ import SwiftUI
 import SwiftData
 import PhotosUI
 
-// MARK: - Keyboard Dismiss Helper
-
-private extension View {
-    /// Herhangi bir yere tıklanınca klavyeyi kapatır.
-    func dismissKeyboardOnTap() -> some View {
-        self.onTapGesture {
-            UIApplication.shared.sendAction(
-                #selector(UIResponder.resignFirstResponder),
-                to: nil, from: nil, for: nil
-            )
-        }
-    }
-}
-
 struct BookFormView: View {
 
     // MARK: - Mode
@@ -35,6 +21,11 @@ struct BookFormView: View {
     }
 
     private let mode: Mode
+
+    private var initialThumbnailURL: URL? {
+        if case .edit(let book) = mode { return book.thumbnailURL }
+        return nil
+    }
 
     /// Add mode – empty form, inserts a new Book on save.
     init() { mode = .add }
@@ -83,14 +74,6 @@ struct BookFormView: View {
     @State private var purchasePrice = ""
     @State private var purchaseCurrency = ""
 
-    // MARK: - Date formatter (yyyy-MM-dd ↔ Date)
-
-    private let dateFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "yyyy-MM-dd"
-        return f
-    }()
-
     // MARK: - Suggestion lists
 
     private var allAuthors:     [String] { Array(Set(allBooks.flatMap { $0.authors })).sorted() }
@@ -122,19 +105,8 @@ struct BookFormView: View {
                 publicationSection
                 purchaseSection
             }
-            // Klavye kapatma: scroll ile de kapanır, arka plana tap ile de
             .scrollDismissesKeyboard(.interactively)
-            // Form'un arka planına tap → klavye kapat
-            .background(
-                Color.clear
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        UIApplication.shared.sendAction(
-                            #selector(UIResponder.resignFirstResponder),
-                            to: nil, from: nil, for: nil
-                        )
-                    }
-            )
+            .dismissKeyboardOnTap()
             .navigationTitle(navTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -167,20 +139,14 @@ struct BookFormView: View {
     private var coverSection: some View {
         Section {
             VStack(spacing: 12) {
-                Group {
-                    if let data = coverImageData, let ui = UIImage(data: data) {
-                        Image(uiImage: ui)
-                            .resizable().aspectRatio(contentMode: .fit)
-                            .frame(height: 200).cornerRadius(12).shadow(radius: 4)
-                    } else if case .edit(let book) = mode, let url = book.thumbnailURL {
-                        AsyncImage(url: url) { img in
-                            img.resizable().aspectRatio(contentMode: .fit)
-                                .frame(height: 200).cornerRadius(12)
-                        } placeholder: { coverPlaceholder }
-                    } else {
-                        coverPlaceholder
-                    }
-                }
+                BookCoverView(
+                    imageData: coverImageData,
+                    thumbnailURL: initialThumbnailURL,
+                    width: 140,
+                    height: 200,
+                    cornerRadius: 12,
+                    shadowRadius: 4
+                )
 
                 HStack(spacing: 14) {
                     PhotosPicker(selection: $selectedPhoto, matching: .images) {
@@ -208,19 +174,6 @@ struct BookFormView: View {
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
         }
-    }
-
-    private var coverPlaceholder: some View {
-        RoundedRectangle(cornerRadius: 12)
-            .foregroundStyle(Color(uiColor: .secondarySystemBackground))
-            .frame(height: 160)
-            .overlay {
-                VStack(spacing: 8) {
-                    Image(systemName: "book.closed").font(.system(size: 44)).foregroundStyle(.secondary)
-                    Text("Kapak Yok").font(.caption).foregroundStyle(.tertiary)
-                }
-            }
-            .padding(.horizontal, 40)
     }
 
     private var statusSection: some View {
@@ -413,12 +366,10 @@ struct BookFormView: View {
 
         // Parse existing String dates (yyyy-MM-dd or plain year) → Date?
         if let str = book.publishedDate, !str.isEmpty {
-            publishedDate = dateFormatter.date(from: str)
-                ?? Calendar.current.date(from: DateComponents(year: Int(str)))
+            publishedDate = AppDateFormatters.parseDateString(str)
         }
         if let str = book.originalPublishedDate, !str.isEmpty {
-            originalPublishedDate = dateFormatter.date(from: str)
-                ?? Calendar.current.date(from: DateComponents(year: Int(str)))
+            originalPublishedDate = AppDateFormatters.parseDateString(str)
         }
 
         if let pDate = book.purchaseDate {
@@ -436,8 +387,8 @@ struct BookFormView: View {
     private func save() {
         let cleanTitle    = title.trimmingCharacters(in: .whitespaces)
         let publisherVal  = publishers.first.flatMap { $0.isEmpty ? nil : $0 }
-        let pubDateStr    = publishedDate.map { dateFormatter.string(from: $0) }
-        let origDateStr   = originalPublishedDate.map { dateFormatter.string(from: $0) }
+        let pubDateStr    = publishedDate.map { AppDateFormatters.isoDate.string(from: $0) }
+        let origDateStr   = originalPublishedDate.map { AppDateFormatters.isoDate.string(from: $0) }
         let priceVal      = hasPurchaseInfo ? Double(purchasePrice.replacingOccurrences(of: ",", with: ".")) : nil
 
         switch mode {
