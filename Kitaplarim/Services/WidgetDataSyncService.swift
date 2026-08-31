@@ -1,0 +1,170 @@
+//
+//  WidgetDataSyncService.swift
+//  Kitaplarim
+//
+//  Created by Ömer Köse on 31.08.2026.
+//
+
+import Foundation
+import WidgetKit
+
+final class WidgetDataSyncService: @unchecked Sendable {
+    static let shared = WidgetDataSyncService()
+
+    static let appGroupIdentifier = "group.com.omerkose.Kitaplarim"
+    static let storageKey = "kitaplarim_widget_payload"
+
+    private var userDefaults: UserDefaults {
+        UserDefaults(suiteName: Self.appGroupIdentifier) ?? UserDefaults.standard
+    }
+
+    private init() {}
+
+    /// Syncs SwiftData books state to the shared widget payload
+    @MainActor
+    func sync(
+        books: [Book],
+        goalsYear: Int = Calendar.current.component(.year, from: Date()),
+        goalTarget: Int = UserDefaults.standard.integer(forKey: "readingGoal_\(Calendar.current.component(.year, from: Date()))")
+    ) {
+        let currentYear = goalsYear
+        let targetGoal = goalTarget > 0 ? goalTarget : 20
+
+        // 1. Filter currently reading books
+        let readingBooks = books.filter { $0.status == .reading }
+        let readingDataList: [CurrentlyReadingWidgetData] = readingBooks.map { book in
+            CurrentlyReadingWidgetData(
+                id: book.id,
+                title: book.title,
+                author: book.authors.first ?? "Bilinmeyen Yazar",
+                currentPage: book.currentPage ?? 0,
+                totalPages: book.pageCount ?? 0,
+                coverImageData: book.coverImageData,
+                genre: book.genre ?? book.categories?.first
+            )
+        }
+
+        // 2. Compute goal statistics
+        let finishedBooksThisYear = books.filter { book in
+            guard book.status == .read, let finished = book.finishedDate else { return false }
+            return Calendar.current.component(.year, from: finished) == currentYear
+        }
+
+        let totalPages = finishedBooksThisYear.reduce(0) { $0 + ($1.pageCount ?? 0) }
+
+        let goalData = ReadingGoalWidgetData(
+            targetYear: currentYear,
+            goalCount: targetGoal,
+            readCount: finishedBooksThisYear.count,
+            totalPagesRead: totalPages,
+            streakDays: calculateReadingStreak(books: books)
+        )
+
+        // 3. Collect quotes
+        var allQuotes: [DailyQuoteWidgetData] = []
+        for book in books {
+            if let quotes = book.quotes {
+                for q in quotes {
+                    allQuotes.append(DailyQuoteWidgetData(
+                        id: q.id,
+                        text: q.text,
+                        bookTitle: book.title,
+                        author: book.authors.first ?? "",
+                        pageNumber: q.pageNumber,
+                        dateAdded: q.dateAdded
+                    ))
+                }
+            }
+        }
+
+        let payload = WidgetSharedPayload(
+            currentlyReading: readingDataList,
+            goal: goalData,
+            quotes: allQuotes,
+            lastUpdated: Date()
+        )
+
+        savePayload(payload)
+    }
+
+    /// Saves payload to App Group UserDefaults and triggers widget reload
+    func savePayload(_ payload: WidgetSharedPayload) {
+        if let encoded = try? JSONEncoder().encode(payload) {
+            userDefaults.set(encoded, forKey: Self.storageKey)
+            WidgetCenter.shared.reloadAllTimelines()
+        }
+    }
+
+    /// Loads the stored payload (fallback to placeholder if nil)
+    func loadPayload() -> WidgetSharedPayload {
+        let defaults = UserDefaults(suiteName: Self.appGroupIdentifier) ?? UserDefaults.standard
+        guard let data = defaults.data(forKey: Self.storageKey),
+              let payload = try? JSONDecoder().decode(WidgetSharedPayload.self, from: data) else {
+            return .placeholder
+        }
+        return payload
+    }
+
+    /// Directly increments progress for interactive AppIntent
+    func incrementPage(bookId: UUID, by delta: Int) {
+        let defaults = UserDefaults(suiteName: Self.appGroupIdentifier) ?? UserDefaults.standard
+        guard let data = defaults.data(forKey: Self.storageKey),
+              let payload = try? JSONDecoder().decode(WidgetSharedPayload.self, from: data) else {
+            return
+        }
+
+        var updatedReading = payload.currentlyReading
+        if let index = updatedReading.firstIndex(where: { $0.id == bookId }) {
+            let item = updatedReading[index]
+            let newPage = min(max(item.currentPage + delta, 0), item.totalPages > 0 ? item.totalPages : Int.max)
+            updatedReading[index] = CurrentlyReadingWidgetData(
+                id: item.id,
+                title: item.title,
+                author: item.author,
+                currentPage: newPage,
+                totalPages: item.totalPages,
+                coverImageData: item.coverImageData,
+                genre: item.genre
+            )
+
+            let newPayload = WidgetSharedPayload(
+                currentlyReading: updatedReading,
+                goal: payload.goal,
+                quotes: payload.quotes,
+                lastUpdated: Date()
+            )
+
+            if let encoded = try? JSONEncoder().encode(newPayload) {
+                defaults.set(encoded, forKey: Self.storageKey)
+                WidgetCenter.shared.reloadAllTimelines()
+            }
+        }
+    }
+
+    // MARK: - Private Helpers
+    private func calculateReadingStreak(books: [Book]) -> Int {
+        let readDates = books.compactMap { $0.finishedDate }
+        guard !readDates.isEmpty else { return 0 }
+
+        let sortedDates = Set(readDates.map { Calendar.current.startOfDay(for: $0) }).sorted(by: >)
+        var streak = 0
+        var checkDate = Calendar.current.startOfDay(for: Date())
+
+        // Check if there was a finish today or yesterday
+        if let first = sortedDates.first, Calendar.current.isDateInToday(first) || Calendar.current.isDateInYesterday(first) {
+            checkDate = first
+            streak = 1
+            for date in sortedDates.dropFirst() {
+                if let prevDay = Calendar.current.date(byAdding: .day, value: -1, to: checkDate),
+                   Calendar.current.isDate(date, inSameDayAs: prevDay) {
+                    streak += 1
+                    checkDate = date
+                } else {
+                    break
+                }
+            }
+        }
+
+        return streak
+    }
+}

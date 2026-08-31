@@ -13,5 +13,18 @@
 	<string>Kitap kapağı, alıntı metni taraması ve profil fotoğrafı seçimi için fotoğraflarınıza erişim gereklidir.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Kitap kapaklarını ve alıntı görsellerini galerinize kaydetmek için izin gereklidir.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.omerkose.Kitaplarim</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>kitaplarim</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>
