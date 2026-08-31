@@ -19,6 +19,8 @@ enum SearchScope: String, CaseIterable, Identifiable {
 @Observable
 @MainActor
 final class SearchViewModel {
+    static let shared = SearchViewModel()
+
     var searchText = ""
     var searchScope: SearchScope = .online
     var isLoading = false
@@ -28,6 +30,7 @@ final class SearchViewModel {
     
     private let searchService: BookSearchServiceProtocol
     private var searchTask: Task<Void, Never>?
+    private var lastSearchedQuery: String? = nil
     
     init(searchService: BookSearchServiceProtocol? = nil) {
         self.searchService = searchService ?? BookSearchService()
@@ -36,16 +39,23 @@ final class SearchViewModel {
     
     // MARK: - Search
     
-    func search(query: String) {
-        guard !query.isEmpty, searchScope == .online else { return }
+    func search(query: String, force: Bool = false) {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, searchScope == .online else { return }
+        
+        // If results already exist for the same query, retain them without clearing
+        if !force && trimmed == lastSearchedQuery && !searchResults.isEmpty {
+            return
+        }
+
         searchTask?.cancel()
         isLoading = true
         errorMessage = nil
-        searchResults = []
+        lastSearchedQuery = trimmed
         
         searchTask = Task {
             do {
-                let results = try await searchService.search(query: query)
+                let results = try await searchService.search(query: trimmed)
                 guard !Task.isCancelled else { return }
                 searchResults = results
             } catch is CancellationError {
@@ -67,13 +77,14 @@ final class SearchViewModel {
     func clearResults() {
         searchTask?.cancel()
         searchResults = []
+        lastSearchedQuery = nil
         errorMessage = nil
         isLoading = false
     }
     
     func retrySearch() {
         errorMessage = nil
-        search(query: searchText)
+        search(query: searchText, force: true)
     }
     
     // MARK: - Add Book

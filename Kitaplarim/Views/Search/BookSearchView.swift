@@ -15,7 +15,7 @@ struct BookSearchView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
-    @State private var viewModel = SearchViewModel()
+    @State private var viewModel = SearchViewModel.shared
     @State private var isSearchActive = false
     
     @State private var showScanner = false
@@ -74,7 +74,24 @@ struct BookSearchView: View {
                         searchContent
                     }
                 }
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    dismissKeyboard()
+                }
             }
+            .scrollDismissesKeyboard(.immediately)
+            .simultaneousGesture(
+                DragGesture().onChanged { _ in
+                    dismissKeyboard()
+                }
+            )
+            .background(
+                Color(.systemGroupedBackground)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        dismissKeyboard()
+                    }
+            )
         }
         .searchable(
             text: $viewModel.searchText,
@@ -83,9 +100,10 @@ struct BookSearchView: View {
             prompt: viewModel.searchScope == .online ? "Başlık, yazar veya ISBN..." : "Kütüphanende ara..."
         )
         .onSubmit(of: .search) {
+            dismissKeyboard()
             if viewModel.searchScope == .online {
                 viewModel.addToRecentSearches(viewModel.searchText)
-                viewModel.search(query: viewModel.searchText)
+                viewModel.search(query: viewModel.searchText, force: true)
             }
         }
         .task(id: viewModel.searchText) {
@@ -94,9 +112,9 @@ struct BookSearchView: View {
             guard !Task.isCancelled else { return }
             viewModel.search(query: viewModel.searchText)
         }
-        .onChange(of: viewModel.searchScope) { _, newValue in
-            if newValue == .online {
-                viewModel.clearResults()
+        .onAppear {
+            if !viewModel.searchText.isEmpty && viewModel.searchScope == .online && viewModel.searchResults.isEmpty {
+                viewModel.search(query: viewModel.searchText)
             }
         }
         .toast($toast)
@@ -131,6 +149,10 @@ struct BookSearchView: View {
         .sheet(isPresented: $showManualEntry) { BookFormView() }
     }
 
+    private func dismissKeyboard() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+
     // MARK: - Scope Switcher (Apple Music style)
 
     private var scopeSwitcher: some View {
@@ -140,6 +162,7 @@ struct BookSearchView: View {
                     withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
                         viewModel.searchScope = scope
                     }
+                    dismissKeyboard()
                 } label: {
                     Text(scope.rawValue)
                         .font(.system(size: 14, weight: .semibold))
@@ -194,7 +217,8 @@ struct BookSearchView: View {
                         ForEach(viewModel.recentSearches) { recent in
                             Button {
                                 viewModel.searchText = recent.displayText
-                                viewModel.search(query: recent.query)
+                                viewModel.search(query: recent.query, force: true)
+                                dismissKeyboard()
                             } label: {
                                 HStack(spacing: 6) {
                                     Image(systemName: "clock")
@@ -352,116 +376,104 @@ struct BookSearchView: View {
                         .lineLimit(1)
                 }
 
-                ReadingStatusBadge(status: book.status)
+                if let publisher = book.publisher, !publisher.isEmpty {
+                    Text(publisher)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                }
+
+                HStack(spacing: 8) {
+                    ReadingStatusBadge(status: book.status)
+
+                    if let rating = book.rating, rating > 0 {
+                        HStack(spacing: 2) {
+                            ForEach(1...5, id: \.self) { star in
+                                Image(systemName: star <= rating ? "star.fill" : "star")
+                                    .font(.system(size: 10))
+                                    .foregroundStyle(star <= rating ? Color.orange : Color(.systemGray4))
+                            }
+                        }
+                    }
+                }
             }
 
-            Spacer(minLength: 0)
+            Spacer()
 
             Image(systemName: "chevron.right")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.tertiary)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.quaternary)
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.vertical, 8)
     }
 
-    // MARK: - Shared Sub-views
+    // MARK: - State Views
 
     private var loadingView: some View {
-        VStack(spacing: 0) {
-            ForEach(0..<4, id: \.self) { _ in
-                HStack(spacing: AppSpacing.md) {
-                    SkeletonShape(width: 52, height: 76, cornerRadius: AppRadius.sm)
-                    VStack(alignment: .leading, spacing: AppSpacing.sm) {
-                        SkeletonShape(height: 16)
-                        SkeletonShape(width: 120, height: 12)
-                        SkeletonShape(width: 80, height: 10)
-                    }
-                    Spacer()
-                }
-                .padding(.horizontal, AppSpacing.md)
-                .padding(.vertical, AppSpacing.sm + 2)
-                Divider().padding(.leading, 82)
-            }
+        VStack(spacing: 12) {
+            ProgressView()
+                .scaleEffect(1.3)
+                .tint(Color.accentColor)
+                .padding(.top, 60)
+            Text("Kitaplar aranıyor...")
+                .font(.system(size: 14))
+                .foregroundStyle(.secondary)
         }
-        .padding(.top, AppSpacing.md)
     }
 
-    private func errorView(_ msg: String) -> some View {
-        VStack(spacing: 16) {
-            Image(systemName: "wifi.exclamationmark")
-                .font(.system(size: 48))
+    private func errorView(_ message: String) -> some View {
+        VStack(spacing: 14) {
+            Image(systemName: "exclamationmark.triangle")
+                .font(.system(size: 40))
                 .foregroundStyle(.orange)
-                .padding(.top, 40)
+                .padding(.top, 50)
 
-            Text("Arama Yapılamadı")
-                .font(.system(size: 18, weight: .bold))
-
-            Text(msg)
-                .font(.system(size: 14))
+            Text(message)
+                .font(.system(size: 15))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
 
-            HStack(spacing: 12) {
-                Button("Tekrar Dene") {
-                    viewModel.retrySearch()
-                }
-                .buttonStyle(.borderedProminent)
-
-                Button("Manuel Ekle") { showManualEntry = true }
-                    .buttonStyle(.bordered)
+            Button {
+                viewModel.retrySearch()
+            } label: {
+                Label("Tekrar Dene", systemImage: "arrow.clockwise")
+                    .font(.system(size: 14, weight: .medium))
             }
+            .buttonStyle(.bordered)
         }
-        .frame(maxWidth: .infinity)
     }
 
     private func noResultsView(scope: SearchScope) -> some View {
-        VStack(spacing: 16) {
-            Image(systemName: scope == .online ? "book.closed.fill" : "books.vertical.fill")
-                .font(.system(size: 48))
+        VStack(spacing: 12) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 40))
                 .foregroundStyle(.quaternary)
-                .padding(.top, 40)
+                .padding(.top, 50)
 
             Text("Sonuç Bulunamadı")
-                .font(.system(size: 18, weight: .bold))
+                .font(.system(size: 17, weight: .semibold))
 
             Text(scope == .online
-                 ? "\"\(viewModel.searchText)\" için çevrimiçi kitap bulunamadı."
-                 : "Kütüphanende \"\(viewModel.searchText)\" ile eşleşen kitap yok.")
+                 ? "\"\(viewModel.searchText)\" için çevrimiçi sonuç bulunamadı."
+                 : "\"\(viewModel.searchText)\" kütüphanenizde bulunamadı.")
                 .font(.system(size: 14))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
-
-            if scope == .online {
-                Button("Manuel Ekle") { showManualEntry = true }
-                    .buttonStyle(.borderedProminent)
-            }
         }
-        .frame(maxWidth: .infinity)
     }
 
     private func resultHeader(count: Int, label: String) -> some View {
         HStack {
             Text("\(count) \(label)")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(.secondary)
-                .textCase(.uppercase)
             Spacer()
         }
         .padding(.horizontal, 16)
-        .padding(.top, 16)
-        .padding(.bottom, 4)
-    }
-
-    // MARK: - Camera
-
-    private func requestCameraAndOpenScanner() {
-        CameraPermissionHelper.requestCameraAccess(
-            onAuthorized: { showScanner = true },
-            onDenied: { showCameraDeniedAlert = true }
-        )
+        .padding(.vertical, 8)
     }
 
     // MARK: - Scanner Sheet
@@ -483,7 +495,12 @@ struct BookSearchView: View {
         }
     }
 
-    // Methods delegated to ViewModel
+    private func requestCameraAndOpenScanner() {
+        CameraPermissionHelper.requestCameraAccess(
+            onAuthorized: { showScanner = true },
+            onDenied: { showCameraDeniedAlert = true }
+        )
+    }
 }
 
 // MARK: - FlowLayout (chip grid için)
