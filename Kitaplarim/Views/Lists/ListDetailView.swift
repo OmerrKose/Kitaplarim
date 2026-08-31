@@ -6,9 +6,11 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct ListDetailView: View {
     let list: LibraryList
+    @Environment(\.modelContext) private var modelContext
     @State private var showEditSheet = false
     @State private var isManaging = false
     @State private var showBookPicker = false
@@ -36,9 +38,16 @@ struct ListDetailView: View {
         List {
             ForEach(filteredBooks) { book in
                 bookRow(book)
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                        Button(role: .destructive) {
+                            removeBook(book)
+                        } label: {
+                            Label("Listeden Çıkar", systemImage: "trash")
+                        }
+                    }
             }
             .onDelete { offsets in
-                if isManaging { removeBooks(at: offsets) }
+                removeBooks(at: offsets)
             }
             .onMove { from, to in
                 if isManaging { moveBooks(from: from, to: to) }
@@ -152,6 +161,7 @@ struct ListDetailView: View {
 
         if duplicates.isEmpty {
             list.books = selectedBooks
+            try? modelContext.save()
         } else {
             // Çakışma var — uyarı göster
             pendingBooks = selectedBooks
@@ -162,22 +172,36 @@ struct ListDetailView: View {
     private func confirmAddBooks() {
         list.books = pendingBooks
         pendingBooks = []
+        try? modelContext.save()
     }
 
     // MARK: - Helpers
 
+    private func removeBook(_ book: Book) {
+        withAnimation {
+            list.books?.removeAll(where: { $0.id == book.id })
+            book.lists?.removeAll(where: { $0.id == list.id })
+            try? modelContext.save()
+        }
+        HapticManager.impact(.medium)
+    }
+
     private func removeBooks(at offsets: IndexSet) {
         let toRemove = offsets.map { filteredBooks[$0] }
         withAnimation {
-            list.books?.removeAll { book in
-                toRemove.contains(where: { $0.id == book.id })
+            for book in toRemove {
+                list.books?.removeAll(where: { $0.id == book.id })
+                book.lists?.removeAll(where: { $0.id == list.id })
             }
+            try? modelContext.save()
         }
+        HapticManager.impact(.medium)
     }
 
     private func moveBooks(from source: IndexSet, to destination: Int) {
         guard var arr = list.books else { return }
         arr.move(fromOffsets: source, toOffset: destination)
         list.books = arr
+        try? modelContext.save()
     }
 }

@@ -11,6 +11,7 @@ import VisionKit
 import AVFoundation
 
 struct BookSearchView: View {
+    var isSheet: Bool = false
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
@@ -102,10 +103,12 @@ struct BookSearchView: View {
         .navigationTitle("Kitap Ara")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button { dismiss() } label: {
-                    Text("Kapat")
-                        .fontWeight(.medium)
+            if isSheet {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button { dismiss() } label: {
+                        Text("Kapat")
+                            .fontWeight(.medium)
+                    }
                 }
             }
             ToolbarItemGroup(placement: .topBarTrailing) {

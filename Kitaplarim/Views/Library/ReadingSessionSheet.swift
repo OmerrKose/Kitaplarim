@@ -18,173 +18,233 @@ struct ReadingSessionSheet: View {
     @State private var timerActive = true
     @State private var startPage: Int = 0
     @State private var endPage: Int = 0
-    @State private var isFinished = false
     @State private var showSummary = false
 
     private let timer = Timer.publish(every: 1.0, on: .main, in: .common).autoconnect()
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 24) {
+            ScrollView {
+                VStack(spacing: 20) {
 
-                // ─── Book Header ───────────────────────────────────────────
-                HStack(spacing: 16) {
-                    BookCoverView(
-                        book: book,
-                        width: 52,
-                        height: 76,
-                        cornerRadius: 8,
-                        shadowRadius: 8
-                    )
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(book.title)
-                            .font(.headline)
-                            .lineLimit(2)
-
-                        if !book.authors.isEmpty {
-                            Text(book.authors.joined(separator: ", "))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-
-                        if let total = book.pageCount {
-                            Text("Toplam \(total) sayfa • Şu an \(book.currentPage ?? 0). sayfadasınız")
-                                .font(.caption2)
-                                .foregroundStyle(.indigo)
-                        }
-                    }
-                    Spacer()
-                }
-                .padding()
-                .background(Color(.secondarySystemGroupedBackground))
-                .clipShape(RoundedRectangle(cornerRadius: 16))
-
-                // ─── Timer Display ─────────────────────────────────────────
-                VStack(spacing: 12) {
-                    ZStack {
-                        Circle()
-                            .stroke(Color.indigo.opacity(0.15), lineWidth: 10)
-                            .frame(width: 200, height: 200)
-
-                        Circle()
-                            .trim(from: 0, to: min(1.0, CGFloat(elapsedTime.truncatingRemainder(dividingBy: 3600)) / 3600.0))
-                            .stroke(
-                                LinearGradient(colors: [.indigo, .purple], startPoint: .topLeading, endPoint: .bottomTrailing),
-                                style: StrokeStyle(lineWidth: 10, lineCap: .round)
-                            )
-                            .rotationEffect(.degrees(-90))
-                            .frame(width: 200, height: 200)
-                            .animation(.linear(duration: 1.0), value: elapsedTime)
-
-                        VStack(spacing: 4) {
-                            Text(formatTimer(elapsedTime))
-                                .font(.system(size: 40, weight: .bold, design: .rounded))
-                                .monospacedDigit()
-                                .foregroundStyle(.primary)
-
-                            Text(timerActive ? "Okunuyor..." : "Duraklatıldı")
-                                .font(.caption.bold())
-                                .foregroundStyle(timerActive ? .indigo : .secondary)
-                        }
-                    }
-                    .padding(.vertical, 12)
-
-                    // Timer Control Buttons
+                    // ─── Book Header ───────────────────────────────────────────
                     HStack(spacing: 16) {
-                        Button {
-                            withAnimation {
-                                timerActive.toggle()
-                                HapticManager.impact(.medium)
-                            }
-                        } label: {
-                            HStack(spacing: 6) {
-                                Image(systemName: timerActive ? "pause.fill" : "play.fill")
-                                Text(timerActive ? "Duraklat" : "Devam Et")
-                            }
-                            .font(.subheadline.bold())
-                            .padding(.horizontal, 20)
-                            .padding(.vertical, 12)
-                            .background(Color.indigo.opacity(0.12))
-                            .foregroundStyle(.indigo)
-                            .clipShape(Capsule())
-                        }
-
-                        Button {
-                            finishSession()
-                        } label: {
-                            HStack(spacing: 6) {
-                                Image(systemName: "checkmark.circle.fill")
-                                Text("Seansı Bitir")
-                            }
-                            .font(.subheadline.bold())
-                            .padding(.horizontal, 20)
-                            .padding(.vertical, 12)
-                            .background(Color.green.opacity(0.15))
-                            .foregroundStyle(.green)
-                            .clipShape(Capsule())
-                        }
-                    }
-                }
-
-                // ─── Pages Input During / End of Session ───────────────────
-                VStack(spacing: 12) {
-                    HStack(spacing: 16) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Başlangıç Sayfası")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            Text("\(startPage)")
-                                .font(.title3.bold())
-                                .foregroundStyle(.primary)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding()
-                        .background(Color(.secondarySystemGroupedBackground))
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        BookCoverView(
+                            book: book,
+                            width: 54,
+                            height: 80,
+                            cornerRadius: 8,
+                            shadowRadius: 8
+                        )
 
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("Bitiş Sayfası")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            HStack {
-                                TextField("Sayfa", value: $endPage, format: .number)
-                                    .font(.title3.bold())
-                                    .keyboardType(.numberPad)
+                            Text(book.title)
+                                .font(.headline)
+                                .lineLimit(2)
+
+                            if !book.authors.isEmpty {
+                                Text(book.authors.joined(separator: ", "))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+
+                            if let total = book.pageCount {
+                                Text("Hedef: \(total) sayfa • Başlangıç: \(startPage). sayfa")
+                                    .font(.caption2.bold())
                                     .foregroundStyle(.indigo)
-
-                                Stepper("", value: $endPage, in: startPage...(book.pageCount ?? 9999))
-                                    .labelsHidden()
                             }
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding()
-                        .background(Color(.secondarySystemGroupedBackground))
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        Spacer()
+                    }
+                    .padding(14)
+                    .background(Color(.secondarySystemGroupedBackground))
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+
+                    // ─── Timer Display & Ring ──────────────────────────────────
+                    VStack(spacing: 16) {
+                        ZStack {
+                            Circle()
+                                .stroke(Color.indigo.opacity(0.12), lineWidth: 12)
+                                .frame(width: 210, height: 210)
+
+                            Circle()
+                                .trim(from: 0, to: min(1.0, CGFloat(elapsedTime.truncatingRemainder(dividingBy: 3600)) / 3600.0))
+                                .stroke(
+                                    LinearGradient(colors: [.indigo, .purple], startPoint: .topLeading, endPoint: .bottomTrailing),
+                                    style: StrokeStyle(lineWidth: 12, lineCap: .round)
+                                )
+                                .rotationEffect(.degrees(-90))
+                                .frame(width: 210, height: 210)
+                                .animation(.linear(duration: 1.0), value: elapsedTime)
+
+                            VStack(spacing: 6) {
+                                Text(formatTimer(elapsedTime))
+                                    .font(.system(size: 42, weight: .bold, design: .rounded))
+                                    .monospacedDigit()
+                                    .foregroundStyle(.primary)
+
+                                HStack(spacing: 6) {
+                                    Circle()
+                                        .fill(timerActive ? Color.green : Color.orange)
+                                        .frame(width: 8, height: 8)
+                                    Text(timerActive ? "Okunuyor..." : "Duraklatıldı")
+                                        .font(.caption.bold())
+                                        .foregroundStyle(timerActive ? .primary : .secondary)
+                                }
+                            }
+                        }
+                        .padding(.vertical, 8)
+
+                        // Ergonomic Primary Controls (54pt height)
+                        HStack(spacing: 14) {
+                            Button {
+                                withAnimation(.spring(response: 0.3)) {
+                                    timerActive.toggle()
+                                }
+                                HapticManager.impact(.medium)
+                            } label: {
+                                HStack(spacing: 8) {
+                                    Image(systemName: timerActive ? "pause.fill" : "play.fill")
+                                        .font(.headline)
+                                    Text(timerActive ? "Duraklat" : "Devam Et")
+                                        .font(.headline)
+                                }
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 54)
+                                .background(Color.indigo.opacity(0.14))
+                                .foregroundStyle(.indigo)
+                                .clipShape(RoundedRectangle(cornerRadius: 16))
+                            }
+                            .buttonStyle(.plain)
+
+                            Button {
+                                finishSession()
+                            } label: {
+                                HStack(spacing: 8) {
+                                    Image(systemName: "flag.checkered")
+                                        .font(.headline)
+                                    Text("Seansı Bitir")
+                                        .font(.headline)
+                                }
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 54)
+                                .background(
+                                    LinearGradient(colors: [.green, Color(hex: "059669") ?? .green], startPoint: .topLeading, endPoint: .bottomTrailing)
+                                )
+                                .foregroundStyle(.white)
+                                .clipShape(RoundedRectangle(cornerRadius: 16))
+                                .shadow(color: .green.opacity(0.3), radius: 8, x: 0, y: 4)
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
 
-                    // Live Stats calculation
-                    if endPage > startPage && elapsedTime > 30 {
-                        let pagesRead = endPage - startPage
-                        let minutes = elapsedTime / 60.0
-                        let pace = minutes / Double(pagesRead)
-
+                    // ─── Pages Input & Quick Add Chips ─────────────────────────
+                    VStack(alignment: .leading, spacing: 14) {
                         HStack {
-                            Image(systemName: "bolt.fill")
-                                .foregroundStyle(.orange)
-                            Text("\(pagesRead) sayfa okundu • Ortalama: \(String(format: "%.1f", pace)) dk/sayfa")
+                            Label("Okunan Sayfa Takibi", systemImage: "book.pages")
+                                .font(.headline)
+                            Spacer()
+                            if endPage > startPage {
+                                Text("+\(endPage - startPage) Sayfa")
+                                    .font(.caption.bold())
+                                    .foregroundStyle(.green)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3)
+                                    .background(Color.green.opacity(0.12))
+                                    .clipShape(Capsule())
+                            }
+                        }
+
+                        HStack(spacing: 14) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Başlangıç")
+                                    .font(.caption2.bold())
+                                    .foregroundStyle(.secondary)
+                                Text("\(startPage)")
+                                    .font(.title2.bold())
+                                    .foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding()
+                            .background(Color(.secondarySystemGroupedBackground))
+                            .clipShape(RoundedRectangle(cornerRadius: 14))
+
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Şu Anki / Bitiş Sayfası")
+                                    .font(.caption2.bold())
+                                    .foregroundStyle(.secondary)
+                                HStack {
+                                    TextField("Sayfa", value: $endPage, format: .number)
+                                        .font(.title2.bold())
+                                        .keyboardType(.numberPad)
+                                        .foregroundStyle(.indigo)
+
+                                    Stepper("", value: $endPage, in: startPage...(book.pageCount ?? 9999))
+                                        .labelsHidden()
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding()
+                            .background(Color(.secondarySystemGroupedBackground))
+                            .clipShape(RoundedRectangle(cornerRadius: 14))
+                        }
+
+                        // Quick Add Page Chips (+1, +5, +10)
+                        HStack(spacing: 10) {
+                            Text("Hızlı Ekle:")
                                 .font(.caption.bold())
                                 .foregroundStyle(.secondary)
+
+                            ForEach([1, 5, 10, 20], id: \.self) { increment in
+                                Button {
+                                    let maxPages = book.pageCount ?? 9999
+                                    let newPage = min(maxPages, endPage + increment)
+                                    withAnimation(.spring(response: 0.25)) {
+                                        endPage = newPage
+                                    }
+                                    HapticManager.impact(.light)
+                                } label: {
+                                    Text("+\(increment)")
+                                        .font(.subheadline.bold())
+                                        .padding(.horizontal, 14)
+                                        .padding(.vertical, 8)
+                                        .background(Color(.tertiarySystemGroupedBackground))
+                                        .foregroundStyle(.primary)
+                                        .clipShape(Capsule())
+                                        .overlay(Capsule().stroke(Color.indigo.opacity(0.3), lineWidth: 1))
+                                }
+                                .buttonStyle(.plain)
+                            }
                             Spacer()
                         }
-                        .padding(.horizontal, 8)
+
+                        // Live Stats calculation
+                        if endPage > startPage && elapsedTime >= 15 {
+                            let pagesRead = endPage - startPage
+                            let minutes = elapsedTime / 60.0
+                            let pace = minutes / Double(pagesRead)
+
+                            HStack {
+                                Image(systemName: "bolt.fill")
+                                    .foregroundStyle(.orange)
+                                Text("\(pagesRead) sayfa okundu • Ortalama Hız: \(String(format: "%.1f", pace)) dk / sayfa")
+                                    .font(.caption.bold())
+                                    .foregroundStyle(.secondary)
+                                Spacer()
+                            }
+                            .padding(.horizontal, 4)
+                        }
                     }
+                    .padding(16)
+                    .background(Color(.secondarySystemGroupedBackground))
+                    .clipShape(RoundedRectangle(cornerRadius: 18))
+
+                    Spacer(minLength: 30)
+
                 }
-
-                Spacer()
-
+                .padding()
             }
-            .padding()
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Okuma Seansı")
             .navigationBarTitleDisplayMode(.inline)
@@ -229,52 +289,84 @@ struct ReadingSessionSheet: View {
         showSummary = true
     }
 
+    // MARK: - Dynamic Motivation Feedback Engine
+    private var motivationData: (title: String, subtitle: String, icon: String, color: Color) {
+        let pages = max(0, endPage - startPage)
+        let total = book.pageCount ?? 0
+
+        if total > 0 && endPage >= total {
+            return ("Kitabı Bitirdin! 🏆", "Tebrikler! Bu harika eseri tamamladın. Kütüphanene yeni bir başarı ekledin.", "sparkles", .yellow)
+        } else if pages == 0 {
+            return ("Kısa Bir Mola! ☕", "Okumaya zaman ayırmak bile güzel bir alışkanlıktır. Bir dahaki sefere daha odaklı devam edebilirsin!", "cup.and.saucer.fill", .orange)
+        } else if pages <= 10 {
+            return ("Güzel Bir Başlangıç! 🌱", "Her sayfa hedefine giden bir adımdır. Yarın hedefini biraz daha artırmayı deneyebilirsin!", "leaf.fill", .green)
+        } else if pages <= 30 {
+            return ("Verimli Bir Seans! 📚", "Harika bir odaklanma ve tempo yakaladın! Böyle devam et.", "book.closed.fill", .indigo)
+        } else {
+            return ("Efsanevi İlerleme! 🚀🔥", "Müthiş bir okuma yaptın! Bugünün okuma rekorlarına bir yenisini ekledin.", "flame.fill", .red)
+        }
+    }
+
     // MARK: - Summary View
     private var sessionSummaryView: some View {
         NavigationStack {
-            VStack(spacing: 20) {
+            VStack(spacing: 24) {
                 Spacer()
+
+                let feedback = motivationData
 
                 ZStack {
                     Circle()
-                        .fill(Color.green.opacity(0.12))
-                        .frame(width: 80, height: 80)
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 38))
-                        .foregroundStyle(.green)
+                        .fill(feedback.color.opacity(0.14))
+                        .frame(width: 88, height: 88)
+                    Image(systemName: feedback.icon)
+                        .font(.system(size: 40, weight: .bold))
+                        .foregroundStyle(feedback.color)
                 }
 
-                Text("Harika Bir Seans!")
-                    .font(.title.bold())
+                VStack(spacing: 8) {
+                    Text(feedback.title)
+                        .font(.title2.bold())
+                        .multilineTextAlignment(.center)
+
+                    Text(feedback.subtitle)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 24)
+                }
 
                 let pagesRead = max(0, endPage - startPage)
                 let mins = Int(elapsedTime / 60)
 
-                VStack(spacing: 12) {
+                VStack(spacing: 14) {
                     HStack {
-                        Text("Toplam Süre")
+                        Label("Toplam Süre", systemImage: "clock")
+                            .foregroundStyle(.secondary)
                         Spacer()
-                        Text("\(mins) dakika \(Int(elapsedTime) % 60) saniye").bold()
+                        Text("\(mins) dk \(Int(elapsedTime) % 60) sn").bold()
                     }
                     Divider()
                     HStack {
-                        Text("Okunan Sayfa")
+                        Label("Okunan Sayfa", systemImage: "book.pages")
+                            .foregroundStyle(.secondary)
                         Spacer()
                         Text("\(pagesRead) sayfa").bold().foregroundStyle(.indigo)
                     }
                     if pagesRead > 0 && mins > 0 {
                         Divider()
                         HStack {
-                            Text("Okuma Hızı")
+                            Label("Okuma Hızı", systemImage: "bolt.fill")
+                                .foregroundStyle(.secondary)
                             Spacer()
                             Text("\(String(format: "%.1f", Double(mins) / Double(pagesRead))) dk / sayfa").bold().foregroundStyle(.orange)
                         }
                     }
                 }
-                .padding()
+                .padding(18)
                 .background(Color(.secondarySystemGroupedBackground))
-                .clipShape(RoundedRectangle(cornerRadius: 16))
-                .padding(.horizontal)
+                .clipShape(RoundedRectangle(cornerRadius: 18))
+                .padding(.horizontal, 20)
 
                 Spacer()
 
@@ -285,11 +377,11 @@ struct ReadingSessionSheet: View {
                     Text("Tamamla")
                         .font(.headline)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
+                        .frame(height: 54)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(.indigo)
-                .padding(.horizontal)
+                .padding(.horizontal, 20)
                 .padding(.bottom, 20)
             }
             .background(Color(.systemGroupedBackground))

@@ -171,7 +171,7 @@ struct LibraryView: View {
                 }
             }
             .sheet(isPresented: $showSearchSheet) {
-                NavigationStack { BookSearchView() }
+                NavigationStack { BookSearchView(isSheet: true) }
             }
             .sheet(isPresented: $showScannerSheet) { scannerSheet }
             .sheet(isPresented: $showScannedList) {

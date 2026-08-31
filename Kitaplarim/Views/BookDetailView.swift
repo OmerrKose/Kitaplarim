@@ -16,6 +16,7 @@ struct BookDetailView: View {
     @State private var showEditSheet = false
     @State private var showOCRScanner = false
     @State private var showReadingSession = false
+    @State private var showBookShareSheet = false
     @State private var selectedQuoteForShare: BookQuote? = nil
     @State private var isEditingNotes = false
     @State private var notesText = ""
@@ -125,20 +126,25 @@ struct BookDetailView: View {
                     divider
                     detailsSection
 
-                    Spacer(minLength: 80)
+                    Spacer(minLength: 40)
                 }
                 .background(Color(uiColor: .systemBackground))
                 .clipShape(
                     UnevenRoundedRectangle(cornerRadii: .init(topLeading: 24, bottomLeading: 0, bottomTrailing: 0, topTrailing: 24))
                 )
             }
-            .padding(.bottom, 60)
         }
         .scrollDismissesKeyboard(.interactively)
         .dismissKeyboardOnTap()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button {
+                    showBookShareSheet = true
+                } label: {
+                    Image(systemName: "square.and.arrow.up")
+                }
+
                 Button("Düzenle") { showEditSheet = true }
             }
         }
@@ -158,6 +164,9 @@ struct BookDetailView: View {
         }
         .sheet(isPresented: $showReadingSession) {
             ReadingSessionSheet(book: book)
+        }
+        .sheet(isPresented: $showBookShareSheet) {
+            BookShareSheet(book: book)
         }
         .sheet(item: $selectedQuoteForShare) { quote in
             QuoteShareSheet(quote: quote, book: book)

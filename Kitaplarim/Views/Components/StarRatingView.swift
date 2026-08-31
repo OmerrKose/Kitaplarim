@@ -9,19 +9,31 @@ import SwiftUI
 
 struct StarRatingView: View {
     @Binding var rating: Int
+    var maxRating: Int = 5
 
     var body: some View {
-        HStack(spacing: 6) {
-            ForEach(1...5, id: \.self) { star in
-                Image(systemName: star <= rating ? "star.fill" : "star")
-                    .foregroundStyle(star <= rating ? .yellow : .white.opacity(0.5))
-                    .font(.title3)
-                    .onTapGesture {
-                        withAnimation(.spring(response: 0.2, dampingFraction: 0.5)) { rating = star }
+        HStack(spacing: 8) {
+            ForEach(1...maxRating, id: \.self) { star in
+                let isFilled = star <= rating
+                Button {
+                    withAnimation(.spring(response: 0.25, dampingFraction: 0.6)) {
+                        rating = (rating == star) ? 0 : star
                     }
-                    .scaleEffect(star == rating ? 1.2 : 1.0)
-                    .animation(.spring(response: 0.2), value: rating)
+                    HapticManager.impact(.light)
+                } label: {
+                    Image(systemName: isFilled ? "star.fill" : "star")
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundStyle(isFilled ? Color.orange : Color(.systemGray3))
+                        .frame(width: 32, height: 32)
+                        .contentShape(Rectangle())
+                        .scaleEffect(isFilled && star == rating ? 1.15 : 1.0)
+                }
+                .buttonStyle(.plain)
             }
         }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .background(Color(.secondarySystemBackground).opacity(0.7))
+        .clipShape(Capsule())
     }
 }
