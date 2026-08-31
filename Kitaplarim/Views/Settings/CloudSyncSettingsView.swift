@@ -26,6 +26,7 @@ struct CloudSyncSettingsView: View {
     @State private var showShareSheet = false
     @State private var availableBackups: [URL] = []
     @State private var restoreResultAlertText: String? = nil
+    @State private var backupToDelete: URL? = nil
 
     @AppStorage("autoCloudBackupEnabled") private var autoCloudBackupEnabled = true
 
@@ -49,27 +50,13 @@ struct CloudSyncSettingsView: View {
                 // ─── Restore Section Card ──────────────────────────────────
                 restoreSectionCard
 
-                // ─── Available Backups List Card ───────────────────────────
+                // ─── Available Backups List Card with Deletion ─────────────
                 if !availableBackups.isEmpty {
                     existingBackupsCard
                 }
 
-                // ─── Information Banner ────────────────────────────────────
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "icloud.and.arrow.up.fill")
-                        .foregroundStyle(.indigo)
-                        .font(.title3)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("CloudKit & SwiftData Eşitlemesi")
-                            .font(.caption.bold())
-                            .foregroundStyle(.primary)
-                        Text("Kitaplarınız, listeleriniz ve okuma ilerlemeniz arka planda CloudKit ile aynı Apple ID'ye bağlı tüm iOS, iPadOS ve macOS cihazlarınızla otomatik eşitlenir.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .padding(AppSpacing.md)
-                .background(RoundedRectangle(cornerRadius: 14).fill(Color.indigo.opacity(0.08)))
+                // ─── Information Banner (Auto vs Manual + Test explanation) ─
+                infoBannerCard
 
             }
             .padding(AppSpacing.md)
@@ -101,6 +88,22 @@ struct CloudSyncSettingsView: View {
         } message: {
             if let text = restoreResultAlertText {
                 Text(text)
+            }
+        }
+        .alert("Yedeği Sil", isPresented: Binding(
+            get: { backupToDelete != nil },
+            set: { if !$0 { backupToDelete = nil } }
+        )) {
+            Button("İptal", role: .cancel) { backupToDelete = nil }
+            Button("Sil", role: .destructive) {
+                if let url = backupToDelete {
+                    deleteBackup(url)
+                    backupToDelete = nil
+                }
+            }
+        } message: {
+            if let url = backupToDelete {
+                Text("\"\(url.lastPathComponent)\" dosyasını silmek istediğinize emin misiniz?")
             }
         }
         .logViewAppearance("CloudSyncSettingsView")
@@ -232,14 +235,20 @@ struct CloudSyncSettingsView: View {
         .appCardStyle()
     }
 
-    // MARK: - Existing Backups Card
+    // MARK: - Existing Backups Card with Deletion
     private var existingBackupsCard: some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
-            Text("Cihazdaki Son Yedekler")
-                .font(.headline)
-                .padding(.bottom, 2)
+            HStack {
+                Text("Cihazdaki Son Yedekler")
+                    .font(.headline)
+                Spacer()
+                Text("\(availableBackups.count) Yedek")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.bottom, 2)
 
-            ForEach(availableBackups.prefix(5), id: \.self) { url in
+            ForEach(availableBackups, id: \.self) { url in
                 HStack {
                     Image(systemName: "doc.zipper")
                         .foregroundStyle(.indigo)
@@ -255,6 +264,7 @@ struct CloudSyncSettingsView: View {
                     }
                     Spacer()
 
+                    // Restore Button
                     Button {
                         restoreFromURL(url)
                     } label: {
@@ -267,12 +277,47 @@ struct CloudSyncSettingsView: View {
                             .clipShape(Capsule())
                     }
                     .buttonStyle(.plain)
+
+                    // Delete Button
+                    Button {
+                        backupToDelete = url
+                    } label: {
+                        Image(systemName: "trash")
+                            .font(.caption)
+                            .foregroundStyle(.red)
+                            .padding(6)
+                            .background(Color.red.opacity(0.10))
+                            .clipShape(Circle())
+                    }
+                    .buttonStyle(.plain)
                 }
                 .padding(.vertical, 4)
                 Divider()
             }
         }
         .appCardStyle()
+    }
+
+    // MARK: - Information Banner
+    private var infoBannerCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "info.circle.fill")
+                    .foregroundStyle(.indigo)
+                    .font(.title3)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("iCloud & Senkronizasyon Hakkında")
+                        .font(.caption.bold())
+                        .foregroundStyle(.primary)
+                    Text("1. **Otomatik Senkronizasyon**: SwiftData ve CloudKit altyapısı sayesinde eklediğiniz kitaplar aynı Apple ID'ye bağlı tüm cihazlarınızda arka planda otomatik eşitlenir.\n2. **Taşınabilir Yedek (.kitaplarim)**: Kütüphanenizin bağımsız bir arşivini oluşturur. Yedek oluşturulduğunda 'Dosyalara Kaydet' seçeneğiyle iCloud Drive veya cihazınıza doğrudan kaydedebilirsiniz.\n3. **Cihaz Ayarlarında Görünme**: Geliştirme (Development/Test) modundaki uygulamalar production CloudKit container'a bağlanana kadar iOS Ayarlar > iCloud listesinde yer almayabilir; ancak uygulama içi iCloud ve yerel yedekleme tam kapasite çalışır.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineSpacing(3)
+                }
+            }
+        }
+        .padding(AppSpacing.md)
+        .background(RoundedRectangle(cornerRadius: 14).fill(Color.indigo.opacity(0.07)))
     }
 
     // MARK: - Logic & Handlers
@@ -302,6 +347,17 @@ struct CloudSyncSettingsView: View {
                     self.toast = ToastMessage(message: "Yedek oluşturulamadı: \(error.localizedDescription)", type: .error)
                 }
             }
+        }
+    }
+
+    private func deleteBackup(_ url: URL) {
+        do {
+            try CloudBackupService.shared.deleteBackup(at: url)
+            self.availableBackups = CloudBackupService.shared.listLocalBackups()
+            self.toast = ToastMessage(message: "Yedek dosyası silindi", type: .warning)
+            HapticManager.notification(.warning)
+        } catch {
+            self.toast = ToastMessage(message: "Silinemedi: \(error.localizedDescription)", type: .error)
         }
     }
 

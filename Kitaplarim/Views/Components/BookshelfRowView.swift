@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// A realistic 3D virtual bookshelf row showcasing books standing on a wooden/acrylic shelf plank.
+/// A clean, minimalist virtual bookshelf row showcasing books standing on a floating shelf ledge.
 struct BookshelfRowView: View {
     let books: [Book]
     let onSelect: (Book) -> Void
@@ -18,7 +18,7 @@ struct BookshelfRowView: View {
     var body: some View {
         VStack(spacing: 0) {
             // ─── Books standing on the shelf ─────────────────────────
-            HStack(alignment: .bottom, spacing: 18) {
+            HStack(alignment: .bottom, spacing: 16) {
                 ForEach(books) { book in
                     Button {
                         onSelect(book)
@@ -42,122 +42,76 @@ struct BookshelfRowView: View {
                     }
                 }
 
-                // If less than 3 books in the row, add invisible spacers to align properly
+                // Invisible alignment spacers if row has fewer than 3 books
                 if books.count < 3 {
                     ForEach(0..<(3 - books.count), id: \.self) { _ in
                         Spacer()
-                            .frame(width: 96, height: 145)
+                            .frame(width: 98, height: 146)
                     }
                 }
             }
             .padding(.horizontal, 20)
-            .offset(y: 4) // Align book bottoms directly with the shelf surface
+            .offset(y: 2)
             .zIndex(1)
 
-            // ─── Realistic 3D Shelf Plank ────────────────────────────
-            shelfPlankView
+            // ─── Minimalist Shelf Ledge ──────────────────────────────
+            minimalShelfLedge
                 .zIndex(0)
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, 6)
     }
 
-    // MARK: - Individual 3D Book on Shelf
+    // MARK: - Individual Book Cover on Shelf
     private func bookshelfBookItem(_ book: Book) -> some View {
         ZStack(alignment: .topTrailing) {
-            // Book cover with 3D spine gradient & depth shadow
-            ZStack {
-                BookCoverView(
-                    book: book,
-                    width: 96,
-                    height: 144,
-                    cornerRadius: 6,
-                    shadowRadius: 8,
-                    shadowY: 6
-                )
+            BookCoverView(
+                book: book,
+                width: 98,
+                height: 146,
+                cornerRadius: 6,
+                shadowRadius: 6,
+                shadowY: 4
+            )
 
-                // Spine depth overlay (left edge shadow)
-                HStack {
-                    LinearGradient(
-                        colors: [Color.black.opacity(0.3), Color.clear],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                    .frame(width: 10)
-                    Spacer()
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 6))
-            }
-            .frame(width: 96, height: 144)
-
-            // Live progress badge / status ribbon
+            // Live progress badge / status mark
             if book.status == .reading, let total = book.pageCount, let curr = book.currentPage, total > 0 {
                 let ratio = min(1.0, Double(curr) / Double(total))
                 let color = Color.readingProgressColor(for: ratio)
                 Text("%\(Int(ratio * 100))")
-                    .font(.system(size: 9, weight: .black, design: .rounded))
+                    .font(.system(size: 9, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 5)
-                    .padding(.vertical, 2.5)
+                    .padding(.vertical, 2)
                     .background(color)
                     .clipShape(Capsule())
-                    .shadow(color: .black.opacity(0.2), radius: 2, x: 0, y: 1)
+                    .shadow(color: .black.opacity(0.15), radius: 2, x: 0, y: 1)
                     .padding(5)
             } else if book.status == .read {
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 14))
+                    .font(.system(size: 13))
                     .foregroundStyle(.green)
-                    .background(Circle().fill(.white).frame(width: 12, height: 12))
+                    .background(Circle().fill(.white).frame(width: 10, height: 10))
                     .padding(5)
             }
         }
     }
 
-    // MARK: - Shelf Plank Construction
-    private var shelfPlankView: some View {
+    // MARK: - Minimalist Shelf Ledge Construction
+    private var minimalShelfLedge: some View {
         VStack(spacing: 0) {
-            // Top Shelf Surface Ledge (glossy highlight)
-            Rectangle()
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color(white: 0.85).opacity(0.8),
-                            Color(white: 0.70).opacity(0.8)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-                .frame(height: 3)
+            // Clean floating shelf bar
+            RoundedRectangle(cornerRadius: 3)
+                .fill(Color(.separator).opacity(0.65))
+                .frame(height: 5)
 
-            // Front Shelf Face (wooden / frosted slab)
-            Rectangle()
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color(white: 0.78),
-                            Color(white: 0.62)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-                .frame(height: 12)
-                .overlay(
-                    // Subtle wood/glass grain edge lines
-                    VStack {
-                        Divider().opacity(0.3)
-                        Spacer()
-                    }
-                )
-
-            // Drop Shadow underneath the shelf
+            // Soft drop shadow under the ledge
             LinearGradient(
-                colors: [Color.black.opacity(0.22), Color.clear],
+                colors: [Color.black.opacity(0.08), Color.clear],
                 startPoint: .top,
                 endPoint: .bottom
             )
-            .frame(height: 10)
+            .frame(height: 8)
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, 14)
     }
 }

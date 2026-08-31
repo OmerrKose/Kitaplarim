@@ -106,6 +106,7 @@ final class WidgetDataSyncService: @unchecked Sendable {
     }
 
     /// Directly increments progress for interactive AppIntent
+    @MainActor
     func incrementPage(bookId: UUID, by delta: Int) {
         let defaults = UserDefaults(suiteName: Self.appGroupIdentifier) ?? UserDefaults.standard
         guard let data = defaults.data(forKey: Self.storageKey),

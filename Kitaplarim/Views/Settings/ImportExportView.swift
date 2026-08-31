@@ -25,6 +25,20 @@ struct ImportExportView: View {
         CSVImportExportService.exportToCSV(books: existingBooks)
     }
 
+    private var csvExportFileURL: URL? {
+        let tempDir = FileManager.default.temporaryDirectory
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        let dateStr = formatter.string(from: Date())
+        let fileURL = tempDir.appendingPathComponent("Kitaplarim_Kutuphane_\(dateStr).csv")
+        do {
+            try csvExportText.write(to: fileURL, atomically: true, encoding: .utf8)
+            return fileURL
+        } catch {
+            return nil
+        }
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: AppSpacing.lg) {
@@ -113,20 +127,22 @@ struct ImportExportView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
 
-                    ShareLink(
-                        item: csvExportText,
-                        preview: SharePreview("Kitaplarım Kütüphane Yedeği", image: Image(systemName: "books.vertical.fill"))
-                    ) {
-                        HStack {
-                            Image(systemName: "arrow.up.doc")
-                            Text("Kütüphaneyi CSV Olarak Paylaş")
+                    if let fileURL = csvExportFileURL {
+                        ShareLink(
+                            item: fileURL,
+                            preview: SharePreview("Kitaplarim_Kutuphane.csv", image: Image(systemName: "tablecells.fill"))
+                        ) {
+                            HStack {
+                                Image(systemName: "arrow.up.doc")
+                                Text("Kütüphaneyi CSV Olarak Paylaş / Kaydet")
+                            }
+                            .font(.subheadline.bold())
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
                         }
-                        .font(.subheadline.bold())
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
+                        .buttonStyle(.bordered)
+                        .tint(.purple)
                     }
-                    .buttonStyle(.bordered)
-                    .tint(.purple)
                 }
                 .padding(AppSpacing.md)
                 .background(

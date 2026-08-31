@@ -321,4 +321,21 @@ final class CloudBackupService {
                 return date1 > date2
             })
     }
+
+    // MARK: - Delete Backup
+    func deleteBackup(at url: URL) throws {
+        if fileManager.fileExists(atPath: url.path) {
+            try fileManager.removeItem(at: url)
+        }
+        if let iCloudURL = iCloudDriveFolderURL?.appendingPathComponent(url.lastPathComponent),
+           fileManager.fileExists(atPath: iCloudURL.path) {
+            try? fileManager.removeItem(at: iCloudURL)
+        }
+    }
+
+    func deleteAllBackups() throws {
+        for url in listLocalBackups() {
+            try deleteBackup(at: url)
+        }
+    }
 }

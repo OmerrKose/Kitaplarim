@@ -30,7 +30,7 @@ public struct IncrementReadingProgressIntent: AppIntent {
 
     public func perform() async throws -> some IntentResult {
         if let uuid = UUID(uuidString: bookIdString) {
-            WidgetDataSyncService.shared.incrementPage(bookId: uuid, by: pageDelta)
+            await WidgetDataSyncService.shared.incrementPage(bookId: uuid, by: pageDelta)
         }
         return .result()
     }

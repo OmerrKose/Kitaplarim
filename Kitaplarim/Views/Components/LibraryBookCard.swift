@@ -7,17 +7,17 @@
 
 import SwiftUI
 
-/// A rich 2-column poster media card for the library grid view.
+/// A rich 2-column vertical poster media card for the library grid view.
 struct LibraryBookCard: View {
     let book: Book
 
-    private let coverHeight: CGFloat = 170
+    private let coverHeight: CGFloat = 215
     @State private var isPressed = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
 
-            // ─── Cover with rounded frame & status pill ─────────────────────
+            // ─── Vertical Cover with rounded frame & status pill ─────────
             ZStack(alignment: .bottomLeading) {
                 BookCoverView(
                     book: book,
@@ -98,9 +98,9 @@ struct LibraryBookCard: View {
                 }
             }
             .padding(.horizontal, 2)
-            .padding(.bottom, 4)
+            .padding(.bottom, 2)
         }
-        .padding(10)
+        .padding(8)
         .background(Color(.secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .shadow(color: .black.opacity(0.04), radius: 6, x: 0, y: 2)
