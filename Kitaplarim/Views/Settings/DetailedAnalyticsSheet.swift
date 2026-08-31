@@ -19,7 +19,7 @@ struct DetailedAnalyticsSheet: View {
     @Query private var books: [Book]
     @Environment(\.dismiss) private var dismiss
 
-    @State private var chartMetric: ChartMetric = .books
+    @State private var chartMetric: ChartMetric = .pages
     @State private var selectedMonthName: String? = nil
     @State private var selectedYear: Int = Calendar.current.component(.year, from: Date())
 
@@ -308,23 +308,28 @@ struct DetailedAnalyticsSheet: View {
     }
 
     private func statBox(title: String, value: String, icon: String, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 4) {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top, spacing: 4) {
                 Image(systemName: icon)
-                    .font(.caption2)
+                    .font(.caption2.bold())
                     .foregroundStyle(color)
+                    .padding(.top, 1)
                 Text(title)
-                    .font(.caption2)
+                    .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .minimumScaleFactor(0.8)
             }
+            Spacer(minLength: 0)
             Text(value)
                 .font(.headline.bold())
                 .foregroundStyle(.primary)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
+        .frame(maxWidth: .infinity, minHeight: 68, alignment: .topLeading)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 10)
         .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .clipShape(RoundedRectangle(cornerRadius: 14))
     }
 }

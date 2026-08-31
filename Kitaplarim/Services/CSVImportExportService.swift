@@ -165,26 +165,51 @@ struct CSVImportExportService {
     
     // MARK: - Export to CSV
     static func exportToCSV(books: [Book]) -> String {
-        var csvString = "Title,Author,ISBN,Status,Rating,PageCount,Publisher,PublishedYear,AddedDate,FinishedDate\n"
+        let isTurkish = Locale.current.language.languageCode?.identifier.hasPrefix("tr") ?? true
+
+        let header = isTurkish
+            ? "Başlık,Yazar,ISBN,Durum,Puan,Sayfa Sayısı,Yayınevi,Yayın Yılı,Eklenme Tarihi,Bitirilme Tarihi\n"
+            : "Title,Author,ISBN,Status,Rating,Page Count,Publisher,Published Year,Date Added,Date Finished\n"
+
+        var csvString = header
+
         let dateFormatter = DateFormatter()
-        dateFormatter.dateFormat = "yyyy-MM-dd"
-        
+        dateFormatter.locale = Locale.current
+        dateFormatter.dateStyle = .medium
+        dateFormatter.timeStyle = .none
+
+        func localizedStatus(_ status: ReadingStatus) -> String {
+            if isTurkish {
+                switch status {
+                case .read: return "Okundu"
+                case .reading: return "Okunuyor"
+                case .wantToRead: return "Okunacak"
+                }
+            } else {
+                switch status {
+                case .read: return "Read"
+                case .reading: return "Currently Reading"
+                case .wantToRead: return "Want to Read"
+                }
+            }
+        }
+
         for book in books {
             let title = "\"\(book.title.replacingOccurrences(of: "\"", with: "\"\""))\""
             let author = "\"\(book.authors.joined(separator: ", ").replacingOccurrences(of: "\"", with: "\"\""))\""
             let isbn = book.isbn ?? ""
-            let status = book.status.rawValue
+            let status = localizedStatus(book.status)
             let rating = book.rating.map { String($0) } ?? ""
             let pageCount = book.pageCount.map { String($0) } ?? ""
             let publisher = "\"\(book.publisher?.replacingOccurrences(of: "\"", with: "\"\"") ?? "")\""
             let publishedYear = book.publishedDate ?? ""
             let addedDate = dateFormatter.string(from: book.addedDate)
             let finishedDate = book.finishedDate.map { dateFormatter.string(from: $0) } ?? ""
-            
+
             let row = "\(title),\(author),\(isbn),\(status),\(rating),\(pageCount),\(publisher),\(publishedYear),\(addedDate),\(finishedDate)\n"
             csvString.append(row)
         }
-        
+
         return csvString
     }
 }
