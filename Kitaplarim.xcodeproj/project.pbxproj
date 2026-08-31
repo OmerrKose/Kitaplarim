@@ -47,6 +47,13 @@
 			);
 			target = 0F49CA812F4253CD00CE825F /* Kitaplarim */;
 		};
+		0F88000E2F4300000000000E /* Exceptions for "KitaplarimWidgetExtension" folder in "KitaplarimWidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 0F8800052F43000000000005 /* KitaplarimWidgetExtension */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -60,6 +67,9 @@
 		};
 		0F8800022F43000000000002 /* KitaplarimWidgetExtension */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				0F88000E2F4300000000000E /* Exceptions for "KitaplarimWidgetExtension" folder in "KitaplarimWidgetExtension" target */,
+			);
 			path = KitaplarimWidgetExtension;
 			sourceTree = "<group>";
 		};
@@ -437,7 +447,8 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Kitaplarim;
+				INFOPLIST_FILE = KitaplarimWidgetExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Kitaplarım";
 				INFOPLIST_KEY_NSExtension_NSExtensionPointIdentifier = "com.apple.widgetkit-extension";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -469,7 +480,8 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Kitaplarim;
+				INFOPLIST_FILE = KitaplarimWidgetExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Kitaplarım";
 				INFOPLIST_KEY_NSExtension_NSExtensionPointIdentifier = "com.apple.widgetkit-extension";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
