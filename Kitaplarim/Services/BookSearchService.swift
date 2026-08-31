@@ -12,6 +12,7 @@ import Foundation
 protocol BookSearchServiceProtocol: Sendable {
     func search(query: String) async throws -> [BookItem]
     func lookupISBN(_ isbn: String) async throws -> BookItem?
+    func resetCircuits() async
 }
 
 // MARK: - Implementation
@@ -20,37 +21,39 @@ actor BookSearchService: BookSearchServiceProtocol {
     private let openLibrary: OpenLibraryAPI
     private let googleBooks: GoogleBooksAPI
     private let requestTimeout: TimeInterval
-    private let googleCircuit = CircuitBreaker(threshold: 3, cooldown: 60)
-    private let openCircuit = CircuitBreaker(threshold: 3, cooldown: 60)
+    private let googleCircuit = CircuitBreaker(threshold: 3, cooldown: 15)
+    private let openCircuit = CircuitBreaker(threshold: 3, cooldown: 15)
     
     init(
         openLibrary: OpenLibraryAPI = OpenLibraryAPI(),
         googleBooks: GoogleBooksAPI = GoogleBooksAPI(),
-        timeout: TimeInterval = 10
+        timeout: TimeInterval = 12
     ) {
         self.openLibrary = openLibrary
         self.googleBooks = googleBooks
         self.requestTimeout = timeout
     }
     
-    // MARK: - Search (Parallel)
+    func resetCircuits() async {
+        await googleCircuit.reset()
+        await openCircuit.reset()
+    }
+    
+    // MARK: - Search (Parallel with Robust Fallback)
     
     func search(query: String) async throws -> [BookItem] {
-        // Run both APIs concurrently using Tasks, then collect via .result
-        let googleTask = Task { try await self.fetchFromGoogle(query) }
-        let openTask   = Task { try await self.fetchFromOpenLibrary(query) }
+        async let googleFetch = fetchFromGoogleSafe(query)
+        async let openFetch = fetchFromOpenLibrarySafe(query)
 
-        let googleResult = await googleTask.result
-        let openResult   = await openTask.result
+        let (gResults, oResults) = await (googleFetch, openFetch)
 
-        switch (googleResult, openResult) {
-        case (.success(let g), .success(let o)):
+        if let g = gResults, let o = oResults {
             return mergeAndDedupe(primary: g, secondary: o)
-        case (.success(let g), .failure):
+        } else if let g = gResults {
             return g
-        case (.failure, .success(let o)):
+        } else if let o = oResults {
             return o
-        case (.failure, .failure):
+        } else {
             throw AppError.allProvidersFailed
         }
     }
@@ -78,6 +81,22 @@ actor BookSearchService: BookSearchServiceProtocol {
     
     // MARK: - Private helpers
     
+    private func fetchFromGoogleSafe(_ query: String) async -> [BookItem]? {
+        do {
+            return try await fetchFromGoogle(query)
+        } catch {
+            return nil
+        }
+    }
+
+    private func fetchFromOpenLibrarySafe(_ query: String) async -> [BookItem]? {
+        do {
+            return try await fetchFromOpenLibrary(query)
+        } catch {
+            return nil
+        }
+    }
+
     private func fetchFromGoogle(_ query: String) async throws -> [BookItem] {
         guard await !googleCircuit.isOpen else {
             throw AppError.allProvidersFailed
@@ -88,6 +107,8 @@ actor BookSearchService: BookSearchServiceProtocol {
             }
             await googleCircuit.recordSuccess()
             return result
+        } catch is CancellationError {
+            throw CancellationError()
         } catch {
             await googleCircuit.recordFailure()
             throw error
@@ -104,6 +125,8 @@ actor BookSearchService: BookSearchServiceProtocol {
             }
             await openCircuit.recordSuccess()
             return result
+        } catch is CancellationError {
+            throw CancellationError()
         } catch {
             await openCircuit.recordFailure()
             throw error

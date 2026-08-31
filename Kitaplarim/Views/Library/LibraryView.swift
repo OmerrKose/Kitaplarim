@@ -90,9 +90,175 @@ struct LibraryView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 16) {
+            Group {
+                if books.isEmpty {
+                    emptyLibraryView
+                } else {
+                    mainLibraryScrollView
+                }
+            }
+            .background(Color(.systemGroupedBackground))
+            .searchable(text: $viewModel.searchText, prompt: "Başlık, yazar veya yayınevi ara...")
+            .navigationDestination(item: $contextBookToDetail) { book in
+                BookDetailView(book: book)
+            }
+            .navigationDestination(item: $contextBookToEdit) { book in
+                BookFormView(book: book)
+            }
+            .navigationTitle(profileName.isEmpty ? "Kitaplığım" : profileName)
+            .toolbar {
+                // MARK: - Leading: Pure Filter & Sort Menu
+                ToolbarItem(placement: .topBarLeading) {
+                    Menu {
+                        Section("Okuma Durumu") {
+                            Picker("Durum", selection: $viewModel.selectedStatus) {
+                                Text("Tümü").tag(nil as ReadingStatus?)
+                                ForEach(ReadingStatus.allCases) { status in
+                                    Text(LocalizedStringKey(status.rawValue)).tag(status as ReadingStatus?)
+                                }
+                            }
+                        }
 
+                        Section("Sıralama") {
+                            Picker("Sırala", selection: $viewModel.sortOption) {
+                                ForEach(LibraryViewModel.SortOption.allCases) { option in
+                                    Text(option.title).tag(option)
+                                }
+                            }
+                        }
+                    } label: {
+                        let isActive = viewModel.isFiltered
+                        Label("Filtrele & Sırala", systemImage: isActive
+                              ? "line.3.horizontal.decrease.circle.fill"
+                              : "line.3.horizontal.decrease.circle")
+                            .foregroundStyle(isActive ? AnyShapeStyle(.indigo) : AnyShapeStyle(.primary))
+                    }
+                }
+
+                // MARK: - Trailing: Only 2 Buttons (Display Mode Switcher & Add Book)
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    // View Mode Switcher Menu
+                    Menu {
+                        ForEach(LibraryViewModel.DisplayMode.allCases) { mode in
+                            Button {
+                                withAnimation(.spring(response: 0.25)) {
+                                    viewModel.displayMode = mode
+                                }
+                            } label: {
+                                HStack {
+                                    Text(mode.rawValue)
+                                    Spacer()
+                                    Image(systemName: mode.icon)
+                                    if viewModel.displayMode == mode {
+                                        Image(systemName: "checkmark")
+                                    }
+                                }
+                            }
+                        }
+                    } label: {
+                        Image(systemName: viewModel.displayMode.icon)
+                    }
+                    .disabled(viewModel.groupingMode != .all || books.isEmpty)
+
+                    // Add Book Menu
+                    Menu {
+                        Button { showSearchSheet = true } label: {
+                            Label("Kitap Ara", systemImage: "magnifyingglass")
+                        }
+                        Button { requestCameraAndOpenScanner() } label: {
+                            Label("Barkod Tara", systemImage: "barcode.viewfinder")
+                        }
+                        Button { showManualEntry = true } label: {
+                            Label("Manuel Ekle", systemImage: "square.and.pencil")
+                        }
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                }
+            }
+            .sheet(isPresented: $showSearchSheet) {
+                NavigationStack { BookSearchView(isSheet: true) }
+            }
+            .sheet(isPresented: $showScannerSheet) { scannerSheet }
+            .sheet(isPresented: $showScannedList) {
+                ScannedBooksView(viewModel: scannerVM) {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { showScannerSheet = true }
+                }
+            }
+            .sheet(isPresented: $showManualEntry) { BookFormView() }
+            .sheet(isPresented: $showCustomizeSheet) { CustomizeDashboardSheetView() }
+            .sheet(isPresented: $showDetailedAnalytics) { DetailedAnalyticsSheet() }
+            .sheet(isPresented: $showReadingGoalsSheet) { ReadingGoalsDashboardView() }
+            .sheet(item: $activeReadingBookForSession) { book in
+                ReadingSessionSheet(book: book)
+            }
+            .cameraPermissionAlert(isPresented: $showCameraDeniedAlert)
+            .onAppear {
+                statsVM.update(from: books)
+            }
+            .onChange(of: books.map { "\($0.id)-\($0.currentPage ?? 0)-\($0.status.rawValue)" }) { _, _ in
+                statsVM.update(from: books)
+            }
+            .logViewAppearance("LibraryView")
+        }
+    }
+
+    // MARK: - Empty Library View (Full-Screen Spacious Layout)
+    private var emptyLibraryView: some View {
+        ContentUnavailableView {
+            Label {
+                Text("Kütüphaneniz Henüz Boş")
+                    .font(.title3.bold())
+            } icon: {
+                Image(systemName: "books.vertical.fill")
+                    .font(.system(size: 56))
+                    .foregroundStyle(.indigo.opacity(0.8))
+            }
+        } description: {
+            Text("Arama yaparak, barkod tarayarak veya manuel olarak kütüphanenize ilk kitabınızı ekleyebilirsiniz.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 32)
+        } actions: {
+            Menu {
+                Button { showSearchSheet = true } label: {
+                    Label("Kitap Ara", systemImage: "magnifyingglass")
+                }
+                Button { requestCameraAndOpenScanner() } label: {
+                    Label("Barkod Tara", systemImage: "barcode.viewfinder")
+                }
+                Button { showManualEntry = true } label: {
+                    Label("Manuel Ekle", systemImage: "square.and.pencil")
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "plus")
+                        .font(.headline.bold())
+                    Text("Kitap Ekle")
+                        .font(.headline.bold())
+                }
+                .padding(.horizontal, 24)
+                .padding(.vertical, 12)
+                .background(Color.indigo)
+                .foregroundStyle(.white)
+                .clipShape(Capsule())
+                .shadow(color: .indigo.opacity(0.35), radius: 8, x: 0, y: 4)
+            }
+            .buttonStyle(.plain)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.vertical, 40)
+    }
+
+    // MARK: - Main Library Content ScrollView
+    private var mainLibraryScrollView: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                if viewModel.filteredBooks(books).isEmpty {
+                    ContentUnavailableView.search(text: viewModel.searchText)
+                        .padding(.top, 40)
+                } else {
                     // Render sections dynamically according to customized order
                     ForEach(dashboardSections) { section in
                         switch section {
@@ -123,151 +289,11 @@ struct LibraryView: View {
                     if !books.isEmpty && viewModel.searchText.isEmpty {
                         customizeButtonFooter
                     }
-
-                    Spacer(minLength: 20)
-
-                }
-                .padding(.vertical, 10)
-            }
-            .background(Color(.systemGroupedBackground))
-            .searchable(text: $viewModel.searchText, prompt: "Başlık, yazar veya yayınevi ara...")
-            .navigationDestination(item: $contextBookToDetail) { book in
-                BookDetailView(book: book)
-            }
-            .navigationDestination(item: $contextBookToEdit) { book in
-                BookFormView(book: book)
-            }
-            .navigationTitle(profileName.isEmpty ? "Kitaplığım" : profileName)
-            .toolbar {
-                // MARK: - Leading: Pure Filter & Sort Menu
-                ToolbarItem(placement: .topBarLeading) {
-                    Menu {
-                        Section("Duruma Göre Filtrele") {
-                            Picker("Durum", selection: $viewModel.selectedStatus) {
-                                Text("Tümü").tag(nil as ReadingStatus?)
-                                ForEach(ReadingStatus.allCases) { status in
-                                    Text(LocalizedStringKey(status.rawValue)).tag(status as ReadingStatus?)
-                                }
-                            }
-                        }
-
-                        if !viewModel.availableGenres(from: books).isEmpty {
-                            Section("Türe Göre Filtrele") {
-                                Picker("Tür", selection: $viewModel.selectedGenre) {
-                                    Text("Tümü").tag(nil as String?)
-                                    ForEach(viewModel.availableGenres(from: books), id: \.self) { genre in
-                                        Text(genre).tag(genre as String?)
-                                    }
-                                }
-                            }
-                        }
-
-                        Section("Sıralama") {
-                            Picker("Sırala", selection: $viewModel.sortOption) {
-                                ForEach(LibraryViewModel.SortOption.allCases, id: \.self) { option in
-                                    Text(LocalizedStringKey(option.rawValue)).tag(option)
-                                }
-                            }
-                        }
-                    } label: {
-                        let isActive = viewModel.isFiltered
-                        Label("Filtre", systemImage: isActive
-                              ? "line.3.horizontal.decrease.circle.fill"
-                              : "line.3.horizontal.decrease.circle")
-                            .foregroundStyle(isActive ? AnyShapeStyle(.indigo) : AnyShapeStyle(.primary))
-                    }
                 }
 
-                // MARK: - Trailing: Only 2 Buttons (Display Mode Switcher & Add Book)
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    // View Mode Switcher Menu
-                    Menu {
-                        ForEach(LibraryViewModel.DisplayMode.allCases) { mode in
-                            Button {
-                                withAnimation(.spring(response: 0.25)) {
-                                    viewModel.displayMode = mode
-                                }
-                            } label: {
-                                HStack {
-                                    Text(mode.rawValue)
-                                    Spacer()
-                                    Image(systemName: mode.icon)
-                                    if viewModel.displayMode == mode {
-                                        Image(systemName: "checkmark")
-                                    }
-                                }
-                            }
-                        }
-                    } label: {
-                        Image(systemName: viewModel.displayMode.icon)
-                    }
-                    .disabled(viewModel.groupingMode != .all)
-
-                    // Add Book Menu
-                    Menu {
-                        Button { showSearchSheet = true } label: {
-                            Label("Kitap Ara", systemImage: "magnifyingglass")
-                        }
-                        Button { requestCameraAndOpenScanner() } label: {
-                            Label("Barkod Tara", systemImage: "barcode.viewfinder")
-                        }
-                        Button { showManualEntry = true } label: {
-                            Label("Manuel Ekle", systemImage: "square.and.pencil")
-                        }
-                    } label: {
-                        Image(systemName: "plus")
-                    }
-                }
+                Spacer(minLength: 20)
             }
-            .overlay {
-                if books.isEmpty {
-                    ContentUnavailableView {
-                        Label {
-                            Text("Kütüphaneniz Henüz Boş")
-                        } icon: {
-                            Image(systemName: "books.vertical.fill")
-                                .font(.system(size: 56))
-                                .foregroundStyle(.tertiary)
-                        }
-                    } description: {
-                        Text("Arama yaparak, barkod tarayarak veya manuel kitap ekleyebilirsiniz.")
-                    } actions: {
-                        Button { showSearchSheet = true } label: {
-                            Text("Kitap Ekle")
-                                .font(.headline)
-                                .padding(.horizontal, 20).padding(.vertical, 10)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.indigo)
-                    }
-                } else if viewModel.filteredBooks(books).isEmpty {
-                    ContentUnavailableView.search(text: viewModel.searchText)
-                }
-            }
-            .sheet(isPresented: $showSearchSheet) {
-                NavigationStack { BookSearchView(isSheet: true) }
-            }
-            .sheet(isPresented: $showScannerSheet) { scannerSheet }
-            .sheet(isPresented: $showScannedList) {
-                ScannedBooksView(viewModel: scannerVM) {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { showScannerSheet = true }
-                }
-            }
-            .sheet(isPresented: $showManualEntry) { BookFormView() }
-            .sheet(isPresented: $showCustomizeSheet) { CustomizeDashboardSheetView() }
-            .sheet(isPresented: $showDetailedAnalytics) { DetailedAnalyticsSheet() }
-            .sheet(isPresented: $showReadingGoalsSheet) { ReadingGoalsDashboardView() }
-            .sheet(item: $activeReadingBookForSession) { book in
-                ReadingSessionSheet(book: book)
-            }
-            .cameraPermissionAlert(isPresented: $showCameraDeniedAlert)
-            .onAppear {
-                statsVM.update(from: books)
-            }
-            .onChange(of: books.map { "\($0.id)-\($0.currentPage ?? 0)-\($0.status.rawValue)" }) { _, _ in
-                statsVM.update(from: books)
-            }
-            .logViewAppearance("LibraryView")
+            .padding(.vertical, 10)
         }
     }
 
@@ -285,21 +311,29 @@ struct LibraryView: View {
             }
             .padding(.horizontal, 20)
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 14) {
-                    ForEach(currentlyReadingBooks) { book in
-                        NavigationLink(destination: BookDetailView(book: book)) {
-                            currentlyReadingCard(book: book)
-                        }
-                        .buttonStyle(.plain)
-                    }
+            if currentlyReadingBooks.count == 1, let singleBook = currentlyReadingBooks.first {
+                NavigationLink(destination: BookDetailView(book: singleBook)) {
+                    currentlyReadingCard(book: singleBook, isCarousel: false)
                 }
+                .buttonStyle(.plain)
                 .padding(.horizontal, 16)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 14) {
+                        ForEach(currentlyReadingBooks) { book in
+                            NavigationLink(destination: BookDetailView(book: book)) {
+                                currentlyReadingCard(book: book, isCarousel: true)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                }
             }
         }
     }
 
-    private func currentlyReadingCard(book: Book) -> some View {
+    private func currentlyReadingCard(book: Book, isCarousel: Bool) -> some View {
         let total = book.pageCount ?? 0
         let current = book.currentPage ?? 0
         let ratio = total > 0 ? min(1.0, Double(current) / Double(total)) : 0.0
@@ -307,7 +341,7 @@ struct LibraryView: View {
         let progressColor = Color.readingProgressColor(for: ratio)
 
         return HStack(spacing: 14) {
-            BookCoverView(book: book, width: 64, height: 94, cornerRadius: 8, shadowRadius: 8)
+            BookCoverView(book: book, width: 68, height: 100, cornerRadius: 8, shadowRadius: 6)
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(book.title)
@@ -322,7 +356,7 @@ struct LibraryView: View {
                         .lineLimit(1)
                 }
 
-                // Progress
+                // Progress bar and page counts
                 VStack(alignment: .leading, spacing: 3) {
                     HStack {
                         ProgressView(value: ratio).tint(progressColor)
@@ -335,7 +369,7 @@ struct LibraryView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                // Action buttons
+                // Action buttons (spacious and easy to tap)
                 HStack(spacing: 8) {
                     Button {
                         activeReadingBookForSession = book
@@ -345,8 +379,8 @@ struct LibraryView: View {
                             Text("Okumaya Başla")
                         }
                         .font(.system(size: 11, weight: .bold))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
                         .background(Color.indigo)
                         .foregroundStyle(.white)
                         .clipShape(Capsule())
@@ -368,8 +402,8 @@ struct LibraryView: View {
                     } label: {
                         Text("+10 sf")
                             .font(.system(size: 11, weight: .bold))
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 5)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
                             .background(Color.indigo.opacity(0.12))
                             .foregroundStyle(.indigo)
                             .clipShape(Capsule())
@@ -377,9 +411,11 @@ struct LibraryView: View {
                     .buttonStyle(.plain)
                 }
             }
-            .frame(width: 200, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(14)
+        .frame(width: isCarousel ? 320 : nil)
+        .frame(maxWidth: isCarousel ? nil : .infinity)
         .background(Color(.secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: 16))
         .shadow(color: .black.opacity(0.04), radius: 6, x: 0, y: 2)

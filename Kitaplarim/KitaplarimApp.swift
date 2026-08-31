@@ -11,6 +11,14 @@ import SwiftData
 @main
 struct KitaplarimApp: App {
     var sharedModelContainer: ModelContainer = {
+        // Ensure Application Support directory exists before CoreData/SwiftData initialization to eliminate stat errno 2 warnings
+        let fileManager = FileManager.default
+        if let appSupportURL = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
+            if !fileManager.fileExists(atPath: appSupportURL.path) {
+                try? fileManager.createDirectory(at: appSupportURL, withIntermediateDirectories: true, attributes: nil)
+            }
+        }
+
         let schema = Schema([
             Book.self,
             LibraryList.self,

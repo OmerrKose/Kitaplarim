@@ -41,10 +41,15 @@ final class SearchViewModel {
     
     func search(query: String, force: Bool = false) {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, searchScope == .online else { return }
+        guard !trimmed.isEmpty, searchScope == .online else {
+            if trimmed.isEmpty {
+                clearResults()
+            }
+            return
+        }
         
-        // If results already exist for the same query, retain them without clearing
-        if !force && trimmed == lastSearchedQuery && !searchResults.isEmpty {
+        // If results already exist for the same query and no error, retain them
+        if !force && trimmed == lastSearchedQuery && !searchResults.isEmpty && errorMessage == nil {
             return
         }
 
@@ -54,23 +59,32 @@ final class SearchViewModel {
         lastSearchedQuery = trimmed
         
         searchTask = Task {
+            if force {
+                await searchService.resetCircuits()
+            }
             do {
                 let results = try await searchService.search(query: trimmed)
                 guard !Task.isCancelled else { return }
                 searchResults = results
+                errorMessage = nil
             } catch is CancellationError {
-                // ignore
+                // Ignore task cancellation
             } catch let appError as AppError {
                 guard !Task.isCancelled else { return }
                 errorMessage = appError.errorDescription
+                searchResults = []
             } catch let urlError as URLError {
                 guard !Task.isCancelled else { return }
                 errorMessage = urlErrorMessage(urlError)
+                searchResults = []
             } catch {
                 guard !Task.isCancelled else { return }
                 errorMessage = "Sonuç alınamadı. İnternet bağlantınızı kontrol edin."
+                searchResults = []
             }
-            isLoading = false
+            if !Task.isCancelled {
+                isLoading = false
+            }
         }
     }
     
@@ -84,6 +98,7 @@ final class SearchViewModel {
     
     func retrySearch() {
         errorMessage = nil
+        lastSearchedQuery = nil
         search(query: searchText, force: true)
     }
     

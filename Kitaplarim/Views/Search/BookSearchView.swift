@@ -99,6 +99,11 @@ struct BookSearchView: View {
             placement: .navigationBarDrawer(displayMode: .always),
             prompt: viewModel.searchScope == .online ? "Başlık, yazar veya ISBN..." : "Kütüphanende ara..."
         )
+        .onChange(of: viewModel.searchText) { _, newText in
+            if newText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                viewModel.clearResults()
+            }
+        }
         .onSubmit(of: .search) {
             dismissKeyboard()
             if viewModel.searchScope == .online {
@@ -107,13 +112,19 @@ struct BookSearchView: View {
             }
         }
         .task(id: viewModel.searchText) {
-            guard !viewModel.searchText.isEmpty, viewModel.searchScope == .online else { return }
+            let trimmed = viewModel.searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty, viewModel.searchScope == .online else {
+                if trimmed.isEmpty {
+                    viewModel.clearResults()
+                }
+                return
+            }
             try? await Task.sleep(for: .milliseconds(400))
             guard !Task.isCancelled else { return }
-            viewModel.search(query: viewModel.searchText)
+            viewModel.search(query: trimmed)
         }
         .onAppear {
-            if !viewModel.searchText.isEmpty && viewModel.searchScope == .online && viewModel.searchResults.isEmpty {
+            if !viewModel.searchText.isEmpty && viewModel.searchScope == .online && viewModel.searchResults.isEmpty && viewModel.errorMessage == nil {
                 viewModel.search(query: viewModel.searchText)
             }
         }

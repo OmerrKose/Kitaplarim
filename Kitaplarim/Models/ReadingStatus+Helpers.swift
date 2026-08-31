@@ -30,4 +30,13 @@ extension ReadingStatus {
     var localizedKey: LocalizedStringKey {
         LocalizedStringKey(rawValue)
     }
+
+    /// Sıralama önceliği (Şu An Okunan -> Okunacak -> Okundu)
+    var sortPriority: Int {
+        switch self {
+        case .reading:    return 0
+        case .wantToRead: return 1
+        case .read:       return 2
+        }
+    }
 }
