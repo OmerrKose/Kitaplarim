@@ -15,6 +15,13 @@ struct MonthlyReadingCount: Identifiable, Equatable {
     let count: Int           // Number of books finished in that month
 }
 
+struct MonthlyPageCount: Identifiable, Equatable {
+    var id: Int { month }
+    let month: Int           // 1..12
+    let monthName: String    // "Oca", "Şub", etc.
+    let pages: Int           // Number of pages read in that month
+}
+
 struct GenreDistribution: Identifiable, Equatable {
     var id: String { name }
     let name: String
@@ -39,7 +46,9 @@ final class StatisticsViewModel {
     // Advanced analytics
     private(set) var totalPagesRead: Int = 0
     private(set) var currentYearFinishedBooks: Int = 0
+    private(set) var currentYearPagesRead: Int = 0
     private(set) var monthlyCounts: [MonthlyReadingCount] = []
+    private(set) var monthlyPageCounts: [MonthlyPageCount] = []
     private(set) var topGenres: [GenreDistribution] = []
     private(set) var ratingDistribution: [RatingDistribution] = []
     private(set) var badges: [Badge] = []
@@ -56,7 +65,6 @@ final class StatisticsViewModel {
         wantToReadBooks = totalBooks - readBooks - readingBooks
 
         // Total pages read calculation:
-        // Pages from finished books + current page of currently reading books
         totalPagesRead = books.reduce(0) { sum, book in
             if book.status == .read {
                 return sum + (book.pageCount ?? 0)
@@ -66,7 +74,7 @@ final class StatisticsViewModel {
             return sum
         }
 
-        // Current Year Finished Books
+        // Current Year Finished Books & Pages
         let calendar = Calendar.current
         let yearBooks = readList.filter { book in
             guard let finishedDate = book.finishedDate else { return false }
@@ -74,25 +82,46 @@ final class StatisticsViewModel {
         }
         currentYearFinishedBooks = yearBooks.count
 
+        // Current Year Total Pages
+        let yearFinishedPages = yearBooks.reduce(0) { $0 + ($1.pageCount ?? 0) }
+        let currentYear = calendar.component(.year, from: Date())
+        let activeReadingPagesThisYear = (selectedYear == currentYear) ? books.filter { $0.status == .reading }.reduce(0) { $0 + ($1.currentPage ?? 0) } : 0
+        currentYearPagesRead = yearFinishedPages + activeReadingPagesThisYear
+
         // Monthly Breakdown for selected year
         let dateFormatter = DateFormatter()
         dateFormatter.locale = Locale.current
         let monthSymbols = dateFormatter.shortMonthSymbols ?? ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
-        var monthlyMap = [Int: Int]()
+        var monthlyBookMap = [Int: Int]()
+        var monthlyPageMap = [Int: Int]()
         for month in 1...12 {
-            monthlyMap[month] = 0
+            monthlyBookMap[month] = 0
+            monthlyPageMap[month] = 0
         }
+
         for book in yearBooks {
             if let finishedDate = book.finishedDate {
                 let month = calendar.component(.month, from: finishedDate)
-                monthlyMap[month, default: 0] += 1
+                monthlyBookMap[month, default: 0] += 1
+                monthlyPageMap[month, default: 0] += (book.pageCount ?? 0)
             }
+        }
+
+        // If currently in selected year, add active reading pages to current month
+        if selectedYear == currentYear {
+            let thisMonth = calendar.component(.month, from: Date())
+            monthlyPageMap[thisMonth, default: 0] += activeReadingPagesThisYear
         }
 
         monthlyCounts = (1...12).map { month in
             let symbol = monthSymbols[month - 1].capitalized
-            return MonthlyReadingCount(month: month, monthName: symbol, count: monthlyMap[month] ?? 0)
+            return MonthlyReadingCount(month: month, monthName: symbol, count: monthlyBookMap[month] ?? 0)
+        }
+
+        monthlyPageCounts = (1...12).map { month in
+            let symbol = monthSymbols[month - 1].capitalized
+            return MonthlyPageCount(month: month, monthName: symbol, pages: monthlyPageMap[month] ?? 0)
         }
 
         // Top Genres / Categories

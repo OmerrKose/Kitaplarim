@@ -10,6 +10,7 @@ import SwiftUI
 struct BookShareSheet: View {
     let book: Book
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("profileName") private var profileName: String = "Kitaplığım"
 
     @State private var selectedTheme: QuoteCardTheme = .midnight
     @State private var toast: ToastMessage? = nil
@@ -29,7 +30,7 @@ struct BookShareSheet: View {
         if let pages = book.pageCount {
             text += "\n📄 \(pages) Sayfa"
         }
-        text += "\n\n📲 Kitaplarım uygulamasında görüntüle: \(deepLinkURLText)"
+        text += "\n\n📲 \(profileName.isEmpty ? "Kitaplarım" : profileName) uygulamasında görüntüle: \(deepLinkURLText)"
         return text
     }
 
@@ -38,65 +39,47 @@ struct BookShareSheet: View {
             ScrollView {
                 VStack(spacing: 16) {
 
-                    // Preview Render Card
-                    bookCardRenderView
-                        .frame(maxWidth: 320, maxHeight: 480)
-                        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                        .shadow(color: .black.opacity(0.35), radius: 18, x: 0, y: 10)
-                        .padding(.top, 12)
+                    // Swipeable Card Carousel (Instagram Stories Style)
+                    TabView(selection: $selectedTheme) {
+                        ForEach(QuoteCardTheme.allCases) { theme in
+                            bookCardRenderView(for: theme)
+                                .frame(maxWidth: 320, maxHeight: 460)
+                                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                                .shadow(color: .black.opacity(0.35), radius: 16, x: 0, y: 8)
+                                .tag(theme)
+                                .padding(.vertical, 8)
+                        }
+                    }
+                    .tabViewStyle(.page(indexDisplayMode: .always))
+                    .frame(height: 480)
+                    .onChange(of: selectedTheme) { _, _ in
+                        HapticManager.selection()
+                    }
 
-                    // Theme Presets Selector
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Kart Teması")
+                    // Theme Name Indicator Pill
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(LinearGradient(colors: selectedTheme.gradientColors, startPoint: .topLeading, endPoint: .bottomTrailing))
+                            .frame(width: 12, height: 12)
+                        Text("Tema: \(selectedTheme.rawValue) (Kaydırarak değiştirin)")
                             .font(.caption.bold())
                             .foregroundStyle(.secondary)
-                            .padding(.horizontal)
-
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 10) {
-                                ForEach(QuoteCardTheme.allCases) { theme in
-                                    Button {
-                                        withAnimation(.spring(response: 0.3)) {
-                                            selectedTheme = theme
-                                        }
-                                    } label: {
-                                        HStack(spacing: 6) {
-                                            Circle()
-                                                .fill(LinearGradient(colors: theme.gradientColors, startPoint: .topLeading, endPoint: .bottomTrailing))
-                                                .frame(width: 14, height: 14)
-                                            Text(theme.rawValue)
-                                                .font(.caption.bold())
-                                        }
-                                        .padding(.horizontal, 14)
-                                        .padding(.vertical, 8)
-                                        .background(selectedTheme == theme ? Color.indigo : Color(.secondarySystemGroupedBackground))
-                                        .foregroundStyle(selectedTheme == theme ? .white : .primary)
-                                        .clipShape(Capsule())
-                                        .overlay(
-                                            Capsule().stroke(selectedTheme == theme ? Color.clear : Color(.separator), lineWidth: 1)
-                                        )
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                            .padding(.horizontal)
-                        }
                     }
 
                     // Action Buttons
                     VStack(spacing: 10) {
-                        if let image = renderCardToImage() {
+                        if let image = renderCardToImage(theme: selectedTheme) {
                             ShareLink(
                                 item: Image(uiImage: image),
                                 preview: SharePreview(book.title, image: Image(uiImage: image))
                             ) {
                                 HStack {
                                     Image(systemName: "sparkles.rectangle.stack")
-                                    Text("Hikayede Paylaş (Instagram / WhatsApp)")
+                                    Text("Hikayede Paylaş")
                                 }
                                 .font(.headline)
                                 .frame(maxWidth: .infinity)
-                                .padding(.vertical, 14)
+                                .frame(height: 52)
                             }
                             .buttonStyle(.borderedProminent)
                             .tint(.indigo)
@@ -107,11 +90,11 @@ struct BookShareSheet: View {
                             } label: {
                                 HStack {
                                     Image(systemName: "arrow.down.to.line")
-                                    Text("Görseli Fotoğraflara Kaydet")
+                                    Text("Görseli Kaydet")
                                 }
                                 .font(.subheadline.bold())
                                 .frame(maxWidth: .infinity)
-                                .padding(.vertical, 12)
+                                .frame(height: 46)
                             }
                             .buttonStyle(.bordered)
                             .tint(.secondary)
@@ -121,11 +104,11 @@ struct BookShareSheet: View {
                         ShareLink(item: shareText) {
                             HStack {
                                 Image(systemName: "link")
-                                Text("Uygulama Bağlantısı & Metin Olarak Paylaş")
+                                Text("Bağlantıyı Paylaş")
                             }
                             .font(.subheadline.bold())
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
+                            .frame(height: 46)
                         }
                         .buttonStyle(.bordered)
                         .tint(.indigo)
@@ -149,26 +132,26 @@ struct BookShareSheet: View {
     }
 
     // MARK: - Visual Book Card
-    private var bookCardRenderView: some View {
+    private func bookCardRenderView(for theme: QuoteCardTheme) -> some View {
         ZStack {
             LinearGradient(
-                colors: selectedTheme.gradientColors,
+                colors: theme.gradientColors,
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
 
             // Background glows
             Circle()
-                .fill(selectedTheme.accentColor.opacity(0.18))
+                .fill(theme.accentColor.opacity(0.18))
                 .blur(radius: 40)
                 .offset(x: 100, y: -120)
 
             Circle()
-                .fill(selectedTheme.accentColor.opacity(0.12))
+                .fill(theme.accentColor.opacity(0.12))
                 .blur(radius: 50)
                 .offset(x: -90, y: 140)
 
-            VStack(spacing: 16) {
+            VStack(spacing: 14) {
                 // Header badge
                 HStack {
                     HStack(spacing: 6) {
@@ -194,11 +177,11 @@ struct BookShareSheet: View {
                 // Book Cover
                 BookCoverView(
                     book: book,
-                    width: 120,
-                    height: 180,
+                    width: 110,
+                    height: 165,
                     cornerRadius: 8,
-                    shadowRadius: 16,
-                    shadowY: 8
+                    shadowRadius: 14,
+                    shadowY: 6
                 )
 
                 // Title & Author
@@ -224,19 +207,19 @@ struct BookShareSheet: View {
                                     .foregroundStyle(star <= rating ? Color.orange : Color.white.opacity(0.3))
                             }
                         }
-                        .padding(.top, 4)
+                        .padding(.top, 2)
                     }
                 }
 
                 Spacer(minLength: 0)
 
-                // Footer branding & Deep link badge
+                // Footer branding & Deep link badge with dynamic profile name
                 HStack {
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("Kitaplarım Kütüphanesi")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(.white.opacity(0.6))
-                        Text(deepLinkURLText)
+                        Text(profileName.isEmpty ? "Kitaplarım" : profileName)
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(.white.opacity(0.7))
+                        Text("kitaplarim.app")
                             .font(.system(size: 8))
                             .foregroundStyle(.white.opacity(0.4))
                     }
@@ -246,13 +229,13 @@ struct BookShareSheet: View {
                         .foregroundStyle(.white.opacity(0.5))
                 }
             }
-            .padding(22)
+            .padding(20)
         }
     }
 
     @MainActor
-    private func renderCardToImage() -> UIImage? {
-        let view = bookCardRenderView
+    private func renderCardToImage(theme: QuoteCardTheme) -> UIImage? {
+        let view = bookCardRenderView(for: theme)
             .frame(width: 360, height: 540)
             .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
 

@@ -14,28 +14,14 @@ struct LibraryBookRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            // Cover with reading progress line
-            ZStack(alignment: .bottom) {
-                BookCoverView(book: book, width: 52, height: 74, cornerRadius: AppRadius.sm)
-                
-                // Reading progress indicator
-                if book.status == .reading, let pageCount = book.pageCount, let currentPage = book.currentPage, pageCount > 0 {
-                    GeometryReader { geo in
-                        let ratio = min(max(CGFloat(currentPage) / CGFloat(pageCount), 0), 1)
-                        RoundedRectangle(cornerRadius: 1)
-                            .fill(AppColors.primary)
-                            .frame(width: geo.size.width * ratio, height: 2)
-                    }
-                    .frame(height: 2)
-                    .frame(width: 52)
-                    .padding(.bottom, -6)
-                }
-            }
+            // Cover
+            BookCoverView(book: book, width: 54, height: 78, cornerRadius: AppRadius.sm)
 
-            // Info
-            VStack(alignment: .leading, spacing: 5) {
+            // Info & In-Row Progress
+            VStack(alignment: .leading, spacing: 4) {
                 Text(book.title)
                     .font(.system(.body, design: .default, weight: .semibold))
+                    .foregroundStyle(.primary)
                     .lineLimit(2)
 
                 if let author = book.authors.first {
@@ -45,23 +31,43 @@ struct LibraryBookRow: View {
                         .lineLimit(1)
                 }
 
-                Spacer().frame(height: 2)
+                if book.status == .reading, let pageCount = book.pageCount, let currentPage = book.currentPage, pageCount > 0 {
+                    let ratio = min(max(Double(currentPage) / Double(pageCount), 0), 1.0)
+                    let percent = Int(ratio * 100)
 
-                ReadingStatusBadge(status: book.status)
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 6) {
+                            ProgressView(value: ratio)
+                                .tint(.indigo)
+                                .scaleEffect(x: 1, y: 1.2, anchor: .center)
+
+                            Text("%\(percent)")
+                                .font(.system(size: 11, weight: .bold, design: .rounded))
+                                .foregroundStyle(.indigo)
+                        }
+
+                        Text("\(currentPage) / \(pageCount) sayfa")
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.top, 2)
+                } else {
+                    ReadingStatusBadge(status: book.status)
+                        .padding(.top, 2)
+                }
             }
 
-            Spacer()
+            Spacer(minLength: 0)
 
             // Rating stars
             if let rating = book.rating, rating > 0 {
                 HStack(spacing: 2) {
-                    ForEach(0..<5) { i in
-                        Image(systemName: i < rating ? "star.fill" : "star")
-                            .font(.system(size: 9))
-                            .foregroundColor(Color.yellow)
+                    ForEach(1...5, id: \.self) { star in
+                        Image(systemName: star <= rating ? "star.fill" : "star")
+                            .font(.system(size: 10))
+                            .foregroundStyle(star <= rating ? Color.orange : Color(.systemGray4))
                     }
                 }
-                .padding(.trailing, 2)
             }
         }
         .padding(.vertical, 6)

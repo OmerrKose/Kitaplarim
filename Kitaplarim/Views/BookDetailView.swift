@@ -24,24 +24,22 @@ struct BookDetailView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 24) {
-                
-                // MARK: - Hero Cover Art
-                VStack(spacing: 16) {
+            VStack(spacing: 20) {
+
+                // MARK: - Hero Cover & Title
+                VStack(spacing: 14) {
                     BookCoverView(
                         book: book,
-                        width: 160,
-                        height: 240,
-                        cornerRadius: 8,
-                        shadowRadius: 24,
-                        shadowY: 12
+                        width: 150,
+                        height: 225,
+                        cornerRadius: 10,
+                        shadowRadius: 20,
+                        shadowY: 10
                     )
 
-                    // Title & Authors
                     VStack(spacing: 6) {
                         Text(book.title)
-                            .font(.title2)
-                            .fontWeight(.bold)
+                            .font(.title2.bold())
                             .multilineTextAlignment(.center)
                             .foregroundStyle(.primary)
                             .padding(.horizontal)
@@ -53,7 +51,7 @@ struct BookDetailView: View {
                                 .multilineTextAlignment(.center)
                                 .padding(.horizontal)
                         }
-                        
+
                         StarRatingView(rating: Binding(
                             get: { book.rating ?? 0 },
                             set: { book.rating = $0 == book.rating ? nil : $0 }
@@ -61,12 +59,12 @@ struct BookDetailView: View {
                         .padding(.top, 4)
                     }
                 }
-                .padding(.top, 24)
+                .padding(.top, 16)
 
                 // MARK: - App Store Style Meta Stats
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 24) {
-                        Spacer(minLength: 8)
+                    HStack(spacing: 16) {
+                        Spacer(minLength: 4)
                         if let date = book.publishedDate {
                             MetaStatBox(title: "YAYIN", value: String(date.prefix(4)))
                         }
@@ -79,23 +77,18 @@ struct BookDetailView: View {
                         if let publisher = book.publisher {
                             MetaStatBox(title: "YAYINEVİ", value: publisher)
                         }
-                        Spacer(minLength: 8)
+                        Spacer(minLength: 4)
                     }
                 }
-                
-                // MARK: - Content Cards
+
+                // MARK: - Status Picker Card
                 VStack(spacing: 0) {
-                    
-                    // Status Picker
                     Picker(LocalizedStringKey("Status"), selection: $book.status) {
                         ForEach(ReadingStatus.allCases) { status in
                             Text(LocalizedStringKey(status.rawValue)).tag(status)
                         }
                     }
                     .pickerStyle(.segmented)
-                    .padding(.horizontal)
-                    .padding(.top, 24)
-                    .padding(.bottom, 20)
                     .onChange(of: book.status) { _, newStatus in
                         if newStatus == .read && book.finishedDate == nil {
                             book.finishedDate = Date()
@@ -103,36 +96,47 @@ struct BookDetailView: View {
                             book.finishedDate = nil
                         }
                     }
-
-                    // Reading Progress
-                    if book.status == .reading {
-                        divider
-                        readingProgressSection(totalPages: book.pageCount)
-                    }
-
-                    divider
-                    listsSection
-                    divider
-
-                    if let description = book.descriptionText, !description.isEmpty {
-                        descriptionSection(text: description)
-                        divider
-                    }
-
-                    quotesSection
-                    divider
-
-                    notesSection
-                    divider
-                    detailsSection
-
-                    Spacer(minLength: 40)
                 }
-                .background(Color(uiColor: .systemBackground))
-                .clipShape(
-                    UnevenRoundedRectangle(cornerRadii: .init(topLeading: 24, bottomLeading: 0, bottomTrailing: 0, topTrailing: 24))
-                )
+                .appCardStyle()
+                .padding(.horizontal, 16)
+
+                // MARK: - Reading Progress Section
+                if book.status == .reading {
+                    readingProgressSection(totalPages: book.pageCount)
+                        .appCardStyle()
+                        .padding(.horizontal, 16)
+                }
+
+                // MARK: - Lists Section
+                listsSection
+                    .appCardStyle()
+                    .padding(.horizontal, 16)
+
+                // MARK: - Description Section
+                if let description = book.descriptionText, !description.isEmpty {
+                    descriptionSection(text: description)
+                        .appCardStyle()
+                        .padding(.horizontal, 16)
+                }
+
+                // MARK: - Quotes Section
+                quotesSection
+                    .appCardStyle()
+                    .padding(.horizontal, 16)
+
+                // MARK: - Notes Section
+                notesSection
+                    .appCardStyle()
+                    .padding(.horizontal, 16)
+
+                // MARK: - Details Section
+                detailsSection
+                    .appCardStyle()
+                    .padding(.horizontal, 16)
+
+                Spacer(minLength: 24)
             }
+            .padding(.bottom, 16)
         }
         .scrollDismissesKeyboard(.interactively)
         .dismissKeyboardOnTap()
@@ -175,7 +179,7 @@ struct BookDetailView: View {
             notesText = book.personalNotes ?? ""
             pageInput = book.currentPage.map { String($0) } ?? ""
         }
-        .background(Color(uiColor: .systemGroupedBackground))
+        .background(Color(.systemGroupedBackground))
         .logViewAppearance("BookDetailView")
     }
 
@@ -237,7 +241,7 @@ struct BookDetailView: View {
                         }
                     }
                 if let tp = totalPages {
-                    Text("/ \(tp) sayfalar")
+                    Text("/ \(tp) sayfa")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -253,18 +257,16 @@ struct BookDetailView: View {
                 }
                 .font(.subheadline.bold())
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
+                .frame(height: 48)
                 .background(
                     LinearGradient(colors: [.indigo, .purple], startPoint: .leading, endPoint: .trailing)
                 )
                 .foregroundStyle(.white)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .clipShape(RoundedRectangle(cornerRadius: 14))
+                .shadow(color: .indigo.opacity(0.25), radius: 6, x: 0, y: 3)
             }
             .buttonStyle(.plain)
-            .padding(.top, 4)
         }
-        .padding(.horizontal)
-        .padding(.vertical, 20)
     }
 
     // MARK: - Lists Section
@@ -272,21 +274,17 @@ struct BookDetailView: View {
         VStack(alignment: .leading, spacing: 12) {
             Label(LocalizedStringKey("Lists"), systemImage: "list.bullet")
                 .font(.headline)
-                .padding(.horizontal)
-                .padding(.top, 20)
 
             if allLists.isEmpty {
-                Text(LocalizedStringKey("No lists yet.")).font(.caption).foregroundStyle(.secondary).padding(.horizontal)
+                Text(LocalizedStringKey("No lists yet.")).font(.caption).foregroundStyle(.secondary)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
+                    HStack(spacing: 8) {
                         ForEach(allLists) { list in listToggle(for: list) }
                     }
-                    .padding(.horizontal)
                 }
             }
         }
-        .padding(.bottom, 20)
     }
 
     // MARK: - Description Section
@@ -298,8 +296,6 @@ struct BookDetailView: View {
                 .lineSpacing(6)
                 .foregroundStyle(.secondary)
         }
-        .padding(.horizontal)
-        .padding(.vertical, 20)
     }
 
     // MARK: - Quotes Section
@@ -319,8 +315,6 @@ struct BookDetailView: View {
                             Image(systemName: "camera.viewfinder")
                             Text("Alıntı Tara")
                                 .font(.subheadline.bold())
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.85)
                         }
                         .foregroundStyle(.indigo)
                         .padding(.horizontal, 10)
@@ -331,7 +325,6 @@ struct BookDetailView: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal)
 
             if book.safeQuotes.isEmpty {
                 Button {
@@ -356,7 +349,6 @@ struct BookDetailView: View {
                     )
                 }
                 .buttonStyle(.plain)
-                .padding(.horizontal)
             } else {
                 VStack(spacing: 10) {
                     ForEach(book.safeQuotes) { quote in
@@ -373,10 +365,8 @@ struct BookDetailView: View {
                         }
                     }
                 }
-                .padding(.horizontal)
             }
         }
-        .padding(.vertical, 14)
     }
 
     // MARK: - Notes Section
@@ -394,7 +384,6 @@ struct BookDetailView: View {
                         .foregroundStyle(isEditingNotes ? .green : .indigo)
                 }
             }
-            .padding(.horizontal)
 
             if isEditingNotes {
                 TextEditor(text: $notesText)
@@ -402,7 +391,6 @@ struct BookDetailView: View {
                     .padding(10)
                     .background(Color(uiColor: .secondarySystemBackground))
                     .cornerRadius(12)
-                    .padding(.horizontal)
                     .toolbar {
                         ToolbarItemGroup(placement: .keyboard) {
                             Spacer()
@@ -421,26 +409,21 @@ struct BookDetailView: View {
                     .font(.body)
                     .foregroundStyle(.secondary)
                     .lineSpacing(4)
-                    .padding(.horizontal)
             } else {
                 Text("Not eklemek için düzenle ikonuna dokunun...")
                     .font(.body)
                     .foregroundStyle(.tertiary)
                     .italic()
-                    .padding(.horizontal)
             }
         }
-        .padding(.vertical, 20)
     }
 
     // MARK: - Details Section
     private var detailsSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 12) {
             Label(LocalizedStringKey("Details"), systemImage: "info.circle")
                 .font(.headline)
-                .padding(.horizontal)
-                .padding(.top, 20)
-                .padding(.bottom, 12)
+                .padding(.bottom, 2)
 
             VStack(spacing: 0) {
                 // MARK: Classification & People
@@ -503,8 +486,6 @@ struct BookDetailView: View {
             }
             .background(Color(uiColor: .secondarySystemBackground))
             .cornerRadius(12)
-            .padding(.horizontal)
-            .padding(.bottom, 20)
         }
     }
 
@@ -530,8 +511,6 @@ struct BookDetailView: View {
 
     // MARK: - Helpers
 
-    private var divider: some View { Divider().padding(.horizontal) }
-
     private func listToggle(for list: LibraryList) -> some View {
         let isSelected = book.lists?.contains(list) ?? false
         return Button {
@@ -556,4 +535,3 @@ struct BookDetailView: View {
         }
     }
 }
-

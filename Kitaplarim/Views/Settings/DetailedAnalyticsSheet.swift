@@ -9,10 +9,17 @@ import SwiftUI
 import SwiftData
 import Charts
 
+enum ChartMetric: String, CaseIterable, Identifiable {
+    case books = "Kitap Sayısı"
+    case pages = "Okunan Sayfa"
+    var id: String { rawValue }
+}
+
 struct DetailedAnalyticsSheet: View {
     @Query private var books: [Book]
     @Environment(\.dismiss) private var dismiss
 
+    @State private var chartMetric: ChartMetric = .books
     @State private var selectedMonthName: String? = nil
     @State private var selectedYear: Int = Calendar.current.component(.year, from: Date())
 
@@ -38,8 +45,8 @@ struct DetailedAnalyticsSheet: View {
         }
     }
 
-    // Monthly breakdown data
-    private var monthlyData: [(monthIndex: Int, monthName: String, shortName: String, count: Int, books: [Book])] {
+    // Monthly breakdown data (books & pages)
+    private var monthlyData: [(monthIndex: Int, monthName: String, shortName: String, bookCount: Int, pageCount: Int, books: [Book])] {
         let cal = Calendar.current
         return (1...12).map { month in
             let monthBooks = readBooksInYear.filter { b in
@@ -47,8 +54,17 @@ struct DetailedAnalyticsSheet: View {
                 return cal.component(.month, from: d) == month
             }
             let name = monthNames[month - 1]
-            return (monthIndex: month, monthName: name, shortName: String(name.prefix(3)), count: monthBooks.count, books: monthBooks)
+            let pages = monthBooks.reduce(0) { $0 + ($1.pageCount ?? 0) }
+            return (monthIndex: month, monthName: name, shortName: String(name.prefix(3)), bookCount: monthBooks.count, pageCount: pages, books: monthBooks)
         }
+    }
+
+    private var totalYearPages: Int {
+        monthlyData.reduce(0) { $0 + $1.pageCount }
+    }
+
+    private var totalYearBooks: Int {
+        monthlyData.reduce(0) { $0 + $1.bookCount }
     }
 
     // Top Authors
@@ -87,12 +103,15 @@ struct DetailedAnalyticsSheet: View {
             ScrollView {
                 VStack(spacing: AppSpacing.lg) {
 
-                    // ─── Year Selector Menu Button ───────────────────────────────
+                    // ─── Metric & Year Bar ───────────────────────────────────────
                     HStack {
-                        Text("İnceleme Yılı")
-                            .font(.headline)
-                            .foregroundStyle(.primary)
-                        Spacer()
+                        Picker("Metrik", selection: $chartMetric) {
+                            ForEach(ChartMetric.allCases) { metric in
+                                Text(metric.rawValue).tag(metric)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+
                         Menu {
                             ForEach(availableYears, id: \.self) { year in
                                 Button {
@@ -107,13 +126,13 @@ struct DetailedAnalyticsSheet: View {
                                 }
                             }
                         } label: {
-                            HStack(spacing: 6) {
+                            HStack(spacing: 4) {
                                 Text(String(selectedYear))
                                     .font(.subheadline.bold())
                                 Image(systemName: "chevron.down")
-                                    .font(.caption.bold())
+                                    .font(.caption2.bold())
                             }
-                            .padding(.horizontal, 16)
+                            .padding(.horizontal, 14)
                             .padding(.vertical, 8)
                             .background(Color.indigo.opacity(0.12))
                             .foregroundStyle(.indigo)
@@ -122,10 +141,17 @@ struct DetailedAnalyticsSheet: View {
                     }
                     .padding(.horizontal, AppSpacing.sm)
 
+                    // ─── Summary Quick Stats ───────────────────────────────────
+                    HStack(spacing: 12) {
+                        statBox(title: "Okunan Kitap", value: "\(totalYearBooks)", icon: "books.vertical.fill", color: .indigo)
+                        statBox(title: "Okunan Sayfa", value: "\(totalYearPages)", icon: "book.pages.fill", color: .purple)
+                        statBox(title: "Ort. Sayfa / Kitap", value: totalYearBooks > 0 ? "\(totalYearPages / totalYearBooks)" : "0", icon: "chart.bar.fill", color: .teal)
+                    }
+
                     // ─── Interactive Monthly Bar Chart Card ────────────────────
                     VStack(alignment: .leading, spacing: AppSpacing.md) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("Aylık Okuma İncelemesi")
+                            Text(chartMetric == .books ? "Aylık Kitap Sayısı" : "Aylık Okunan Sayfa")
                                 .font(.headline)
                             Text("Detayları ve o ay okunan kitapları görmek için bir çubuğa dokunun.")
                                 .font(.caption)
@@ -133,14 +159,17 @@ struct DetailedAnalyticsSheet: View {
                         }
 
                         Chart(monthlyData, id: \.monthIndex) { item in
+                            let value = chartMetric == .books ? item.bookCount : item.pageCount
                             BarMark(
                                 x: .value("Ay", item.shortName),
-                                y: .value("Kitap Sayısı", item.count)
+                                y: .value(chartMetric.rawValue, value)
                             )
                             .foregroundStyle(
                                 selectedMonthName == item.shortName
                                     ? LinearGradient(colors: [.purple, .indigo], startPoint: .bottom, endPoint: .top)
-                                    : LinearGradient(colors: [.indigo.opacity(0.7), .indigo.opacity(0.4)], startPoint: .bottom, endPoint: .top)
+                                    : (chartMetric == .books
+                                        ? LinearGradient(colors: [.indigo.opacity(0.8), .indigo.opacity(0.4)], startPoint: .bottom, endPoint: .top)
+                                        : LinearGradient(colors: [.purple.opacity(0.8), .purple.opacity(0.4)], startPoint: .bottom, endPoint: .top))
                             )
                             .cornerRadius(6)
                         }
@@ -160,7 +189,7 @@ struct DetailedAnalyticsSheet: View {
                                         .font(.subheadline.bold())
                                         .foregroundStyle(.indigo)
                                     Spacer()
-                                    Text("\(selectedData.count) kitap tamamlandı")
+                                    Text("\(selectedData.bookCount) kitap • \(selectedData.pageCount) sayfa")
                                         .font(.caption.bold())
                                         .foregroundStyle(.secondary)
                                 }
@@ -269,5 +298,26 @@ struct DetailedAnalyticsSheet: View {
             }
             .logViewAppearance("DetailedAnalyticsSheet")
         }
+    }
+
+    private func statBox(title: String, value: String, icon: String, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 4) {
+                Image(systemName: icon)
+                    .font(.caption2)
+                    .foregroundStyle(color)
+                Text(title)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Text(value)
+                .font(.headline.bold())
+                .foregroundStyle(.primary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(Color(.secondarySystemGroupedBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 }
