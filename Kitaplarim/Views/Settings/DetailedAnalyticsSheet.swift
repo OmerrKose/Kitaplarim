@@ -48,13 +48,20 @@ struct DetailedAnalyticsSheet: View {
     // Monthly breakdown data (books & pages)
     private var monthlyData: [(monthIndex: Int, monthName: String, shortName: String, bookCount: Int, pageCount: Int, books: [Book])] {
         let cal = Calendar.current
+        let currentYear = cal.component(.year, from: Date())
+        let currentMonth = cal.component(.month, from: Date())
+        let activeReadingPages = books.filter { $0.status == .reading }.reduce(0) { $0 + ($1.currentPage ?? 0) }
+
         return (1...12).map { month in
             let monthBooks = readBooksInYear.filter { b in
                 guard let d = b.finishedDate else { return false }
                 return cal.component(.month, from: d) == month
             }
             let name = monthNames[month - 1]
-            let pages = monthBooks.reduce(0) { $0 + ($1.pageCount ?? 0) }
+            var pages = monthBooks.reduce(0) { $0 + ($1.pageCount ?? 0) }
+            if selectedYear == currentYear && month == currentMonth {
+                pages += activeReadingPages
+            }
             return (monthIndex: month, monthName: name, shortName: String(name.prefix(3)), bookCount: monthBooks.count, pageCount: pages, books: monthBooks)
         }
     }

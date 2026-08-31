@@ -34,16 +34,17 @@ struct LibraryBookRow: View {
                 if book.status == .reading, let pageCount = book.pageCount, let currentPage = book.currentPage, pageCount > 0 {
                     let ratio = min(max(Double(currentPage) / Double(pageCount), 0), 1.0)
                     let percent = Int(ratio * 100)
+                    let progressColor = Color.readingProgressColor(for: ratio)
 
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(spacing: 6) {
                             ProgressView(value: ratio)
-                                .tint(.indigo)
+                                .tint(progressColor)
                                 .scaleEffect(x: 1, y: 1.2, anchor: .center)
 
                             Text("%\(percent)")
                                 .font(.system(size: 11, weight: .bold, design: .rounded))
-                                .foregroundStyle(.indigo)
+                                .foregroundStyle(progressColor)
                         }
 
                         Text("\(currentPage) / \(pageCount) sayfa")

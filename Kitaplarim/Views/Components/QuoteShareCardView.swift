@@ -52,36 +52,60 @@ struct QuoteShareSheet: View {
 
     @State private var selectedTheme: QuoteCardTheme = .midnight
     @State private var toast: ToastMessage? = nil
+    @State private var showPhotoDeniedAlert = false
+    @State private var themeBannerText: String? = nil
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 16) {
 
+                // Floating animated theme banner
+                ZStack {
+                    if let banner = themeBannerText {
+                        HStack(spacing: 6) {
+                            Image(systemName: "paintpalette.fill")
+                            Text(banner)
+                        }
+                        .font(.caption.bold())
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 6)
+                        .background(Color.black.opacity(0.75))
+                        .clipShape(Capsule())
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                    }
+                }
+                .frame(height: 24)
+                .animation(.spring(response: 0.3), value: themeBannerText)
+
                 // Swipeable Card Carousel (Instagram Stories Style)
                 TabView(selection: $selectedTheme) {
                     ForEach(QuoteCardTheme.allCases) { theme in
                         cardRenderView(for: theme)
-                            .frame(maxWidth: 320, maxHeight: 440)
-                            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                            .shadow(color: .black.opacity(0.35), radius: 16, x: 0, y: 8)
+                            .frame(maxWidth: 330, maxHeight: 480)
+                            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+                            .shadow(color: .black.opacity(0.35), radius: 18, x: 0, y: 10)
                             .tag(theme)
-                            .padding(.vertical, 8)
+                            .padding(.vertical, 4)
                     }
                 }
                 .tabViewStyle(.page(indexDisplayMode: .always))
-                .frame(height: 470)
-                .onChange(of: selectedTheme) { _, _ in
+                .frame(height: 500)
+                .onChange(of: selectedTheme) { _, newTheme in
                     HapticManager.selection()
-                }
-
-                // Theme Name Indicator Pill
-                HStack(spacing: 6) {
-                    Circle()
-                        .fill(LinearGradient(colors: selectedTheme.gradientColors, startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .frame(width: 12, height: 12)
-                    Text("Tema: \(selectedTheme.rawValue) (Kaydırarak değiştirin)")
-                        .font(.caption.bold())
-                        .foregroundStyle(.secondary)
+                    withAnimation(.spring(response: 0.3)) {
+                        themeBannerText = "Tema: \(newTheme.rawValue)"
+                    }
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(1400))
+                        await MainActor.run {
+                            withAnimation(.easeOut(duration: 0.3)) {
+                                if themeBannerText == "Tema: \(newTheme.rawValue)" {
+                                    themeBannerText = nil
+                                }
+                            }
+                        }
+                    }
                 }
 
                 Spacer()
@@ -105,8 +129,16 @@ struct QuoteShareSheet: View {
                         .tint(.indigo)
 
                         Button {
-                            UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)
-                            toast = ToastMessage(message: "Görsel Galeriye Kaydedildi!", type: .success)
+                            PhotoPermissionHelper.saveImageToPhotos(image, onPermissionDenied: {
+                                showPhotoDeniedAlert = true
+                            }) { success, error in
+                                if success {
+                                    toast = ToastMessage(message: "Görsel Galeriye Kaydedildi!", type: .success)
+                                    HapticManager.notification(.success)
+                                } else if let err = error {
+                                    toast = ToastMessage(message: "Kayıt başarısız: \(err.localizedDescription)", type: .error)
+                                }
+                            }
                         } label: {
                             HStack {
                                 Image(systemName: "arrow.down.to.line")
@@ -133,6 +165,7 @@ struct QuoteShareSheet: View {
                 }
             }
             .toast($toast)
+            .photoPermissionAlert(isPresented: $showPhotoDeniedAlert)
             .logViewAppearance("QuoteShareSheet")
         }
     }

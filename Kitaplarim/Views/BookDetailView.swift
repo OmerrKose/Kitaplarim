@@ -195,10 +195,11 @@ struct BookDetailView: View {
                 .font(.headline)
 
             if hasTotal {
+                let progressColor = Color.readingProgressColor(for: progress)
                 HStack {
-                    ProgressView(value: progress).tint(.indigo)
+                    ProgressView(value: progress).tint(progressColor)
                     Text("\(Int(progress * 100))%")
-                        .font(.caption.bold()).foregroundStyle(.indigo)
+                        .font(.caption.bold()).foregroundStyle(progressColor)
                         .frame(width: 36, alignment: .trailing)
                 }
 
@@ -219,7 +220,7 @@ struct BookDetailView: View {
                     ),
                     in: 0...total, step: 1
                 )
-                .tint(.indigo)
+                .tint(progressColor)
             }
 
             HStack {

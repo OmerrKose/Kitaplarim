@@ -15,7 +15,31 @@ final class LibraryViewModel {
     var selectedGenre: String? = nil
     var searchText: String = ""
     var sortOption: SortOption = .dateAdded
-    var isGridMode: Bool
+
+    enum DisplayMode: String, CaseIterable, Identifiable {
+        case list = "Liste"
+        case grid = "Kartlar"
+        case covers = "Sadece Kapaklar"
+
+        var id: String { rawValue }
+
+        var icon: String {
+            switch self {
+            case .list: return "list.bullet"
+            case .grid: return "square.grid.2x2"
+            case .covers: return "square.grid.3x3.fill"
+            }
+        }
+    }
+
+    var displayMode: DisplayMode = .grid {
+        didSet {
+            UserDefaults.standard.set(displayMode.rawValue, forKey: "libraryDisplayMode")
+            isGridMode = (displayMode != .list)
+        }
+    }
+
+    var isGridMode: Bool = true
     
     // Sheet state
     var showScannerSheet = false
@@ -43,8 +67,16 @@ final class LibraryViewModel {
     }
     
     init() {
-        // Read AppStorage value
-        self.isGridMode = UserDefaults.standard.bool(forKey: "libraryViewMode")
+        if let saved = UserDefaults.standard.string(forKey: "libraryDisplayMode"),
+           let mode = DisplayMode(rawValue: saved) {
+            self.displayMode = mode
+            self.isGridMode = (mode != .list)
+        } else {
+            let legacyGrid = UserDefaults.standard.bool(forKey: "libraryViewMode")
+            let mode: DisplayMode = legacyGrid ? .grid : .list
+            self.displayMode = mode
+            self.isGridMode = (mode != .list)
+        }
     }
     
     var isFiltered: Bool {
@@ -71,8 +103,13 @@ final class LibraryViewModel {
     }
     
     func toggleGridMode() {
-        withAnimation(.easeInOut(duration: 0.25)) { isGridMode.toggle() }
-        UserDefaults.standard.set(isGridMode, forKey: "libraryViewMode")
+        withAnimation(.easeInOut(duration: 0.25)) {
+            switch displayMode {
+            case .list: displayMode = .grid
+            case .grid: displayMode = .covers
+            case .covers: displayMode = .list
+            }
+        }
     }
     
     func moveBooks(_ books: [Book], from source: IndexSet, to destination: Int) {

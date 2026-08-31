@@ -74,14 +74,19 @@ struct LibraryView: View {
                         categoryPickerSection
                     }
 
-                    // ─── 4. Kütüphane Kitapları (Grup / Grid / Liste) ──────────────
+                    // ─── 4. Kütüphane Kitapları (Grup / Grid / Liste / Sadece Kapaklar)
                     Group {
                         if viewModel.groupingMode != .all {
                             groupedSectionsView
-                        } else if viewModel.isGridMode {
-                            scrollGridView
                         } else {
-                            scrollListView
+                            switch viewModel.displayMode {
+                            case .list:
+                                scrollListView
+                            case .grid:
+                                scrollGridView
+                            case .covers:
+                                scrollCoversView
+                            }
                         }
                     }
 
@@ -105,27 +110,25 @@ struct LibraryView: View {
             }
             .navigationTitle(profileName.isEmpty ? "Kitaplığım" : profileName)
             .toolbar {
+                // MARK: - Leading: Pure Filter & Sort Menu
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {
-                        Button {
-                            showCustomizeSheet = true
-                        } label: {
-                            Label("Ana Sayfayı Özelleştir", systemImage: "slider.horizontal.3")
-                        }
-
-                        Button {
-                            showDetailedAnalytics = true
-                        } label: {
-                            Label("Detaylı Okuma Analizi", systemImage: "chart.bar.xaxis")
-                        }
-
-                        Divider()
-
                         Section("Duruma Göre Filtrele") {
                             Picker("Durum", selection: $viewModel.selectedStatus) {
                                 Text("Tümü").tag(nil as ReadingStatus?)
                                 ForEach(ReadingStatus.allCases) { status in
                                     Text(LocalizedStringKey(status.rawValue)).tag(status as ReadingStatus?)
+                                }
+                            }
+                        }
+
+                        if !viewModel.availableGenres(from: books).isEmpty {
+                            Section("Türe Göre Filtrele") {
+                                Picker("Tür", selection: $viewModel.selectedGenre) {
+                                    Text("Tümü").tag(nil as String?)
+                                    ForEach(viewModel.availableGenres(from: books), id: \.self) { genre in
+                                        Text(genre).tag(genre as String?)
+                                    }
                                 }
                             }
                         }
@@ -146,16 +149,32 @@ struct LibraryView: View {
                     }
                 }
 
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        viewModel.toggleGridMode()
+                // MARK: - Trailing: 3-Mode View Switcher, Add & Settings Menus
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    // View Mode Switcher Menu
+                    Menu {
+                        ForEach(LibraryViewModel.DisplayMode.allCases) { mode in
+                            Button {
+                                withAnimation(.spring(response: 0.25)) {
+                                    viewModel.displayMode = mode
+                                }
+                            } label: {
+                                HStack {
+                                    Text(mode.rawValue)
+                                    Spacer()
+                                    Image(systemName: mode.icon)
+                                    if viewModel.displayMode == mode {
+                                        Image(systemName: "checkmark")
+                                    }
+                                }
+                            }
+                        }
                     } label: {
-                        Image(systemName: viewModel.isGridMode ? "list.bullet" : "square.grid.3x3")
+                        Image(systemName: viewModel.displayMode.icon)
                     }
                     .disabled(viewModel.groupingMode != .all)
-                }
 
-                ToolbarItem(placement: .topBarTrailing) {
+                    // Add Book Menu
                     Menu {
                         Button { showSearchSheet = true } label: {
                             Label("Kitap Ara", systemImage: "magnifyingglass")
@@ -168,6 +187,23 @@ struct LibraryView: View {
                         }
                     } label: {
                         Image(systemName: "plus")
+                    }
+
+                    // Dashboard & Analytics Settings Menu
+                    Menu {
+                        Button {
+                            showCustomizeSheet = true
+                        } label: {
+                            Label("Ana Sayfayı Özelleştir", systemImage: "slider.horizontal.3")
+                        }
+
+                        Button {
+                            showDetailedAnalytics = true
+                        } label: {
+                            Label("Detaylı Okuma Analizi", systemImage: "chart.bar.xaxis")
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
                     }
                 }
             }
@@ -216,7 +252,7 @@ struct LibraryView: View {
             .onAppear {
                 statsVM.update(from: books)
             }
-            .onChange(of: books.count) { _, _ in
+            .onChange(of: books.map { "\($0.id)-\($0.currentPage ?? 0)-\($0.status.rawValue)" }) { _, _ in
                 statsVM.update(from: books)
             }
             .logViewAppearance("LibraryView")
@@ -256,6 +292,7 @@ struct LibraryView: View {
         let current = book.currentPage ?? 0
         let ratio = total > 0 ? min(1.0, Double(current) / Double(total)) : 0.0
         let percent = Int(ratio * 100)
+        let progressColor = Color.readingProgressColor(for: ratio)
 
         return HStack(spacing: 14) {
             BookCoverView(book: book, width: 64, height: 94, cornerRadius: 8, shadowRadius: 8)
@@ -276,10 +313,10 @@ struct LibraryView: View {
                 // Progress
                 VStack(alignment: .leading, spacing: 3) {
                     HStack {
-                        ProgressView(value: ratio).tint(.indigo)
+                        ProgressView(value: ratio).tint(progressColor)
                         Text("%\(percent)")
                             .font(.caption2.bold())
-                            .foregroundStyle(.indigo)
+                            .foregroundStyle(progressColor)
                     }
                     Text("\(current) / \(total > 0 ? "\(total)" : "?") sayfa")
                         .font(.system(size: 10))
@@ -439,7 +476,7 @@ struct LibraryView: View {
         }
     }
 
-    // MARK: - 4. Liste Görünümü (In-Row Progress)
+    // MARK: - 4.1 Liste Görünümü (In-Row Progress)
     private var scrollListView: some View {
         VStack(spacing: 0) {
             let filtered = viewModel.filteredBooks(books)
@@ -473,6 +510,94 @@ struct LibraryView: View {
         .padding(.vertical, 6)
         .background(Color(.secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: 18))
+        .padding(.horizontal, 16)
+    }
+
+    // MARK: - 4.2 Kart Izgarası (Grid View)
+    private let gridColumns = [
+        GridItem(.flexible(), spacing: 12),
+        GridItem(.flexible(), spacing: 12),
+        GridItem(.flexible(), spacing: 12)
+    ]
+
+    private var scrollGridView: some View {
+        LazyVGrid(columns: gridColumns, alignment: .leading, spacing: 14) {
+            ForEach(viewModel.filteredBooks(books)) { book in
+                NavigationLink(destination: BookDetailView(book: book)) {
+                    LibraryBookCard(book: book)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                        .scaleEffect(targetedBookID == book.id ? 1.05 : 1.0)
+                        .shadow(color: targetedBookID == book.id ? .indigo.opacity(0.4) : .clear,
+                                radius: targetedBookID == book.id ? 8 : 0)
+                        .animation(.spring(response: 0.2), value: targetedBookID)
+                }
+                .buttonStyle(.plain)
+                .contextMenu {
+                    Button { contextBookToDetail = book } label: {
+                        Label("Detayları Gör", systemImage: "book")
+                    }
+                    Button { contextBookToEdit = book } label: {
+                        Label("Düzenle", systemImage: "pencil")
+                    }
+                    Divider()
+                    Button(role: .destructive) {
+                        modelContext.delete(book)
+                    } label: {
+                        Label("Sil", systemImage: "trash")
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+
+    // MARK: - 4.3 Sadece Kapaklar (Pure Covers Virtual Shelf)
+    private var scrollCoversView: some View {
+        LazyVGrid(columns: gridColumns, alignment: .leading, spacing: 14) {
+            ForEach(viewModel.filteredBooks(books)) { book in
+                NavigationLink(destination: BookDetailView(book: book)) {
+                    ZStack(alignment: .bottomTrailing) {
+                        BookCoverView(
+                            book: book,
+                            width: 104,
+                            height: 156,
+                            cornerRadius: 8,
+                            shadowRadius: 10,
+                            shadowY: 5
+                        )
+
+                        if book.status == .reading, let total = book.pageCount, let curr = book.currentPage, total > 0 {
+                            let ratio = min(1.0, Double(curr) / Double(total))
+                            let color = Color.readingProgressColor(for: ratio)
+                            Text("%\(Int(ratio * 100))")
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 3)
+                                .background(color)
+                                .clipShape(Capsule())
+                                .padding(6)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .center)
+                }
+                .buttonStyle(.plain)
+                .contextMenu {
+                    Button { contextBookToDetail = book } label: {
+                        Label("Detayları Gör", systemImage: "book")
+                    }
+                    Button { contextBookToEdit = book } label: {
+                        Label("Düzenle", systemImage: "pencil")
+                    }
+                    Divider()
+                    Button(role: .destructive) {
+                        modelContext.delete(book)
+                    } label: {
+                        Label("Sil", systemImage: "trash")
+                    }
+                }
+            }
+        }
         .padding(.horizontal, 16)
     }
 
@@ -526,44 +651,6 @@ struct LibraryView: View {
                 .padding(.horizontal, 16)
             }
         }
-    }
-
-    // MARK: - Grid View
-    private let gridColumns = [
-        GridItem(.flexible(), spacing: 12),
-        GridItem(.flexible(), spacing: 12),
-        GridItem(.flexible(), spacing: 12)
-    ]
-
-    private var scrollGridView: some View {
-        LazyVGrid(columns: gridColumns, alignment: .leading, spacing: 14) {
-            ForEach(viewModel.filteredBooks(books)) { book in
-                NavigationLink(destination: BookDetailView(book: book)) {
-                    LibraryBookCard(book: book)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                        .scaleEffect(targetedBookID == book.id ? 1.05 : 1.0)
-                        .shadow(color: targetedBookID == book.id ? .indigo.opacity(0.4) : .clear,
-                                radius: targetedBookID == book.id ? 8 : 0)
-                        .animation(.spring(response: 0.2), value: targetedBookID)
-                }
-                .buttonStyle(.plain)
-                .contextMenu {
-                    Button { contextBookToDetail = book } label: {
-                        Label("Detayları Gör", systemImage: "book")
-                    }
-                    Button { contextBookToEdit = book } label: {
-                        Label("Düzenle", systemImage: "pencil")
-                    }
-                    Divider()
-                    Button(role: .destructive) {
-                        modelContext.delete(book)
-                    } label: {
-                        Label("Sil", systemImage: "trash")
-                    }
-                }
-            }
-        }
-        .padding(.horizontal, 16)
     }
 
     // MARK: - 5. Günün Alıntısı Kartı (Featured Quote)
