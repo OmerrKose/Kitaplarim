@@ -2,8 +2,7 @@
 //  MetaStatBox.swift
 //  Kitaplarim
 //
-//  BookDetailView ve BookPreviewDetail'de private struct olarak iki kez kopyalanmıştı.
-//  Tek yere çıkarıldı.
+//  Created by Ömer Köse on 24.05.2026.
 //
 
 import SwiftUI

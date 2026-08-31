@@ -2,6 +2,8 @@
 //  SplashView.swift
 //  Kitaplarim
 //
+//  Created by Ömer Köse on 09.03.2026.
+//
 
 import SwiftUI
 

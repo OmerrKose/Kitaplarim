@@ -1,3 +1,10 @@
+//
+//  ImageCache.swift
+//  Kitaplarim
+//
+//  Created by Ömer Köse on 17.02.2026.
+//
+
 import Foundation
 import UIKit
 import CryptoKit

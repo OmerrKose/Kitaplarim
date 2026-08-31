@@ -2,6 +2,8 @@
 //  CustomEmptyStateView.swift
 //  Kitaplarim
 //
+//  Created by Ömer Köse on 11.05.2026.
+//
 
 import SwiftUI
 

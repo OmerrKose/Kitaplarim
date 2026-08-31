@@ -1,3 +1,10 @@
+//
+//  Theme.swift
+//  Kitaplarim
+//
+//  Created by Ömer Köse on 25.08.2026.
+//
+
 import SwiftUI
 
 // AppColors — all semantic colors used in the app

@@ -2,7 +2,7 @@
 //  ReadingStatus+Helpers.swift
 //  Kitaplarim
 //
-//  Ortak durum simgesi ve renk mantığı — 4 ayrı dosyada kopyalanmış switch-case'leri tek yere toplar.
+//  Created by Ömer Köse on 24.05.2026.
 //
 
 import SwiftUI

@@ -1,3 +1,10 @@
+//
+//  AppError.swift
+//  Kitaplarim
+//
+//  Created by Ömer Köse on 25.08.2026.
+//
+
 import Foundation
 
 /// Unified error type for all app-level errors.

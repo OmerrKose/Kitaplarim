@@ -1,3 +1,10 @@
+//
+//  ServiceContainer.swift
+//  Kitaplarim
+//
+//  Created by Ömer Köse on 25.08.2026.
+//
+
 import SwiftUI
 
 /// Simple service container for dependency injection via @Environment.

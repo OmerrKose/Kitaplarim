@@ -1,3 +1,10 @@
+//
+//  SearchViewModel.swift
+//  Kitaplarim
+//
+//  Created by Ömer Köse on 17.02.2026.
+//
+
 import SwiftUI
 import SwiftData
 import Observation

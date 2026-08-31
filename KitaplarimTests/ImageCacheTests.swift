@@ -2,7 +2,7 @@
 //  ImageCacheTests.swift
 //  KitaplarimTests
 //
-//  Created by Jules on 15.02.2026.
+//  Created by Ömer Köse on 15.02.2026.
 //
 
 import XCTest
