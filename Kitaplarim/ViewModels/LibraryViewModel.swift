@@ -17,9 +17,9 @@ final class LibraryViewModel {
     var sortOption: SortOption = .dateAdded
 
     enum DisplayMode: String, CaseIterable, Identifiable {
-        case list = "Liste"
-        case grid = "Kartlar"
-        case covers = "Sadece Kapaklar"
+        case list = "Detaylı Liste"
+        case grid = "Geniş Kartlar"
+        case covers = "Kitaplık Rafı"
 
         var id: String { rawValue }
 
@@ -27,7 +27,7 @@ final class LibraryViewModel {
             switch self {
             case .list: return "list.bullet"
             case .grid: return "square.grid.2x2"
-            case .covers: return "square.grid.3x3.fill"
+            case .covers: return "books.vertical.fill"
             }
         }
     }

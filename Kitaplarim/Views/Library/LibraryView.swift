@@ -544,11 +544,10 @@ struct LibraryView: View {
         .padding(.horizontal, 16)
     }
 
-    // MARK: - 4.2 Kart Izgarası (Grid View)
+    // MARK: - 4.2 Kart Izgarası (2-Sütunlu Zengin Medya Kartları)
     private let gridColumns = [
-        GridItem(.flexible(), spacing: 12),
-        GridItem(.flexible(), spacing: 12),
-        GridItem(.flexible(), spacing: 12)
+        GridItem(.flexible(), spacing: 14),
+        GridItem(.flexible(), spacing: 14)
     ]
 
     private var scrollGridView: some View {
@@ -582,54 +581,25 @@ struct LibraryView: View {
         .padding(.horizontal, 16)
     }
 
-    // MARK: - 4.3 Sadece Kapaklar (Pure Covers Virtual Shelf)
+    // MARK: - 4.3 Kitaplık Rafı (Gerçekçi 3D Ahşap/Cam Raflar Üzerinde Kapaklar)
     private var scrollCoversView: some View {
-        LazyVGrid(columns: gridColumns, alignment: .leading, spacing: 14) {
-            ForEach(viewModel.filteredBooks(books)) { book in
-                NavigationLink(destination: BookDetailView(book: book)) {
-                    ZStack(alignment: .bottomTrailing) {
-                        BookCoverView(
-                            book: book,
-                            width: 104,
-                            height: 156,
-                            cornerRadius: 8,
-                            shadowRadius: 10,
-                            shadowY: 5
-                        )
+        let filtered = viewModel.filteredBooks(books)
+        let rows = stride(from: 0, to: filtered.count, by: 3).map {
+            Array(filtered[$0..<Swift.min($0 + 3, filtered.count)])
+        }
 
-                        if book.status == .reading, let total = book.pageCount, let curr = book.currentPage, total > 0 {
-                            let ratio = min(1.0, Double(curr) / Double(total))
-                            let color = Color.readingProgressColor(for: ratio)
-                            Text("%\(Int(ratio * 100))")
-                                .font(.system(size: 9, weight: .bold))
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 3)
-                                .background(color)
-                                .clipShape(Capsule())
-                                .padding(6)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .center)
-                }
-                .buttonStyle(.plain)
-                .contextMenu {
-                    Button { contextBookToDetail = book } label: {
-                        Label("Detayları Gör", systemImage: "book")
-                    }
-                    Button { contextBookToEdit = book } label: {
-                        Label("Düzenle", systemImage: "pencil")
-                    }
-                    Divider()
-                    Button(role: .destructive) {
-                        modelContext.delete(book)
-                    } label: {
-                        Label("Sil", systemImage: "trash")
-                    }
-                }
+        return VStack(spacing: 8) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, chunk in
+                BookshelfRowView(
+                    books: chunk,
+                    onSelect: { book in contextBookToDetail = book },
+                    onDetail: { book in contextBookToDetail = book },
+                    onEdit: { book in contextBookToEdit = book },
+                    onDelete: { book in modelContext.delete(book) }
+                )
             }
         }
-        .padding(.horizontal, 16)
+        .padding(.top, 4)
     }
 
     // MARK: - Gruplanmış Görünüm (Author, Publisher, Category)

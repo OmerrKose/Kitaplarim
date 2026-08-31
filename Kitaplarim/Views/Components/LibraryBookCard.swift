@@ -7,73 +7,103 @@
 
 import SwiftUI
 
-/// A fixed-size poster card for the library grid view.
+/// A rich 2-column poster media card for the library grid view.
 struct LibraryBookCard: View {
     let book: Book
 
-    private let coverHeight: CGFloat = 160
+    private let coverHeight: CGFloat = 170
     @State private var isPressed = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 10) {
 
-            // ─── Cover with gradient + badge ─────────────────────
+            // ─── Cover with rounded frame & status pill ─────────────────────
             ZStack(alignment: .bottomLeading) {
                 BookCoverView(
                     book: book,
                     width: nil,
                     height: coverHeight,
-                    cornerRadius: AppRadius.card,
+                    cornerRadius: 12,
                     shadowRadius: 0
                 )
                 .frame(maxWidth: .infinity)
                 .frame(height: coverHeight)
 
-                // Dark gradient at bottom so badge is always readable
+                // Dark gradient at bottom for badge contrast
                 LinearGradient(
                     colors: [.clear, .black.opacity(0.55)],
                     startPoint: .center,
                     endPoint: .bottom
                 )
 
-                // Status badge overlaid on lower-left of cover
-                HStack(spacing: 3) {
-                    Image(systemName: book.status.icon).font(.system(size: 8, weight: .bold))
-                    Text(book.status.localizedKey).font(.system(size: 9, weight: .bold))
+                // Status badge
+                HStack(spacing: 4) {
+                    Image(systemName: book.status.icon)
+                        .font(.system(size: 8, weight: .bold))
+                    Text(book.status.localizedKey)
+                        .font(.system(size: 9, weight: .bold))
                 }
                 .foregroundStyle(.white)
-                .padding(.horizontal, 7).padding(.vertical, 3)
-                .background(book.status.color.opacity(0.85))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(book.status.color.opacity(0.9))
                 .clipShape(Capsule())
-                .padding(7)
+                .padding(8)
             }
-            .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-            .appShadow(AppShadow.card)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
-            // ─── Title & Author ───────────────────────────────────
-            VStack(alignment: .leading, spacing: 2) {
+            // ─── Title, Author & Metadata ───────────────────────────────────
+            VStack(alignment: .leading, spacing: 4) {
                 Text(book.title)
-                    .font(.caption.bold())
+                    .font(.subheadline.bold())
                     .lineLimit(2)
                     .foregroundStyle(.primary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .multilineTextAlignment(.leading)
 
                 if let author = book.authors.first {
                     Text(author)
-                        .font(.caption2)
+                        .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                } else {
-                    Text(" ").font(.caption2)
+                }
+
+                // In-card progress or rating
+                if book.status == .reading, let total = book.pageCount, let curr = book.currentPage, total > 0 {
+                    let ratio = min(1.0, Double(curr) / Double(total))
+                    let color = Color.readingProgressColor(for: ratio)
+                    VStack(alignment: .leading, spacing: 2) {
+                        ProgressView(value: ratio)
+                            .tint(color)
+                            .scaleEffect(x: 1, y: 1.1, anchor: .center)
+                        HStack {
+                            Text("\(curr)/\(total) sf")
+                                .font(.system(size: 9))
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            Text("%\(Int(ratio * 100))")
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundStyle(color)
+                        }
+                    }
+                    .padding(.top, 2)
+                } else if let rating = book.rating, rating > 0 {
+                    HStack(spacing: 2) {
+                        ForEach(1...5, id: \.self) { star in
+                            Image(systemName: star <= rating ? "star.fill" : "star")
+                                .font(.system(size: 9))
+                                .foregroundStyle(star <= rating ? Color.orange : Color(.systemGray4))
+                        }
+                    }
+                    .padding(.top, 2)
                 }
             }
-            .padding(.top, 6)
             .padding(.horizontal, 2)
-            // Fixed height text area — short-title cards same height as long ones
-            .frame(height: 52, alignment: .top)
+            .padding(.bottom, 4)
         }
-        .frame(maxWidth: .infinity)
+        .padding(10)
+        .background(Color(.secondarySystemGroupedBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .shadow(color: .black.opacity(0.04), radius: 6, x: 0, y: 2)
         .scaleEffect(isPressed ? 0.97 : 1.0)
         .animation(AppAnimation.springSnappy, value: isPressed)
         .simultaneousGesture(
