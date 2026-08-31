@@ -10,6 +10,34 @@ import SwiftData
 import VisionKit
 import AVFoundation
 
+// MARK: - Modular Dashboard Sections
+enum HomeDashboardSection: String, CaseIterable, Identifiable, Codable {
+    case currentlyReading = "currentlyReading"
+    case readingGoals = "readingGoals"
+    case categoryLibrary = "categoryLibrary"
+    case featuredQuote = "featuredQuote"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .currentlyReading: return "Şu An Okunanlar"
+        case .readingGoals: return "Okuma Hedefi & Sayfa Özeti"
+        case .categoryLibrary: return "Kütüphane Kitapları & Kategoriler"
+        case .featuredQuote: return "Öne Çıkan Alıntı"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .currentlyReading: return "book.pages.fill"
+        case .readingGoals: return "chart.bar.fill"
+        case .categoryLibrary: return "books.vertical.fill"
+        case .featuredQuote: return "quote.opening"
+        }
+    }
+}
+
 struct LibraryView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Book.addedDate, order: .reverse) private var books: [Book]
@@ -19,7 +47,9 @@ struct LibraryView: View {
     // Dashboard Customization Toggles
     @AppStorage("showHomeReadingHero") private var showHomeReadingHero: Bool = true
     @AppStorage("showHomeGoalCard") private var showHomeGoalCard: Bool = true
+    @AppStorage("showHomeCategoryLibrary") private var showHomeCategoryLibrary: Bool = true
     @AppStorage("showHomeQuoteCard") private var showHomeQuoteCard: Bool = true
+    @AppStorage("homeSectionOrderJson") private var sectionOrderJson: String = ""
 
     @State private var viewModel = LibraryViewModel()
     @State private var statsVM = StatisticsViewModel()
@@ -54,48 +84,47 @@ struct LibraryView: View {
         }
     }
 
+    private var dashboardSections: [HomeDashboardSection] {
+        getSections()
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
 
-                    // ─── 1. Şu An Okunanlar Hero Kartı (Currently Reading) ────────
-                    if showHomeReadingHero && !currentlyReadingBooks.isEmpty && viewModel.searchText.isEmpty && viewModel.groupingMode == .all {
-                        currentlyReadingHeroSection
-                    }
+                    // Render sections dynamically according to customized order
+                    ForEach(dashboardSections) { section in
+                        switch section {
+                        case .currentlyReading:
+                            if showHomeReadingHero && !currentlyReadingBooks.isEmpty && viewModel.searchText.isEmpty && viewModel.groupingMode == .all {
+                                currentlyReadingHeroSection
+                            }
 
-                    // ─── 2. Okuma Hedefi & Sayfa Mini Kartı (Goal & Pages) ─────────
-                    if showHomeGoalCard && !books.isEmpty && viewModel.searchText.isEmpty && viewModel.groupingMode == .all {
-                        readingGoalMiniCard
-                    }
+                        case .readingGoals:
+                            if showHomeGoalCard && !books.isEmpty && viewModel.searchText.isEmpty && viewModel.groupingMode == .all {
+                                readingGoalMiniCard
+                            }
 
-                    // ─── 3. Büyük Kategori & Filtreleme Çipleri ────────────────────
-                    if !books.isEmpty {
-                        categoryPickerSection
-                    }
+                        case .categoryLibrary:
+                            if showHomeCategoryLibrary && !books.isEmpty {
+                                categoryPickerSection
+                                libraryContentSection
+                            }
 
-                    // ─── 4. Kütüphane Kitapları (Grup / Grid / Liste / Sadece Kapaklar)
-                    Group {
-                        if viewModel.groupingMode != .all {
-                            groupedSectionsView
-                        } else {
-                            switch viewModel.displayMode {
-                            case .list:
-                                scrollListView
-                            case .grid:
-                                scrollGridView
-                            case .covers:
-                                scrollCoversView
+                        case .featuredQuote:
+                            if showHomeQuoteCard && !allQuotes.isEmpty && viewModel.searchText.isEmpty && viewModel.groupingMode == .all {
+                                featuredQuoteCard
                             }
                         }
                     }
 
-                    // ─── 5. Günün Alıntısı Kartı (Featured Quote) ──────────────────
-                    if showHomeQuoteCard && !allQuotes.isEmpty && viewModel.searchText.isEmpty && viewModel.groupingMode == .all {
-                        featuredQuoteCard
+                    // Bottom Customization Button
+                    if !books.isEmpty && viewModel.searchText.isEmpty {
+                        customizeButtonFooter
                     }
 
-                    Spacer(minLength: 30)
+                    Spacer(minLength: 20)
 
                 }
                 .padding(.vertical, 10)
@@ -149,7 +178,7 @@ struct LibraryView: View {
                     }
                 }
 
-                // MARK: - Trailing: 3-Mode View Switcher, Add & Settings Menus
+                // MARK: - Trailing: Only 2 Buttons (Display Mode Switcher & Add Book)
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     // View Mode Switcher Menu
                     Menu {
@@ -188,23 +217,6 @@ struct LibraryView: View {
                     } label: {
                         Image(systemName: "plus")
                     }
-
-                    // Dashboard & Analytics Settings Menu
-                    Menu {
-                        Button {
-                            showCustomizeSheet = true
-                        } label: {
-                            Label("Ana Sayfayı Özelleştir", systemImage: "slider.horizontal.3")
-                        }
-
-                        Button {
-                            showDetailedAnalytics = true
-                        } label: {
-                            Label("Detaylı Okuma Analizi", systemImage: "chart.bar.xaxis")
-                        }
-                    } label: {
-                        Image(systemName: "ellipsis.circle")
-                    }
                 }
             }
             .overlay {
@@ -242,7 +254,7 @@ struct LibraryView: View {
                 }
             }
             .sheet(isPresented: $showManualEntry) { BookFormView() }
-            .sheet(isPresented: $showCustomizeSheet) { customizeDashboardSheet }
+            .sheet(isPresented: $showCustomizeSheet) { CustomizeDashboardSheetView() }
             .sheet(isPresented: $showDetailedAnalytics) { DetailedAnalyticsSheet() }
             .sheet(isPresented: $showReadingGoalsSheet) { ReadingGoalsDashboardView() }
             .sheet(item: $activeReadingBookForSession) { book in
@@ -476,6 +488,25 @@ struct LibraryView: View {
         }
     }
 
+    // MARK: - 4. Kütüphane Kitapları İçerik Bölümü
+    @ViewBuilder
+    private var libraryContentSection: some View {
+        Group {
+            if viewModel.groupingMode != .all {
+                groupedSectionsView
+            } else {
+                switch viewModel.displayMode {
+                case .list:
+                    scrollListView
+                case .grid:
+                    scrollGridView
+                case .covers:
+                    scrollCoversView
+                }
+            }
+        }
+    }
+
     // MARK: - 4.1 Liste Görünümü (In-Row Progress)
     private var scrollListView: some View {
         VStack(spacing: 0) {
@@ -692,38 +723,37 @@ struct LibraryView: View {
         }
     }
 
-    // MARK: - Özelleştirme Sheet'i (Dashboard Customization)
-    private var customizeDashboardSheet: some View {
-        NavigationStack {
-            List {
-                Section("Ana Sayfa Kartlarını Göster / Gizle") {
-                    Toggle(isOn: $showHomeReadingHero) {
-                        Label("Şu An Okunanlar Kartı", systemImage: "book.pages.fill")
-                    }
-                    Toggle(isOn: $showHomeGoalCard) {
-                        Label("Okuma Hedefi & Sayfa Kartı", systemImage: "chart.bar.fill")
-                    }
-                    Toggle(isOn: $showHomeQuoteCard) {
-                        Label("Öne Çıkan Alıntı Kartı", systemImage: "quote.opening")
-                    }
-                }
-
-                Section("Kütüphane İsmi") {
-                    HStack {
-                        Text("Başlık:")
-                        TextField("Kitaplığım", text: $profileName)
-                            .textFieldStyle(.roundedBorder)
-                    }
-                }
+    // MARK: - Bottom Customization Button Footer
+    private var customizeButtonFooter: some View {
+        Button {
+            showCustomizeSheet = true
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "slider.horizontal.3")
+                Text("Ana Sayfayı Özelleştir")
             }
-            .navigationTitle("Ana Sayfayı Özelleştir")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Bitti") { showCustomizeSheet = false }
-                }
-            }
+            .font(.subheadline.bold())
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 22)
+            .padding(.vertical, 12)
+            .background(Color(.secondarySystemGroupedBackground))
+            .clipShape(Capsule())
+            .overlay(
+                Capsule().stroke(Color(.separator).opacity(0.5), lineWidth: 1)
+            )
         }
+        .buttonStyle(.plain)
+        .padding(.top, 8)
+    }
+
+    // MARK: - Helpers for Section Ordering
+    private func getSections() -> [HomeDashboardSection] {
+        if let data = sectionOrderJson.data(using: .utf8),
+           let decoded = try? JSONDecoder().decode([HomeDashboardSection].self, from: data),
+           !decoded.isEmpty {
+            return decoded
+        }
+        return HomeDashboardSection.allCases
     }
 
     // MARK: - Scanner Sheet
@@ -749,5 +779,126 @@ struct LibraryView: View {
             onAuthorized: { showScannerSheet = true },
             onDenied: { showCameraDeniedAlert = true }
         )
+    }
+}
+
+// MARK: - Customize Dashboard Sheet with Section Reordering & Toggles
+struct CustomizeDashboardSheetView: View {
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("profileName") private var profileName: String = "Kitaplığım"
+    @AppStorage("showHomeReadingHero") private var showHomeReadingHero: Bool = true
+    @AppStorage("showHomeGoalCard") private var showHomeGoalCard: Bool = true
+    @AppStorage("showHomeCategoryLibrary") private var showHomeCategoryLibrary: Bool = true
+    @AppStorage("showHomeQuoteCard") private var showHomeQuoteCard: Bool = true
+    @AppStorage("homeSectionOrderJson") private var sectionOrderJson: String = ""
+
+    @State private var sections: [HomeDashboardSection] = []
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(sections) { section in
+                        HStack(spacing: 12) {
+                            Image(systemName: section.icon)
+                                .foregroundStyle(.indigo)
+                                .frame(width: 24)
+
+                            Text(section.title)
+                                .font(.body)
+
+                            Spacer()
+
+                            Toggle("", isOn: binding(for: section))
+                                .labelsHidden()
+                        }
+                    }
+                    .onMove(perform: moveSection)
+                } header: {
+                    Text("Bölüm Sıralaması & Gösterim")
+                } footer: {
+                    Text("Bölümleri sağdaki tutamaçlardan sürükleyerek ana sayfadaki sıralarını dilediğiniz gibi değiştirebilirsiniz.")
+                }
+
+                Section("Kütüphane İsmi") {
+                    HStack {
+                        Text("Başlık:")
+                        TextField("Kitaplığım", text: $profileName)
+                            .textFieldStyle(.roundedBorder)
+                    }
+                }
+
+                Section {
+                    Button(role: .destructive) {
+                        resetToDefault()
+                    } label: {
+                        HStack {
+                            Spacer()
+                            Text("Varsayılan Düzeni Geri Yükle")
+                            Spacer()
+                        }
+                    }
+                }
+            }
+            .environment(\.editMode, .constant(.active))
+            .navigationTitle("Ana Sayfayı Özelleştir")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Bitti") { dismiss() }
+                }
+            }
+            .onAppear {
+                loadSections()
+            }
+        }
+    }
+
+    private func loadSections() {
+        if let data = sectionOrderJson.data(using: .utf8),
+           let decoded = try? JSONDecoder().decode([HomeDashboardSection].self, from: data),
+           !decoded.isEmpty {
+            self.sections = decoded
+        } else {
+            self.sections = HomeDashboardSection.allCases
+        }
+    }
+
+    private func saveSections() {
+        if let data = try? JSONEncoder().encode(sections),
+           let json = String(data: data, encoding: .utf8) {
+            sectionOrderJson = json
+        }
+    }
+
+    private func moveSection(from source: IndexSet, to destination: Int) {
+        sections.move(fromOffsets: source, toOffset: destination)
+        saveSections()
+        HapticManager.impact(.light)
+    }
+
+    private func resetToDefault() {
+        withAnimation {
+            sections = HomeDashboardSection.allCases
+            showHomeReadingHero = true
+            showHomeGoalCard = true
+            showHomeCategoryLibrary = true
+            showHomeQuoteCard = true
+            saveSections()
+        }
+        HapticManager.notification(.warning)
+    }
+
+    private func binding(for section: HomeDashboardSection) -> Binding<Bool> {
+        switch section {
+        case .currentlyReading:
+            return $showHomeReadingHero
+        case .readingGoals:
+            return $showHomeGoalCard
+        case .categoryLibrary:
+            return $showHomeCategoryLibrary
+        case .featuredQuote:
+            return $showHomeQuoteCard
+        }
     }
 }
