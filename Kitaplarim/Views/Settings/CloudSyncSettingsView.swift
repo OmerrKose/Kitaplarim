@@ -15,7 +15,7 @@ struct CloudSyncSettingsView: View {
     @Query private var books: [Book]
     @Query private var lists: [LibraryList]
 
-    @State private var accountStatus: CKAccountStatus = .couldNotDetermine
+    @State private var accountStatus: ICloudAccountStatus = .couldNotDetermine
     @State private var isCheckingStatus = true
     @State private var isCreatingBackup = false
     @State private var isRestoring = false
@@ -278,14 +278,10 @@ struct CloudSyncSettingsView: View {
     // MARK: - Logic & Handlers
     private func refreshState() {
         isCheckingStatus = true
-        Task {
-            let status = await CloudBackupService.shared.checkAccountStatus()
-            await MainActor.run {
-                self.accountStatus = status
-                self.isCheckingStatus = false
-                self.availableBackups = CloudBackupService.shared.listLocalBackups()
-            }
-        }
+        let status = CloudBackupService.shared.checkAccountStatus()
+        self.accountStatus = status
+        self.isCheckingStatus = false
+        self.availableBackups = CloudBackupService.shared.listLocalBackups()
     }
 
     private func triggerCreateBackup() {
@@ -343,8 +339,7 @@ struct CloudSyncSettingsView: View {
         case .available: return "checkmark.icloud.fill"
         case .noAccount: return "xmark.icloud.fill"
         case .restricted: return "lock.icloud.fill"
-        case .couldNotDetermine, .temporarilyUnavailable: return "exclamationmark.icloud.fill"
-        @unknown default: return "icloud.fill"
+        case .couldNotDetermine: return "exclamationmark.icloud.fill"
         }
     }
 
@@ -352,8 +347,7 @@ struct CloudSyncSettingsView: View {
         switch accountStatus {
         case .available: return .green
         case .noAccount, .restricted: return .red
-        case .couldNotDetermine, .temporarilyUnavailable: return .orange
-        @unknown default: return .indigo
+        case .couldNotDetermine: return .orange
         }
     }
 
@@ -362,8 +356,7 @@ struct CloudSyncSettingsView: View {
         case .available: return "iCloud Hesabı Aktif ve Bağlı"
         case .noAccount: return "iCloud Girişi Bulunamadı (Cihaz Ayarlarını Kontrol Edin)"
         case .restricted: return "iCloud Erişimi Kısıtlı"
-        case .couldNotDetermine, .temporarilyUnavailable: return "iCloud Durumu Kontrol Edilemiyor"
-        @unknown default: return "Bilinmeyen Durum"
+        case .couldNotDetermine: return "iCloud Durumu Kontrol Edilemiyor"
         }
     }
 }

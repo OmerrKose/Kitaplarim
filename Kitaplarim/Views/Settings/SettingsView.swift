@@ -320,7 +320,6 @@ struct SettingsView: View {
                     infoRow("heart.fill",  .pink, "Geliştirici", "Ömer Köse")
                 }
             }
-            .padding(.bottom, 60)
             .navigationTitle("Ayarlar")
             .logViewAppearance("SettingsView")
             .alert("Tüm Kitaplar Silinsin mi?", isPresented: $showingDeleteAlert) {

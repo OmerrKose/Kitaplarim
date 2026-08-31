@@ -65,6 +65,14 @@ struct KitaplarimBackupData: Codable {
     }
 }
 
+// MARK: - iCloud Account Status Enum
+enum ICloudAccountStatus {
+    case available
+    case noAccount
+    case restricted
+    case couldNotDetermine
+}
+
 // MARK: - Cloud Backup Service
 @MainActor
 final class CloudBackupService {
@@ -75,12 +83,12 @@ final class CloudBackupService {
 
     private init() {}
 
-    // MARK: - CloudKit Status Check
-    func checkAccountStatus() async -> CKAccountStatus {
-        do {
-            return try await CKContainer.default().accountStatus()
-        } catch {
-            return .couldNotDetermine
+    // MARK: - Safe iCloud Status Check
+    func checkAccountStatus() -> ICloudAccountStatus {
+        if fileManager.ubiquityIdentityToken != nil {
+            return .available
+        } else {
+            return .noAccount
         }
     }
 
