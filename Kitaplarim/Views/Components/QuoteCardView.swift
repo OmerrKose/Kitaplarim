@@ -10,6 +10,7 @@ import SwiftUI
 struct QuoteCardView: View {
     let quote: BookQuote
     let bookTitle: String
+    var onShareVisualCard: (() -> Void)? = nil
     let onDelete: () -> Void
 
     @State private var copiedToast = false
@@ -49,6 +50,12 @@ struct QuoteCardView: View {
 
                     // Actions Menu (Copy, Share, Delete)
                     Menu {
+                        if let onShareVisualCard {
+                            Button(action: onShareVisualCard) {
+                                Label("Görsel Kart Olarak Paylaş (Story)", systemImage: "sparkles.rectangle.stack")
+                            }
+                        }
+
                         Button {
                             UIPasteboard.general.string = quote.text
                             withAnimation { copiedToast = true }
@@ -56,13 +63,13 @@ struct QuoteCardView: View {
                                 withAnimation { copiedToast = false }
                             }
                         } label: {
-                            Label("Kopyala", systemImage: "doc.on.doc")
+                            Label("Metni Kopyala", systemImage: "doc.on.doc")
                         }
 
                         ShareLink(
                             item: "\"\(quote.text)\"\n\n— \(bookTitle)"
                         ) {
-                            Label("Paylaş", systemImage: "square.and.arrow.up")
+                            Label("Metin Olarak Paylaş", systemImage: "square.and.arrow.up")
                         }
 
                         Divider()

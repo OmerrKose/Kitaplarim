@@ -15,6 +15,8 @@ struct BookDetailView: View {
     @Query(sort: \LibraryList.name) private var allLists: [LibraryList]
     @State private var showEditSheet = false
     @State private var showOCRScanner = false
+    @State private var showReadingSession = false
+    @State private var selectedQuoteForShare: BookQuote? = nil
     @State private var isEditingNotes = false
     @State private var notesText = ""
     @State private var pageInput = ""
@@ -154,6 +156,12 @@ struct BookDetailView: View {
                 }
             }
         }
+        .sheet(isPresented: $showReadingSession) {
+            ReadingSessionSheet(book: book)
+        }
+        .sheet(item: $selectedQuoteForShare) { quote in
+            QuoteShareSheet(quote: quote, book: book)
+        }
         .onAppear {
             notesText = book.personalNotes ?? ""
             pageInput = book.currentPage.map { String($0) } ?? ""
@@ -226,6 +234,25 @@ struct BookDetailView: View {
                 }
                 Spacer()
             }
+
+            Button {
+                showReadingSession = true
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "timer")
+                    Text("Okuma Seansı Başlat")
+                }
+                .font(.subheadline.bold())
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 10)
+                .background(
+                    LinearGradient(colors: [.indigo, .purple], startPoint: .leading, endPoint: .trailing)
+                )
+                .foregroundStyle(.white)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 4)
         }
         .padding(.horizontal)
         .padding(.vertical, 20)
@@ -324,7 +351,13 @@ struct BookDetailView: View {
             } else {
                 VStack(spacing: 10) {
                     ForEach(book.safeQuotes) { quote in
-                        QuoteCardView(quote: quote, bookTitle: book.title) {
+                        QuoteCardView(
+                            quote: quote,
+                            bookTitle: book.title,
+                            onShareVisualCard: {
+                                selectedQuoteForShare = quote
+                            }
+                        ) {
                             withAnimation {
                                 book.quotes?.removeAll(where: { $0.id == quote.id })
                             }

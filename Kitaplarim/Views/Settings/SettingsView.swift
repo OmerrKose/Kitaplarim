@@ -249,6 +249,22 @@ struct SettingsView: View {
 
                 // ─── Data Management ──────────────────────────────
                 Section {
+                    NavigationLink(destination: CloudSyncSettingsView()) {
+                        HStack {
+                            Image(systemName: "icloud.fill")
+                                .foregroundStyle(.blue)
+                                .frame(width: 28)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("iCloud & Senkronizasyon")
+                                    .fontWeight(.medium)
+                                Text("Bulut durumu, tam yedekleme & geri yükleme")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                        }
+                    }
+
                     NavigationLink(destination: ImportExportView()) {
                         HStack {
                             Image(systemName: "arrow.triangle.2.circlepath")
