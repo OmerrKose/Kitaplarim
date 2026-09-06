@@ -15,6 +15,19 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
     @State private var image: UIImage?
     @State private var isLoading = false
 
+    init(
+        url: URL?,
+        @ViewBuilder content: @escaping (Image) -> Content,
+        @ViewBuilder placeholder: @escaping () -> Placeholder
+    ) {
+        self.url = url
+        self.content = content
+        self.placeholder = placeholder
+        if let url, let cached = ImageCache.shared.memoryCachedImage(for: url) {
+            _image = State(initialValue: cached)
+        }
+    }
+
     var body: some View {
         Group {
             if let image = image {
@@ -30,56 +43,21 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
 
     private func loadImage() async {
         guard let url = url else { return }
-        if image != nil { return } // Already loaded
+        if image != nil { return } // Already loaded from memory in init
 
-        // 1. Check Memory Cache (Fast, Synchronous but actor call needs await in this context though memory cache accessor itself doesn't need to block long)
-        if let cachedImage = await ImageCache.shared.image(for: url) {
-            self.image = cachedImage
+        // 1. Check synchronous fast memory cache
+        if let cached = ImageCache.shared.memoryCachedImage(for: url) {
+            self.image = cached
             return
         }
 
         isLoading = true
 
-        // 2. Check Disk Cache (Async)
-        if let diskImage = await ImageCache.shared.loadFromDisk(for: url) {
-            // Check cancellation
-            if Task.isCancelled { return }
-
-            // Populate memory cache
-            await ImageCache.shared.insert(diskImage, for: url)
-            await MainActor.run {
-                self.image = diskImage
-                self.isLoading = false
-            }
-            return
-        }
-
-        // 3. Download (Network)
-        do {
-            // Check cancellation
-            if Task.isCancelled { return }
-
-            let (data, _) = try await URLSession.shared.data(from: url)
-
-            // Check cancellation
-            if Task.isCancelled { return }
-
-            if let uiImage = UIImage(data: data) {
-                await ImageCache.shared.insert(uiImage, for: url)
-                await MainActor.run {
-                    self.image = uiImage
-                    self.isLoading = false
-                }
-            } else {
-                await MainActor.run { self.isLoading = false }
-            }
-        } catch {
-            if !Task.isCancelled {
-                #if DEBUG
-                print("Failed to load image: \(error.localizedDescription)")
-                #endif
-            }
-            await MainActor.run { self.isLoading = false }
+        // 2. Load from disk or network with in-flight request deduplication
+        let loaded = await ImageCache.shared.loadOrDownload(from: url)
+        if !Task.isCancelled {
+            self.image = loaded
+            self.isLoading = false
         }
     }
 }

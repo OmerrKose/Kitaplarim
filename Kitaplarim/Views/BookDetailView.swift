@@ -28,14 +28,28 @@ struct BookDetailView: View {
 
                 // MARK: - Hero Cover & Title
                 VStack(spacing: 14) {
-                    BookCoverView(
-                        book: book,
-                        width: 150,
-                        height: 225,
-                        cornerRadius: 10,
-                        shadowRadius: 20,
-                        shadowY: 10
-                    )
+                    ZStack {
+                        // Ambient Glow Effect
+                        BookCoverView(
+                            book: book,
+                            width: 170,
+                            height: 250,
+                            cornerRadius: 12,
+                            shadowRadius: 0
+                        )
+                        .blur(radius: 36)
+                        .opacity(0.38)
+                        .scaleEffect(1.08)
+
+                        BookCoverView(
+                            book: book,
+                            width: 150,
+                            height: 225,
+                            cornerRadius: 10,
+                            shadowRadius: 20,
+                            shadowY: 10
+                        )
+                    }
 
                     VStack(spacing: 6) {
                         Text(book.title)
@@ -81,19 +95,48 @@ struct BookDetailView: View {
                     }
                 }
 
-                // MARK: - Status Picker Card
-                VStack(spacing: 0) {
-                    Picker(LocalizedStringKey("Status"), selection: $book.status) {
+                // MARK: - Status Picker Card (2x2 Grid)
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(LocalizedStringKey("Status"))
+                        .font(.caption.bold())
+                        .foregroundStyle(.secondary)
+
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                         ForEach(ReadingStatus.allCases) { status in
-                            Text(LocalizedStringKey(status.rawValue)).tag(status)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .onChange(of: book.status) { _, newStatus in
-                        if newStatus == .read && book.finishedDate == nil {
-                            book.finishedDate = Date()
-                        } else if newStatus != .read {
-                            book.finishedDate = nil
+                            let isSelected = book.status == status
+                            Button {
+                                withAnimation(.spring(response: 0.25)) {
+                                    book.status = status
+                                    if status == .read && book.finishedDate == nil {
+                                        book.finishedDate = Date()
+                                    } else if status != .read {
+                                        book.finishedDate = nil
+                                    }
+                                }
+                                HapticManager.selection()
+                            } label: {
+                                HStack(spacing: 8) {
+                                    Image(systemName: status.icon)
+                                        .font(.subheadline)
+                                    Text(LocalizedStringKey(status.rawValue))
+                                        .font(.caption.bold())
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.8)
+                                    Spacer(minLength: 0)
+                                }
+                                .padding(.horizontal, 12)
+                                .frame(height: 42)
+                                .background(
+                                    isSelected ? status.color.opacity(0.18) : Color(.tertiarySystemGroupedBackground)
+                                )
+                                .foregroundStyle(isSelected ? status.color : .primary)
+                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .stroke(isSelected ? status.color : Color(.separator).opacity(0.3), lineWidth: isSelected ? 1.5 : 0.8)
+                                )
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
                 }
@@ -133,6 +176,13 @@ struct BookDetailView: View {
                 detailsSection
                     .appCardStyle()
                     .padding(.horizontal, 16)
+
+                // MARK: - Reading Sessions Section
+                if !book.safeSessions.isEmpty {
+                    sessionsSection
+                        .appCardStyle()
+                        .padding(.horizontal, 16)
+                }
 
                 Spacer(minLength: 24)
             }
@@ -177,7 +227,13 @@ struct BookDetailView: View {
         }
         .onAppear {
             notesText = book.personalNotes ?? ""
-            pageInput = book.currentPage.map { String($0) } ?? ""
+            pageInput = String(book.currentPage ?? 0)
+        }
+        .onChange(of: book.currentPage) { _, newPage in
+            let pageStr = String(newPage ?? 0)
+            if pageInput != pageStr {
+                pageInput = pageStr
+            }
         }
         .background(Color(.systemGroupedBackground))
         .logViewAppearance("BookDetailView")
@@ -208,14 +264,8 @@ struct BookDetailView: View {
                         get: { Double(book.currentPage ?? 0) },
                         set: { newVal in
                             let page = Int(newVal)
-                            book.currentPage = page
+                            book.setProgress(to: page)
                             pageInput = String(page)
-                            if page >= Int(total) {
-                                withAnimation(.spring(response: 0.4)) {
-                                    book.status = .read
-                                    book.finishedDate = Date()
-                                }
-                            }
                         }
                     ),
                     in: 0...total, step: 1
@@ -224,21 +274,15 @@ struct BookDetailView: View {
             }
 
             HStack {
-                TextField(LocalizedStringKey("Page"), text: $pageInput)
+                TextField("0", text: $pageInput)
                     .keyboardType(.numberPad)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 80)
                     .onChange(of: pageInput) { _, val in
                         if let n = Int(val) {
-                            let tPages = totalPages ?? Int.max
-                            let clamped = max(0, min(n, tPages))
-                            book.currentPage = clamped
-                            if hasTotal && clamped >= tPages {
-                                withAnimation(.spring(response: 0.4)) {
-                                    book.status = .read
-                                    book.finishedDate = Date()
-                                }
-                            }
+                            book.setProgress(to: n)
+                        } else if val.isEmpty {
+                            book.setProgress(to: 0)
                         }
                     }
                 if let tp = totalPages {
@@ -247,6 +291,26 @@ struct BookDetailView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
+            }
+
+            if let paceText = book.estimatedRemainingReadingTimeText {
+                HStack(spacing: 8) {
+                    Image(systemName: "clock.badge.checkmark")
+                        .foregroundStyle(.indigo)
+                    Text("Tahmini Kalan Süre: \(paceText)")
+                        .font(.caption.bold())
+                        .foregroundStyle(.primary)
+                    if let pace = book.averageMinutesPerPage {
+                        Text("(~ \(String(format: "%.1f", pace)) dk/sayfa)")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(Color.indigo.opacity(0.08))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
             }
 
             Button {
@@ -286,6 +350,7 @@ struct BookDetailView: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - Description Section
@@ -508,6 +573,46 @@ struct BookDetailView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
+    }
+
+    // MARK: - Sessions Section View
+    private var sessionsSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label("Okuma Seansları (\(book.safeSessions.count))", systemImage: "clock.arrow.circlepath")
+                    .font(.headline)
+                Spacer()
+                if let pace = book.averageMinutesPerPage {
+                    Text("Ort. \(String(format: "%.1f", pace)) dk/sayfa")
+                        .font(.caption2.bold())
+                        .foregroundStyle(.indigo)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Color.indigo.opacity(0.1))
+                        .clipShape(Capsule())
+                }
+            }
+
+            ForEach(book.safeSessions.sorted(by: { $0.date > $1.date }).prefix(5)) { s in
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(s.pagesRead) sayfa okundu (s. \(s.startPage) - \(s.endPage))")
+                            .font(.subheadline.bold())
+                        Text(s.date.formatted(date: .abbreviated, time: .shortened))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Text(s.formattedDuration)
+                        .font(.subheadline.bold())
+                        .foregroundStyle(.indigo)
+                }
+                .padding(.vertical, 4)
+                if s.id != book.safeSessions.sorted(by: { $0.date > $1.date }).prefix(5).last?.id {
+                    Divider()
+                }
+            }
+        }
     }
 
     // MARK: - Helpers

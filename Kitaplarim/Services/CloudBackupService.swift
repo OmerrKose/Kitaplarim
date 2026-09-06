@@ -46,6 +46,8 @@ struct KitaplarimBackupData: Codable {
         let currentPage: Int?
         let quotes: [QuoteBackupItem]?
         let listNames: [String]?
+        let thumbnailURL: String?
+        let coverImageBase64: String?
     }
 
     struct QuoteBackupItem: Codable {
@@ -157,7 +159,9 @@ final class CloudBackupService {
                 personalNotes: book.personalNotes,
                 currentPage: book.currentPage,
                 quotes: quoteItems,
-                listNames: listNames
+                listNames: listNames,
+                thumbnailURL: book.thumbnailURL?.absoluteString,
+                coverImageBase64: book.coverImageData?.base64EncodedString()
             )
         }
 
@@ -284,6 +288,13 @@ final class CloudBackupService {
                 personalNotes: bItem.personalNotes,
                 currentPage: bItem.currentPage
             )
+
+            if let thumbString = bItem.thumbnailURL, let url = URL(string: thumbString) {
+                newBook.thumbnailURL = url
+            }
+            if let b64 = bItem.coverImageBase64, let data = Data(base64Encoded: b64) {
+                newBook.coverImageData = data
+            }
 
             // Restore quotes
             if let qItems = bItem.quotes {

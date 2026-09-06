@@ -53,6 +53,8 @@ final class Book {
 
     // Relationships
     var lists: [LibraryList]?
+    @Relationship(deleteRule: .cascade, inverse: \ReadingSession.book)
+    var sessions: [ReadingSession]?
 
     // Computed helpers for cleaner access
     var safeCategories: [String] { categories ?? [] }
@@ -61,6 +63,54 @@ final class Book {
     var safeLanguages: [String] { languages ?? [] }
     var safeAuthors: [String] { authors.isEmpty ? [] : authors } // authors is non-optional already
     var safeQuotes: [BookQuote] { quotes ?? [] }
+    var safeSessions: [ReadingSession] { sessions ?? [] }
+
+    /// Average reading speed in minutes per page based on past sessions
+    var averageMinutesPerPage: Double? {
+        let valid = safeSessions.filter { $0.pagesRead > 0 && $0.durationSeconds >= 30 }
+        guard !valid.isEmpty else { return nil }
+        let totalMins = valid.reduce(0.0) { $0 + ($1.durationSeconds / 60.0) }
+        let totalPages = valid.reduce(0) { $0 + $1.pagesRead }
+        guard totalPages > 0 else { return nil }
+        return totalMins / Double(totalPages)
+    }
+
+    /// Estimated remaining reading time formatted (e.g. "2 sa 15 dk")
+    var estimatedRemainingReadingTimeText: String? {
+        guard let total = pageCount, let current = currentPage, total > current,
+              let pace = averageMinutesPerPage else { return nil }
+        let remainingPages = total - current
+        let totalMinutes = Int(Double(remainingPages) * pace)
+        guard totalMinutes > 0 else { return nil }
+        if totalMinutes >= 60 {
+            let hours = totalMinutes / 60
+            let mins = totalMinutes % 60
+            return "\(hours) sa \(mins) dk"
+        } else {
+            return "\(totalMinutes) dk"
+        }
+    }
+
+    /// Safely updates reading progress and automatically adjusts status and finishedDate
+    func setProgress(to page: Int) {
+        let maxPages = pageCount ?? Int.max
+        let clamped = max(0, min(page, maxPages))
+        self.currentPage = clamped
+
+        if let total = pageCount, clamped >= total {
+            if self.status != .read {
+                self.status = .read
+                self.finishedDate = Date()
+            }
+        } else if clamped > 0 && self.status == .wantToRead {
+            self.status = .reading
+        }
+    }
+
+    /// Increments reading progress by a delta
+    func incrementProgress(by delta: Int) {
+        setProgress(to: (currentPage ?? 0) + delta)
+    }
 
     init(
         id: UUID = UUID(),
@@ -129,6 +179,7 @@ enum ReadingStatus: String, Codable, CaseIterable, Identifiable {
     case wantToRead = "Want to Read"
     case reading = "Reading"
     case read = "Read"
+    case didNotFinish = "Did Not Finish"
 
     var id: String { rawValue }
 }

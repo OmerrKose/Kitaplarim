@@ -274,17 +274,21 @@ struct ReadingSessionSheet: View {
         timerActive = false
         HapticManager.notification(.success)
 
-        if endPage > (book.currentPage ?? 0) {
-            book.currentPage = endPage
-            if book.status == .wantToRead {
-                book.status = .reading
-            }
-            if let total = book.pageCount, endPage >= total {
-                book.status = .read
-                book.finishedDate = Date()
-            }
-            try? modelContext.save()
+        // Persist dedicated ReadingSession record if time was spent or pages were logged
+        if elapsedTime >= 15 || endPage > startPage {
+            let session = ReadingSession(
+                durationSeconds: elapsedTime,
+                startPage: startPage,
+                endPage: endPage,
+                book: book
+            )
+            modelContext.insert(session)
         }
+
+        if endPage > (book.currentPage ?? 0) {
+            book.setProgress(to: endPage)
+        }
+        try? modelContext.save()
 
         showSummary = true
     }

@@ -39,7 +39,7 @@ struct OpenLibrarySearchDoc: Codable {
             publisher: publisher?.first,
             publishedDate: first_publish_year.map { String($0) },
             pageCount: number_of_pages_median,
-            genre: subject?.first,
+            genre: BookGenreNormalizer.firstValidGenre(from: subject),
             thumbnailURL: coverURL,
             isbn13: isbn13
         )
@@ -69,7 +69,7 @@ struct OpenLibraryBookData: Codable {
             publisher: publishers?.first?.name,
             publishedDate: publish_date,
             pageCount: number_of_pages,
-            genre: subjects?.first?.name,
+            genre: BookGenreNormalizer.firstValidGenre(from: subjects?.map { $0.name }),
             thumbnailURL: coverURL,
             isbn13: isbn13
         )

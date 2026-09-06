@@ -12,7 +12,6 @@ struct LibraryBookCard: View {
     let book: Book
 
     private let coverHeight: CGFloat = 215
-    @State private var isPressed = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -104,12 +103,5 @@ struct LibraryBookCard: View {
         .background(Color(.secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .shadow(color: .black.opacity(0.04), radius: 6, x: 0, y: 2)
-        .scaleEffect(isPressed ? 0.97 : 1.0)
-        .animation(AppAnimation.springSnappy, value: isPressed)
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { _ in isPressed = true }
-                .onEnded { _ in isPressed = false }
-        )
     }
 }

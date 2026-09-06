@@ -27,6 +27,11 @@ struct GenreDistribution: Identifiable, Equatable {
     let name: String
     let count: Int
     let color: Color
+    let books: [Book]
+
+    static func == (lhs: GenreDistribution, rhs: GenreDistribution) -> Bool {
+        lhs.name == rhs.name && lhs.count == rhs.count && lhs.color == rhs.color
+    }
 }
 
 struct RatingDistribution: Identifiable, Equatable {
@@ -42,6 +47,7 @@ final class StatisticsViewModel {
     private(set) var readBooks: Int = 0
     private(set) var readingBooks: Int = 0
     private(set) var wantToReadBooks: Int = 0
+    private(set) var didNotFinishBooks: Int = 0
 
     // Advanced analytics
     private(set) var totalPagesRead: Int = 0
@@ -62,7 +68,8 @@ final class StatisticsViewModel {
         let readList = books.filter { $0.status == .read }
         readBooks = readList.count
         readingBooks = books.filter { $0.status == .reading }.count
-        wantToReadBooks = totalBooks - readBooks - readingBooks
+        wantToReadBooks = books.filter { $0.status == .wantToRead }.count
+        didNotFinishBooks = books.filter { $0.status == .didNotFinish }.count
 
         // Total pages read calculation:
         totalPagesRead = books.reduce(0) { sum, book in
@@ -125,25 +132,32 @@ final class StatisticsViewModel {
         }
 
         // Top Genres / Categories
-        var categoryMap = [String: Int]()
-        for book in readList {
+        // Prefer books read in the selected year, but fall back to all read books if none in this year
+        let booksForGenres = yearBooks.isEmpty ? readList : yearBooks
+        var categoryMap = [String: [Book]]()
+        for book in booksForGenres {
             let categories = book.safeCategories.isEmpty ? (book.genre != nil ? [book.genre!] : []) : book.safeCategories
             for category in categories {
                 let trimmed = category.trimmingCharacters(in: .whitespacesAndNewlines)
                 if !trimmed.isEmpty {
-                    categoryMap[trimmed, default: 0] += 1
+                    if categoryMap[trimmed] == nil {
+                        categoryMap[trimmed] = []
+                    }
+                    if !categoryMap[trimmed]!.contains(where: { $0.id == book.id }) {
+                        categoryMap[trimmed]!.append(book)
+                    }
                 }
             }
         }
 
         let palette: [Color] = [.indigo, .purple, .teal, .blue, .orange, .pink, .green, .mint]
         var colorIndex = 0
-        topGenres = categoryMap.sorted(by: { $0.value > $1.value })
+        topGenres = categoryMap.sorted(by: { $0.value.count > $1.value.count })
             .prefix(5)
-            .map { key, value in
+            .map { key, bookList in
                 let color = palette[colorIndex % palette.count]
                 colorIndex += 1
-                return GenreDistribution(name: key, count: value, color: color)
+                return GenreDistribution(name: key, count: bookList.count, color: color, books: bookList)
             }
 
         // Rating Distribution (1 to 5 stars)

@@ -40,15 +40,31 @@ struct BookSelectionView: View {
         NavigationStack {
             List {
                 ForEach(filteredBooks) { book in
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 12) {
+                        BookCoverView(book: book, width: 42, height: 62, cornerRadius: 6, shadowRadius: 3)
+
+                        VStack(alignment: .leading, spacing: 3) {
                             Text(book.title)
-                                .font(.headline)
+                                .font(.subheadline.bold())
                                 .lineLimit(2)
                             if !book.authors.isEmpty {
                                 Text(book.authors.joined(separator: ", "))
-                                    .font(.subheadline)
+                                    .font(.caption)
                                     .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
+                            HStack(spacing: 6) {
+                                if let pages = book.pageCount, pages > 0 {
+                                    Text("\(pages) sf")
+                                        .font(.caption2)
+                                        .foregroundStyle(.tertiary)
+                                }
+                                if let genre = book.genre ?? book.categories?.first {
+                                    Text("• \(genre)")
+                                        .font(.caption2)
+                                        .foregroundStyle(.tertiary)
+                                        .lineLimit(1)
+                                }
                             }
                         }
 
@@ -60,10 +76,11 @@ struct BookSelectionView: View {
                                 .font(.title3)
                         } else {
                             Image(systemName: "circle")
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.secondary.opacity(0.6))
                                 .font(.title3)
                         }
                     }
+                    .padding(.vertical, 3)
                     .contentShape(Rectangle())
                     .onTapGesture {
                         toggleSelection(for: book)

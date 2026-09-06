@@ -202,10 +202,21 @@ struct EditListView: View {
                 Section("Kitaplar") {
                     if let books = list.books, !books.isEmpty {
                         ForEach(books) { book in
-                            HStack(spacing: 8) {
-                                Image(systemName: "book.closed").foregroundStyle(.secondary)
-                                Text(book.title).lineLimit(1)
+                            HStack(spacing: 12) {
+                                BookCoverView(book: book, width: 34, height: 50, cornerRadius: 4, shadowRadius: 2)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(book.title)
+                                        .font(.subheadline.bold())
+                                        .lineLimit(1)
+                                    if !book.authors.isEmpty {
+                                        Text(book.authors.joined(separator: ", "))
+                                            .font(.caption2)
+                                            .foregroundStyle(.secondary)
+                                            .lineLimit(1)
+                                    }
+                                }
                             }
+                            .padding(.vertical, 2)
                         }
                         .onDelete(perform: deleteBooks)
                     } else {

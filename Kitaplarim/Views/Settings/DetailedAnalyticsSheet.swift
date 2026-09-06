@@ -15,11 +15,18 @@ enum ChartMetric: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+enum DetailedChartStyle: String, CaseIterable, Identifiable {
+    case bar = "Çubuk"
+    case line = "Çizgi"
+    var id: String { rawValue }
+}
+
 struct DetailedAnalyticsSheet: View {
     @Query private var books: [Book]
     @Environment(\.dismiss) private var dismiss
 
     @State private var chartMetric: ChartMetric = .pages
+    @State private var chartStyle: DetailedChartStyle = .bar
     @State private var selectedMonthName: String? = nil
     @State private var selectedYear: Int = Calendar.current.component(.year, from: Date())
 
@@ -155,31 +162,77 @@ struct DetailedAnalyticsSheet: View {
                         statBox(title: "Ort. Sayfa / Kitap", value: totalYearBooks > 0 ? "\(totalYearPages / totalYearBooks)" : "0", icon: "chart.bar.fill", color: .teal)
                     }
 
+                    // ─── Daily Reading Streak Heatmap ─────────────────────────
+                    ReadingHeatmapView()
+
                     // ─── Interactive Monthly Bar Chart Card ────────────────────
                     VStack(alignment: .leading, spacing: AppSpacing.md) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(chartMetric == .books ? "Aylık Kitap Sayısı" : "Aylık Okunan Sayfa")
-                                .font(.headline)
-                            Text("Detayları ve o ay okunan kitapları görmek için bir çubuğa dokunun.")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                        HStack {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(chartMetric == .books ? "Aylık Kitap Sayısı" : "Aylık Okunan Sayfa")
+                                    .font(.headline)
+                                Text(chartStyle == .bar ? "Detayları görmek için bir çubuğa dokunun." : "Aylık değişim ve eğilim çizgisi.")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Picker("Grafik Türü", selection: $chartStyle) {
+                                ForEach(DetailedChartStyle.allCases) { style in
+                                    Text(style.rawValue).tag(style)
+                                }
+                            }
+                            .pickerStyle(.segmented)
+                            .frame(width: 140)
                         }
 
                         Chart(monthlyData, id: \.monthIndex) { item in
                             let value = chartMetric == .books ? item.bookCount : item.pageCount
-                            BarMark(
-                                x: .value("Ay", item.shortName),
-                                y: .value(chartMetric.rawValue, value)
-                            )
-                            .foregroundStyle(
-                                selectedMonthName == item.shortName
-                                    ? LinearGradient(colors: [.purple, .indigo], startPoint: .bottom, endPoint: .top)
-                                    : (chartMetric == .books
-                                        ? LinearGradient(colors: [.indigo.opacity(0.8), .indigo.opacity(0.4)], startPoint: .bottom, endPoint: .top)
-                                        : LinearGradient(colors: [.purple.opacity(0.8), .purple.opacity(0.4)], startPoint: .bottom, endPoint: .top))
-                            )
-                            .cornerRadius(6)
+                            if chartStyle == .bar {
+                                BarMark(
+                                    x: .value("Ay", item.shortName),
+                                    y: .value(chartMetric.rawValue, value)
+                                )
+                                .foregroundStyle(
+                                    selectedMonthName == item.shortName
+                                        ? LinearGradient(colors: [.purple, .indigo], startPoint: .bottom, endPoint: .top)
+                                        : (chartMetric == .books
+                                            ? LinearGradient(colors: [.indigo.opacity(0.8), .indigo.opacity(0.4)], startPoint: .bottom, endPoint: .top)
+                                            : LinearGradient(colors: [.purple.opacity(0.8), .purple.opacity(0.4)], startPoint: .bottom, endPoint: .top))
+                                )
+                                .cornerRadius(6)
+                            } else {
+                                AreaMark(
+                                    x: .value("Ay", item.shortName),
+                                    y: .value(chartMetric.rawValue, value)
+                                )
+                                .foregroundStyle(
+                                    LinearGradient(
+                                        colors: [
+                                            (chartMetric == .books ? Color.indigo : Color.purple).opacity(0.35),
+                                            (chartMetric == .books ? Color.indigo : Color.purple).opacity(0.02)
+                                        ],
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    )
+                                )
+                                .interpolationMethod(.catmullRom)
+
+                                LineMark(
+                                    x: .value("Ay", item.shortName),
+                                    y: .value(chartMetric.rawValue, value)
+                                )
+                                .foregroundStyle(chartMetric == .books ? Color.indigo : Color.purple)
+                                .lineStyle(StrokeStyle(lineWidth: 3))
+                                .interpolationMethod(.catmullRom)
+
+                                PointMark(
+                                    x: .value("Ay", item.shortName),
+                                    y: .value(chartMetric.rawValue, value)
+                                )
+                                .foregroundStyle(selectedMonthName == item.shortName ? .primary : (chartMetric == .books ? Color.indigo : Color.purple))
+                            }
                         }
+                        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: chartStyle)
                         .frame(height: 220)
                         .chartYAxis {
                             AxisMarks(position: .leading)
@@ -270,7 +323,7 @@ struct DetailedAnalyticsSheet: View {
                         .appCardStyle()
                     }
 
-                    // ─── Top Publishers Chart ────────────────────────────────────
+                    // ─── Top Publishers Ranking Card ────────────────────────────
                     if !topPublishersData.isEmpty {
                         VStack(alignment: .leading, spacing: AppSpacing.md) {
                             HStack {
@@ -279,15 +332,51 @@ struct DetailedAnalyticsSheet: View {
                                 Spacer()
                             }
 
-                            Chart(topPublishersData, id: \.name) { item in
-                                BarMark(
-                                    x: .value("Kitap Sayısı", item.count),
-                                    y: .value("Yayınevi", item.name)
-                                )
-                                .foregroundStyle(LinearGradient(colors: [.orange, .purple], startPoint: .leading, endPoint: .trailing))
-                                .cornerRadius(4)
+                            let maxCount = topPublishersData.map(\.count).max() ?? 1
+
+                            VStack(spacing: 12) {
+                                ForEach(Array(topPublishersData.enumerated()), id: \.element.name) { index, item in
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        HStack {
+                                            Text("#\(index + 1)")
+                                                .font(.caption.bold())
+                                                .foregroundStyle(index == 0 ? .orange : (index == 1 ? .indigo : .secondary))
+                                                .frame(width: 24, alignment: .leading)
+
+                                            Text(item.name)
+                                                .font(.subheadline.weight(.medium))
+                                                .foregroundStyle(.primary)
+                                                .lineLimit(1)
+
+                                            Spacer()
+
+                                            Text("\(item.count) kitap")
+                                                .font(.caption.bold())
+                                                .foregroundStyle(.secondary)
+                                        }
+
+                                        GeometryReader { geo in
+                                            let ratio = CGFloat(item.count) / CGFloat(maxCount)
+                                            ZStack(alignment: .leading) {
+                                                Capsule()
+                                                    .fill(Color(.tertiarySystemGroupedBackground))
+                                                    .frame(height: 8)
+
+                                                Capsule()
+                                                    .fill(
+                                                        LinearGradient(
+                                                            colors: [.orange, .purple],
+                                                            startPoint: .leading,
+                                                            endPoint: .trailing
+                                                        )
+                                                    )
+                                                    .frame(width: max(16, geo.size.width * ratio), height: 8)
+                                            }
+                                        }
+                                        .frame(height: 8)
+                                    }
+                                }
                             }
-                            .frame(height: CGFloat(topPublishersData.count * 36 + 20))
                         }
                         .appCardStyle()
                     }

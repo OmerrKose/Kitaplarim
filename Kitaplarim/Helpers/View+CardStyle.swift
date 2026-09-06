@@ -15,6 +15,7 @@ struct AppCardModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(padding)
             .background(
                 RoundedRectangle(cornerRadius: cornerRadius)

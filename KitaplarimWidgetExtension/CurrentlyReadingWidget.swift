@@ -253,8 +253,18 @@ public struct CurrentlyReadingWidgetView: View {
 
     // MARK: - Helpers
     private func coverThumbnail(_ book: CurrentlyReadingWidgetData, width: CGFloat, height: CGFloat) -> some View {
-        Group {
-            if let data = book.coverImageData, let uiImage = UIImage(data: data) {
+        let loadedImage: UIImage? = {
+            if let fileURL = book.coverFileURL, let img = UIImage(contentsOfFile: fileURL.path) {
+                return img
+            }
+            if let data = book.coverImageData, let img = UIImage(data: data) {
+                return img
+            }
+            return nil
+        }()
+
+        return Group {
+            if let uiImage = loadedImage {
                 Image(uiImage: uiImage)
                     .resizable()
                     .aspectRatio(contentMode: .fill)

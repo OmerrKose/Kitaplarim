@@ -58,6 +58,7 @@ final class WidgetDataSyncService: @unchecked Sendable {
                 currentPage: newPage,
                 totalPages: item.totalPages,
                 coverImageData: item.coverImageData,
+                coverFilename: item.coverFilename,
                 genre: item.genre
             )
 

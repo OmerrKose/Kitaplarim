@@ -14,13 +14,28 @@ final class WidgetDataSyncService: @unchecked Sendable {
     static let appGroupIdentifier = "group.com.omerkose.Kitaplarim"
     static let storageKey = "kitaplarim_widget_payload"
 
+    static var sharedContainerURL: URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupIdentifier)
+    }
+
+    static var coversDirectoryURL: URL? {
+        guard let container = sharedContainerURL else { return nil }
+        let dir = container.appendingPathComponent("WidgetCovers", isDirectory: true)
+        if !FileManager.default.fileExists(atPath: dir.path) {
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        }
+        return dir
+    }
+
     private var userDefaults: UserDefaults {
         UserDefaults(suiteName: Self.appGroupIdentifier) ?? UserDefaults.standard
     }
 
+    private var debounceSyncTask: Task<Void, Never>?
+
     private init() {}
 
-    /// Syncs SwiftData books state to the shared widget payload
+    /// Syncs SwiftData books state to the shared widget payload with file-based cover caching
     @MainActor
     func sync(
         books: [Book],
@@ -30,16 +45,29 @@ final class WidgetDataSyncService: @unchecked Sendable {
         let currentYear = goalsYear
         let targetGoal = goalTarget > 0 ? goalTarget : 20
 
-        // 1. Filter currently reading books
+        // 1. Filter currently reading books and persist covers to shared file storage
         let readingBooks = books.filter { $0.status == .reading }
+        let coversDir = Self.coversDirectoryURL
+
         let readingDataList: [CurrentlyReadingWidgetData] = readingBooks.map { book in
-            CurrentlyReadingWidgetData(
+            var filename: String? = nil
+            if let coverData = book.coverImageData, let coversDir {
+                let file = "cover_\(book.id.uuidString).jpg"
+                let targetURL = coversDir.appendingPathComponent(file)
+                if !FileManager.default.fileExists(atPath: targetURL.path) {
+                    try? coverData.write(to: targetURL)
+                }
+                filename = file
+            }
+
+            return CurrentlyReadingWidgetData(
                 id: book.id,
                 title: book.title,
                 author: book.authors.first ?? "Bilinmeyen Yazar",
                 currentPage: book.currentPage ?? 0,
                 totalPages: book.pageCount ?? 0,
-                coverImageData: book.coverImageData,
+                coverImageData: nil, // Omitting raw data from UserDefaults payload to keep it lean (<1KB)
+                coverFilename: filename,
                 genre: book.genre ?? book.categories?.first
             )
         }
@@ -125,6 +153,7 @@ final class WidgetDataSyncService: @unchecked Sendable {
                 currentPage: newPage,
                 totalPages: item.totalPages,
                 coverImageData: item.coverImageData,
+                coverFilename: item.coverFilename,
                 genre: item.genre
             )
 

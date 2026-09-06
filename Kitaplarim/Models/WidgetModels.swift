@@ -15,7 +15,14 @@ public struct CurrentlyReadingWidgetData: Codable, Identifiable, Sendable {
     public let currentPage: Int
     public let totalPages: Int
     public let coverImageData: Data?
+    public let coverFilename: String?
     public let genre: String?
+
+    public var coverFileURL: URL? {
+        guard let coverFilename else { return nil }
+        guard let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.com.omerkose.Kitaplarim") else { return nil }
+        return container.appendingPathComponent("WidgetCovers", isDirectory: true).appendingPathComponent(coverFilename)
+    }
 
     public var progress: Double {
         guard totalPages > 0 else { return 0.0 }
@@ -33,6 +40,7 @@ public struct CurrentlyReadingWidgetData: Codable, Identifiable, Sendable {
         currentPage: Int,
         totalPages: Int,
         coverImageData: Data? = nil,
+        coverFilename: String? = nil,
         genre: String? = nil
     ) {
         self.id = id
@@ -41,6 +49,7 @@ public struct CurrentlyReadingWidgetData: Codable, Identifiable, Sendable {
         self.currentPage = currentPage
         self.totalPages = totalPages
         self.coverImageData = coverImageData
+        self.coverFilename = coverFilename
         self.genre = genre
     }
 

@@ -184,12 +184,14 @@ struct CSVImportExportService {
                 case .read: return "Okundu"
                 case .reading: return "Okunuyor"
                 case .wantToRead: return "Okunacak"
+                case .didNotFinish: return "Yarım Bırakıldı"
                 }
             } else {
                 switch status {
                 case .read: return "Read"
                 case .reading: return "Currently Reading"
                 case .wantToRead: return "Want to Read"
+                case .didNotFinish: return "Did Not Finish"
                 }
             }
         }

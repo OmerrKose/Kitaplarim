@@ -12,13 +12,15 @@ import CryptoKit
 actor ImageCache {
     static let shared = ImageCache()
     
+    // NSCache is inherently thread-safe across concurrent threads
     private let memoryCache = NSCache<NSString, UIImage>()
     private let fileManager = FileManager.default
     private let cacheDirectory: URL
+    private var inFlightTasks: [URL: Task<UIImage?, Never>] = [:]
     
     init(cacheDirectory: URL? = nil) {
-        memoryCache.countLimit = 100
-        memoryCache.totalCostLimit = 1024 * 1024 * 50 // 50 MB
+        memoryCache.countLimit = 150
+        memoryCache.totalCostLimit = 1024 * 1024 * 60 // 60 MB
         
         if let dir = cacheDirectory {
             self.cacheDirectory = dir
@@ -30,27 +32,78 @@ actor ImageCache {
         try? FileManager.default.createDirectory(at: self.cacheDirectory, withIntermediateDirectories: true)
     }
     
-    // MARK: - Memory Cache
+    // MARK: - Synchronous Fast Memory Cache (Zero context-switching / no actor hopping)
+    
+    nonisolated func memoryCachedImage(for url: URL) -> UIImage? {
+        memoryCache.object(forKey: url.absoluteString as NSString)
+    }
     
     func image(for url: URL) -> UIImage? {
-        memoryCache.object(forKey: url.absoluteString as NSString)
+        memoryCachedImage(for: url)
+    }
+    
+    // MARK: - In-Flight Deduplication & Disk Loading
+    
+    func loadOrDownload(from url: URL) async -> UIImage? {
+        // 1. Check memory
+        if let memoryImage = memoryCachedImage(for: url) {
+            return memoryImage
+        }
+        
+        // 2. Return in-flight task if already downloading
+        if let ongoing = inFlightTasks[url] {
+            return await ongoing.value
+        }
+        
+        // 3. Start download task
+        let task = Task<UIImage?, Never> { [weak self] in
+            guard let self else { return nil }
+            // Check disk first
+            let fileURL = await self.diskURL(for: url)
+            if let data = try? Data(contentsOf: fileURL), let diskImage = UIImage(data: data) {
+                await self.insert(diskImage, rawData: nil, for: url)
+                return diskImage
+            }
+            
+            // Download from network
+            do {
+                var request = URLRequest(url: url)
+                request.timeoutInterval = 15
+                let (data, response) = try await URLSession.shared.data(for: request)
+                if let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200,
+                   let image = UIImage(data: data) {
+                    await self.insert(image, rawData: data, for: url)
+                    return image
+                }
+            } catch {
+                #if DEBUG
+                print("[ImageCache] Download failed for \(url): \(error)")
+                #endif
+            }
+            return nil
+        }
+        
+        inFlightTasks[url] = task
+        let result = await task.value
+        inFlightTasks.removeValue(forKey: url)
+        return result
     }
     
     // MARK: - Disk Cache
     
-    func loadFromDisk(for url: URL) async -> UIImage? {
+    func loadFromDisk(for url: URL) -> UIImage? {
         let fileURL = diskURL(for: url)
-        return await Task.detached(priority: .background) {
-            guard let data = try? Data(contentsOf: fileURL) else { return nil }
-            return UIImage(data: data)
-        }.value
+        guard let data = try? Data(contentsOf: fileURL) else { return nil }
+        return UIImage(data: data)
     }
     
-    func insert(_ image: UIImage, for url: URL) {
+    func insert(_ image: UIImage, rawData: Data? = nil, for url: URL) {
         memoryCache.setObject(image, forKey: url.absoluteString as NSString)
         let fileURL = diskURL(for: url)
         Task.detached(priority: .background) {
-            if let data = image.jpegData(compressionQuality: 0.8) {
+            if let rawData {
+                try? rawData.write(to: fileURL)
+            } else if let data = image.jpegData(compressionQuality: 0.85) {
                 try? data.write(to: fileURL)
             }
         }

@@ -22,28 +22,31 @@ struct StatDetailView: View {
 
     private var title: LocalizedStringKey {
         switch status {
-        case .read:       return "Read"
-        case .reading:    return "Reading"
-        case .wantToRead: return "Want to Read"
-        case nil:         return "Total Books"
+        case .read:         return "Read"
+        case .reading:      return "Reading"
+        case .wantToRead:   return "Want to Read"
+        case .didNotFinish: return "Did Not Finish"
+        case nil:           return "Total Books"
         }
     }
 
     private var icon: String {
         switch status {
-        case .read:       return "checkmark.circle.fill"
-        case .reading:    return "book.fill"
-        case .wantToRead: return "bookmark.fill"
-        case nil:         return "books.vertical.fill"
+        case .read:         return "checkmark.circle.fill"
+        case .reading:      return "book.fill"
+        case .wantToRead:   return "bookmark.fill"
+        case .didNotFinish: return "bookmark.slash.fill"
+        case nil:           return "books.vertical.fill"
         }
     }
 
     private var color: Color {
         switch status {
-        case .read:       return .green
-        case .reading:    return .blue
-        case .wantToRead: return .orange
-        case nil:         return .indigo
+        case .read:         return .green
+        case .reading:      return .blue
+        case .wantToRead:   return .orange
+        case .didNotFinish: return .purple
+        case nil:           return .indigo
         }
     }
 

@@ -95,6 +95,13 @@ struct BadgeItemCell: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
 
+                Text(badge.description)
+                    .font(.system(size: 9))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                    .frame(height: 24, alignment: .top)
+
                 if !badge.isUnlocked {
                     ProgressView(value: badge.progressFraction)
                         .tint(.orange)

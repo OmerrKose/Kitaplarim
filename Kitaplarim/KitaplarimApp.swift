@@ -22,6 +22,7 @@ struct KitaplarimApp: App {
         let schema = Schema([
             Book.self,
             LibraryList.self,
+            ReadingSession.self,
         ])
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
 

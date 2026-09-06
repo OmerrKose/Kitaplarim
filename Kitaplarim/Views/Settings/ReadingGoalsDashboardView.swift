@@ -12,9 +12,24 @@ import Charts
 struct ReadingGoalsDashboardView: View {
     @Query private var books: [Book]
 
+    enum DashboardChartMetric: String, CaseIterable, Identifiable {
+        case books = "Kitap Sayısı"
+        case pages = "Okunan Sayfa"
+        var id: String { rawValue }
+    }
+
+    enum DashboardChartStyle: String, CaseIterable, Identifiable {
+        case bar = "Çubuk"
+        case line = "Çizgi"
+        var id: String { rawValue }
+    }
+
     @State private var statsVM = StatisticsViewModel()
     @State private var selectedYear: Int = Calendar.current.component(.year, from: Date())
     @State private var showDetailedAnalytics = false
+    @State private var chartMetric: DashboardChartMetric = .books
+    @State private var chartStyle: DashboardChartStyle = .bar
+    @State private var expandedGenreName: String? = nil
     @AppStorage("yearlyReadingGoal_2026") private var yearlyGoal2026: Int = 12
     @AppStorage("yearlyReadingGoal_2025") private var yearlyGoal2025: Int = 12
 
@@ -99,77 +114,225 @@ struct ReadingGoalsDashboardView: View {
                 VStack(alignment: .leading, spacing: AppSpacing.md) {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            HStack {
-                                Text("Aylık Okuma Grafiği")
-                                    .font(.headline)
-                                Image(systemName: "arrow.up.left.and.arrow.down.right")
-                                    .font(.caption2)
-                                    .foregroundStyle(.indigo)
-                            }
-                            Text("\(String(selectedYear)) Yılı Tamamlanan Kitaplar (Detay için dokunun)")
+                            Text("Aylık Okuma Grafiği")
+                                .font(.headline)
+                            Text("\(String(selectedYear)) Yılı Aktivitesi")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Image(systemName: "chart.bar.fill")
+                        Button {
+                            showDetailedAnalytics = true
+                        } label: {
+                            HStack(spacing: 4) {
+                                Text("Tüm Analiz")
+                                Image(systemName: "chevron.right")
+                            }
+                            .font(.caption.bold())
                             .foregroundStyle(.indigo)
+                        }
                     }
 
-                    Chart(statsVM.monthlyCounts) { item in
-                        BarMark(
-                            x: .value("Ay", item.monthName),
-                            y: .value("Kitap Sayısı", item.count)
-                        )
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [.indigo, .purple],
-                                startPoint: .bottom,
-                                endPoint: .top
-                            )
-                        )
-                        .cornerRadius(6)
+                    // Metric & Style Selector Controls
+                    HStack(spacing: 10) {
+                        Picker("Metrik", selection: $chartMetric) {
+                            ForEach(DashboardChartMetric.allCases) { m in
+                                Text(m.rawValue).tag(m)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+
+                        Picker("Stil", selection: $chartStyle) {
+                            ForEach(DashboardChartStyle.allCases) { s in
+                                Text(s.rawValue).tag(s)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(width: 140)
                     }
-                    .frame(height: 210)
-                    .padding(.bottom, 8)
+
+                    // Chart
+                    Group {
+                        if chartMetric == .books {
+                            Chart(statsVM.monthlyCounts) { item in
+                                if chartStyle == .bar {
+                                    BarMark(
+                                        x: .value("Ay", item.monthName),
+                                        y: .value("Kitap Sayısı", item.count)
+                                    )
+                                    .foregroundStyle(
+                                        LinearGradient(
+                                            colors: [.indigo, .purple],
+                                            startPoint: .bottom,
+                                            endPoint: .top
+                                        )
+                                    )
+                                    .cornerRadius(6)
+                                } else {
+                                    AreaMark(
+                                        x: .value("Ay", item.monthName),
+                                        y: .value("Kitap Sayısı", item.count)
+                                    )
+                                    .foregroundStyle(
+                                        LinearGradient(
+                                            colors: [.indigo.opacity(0.3), .clear],
+                                            startPoint: .top,
+                                            endPoint: .bottom
+                                        )
+                                    )
+                                    LineMark(
+                                        x: .value("Ay", item.monthName),
+                                        y: .value("Kitap Sayısı", item.count)
+                                    )
+                                    .foregroundStyle(.indigo)
+                                    .lineStyle(StrokeStyle(lineWidth: 2.5))
+                                    PointMark(
+                                        x: .value("Ay", item.monthName),
+                                        y: .value("Kitap Sayısı", item.count)
+                                    )
+                                    .foregroundStyle(.indigo)
+                                }
+                            }
+                        } else {
+                            Chart(statsVM.monthlyPageCounts) { item in
+                                if chartStyle == .bar {
+                                    BarMark(
+                                        x: .value("Ay", item.monthName),
+                                        y: .value("Okunan Sayfa", item.pages)
+                                    )
+                                    .foregroundStyle(
+                                        LinearGradient(
+                                            colors: [.purple, .teal],
+                                            startPoint: .bottom,
+                                            endPoint: .top
+                                        )
+                                    )
+                                    .cornerRadius(6)
+                                } else {
+                                    AreaMark(
+                                        x: .value("Ay", item.monthName),
+                                        y: .value("Okunan Sayfa", item.pages)
+                                    )
+                                    .foregroundStyle(
+                                        LinearGradient(
+                                            colors: [.purple.opacity(0.3), .clear],
+                                            startPoint: .top,
+                                            endPoint: .bottom
+                                        )
+                                    )
+                                    LineMark(
+                                        x: .value("Ay", item.monthName),
+                                        y: .value("Okunan Sayfa", item.pages)
+                                    )
+                                    .foregroundStyle(.purple)
+                                    .lineStyle(StrokeStyle(lineWidth: 2.5))
+                                    PointMark(
+                                        x: .value("Ay", item.monthName),
+                                        y: .value("Okunan Sayfa", item.pages)
+                                    )
+                                    .foregroundStyle(.purple)
+                                }
+                            }
+                        }
+                    }
+                    .frame(height: 200)
+                    .padding(.vertical, 4)
                     .chartYAxis {
                         AxisMarks(position: .leading)
                     }
                     .chartXAxis {
-                        AxisMarks { value in
+                        AxisMarks { _ in
                             AxisValueLabel()
                                 .font(.caption2)
                         }
                     }
                 }
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    showDetailedAnalytics = true
-                }
                 .appCardStyle()
 
-                // ─── Top Genres Breakdown ──────────────────────────────────────
+                // ─── Top Genres Breakdown with Book Reveal ─────────────────────
                 if !statsVM.topGenres.isEmpty {
                     VStack(alignment: .leading, spacing: AppSpacing.md) {
                         HStack {
-                            Text("En Çok Okunan Türler")
-                                .font(.headline)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("En Çok Okunan Türler")
+                                    .font(.headline)
+                                Text("Tür altındaki kitapları görmek için dokunun.")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
                             Spacer()
                             Image(systemName: "square.grid.2x2.fill")
                                 .foregroundStyle(.teal)
                         }
 
-                        VStack(spacing: 10) {
+                        VStack(spacing: 12) {
                             ForEach(statsVM.topGenres) { genre in
-                                HStack {
-                                    Circle()
-                                        .fill(genre.color)
-                                        .frame(width: 10, height: 10)
-                                    Text(genre.name)
-                                        .font(.subheadline)
-                                    Spacer()
-                                    Text("\(genre.count) kitap")
-                                        .font(.subheadline.bold())
-                                        .foregroundStyle(.secondary)
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Button {
+                                        withAnimation(.spring(response: 0.3)) {
+                                            if expandedGenreName == genre.name {
+                                                expandedGenreName = nil
+                                            } else {
+                                                expandedGenreName = genre.name
+                                            }
+                                        }
+                                        HapticManager.selection()
+                                    } label: {
+                                        HStack {
+                                            Circle()
+                                                .fill(genre.color)
+                                                .frame(width: 10, height: 10)
+                                            Text(genre.name)
+                                                .font(.subheadline.bold())
+                                                .foregroundStyle(.primary)
+                                            Spacer()
+                                            Text("\(genre.count) kitap")
+                                                .font(.subheadline)
+                                                .foregroundStyle(.secondary)
+                                            Image(systemName: expandedGenreName == genre.name ? "chevron.up" : "chevron.down")
+                                                .font(.caption2.bold())
+                                                .foregroundStyle(.tertiary)
+                                        }
+                                    }
+                                    .buttonStyle(.plain)
+
+                                    if expandedGenreName == genre.name {
+                                        VStack(alignment: .leading, spacing: 8) {
+                                            Divider()
+                                            ForEach(genre.books) { book in
+                                                NavigationLink(destination: BookDetailView(book: book)) {
+                                                    HStack(spacing: 10) {
+                                                        BookCoverView(book: book, width: 32, height: 48, cornerRadius: 4, shadowRadius: 2)
+                                                        VStack(alignment: .leading, spacing: 2) {
+                                                            Text(book.title)
+                                                                .font(.caption.bold())
+                                                                .foregroundStyle(.primary)
+                                                                .lineLimit(1)
+                                                            if let author = book.authors.first {
+                                                                Text(author)
+                                                                    .font(.caption2)
+                                                                    .foregroundStyle(.secondary)
+                                                                    .lineLimit(1)
+                                                            }
+                                                        }
+                                                        Spacer()
+                                                        if let p = book.pageCount, p > 0 {
+                                                            Text("\(p) sf")
+                                                                .font(.caption2)
+                                                                .foregroundStyle(.secondary)
+                                                        }
+                                                    }
+                                                    .padding(.vertical, 3)
+                                                }
+                                                .buttonStyle(.plain)
+                                            }
+                                        }
+                                        .padding(.leading, 18)
+                                        .transition(.opacity.combined(with: .move(edge: .top)))
+                                    }
+                                }
+                                if genre.id != statsVM.topGenres.last?.id {
+                                    Divider()
                                 }
                             }
                         }
@@ -197,8 +360,8 @@ struct ReadingGoalsDashboardView: View {
             statsVM.selectedYear = newYear
             statsVM.update(from: books)
         }
-        .onChange(of: books.count) { _, _ in
-            statsVM.update(from: books)
+        .onChange(of: books) { _, newBooks in
+            statsVM.update(from: newBooks)
         }
         .logViewAppearance("ReadingGoalsDashboardView")
     }

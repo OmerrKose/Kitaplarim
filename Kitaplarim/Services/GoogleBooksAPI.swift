@@ -25,7 +25,9 @@ struct GoogleBooksAPI: Sendable {
         var components = URLComponents(string: "\(baseURL)/volumes")!
         var queryItems: [URLQueryItem] = [
             URLQueryItem(name: "q", value: query),
-            URLQueryItem(name: "maxResults", value: "20")
+            URLQueryItem(name: "maxResults", value: "20"),
+            URLQueryItem(name: "printType", value: "books"),
+            URLQueryItem(name: "hl", value: "tr")
         ]
         if let apiKey {
             queryItems.append(URLQueryItem(name: "key", value: apiKey))
@@ -92,9 +94,14 @@ private struct GoogleBooksVolume: Decodable {
         let info = volumeInfo
         let isbn13 = info.industryIdentifiers?
             .first { $0.type == "ISBN_13" }?.identifier
-        // Google Books serves covers over HTTP — force HTTPS
+        // Google Books serves covers over HTTP — force HTTPS, upgrade zoom to 2 for crisp retina covers and remove curly edge
         let thumbnailURL = info.imageLinks?.thumbnail
-            .flatMap { URL(string: $0.replacingOccurrences(of: "http://", with: "https://")) }
+            .flatMap { rawUrl -> URL? in
+                var cleaned = rawUrl.replacingOccurrences(of: "http://", with: "https://")
+                cleaned = cleaned.replacingOccurrences(of: "zoom=1", with: "zoom=2")
+                cleaned = cleaned.replacingOccurrences(of: "&edge=curl", with: "")
+                return URL(string: cleaned)
+            }
 
         return BookItem(
             id: "GB:\(id)",
@@ -104,7 +111,7 @@ private struct GoogleBooksVolume: Decodable {
             publisher: info.publisher,
             publishedDate: info.publishedDate,
             pageCount: info.pageCount,
-            genre: info.categories?.first,
+            genre: BookGenreNormalizer.normalize(info.categories?.first),
             thumbnailURL: thumbnailURL,
             isbn13: isbn13
         )

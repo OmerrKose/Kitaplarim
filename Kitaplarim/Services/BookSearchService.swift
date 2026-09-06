@@ -24,6 +24,10 @@ actor BookSearchService: BookSearchServiceProtocol {
     private let googleCircuit = CircuitBreaker(threshold: 3, cooldown: 15)
     private let openCircuit = CircuitBreaker(threshold: 3, cooldown: 15)
     
+    // In-memory query cache with 5-minute TTL
+    private var queryCache: [String: (results: [BookItem], timestamp: Date)] = [:]
+    private let cacheTTL: TimeInterval = 300
+    
     init(
         openLibrary: OpenLibraryAPI = OpenLibraryAPI(),
         googleBooks: GoogleBooksAPI = GoogleBooksAPI(),
@@ -37,25 +41,38 @@ actor BookSearchService: BookSearchServiceProtocol {
     func resetCircuits() async {
         await googleCircuit.reset()
         await openCircuit.reset()
+        queryCache.removeAll()
     }
     
-    // MARK: - Search (Parallel with Robust Fallback)
+    // MARK: - Search (Parallel with Robust Fallback & Fast Cache)
     
     func search(query: String) async throws -> [BookItem] {
+        let key = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if let cached = queryCache[key], Date().timeIntervalSince(cached.timestamp) < cacheTTL {
+            return cached.results
+        }
+
         async let googleFetch = fetchFromGoogleSafe(query)
         async let openFetch = fetchFromOpenLibrarySafe(query)
 
         let (gResults, oResults) = await (googleFetch, openFetch)
 
+        let finalResults: [BookItem]
         if let g = gResults, let o = oResults {
-            return mergeAndDedupe(primary: g, secondary: o)
+            finalResults = mergeAndDedupe(primary: g, secondary: o)
         } else if let g = gResults {
-            return g
+            finalResults = g
         } else if let o = oResults {
-            return o
+            finalResults = o
         } else {
             throw AppError.allProvidersFailed
         }
+
+        if queryCache.count > 50 {
+            queryCache.removeAll()
+        }
+        queryCache[key] = (results: finalResults, timestamp: Date())
+        return finalResults
     }
     
     // MARK: - ISBN Lookup (Sequential fallback, OL-first for richer data)

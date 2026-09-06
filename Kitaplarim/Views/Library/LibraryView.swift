@@ -9,40 +9,14 @@ import SwiftUI
 import SwiftData
 import VisionKit
 import AVFoundation
-
-// MARK: - Modular Dashboard Sections
-enum HomeDashboardSection: String, CaseIterable, Identifiable, Codable {
-    case currentlyReading = "currentlyReading"
-    case readingGoals = "readingGoals"
-    case categoryLibrary = "categoryLibrary"
-    case featuredQuote = "featuredQuote"
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .currentlyReading: return "Şu An Okunanlar"
-        case .readingGoals: return "Okuma Hedefi & Sayfa Özeti"
-        case .categoryLibrary: return "Kütüphane Kitapları & Kategoriler"
-        case .featuredQuote: return "Öne Çıkan Alıntı"
-        }
-    }
-
-    var icon: String {
-        switch self {
-        case .currentlyReading: return "book.pages.fill"
-        case .readingGoals: return "chart.bar.fill"
-        case .categoryLibrary: return "books.vertical.fill"
-        case .featuredQuote: return "quote.opening"
-        }
-    }
-}
+import Charts
 
 struct LibraryView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Book.addedDate, order: .reverse) private var books: [Book]
     @AppStorage("profileName") private var profileName: String = "Kitaplığım"
     @AppStorage("readingGoal2026") private var readingGoal: Int = 20
+    @AppStorage("homeMiniChartMetric") private var homeMiniChartMetric: String = "pages"
 
     // Dashboard Customization Toggles
     @AppStorage("showHomeReadingHero") private var showHomeReadingHero: Bool = true
@@ -264,7 +238,10 @@ struct LibraryView: View {
                         switch section {
                         case .currentlyReading:
                             if showHomeReadingHero && !currentlyReadingBooks.isEmpty && viewModel.searchText.isEmpty && viewModel.groupingMode == .all {
-                                currentlyReadingHeroSection
+                                CurrentlyReadingHeroView(
+                                    readingBooks: currentlyReadingBooks,
+                                    onStartSession: { activeReadingBookForSession = $0 }
+                                )
                             }
 
                         case .readingGoals:
@@ -296,168 +273,151 @@ struct LibraryView: View {
             .padding(.vertical, 10)
         }
     }
-
-    // MARK: - 1. Şu An Okunanlar Hero Section
-    private var currentlyReadingHeroSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Label("Şu An Okunanlar", systemImage: "book.pages.fill")
-                    .font(.headline)
-                    .foregroundStyle(.indigo)
-                Spacer()
-                Text("\(currentlyReadingBooks.count) Kitap")
-                    .font(.caption.bold())
-                    .foregroundStyle(.secondary)
-            }
-            .padding(.horizontal, 20)
-
-            if currentlyReadingBooks.count == 1, let singleBook = currentlyReadingBooks.first {
-                NavigationLink(destination: BookDetailView(book: singleBook)) {
-                    currentlyReadingCard(book: singleBook, isCarousel: false)
-                }
-                .buttonStyle(.plain)
-                .padding(.horizontal, 16)
-            } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 14) {
-                        ForEach(currentlyReadingBooks) { book in
-                            NavigationLink(destination: BookDetailView(book: book)) {
-                                currentlyReadingCard(book: book, isCarousel: true)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                }
-            }
-        }
-    }
-
-    private func currentlyReadingCard(book: Book, isCarousel: Bool) -> some View {
-        let total = book.pageCount ?? 0
-        let current = book.currentPage ?? 0
-        let ratio = total > 0 ? min(1.0, Double(current) / Double(total)) : 0.0
-        let percent = Int(ratio * 100)
-        let progressColor = Color.readingProgressColor(for: ratio)
-
-        return HStack(spacing: 14) {
-            BookCoverView(book: book, width: 68, height: 100, cornerRadius: 8, shadowRadius: 6)
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text(book.title)
-                    .font(.subheadline.bold())
-                    .foregroundStyle(.primary)
-                    .lineLimit(2)
-
-                if let author = book.authors.first {
-                    Text(author)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-
-                // Progress bar and page counts
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack {
-                        ProgressView(value: ratio).tint(progressColor)
-                        Text("%\(percent)")
-                            .font(.caption2.bold())
-                            .foregroundStyle(progressColor)
-                    }
-                    Text("\(current) / \(total > 0 ? "\(total)" : "?") sayfa")
-                        .font(.system(size: 10))
-                        .foregroundStyle(.secondary)
-                }
-
-                // Action buttons (spacious and easy to tap)
-                HStack(spacing: 8) {
-                    Button {
-                        activeReadingBookForSession = book
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "timer")
-                            Text("Okumaya Başla")
-                        }
-                        .font(.system(size: 11, weight: .bold))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(Color.indigo)
-                        .foregroundStyle(.white)
-                        .clipShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
-
-                    Button {
-                        let maxPages = book.pageCount ?? 9999
-                        let newP = min(maxPages, (book.currentPage ?? 0) + 10)
-                        withAnimation {
-                            book.currentPage = newP
-                            if let tp = book.pageCount, newP >= tp {
-                                book.status = .read
-                                book.finishedDate = Date()
-                            }
-                            try? modelContext.save()
-                        }
-                        HapticManager.impact(.light)
-                    } label: {
-                        Text("+10 sf")
-                            .font(.system(size: 11, weight: .bold))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(Color.indigo.opacity(0.12))
-                            .foregroundStyle(.indigo)
-                            .clipShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(14)
-        .frame(width: isCarousel ? 320 : nil)
-        .frame(maxWidth: isCarousel ? nil : .infinity)
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .shadow(color: .black.opacity(0.04), radius: 6, x: 0, y: 2)
-    }
-
     // MARK: - 2. Okuma Hedefi & Sayfa Mini Kartı
     private var readingGoalMiniCard: some View {
         Button {
             showDetailedAnalytics = true
         } label: {
-            HStack(spacing: 16) {
-                ZStack {
-                    Circle()
-                        .stroke(Color.indigo.opacity(0.15), lineWidth: 6)
-                        .frame(width: 52, height: 52)
-                    let currentYearRead = statsVM.currentYearFinishedBooks
-                    let goalRatio = readingGoal > 0 ? min(1.0, Double(currentYearRead) / Double(readingGoal)) : 0.0
-                    Circle()
-                        .trim(from: 0, to: goalRatio)
-                        .stroke(Color.indigo, style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                        .frame(width: 52, height: 52)
+            VStack(spacing: 12) {
+                HStack(spacing: 16) {
+                    ZStack {
+                        Circle()
+                            .stroke(Color.indigo.opacity(0.15), lineWidth: 6)
+                            .frame(width: 52, height: 52)
+                        let currentYearRead = statsVM.currentYearFinishedBooks
+                        let goalRatio = readingGoal > 0 ? min(1.0, Double(currentYearRead) / Double(readingGoal)) : 0.0
+                        Circle()
+                            .trim(from: 0, to: goalRatio)
+                            .stroke(
+                                LinearGradient(colors: [.indigo, .purple], startPoint: .topLeading, endPoint: .bottomTrailing),
+                                style: StrokeStyle(lineWidth: 6, lineCap: .round)
+                            )
+                            .rotationEffect(.degrees(-90))
+                            .frame(width: 52, height: 52)
 
-                    Text("\(Int(goalRatio * 100))%")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(.indigo)
-                }
-
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack {
-                        Text("2026 Okuma Hedefi")
-                            .font(.subheadline.bold())
-                            .foregroundStyle(.primary)
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.caption.bold())
-                            .foregroundStyle(.tertiary)
+                        Text("%\(Int(goalRatio * 100))")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(.indigo)
                     }
 
-                    Text("\(statsVM.currentYearFinishedBooks) / \(readingGoal) Kitap • \(statsVM.totalPagesRead) Toplam Sayfa")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack {
+                            Text("\(Calendar.current.component(.year, from: Date())) Okuma Hedefi")
+                                .font(.subheadline.bold())
+                                .foregroundStyle(.primary)
+                            Spacer()
+                            HStack(spacing: 4) {
+                                Text("Grafikler")
+                                Image(systemName: "chevron.right")
+                            }
+                            .font(.caption.bold())
+                            .foregroundStyle(.indigo)
+                        }
+
+                        Text("\(statsVM.currentYearFinishedBooks) / \(readingGoal) Kitap • \(statsVM.currentYearPagesRead) Sayfa")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                // Mini Monthly Activity Sparkline Chart
+                if !statsVM.monthlyCounts.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Divider().opacity(0.6)
+                        HStack {
+                            Label(
+                                homeMiniChartMetric == "pages" ? "Aylık Okunan Sayfa" : "Aylık Okunan Kitap",
+                                systemImage: homeMiniChartMetric == "pages" ? "book.pages.fill" : "books.vertical.fill"
+                            )
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(.secondary)
+
+                            Spacer()
+
+                            // Toggle Pill: Kitap | Sayfa
+                            HStack(spacing: 2) {
+                                Button {
+                                    withAnimation(.spring(response: 0.25)) {
+                                        homeMiniChartMetric = "books"
+                                    }
+                                    HapticManager.selection()
+                                } label: {
+                                    Text("Kitap")
+                                        .font(.system(size: 9, weight: .bold))
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 3)
+                                        .background(homeMiniChartMetric == "books" ? Color.indigo : Color.clear)
+                                        .foregroundStyle(homeMiniChartMetric == "books" ? .white : .secondary)
+                                        .clipShape(Capsule())
+                                }
+                                .buttonStyle(.plain)
+
+                                Button {
+                                    withAnimation(.spring(response: 0.25)) {
+                                        homeMiniChartMetric = "pages"
+                                    }
+                                    HapticManager.selection()
+                                } label: {
+                                    Text("Sayfa")
+                                        .font(.system(size: 9, weight: .bold))
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 3)
+                                        .background(homeMiniChartMetric == "pages" ? Color.purple : Color.clear)
+                                        .foregroundStyle(homeMiniChartMetric == "pages" ? .white : .secondary)
+                                        .clipShape(Capsule())
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            .padding(2)
+                            .background(Color(.tertiarySystemFill))
+                            .clipShape(Capsule())
+                        }
+
+                        if homeMiniChartMetric == "pages" {
+                            Chart(statsVM.monthlyPageCounts) { item in
+                                BarMark(
+                                    x: .value("Ay", item.monthName),
+                                    y: .value("Sayfa", item.pages)
+                                )
+                                .foregroundStyle(
+                                    item.pages > 0
+                                        ? LinearGradient(colors: [.purple, .indigo], startPoint: .bottom, endPoint: .top)
+                                        : LinearGradient(colors: [Color.gray.opacity(0.25), Color.gray.opacity(0.15)], startPoint: .bottom, endPoint: .top)
+                                )
+                                .cornerRadius(3)
+                            }
+                            .frame(height: 52)
+                            .chartYAxis(.hidden)
+                            .chartXAxis {
+                                AxisMarks { _ in
+                                    AxisValueLabel()
+                                        .font(.system(size: 8))
+                                }
+                            }
+                        } else {
+                            Chart(statsVM.monthlyCounts) { item in
+                                BarMark(
+                                    x: .value("Ay", item.monthName),
+                                    y: .value("Kitap", item.count)
+                                )
+                                .foregroundStyle(
+                                    item.count > 0
+                                        ? LinearGradient(colors: [.indigo, .purple], startPoint: .bottom, endPoint: .top)
+                                        : LinearGradient(colors: [Color.gray.opacity(0.25), Color.gray.opacity(0.15)], startPoint: .bottom, endPoint: .top)
+                                )
+                                .cornerRadius(3)
+                            }
+                            .frame(height: 52)
+                            .chartYAxis(.hidden)
+                            .chartXAxis {
+                                AxisMarks { _ in
+                                    AxisValueLabel()
+                                        .font(.system(size: 8))
+                                }
+                            }
+                        }
+                    }
+                    .padding(.top, 2)
                 }
             }
             .padding(14)
@@ -530,17 +490,23 @@ struct LibraryView: View {
         Group {
             if viewModel.groupingMode != .all {
                 groupedSectionsView
+                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
             } else {
                 switch viewModel.displayMode {
                 case .list:
                     scrollListView
+                        .transition(.opacity.combined(with: .scale(scale: 0.98)))
                 case .grid:
                     scrollGridView
+                        .transition(.opacity.combined(with: .scale(scale: 0.98)))
                 case .covers:
                     scrollCoversView
+                        .transition(.opacity.combined(with: .scale(scale: 0.98)))
                 }
             }
         }
+        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: viewModel.displayMode)
+        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: viewModel.groupingMode)
     }
 
     // MARK: - 4.1 Liste Görünümü (In-Row Progress)
@@ -555,6 +521,23 @@ struct LibraryView: View {
                 }
                 .buttonStyle(.plain)
                 .contextMenu {
+                    if book.status == .reading {
+                        Button {
+                            activeReadingBookForSession = book
+                        } label: {
+                            Label("Okuma Seansı Başlat", systemImage: "timer")
+                        }
+                        Button {
+                            withAnimation {
+                                book.incrementProgress(by: 10)
+                                try? modelContext.save()
+                            }
+                            HapticManager.impact(.light)
+                        } label: {
+                            Label("+10 Sayfa İlerle", systemImage: "plus.circle")
+                        }
+                        Divider()
+                    }
                     Button { contextBookToDetail = book } label: {
                         Label("Detayları Gör", systemImage: "book")
                     }
@@ -599,6 +582,23 @@ struct LibraryView: View {
                 }
                 .buttonStyle(.plain)
                 .contextMenu {
+                    if book.status == .reading {
+                        Button {
+                            activeReadingBookForSession = book
+                        } label: {
+                            Label("Okuma Seansı Başlat", systemImage: "timer")
+                        }
+                        Button {
+                            withAnimation {
+                                book.incrementProgress(by: 10)
+                                try? modelContext.save()
+                            }
+                            HapticManager.impact(.light)
+                        } label: {
+                            Label("+10 Sayfa İlerle", systemImage: "plus.circle")
+                        }
+                        Divider()
+                    }
                     Button { contextBookToDetail = book } label: {
                         Label("Detayları Gör", systemImage: "book")
                     }
@@ -785,126 +785,5 @@ struct LibraryView: View {
             onAuthorized: { showScannerSheet = true },
             onDenied: { showCameraDeniedAlert = true }
         )
-    }
-}
-
-// MARK: - Customize Dashboard Sheet with Section Reordering & Toggles
-struct CustomizeDashboardSheetView: View {
-    @Environment(\.dismiss) private var dismiss
-    @AppStorage("profileName") private var profileName: String = "Kitaplığım"
-    @AppStorage("showHomeReadingHero") private var showHomeReadingHero: Bool = true
-    @AppStorage("showHomeGoalCard") private var showHomeGoalCard: Bool = true
-    @AppStorage("showHomeCategoryLibrary") private var showHomeCategoryLibrary: Bool = true
-    @AppStorage("showHomeQuoteCard") private var showHomeQuoteCard: Bool = true
-    @AppStorage("homeSectionOrderJson") private var sectionOrderJson: String = ""
-
-    @State private var sections: [HomeDashboardSection] = []
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    ForEach(sections) { section in
-                        HStack(spacing: 12) {
-                            Image(systemName: section.icon)
-                                .foregroundStyle(.indigo)
-                                .frame(width: 24)
-
-                            Text(section.title)
-                                .font(.body)
-
-                            Spacer()
-
-                            Toggle("", isOn: binding(for: section))
-                                .labelsHidden()
-                        }
-                    }
-                    .onMove(perform: moveSection)
-                } header: {
-                    Text("Bölüm Sıralaması & Gösterim")
-                } footer: {
-                    Text("Bölümleri sağdaki tutamaçlardan sürükleyerek ana sayfadaki sıralarını dilediğiniz gibi değiştirebilirsiniz.")
-                }
-
-                Section("Kütüphane İsmi") {
-                    HStack {
-                        Text("Başlık:")
-                        TextField("Kitaplığım", text: $profileName)
-                            .textFieldStyle(.roundedBorder)
-                    }
-                }
-
-                Section {
-                    Button(role: .destructive) {
-                        resetToDefault()
-                    } label: {
-                        HStack {
-                            Spacer()
-                            Text("Varsayılan Düzeni Geri Yükle")
-                            Spacer()
-                        }
-                    }
-                }
-            }
-            .environment(\.editMode, .constant(.active))
-            .navigationTitle("Ana Sayfayı Özelleştir")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Bitti") { dismiss() }
-                }
-            }
-            .onAppear {
-                loadSections()
-            }
-        }
-    }
-
-    private func loadSections() {
-        if let data = sectionOrderJson.data(using: .utf8),
-           let decoded = try? JSONDecoder().decode([HomeDashboardSection].self, from: data),
-           !decoded.isEmpty {
-            self.sections = decoded
-        } else {
-            self.sections = HomeDashboardSection.allCases
-        }
-    }
-
-    private func saveSections() {
-        if let data = try? JSONEncoder().encode(sections),
-           let json = String(data: data, encoding: .utf8) {
-            sectionOrderJson = json
-        }
-    }
-
-    private func moveSection(from source: IndexSet, to destination: Int) {
-        sections.move(fromOffsets: source, toOffset: destination)
-        saveSections()
-        HapticManager.impact(.light)
-    }
-
-    private func resetToDefault() {
-        withAnimation {
-            sections = HomeDashboardSection.allCases
-            showHomeReadingHero = true
-            showHomeGoalCard = true
-            showHomeCategoryLibrary = true
-            showHomeQuoteCard = true
-            saveSections()
-        }
-        HapticManager.notification(.warning)
-    }
-
-    private func binding(for section: HomeDashboardSection) -> Binding<Bool> {
-        switch section {
-        case .currentlyReading:
-            return $showHomeReadingHero
-        case .readingGoals:
-            return $showHomeGoalCard
-        case .categoryLibrary:
-            return $showHomeCategoryLibrary
-        case .featuredQuote:
-            return $showHomeQuoteCard
-        }
     }
 }

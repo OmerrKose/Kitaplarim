@@ -7,42 +7,6 @@
 
 import SwiftUI
 
-// MARK: - Card Theme Preset
-enum QuoteCardTheme: String, CaseIterable, Identifiable {
-    case midnight = "Gece"
-    case sunset = "Gün Batımı"
-    case amber = "Sıcak Amber"
-    case emerald = "Zümrüt"
-    case minimalist = "Minimal"
-
-    var id: String { rawValue }
-
-    var gradientColors: [Color] {
-        switch self {
-        case .midnight:
-            return [Color(hex: "0F172A") ?? .black, Color(hex: "1E1B4B") ?? .indigo, Color(hex: "312E81") ?? .purple]
-        case .sunset:
-            return [Color(hex: "4C1D95") ?? .purple, Color(hex: "831843") ?? .pink, Color(hex: "9A3412") ?? .orange]
-        case .amber:
-            return [Color(hex: "451A03") ?? .brown, Color(hex: "78350F") ?? .orange, Color(hex: "92400E") ?? .yellow]
-        case .emerald:
-            return [Color(hex: "064E3B") ?? .teal, Color(hex: "065F46") ?? .green, Color(hex: "134E4A") ?? .teal]
-        case .minimalist:
-            return [Color(hex: "18181B") ?? .gray, Color(hex: "27272A") ?? .black]
-        }
-    }
-
-    var accentColor: Color {
-        switch self {
-        case .midnight: return .indigo
-        case .sunset: return .pink
-        case .amber: return .orange
-        case .emerald: return .mint
-        case .minimalist: return .white
-        }
-    }
-}
-
 // MARK: - Quote Share Sheet
 struct QuoteShareSheet: View {
     let quote: BookQuote
@@ -111,47 +75,12 @@ struct QuoteShareSheet: View {
                 Spacer()
 
                 // Actions
-                VStack(spacing: 10) {
-                    if let image = renderCardToImage(theme: selectedTheme) {
-                        ShareLink(
-                            item: Image(uiImage: image),
-                            preview: SharePreview("“\(quote.text)” - \(book.title)", image: Image(uiImage: image))
-                        ) {
-                            HStack {
-                                Image(systemName: "sparkles.rectangle.stack")
-                                Text("Hikayede Paylaş")
-                            }
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 52)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.indigo)
-
-                        Button {
-                            PhotoPermissionHelper.saveImageToPhotos(image, onPermissionDenied: {
-                                showPhotoDeniedAlert = true
-                            }) { success, error in
-                                if success {
-                                    toast = ToastMessage(message: "Görsel Galeriye Kaydedildi!", type: .success)
-                                    HapticManager.notification(.success)
-                                } else if let err = error {
-                                    toast = ToastMessage(message: "Kayıt başarısız: \(err.localizedDescription)", type: .error)
-                                }
-                            }
-                        } label: {
-                            HStack {
-                                Image(systemName: "arrow.down.to.line")
-                                Text("Görseli Kaydet")
-                            }
-                            .font(.subheadline.bold())
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 46)
-                        }
-                        .buttonStyle(.bordered)
-                        .tint(.secondary)
-                    }
-                }
+                ShareCardActionButtons(
+                    image: renderCardToImage(theme: selectedTheme),
+                    previewTitle: "“\(quote.text)” - \(book.title)",
+                    toast: $toast,
+                    showPhotoDeniedAlert: $showPhotoDeniedAlert
+                )
                 .padding(.horizontal, 20)
                 .padding(.bottom, 16)
 
@@ -269,12 +198,10 @@ struct QuoteShareSheet: View {
     // MARK: - Image Renderer
     @MainActor
     private func renderCardToImage(theme: QuoteCardTheme) -> UIImage? {
-        let view = cardRenderView(for: theme)
-            .frame(width: 360, height: 540)
-            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-
-        let renderer = ImageRenderer(content: view)
-        renderer.scale = 3.0
-        return renderer.uiImage
+        ShareCardHelper.render(
+            content: cardRenderView(for: theme)
+                .frame(width: 360, height: 540)
+                .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        )
     }
 }
