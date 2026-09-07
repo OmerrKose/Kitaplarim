@@ -68,12 +68,12 @@ struct ListGridCard: View {
         } else if let first = bookCovers.first {
             bookThumb(first).frame(maxWidth: .infinity)
         } else {
+            let listColor = list.hexColor.flatMap { Color(hex: $0) } ?? AppColors.accent
             ZStack {
-                LinearGradient(colors: [.indigo.opacity(0.7), .purple.opacity(0.5)],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                listColor.opacity(0.12)
                 Image(systemName: list.symbolName)
                     .font(.system(size: 36, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.9))
+                    .foregroundStyle(listColor)
             }
         }
     }

@@ -86,18 +86,16 @@ struct BookPreviewDetail: View {
                 if let existing = existingBook {
                     HStack {
                         Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(.green)
+                            .foregroundStyle(AppColors.success)
                             .font(.headline)
                         Text("Kütüphanenizde:")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(AppColors.secondaryText)
                         ReadingStatusBadge(status: existing.status)
                         Spacer()
                     }
-                    .padding()
-                    .background(Color(.secondarySystemGroupedBackground))
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
-                    .padding(.horizontal, 20)
+                    .appCardStyle()
+                    .padding(.horizontal, AppSpacing.screenHorizontal)
                 } else {
                     Menu {
                         ForEach(ReadingStatus.allCases) { status in
@@ -109,20 +107,19 @@ struct BookPreviewDetail: View {
                             }
                         }
                     } label: {
-                        HStack(spacing: 8) {
+                        HStack(spacing: AppSpacing.xs) {
                             Image(systemName: "plus.circle.fill")
                                 .font(.title3)
                             Text("Kütüphaneye Ekle")
                                 .font(.headline)
                         }
                         .frame(maxWidth: .infinity)
-                        .frame(height: 52)
-                        .background(Color.indigo)
-                        .foregroundStyle(.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 16))
-                        .shadow(color: .indigo.opacity(0.3), radius: 8, x: 0, y: 4)
+                        .frame(height: 50)
                     }
-                    .padding(.horizontal, 20)
+                    .buttonStyle(.borderedProminent)
+                    .tint(AppColors.accent)
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+                    .padding(.horizontal, AppSpacing.screenHorizontal)
                 }
 
                 // MARK: - Genre Chip
@@ -130,43 +127,42 @@ struct BookPreviewDetail: View {
                     HStack {
                         Text(genre)
                             .font(.caption.bold())
-                            .foregroundStyle(.indigo)
+                            .foregroundStyle(AppColors.accent)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 7)
-                            .background(Color.indigo.opacity(0.12))
+                            .background(AppColors.accent.opacity(0.12))
                             .clipShape(Capsule())
                         Spacer()
                     }
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, AppSpacing.screenHorizontal)
                 }
 
                 // MARK: - Description Area
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Kitap Özeti & Açıklama")
                         .font(.headline)
+                        .foregroundStyle(AppColors.primaryText)
 
                     if let description = item.description, !description.isEmpty {
                         Text(description)
-                            .font(.body)
-                            .foregroundStyle(.secondary)
-                            .lineSpacing(6)
+                            .font(.subheadline)
+                            .foregroundStyle(AppColors.secondaryText)
+                            .lineSpacing(5)
                     } else {
                         Text("Bu eser için çevrimiçi kaynaklarda detaylı bir açıklama metni bulunmuyor.")
                             .font(.subheadline)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(AppColors.tertiaryText)
                             .italic()
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(18)
-                .background(Color(.secondarySystemGroupedBackground))
-                .clipShape(RoundedRectangle(cornerRadius: 18))
-                .padding(.horizontal, 20)
+                .appCardStyle()
+                .padding(.horizontal, AppSpacing.screenHorizontal)
 
                 // MARK: - Additional Publishing Details Card
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Detaylı Bilgiler")
                         .font(.headline)
+                        .foregroundStyle(AppColors.primaryText)
                         .padding(.bottom, 2)
 
                     if let pub = item.publisher {
@@ -182,17 +178,15 @@ struct BookPreviewDetail: View {
                         detailRow(title: "ISBN-13", value: isbn)
                     }
                 }
-                .padding(18)
-                .background(Color(.secondarySystemGroupedBackground))
-                .clipShape(RoundedRectangle(cornerRadius: 18))
-                .padding(.horizontal, 20)
+                .appCardStyle()
+                .padding(.horizontal, AppSpacing.screenHorizontal)
 
                 Spacer(minLength: 40)
             }
         }
         .navigationTitle("Kitap İncelemesi")
         .navigationBarTitleDisplayMode(.inline)
-        .background(Color(.systemGroupedBackground))
+        .background(AppColors.groupedBackground)
         .logViewAppearance("BookPreviewDetail")
     }
 

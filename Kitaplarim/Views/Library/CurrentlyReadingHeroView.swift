@@ -61,38 +61,25 @@ struct CurrentlyReadingCardView: View {
     var body: some View {
         let total = book.pageCount ?? 0
         let current = book.currentPage ?? 0
-        let ratio = total > 0 ? min(1.0, Double(current) / Double(total)) : 0.0
-        let percent = Int(ratio * 100)
-        let progressColor = Color.readingProgressColor(for: ratio)
 
         HStack(spacing: 14) {
-            BookCoverView(book: book, width: 68, height: 100, cornerRadius: 8, shadowRadius: 6)
+            BookCoverView(book: book, width: 68, height: 100, cornerRadius: AppRadius.small, shadowRadius: 4)
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(book.title)
-                    .font(.subheadline.bold())
-                    .foregroundStyle(.primary)
+                    .font(AppTypography.subheadlineBold)
+                    .foregroundStyle(AppColors.textPrimary)
                     .lineLimit(2)
 
                 if let author = book.authors.first {
                     Text(author)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(AppTypography.caption)
+                        .foregroundStyle(AppColors.textSecondary)
                         .lineLimit(1)
                 }
 
-                // Progress bar and page counts
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack {
-                        ProgressView(value: ratio).tint(progressColor)
-                        Text("%\(percent)")
-                            .font(.caption2.bold())
-                            .foregroundStyle(progressColor)
-                    }
-                    Text("\(current) / \(total > 0 ? "\(total)" : "?") sayfa")
-                        .font(.system(size: 10))
-                        .foregroundStyle(.secondary)
-                }
+                // Standardized Progress View
+                BookProgressView(currentPage: current, totalPages: total, isCompact: false, showPageCount: true)
 
                 // Action buttons
                 HStack(spacing: 8) {
@@ -103,10 +90,10 @@ struct CurrentlyReadingCardView: View {
                             Image(systemName: "timer")
                             Text("Okumaya Başla")
                         }
-                        .font(.system(size: 11, weight: .bold))
+                        .font(AppTypography.statusBadgeLarge)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
-                        .background(Color.indigo)
+                        .background(AppColors.primary)
                         .foregroundStyle(.white)
                         .clipShape(Capsule())
                     }
@@ -120,11 +107,11 @@ struct CurrentlyReadingCardView: View {
                         HapticManager.impact(.light)
                     } label: {
                         Text("+10 sf")
-                            .font(.system(size: 11, weight: .bold))
+                            .font(AppTypography.statusBadgeLarge)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
-                            .background(Color.indigo.opacity(0.12))
-                            .foregroundStyle(.indigo)
+                            .background(AppColors.primaryLight)
+                            .foregroundStyle(AppColors.primary)
                             .clipShape(Capsule())
                     }
                     .buttonStyle(.plain)
@@ -135,8 +122,8 @@ struct CurrentlyReadingCardView: View {
         .padding(14)
         .frame(width: isCarousel ? 320 : nil)
         .frame(maxWidth: isCarousel ? nil : .infinity)
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .shadow(color: .black.opacity(0.04), radius: 6, x: 0, y: 2)
+        .background(AppColors.card)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous))
+        .appShadow(AppShadow.subtle)
     }
 }

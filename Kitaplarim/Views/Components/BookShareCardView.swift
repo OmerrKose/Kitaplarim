@@ -32,7 +32,6 @@ struct BookShareSheet: View {
     @State private var layoutStyle: BookCardLayoutStyle = .standard
     @State private var toast: ToastMessage? = nil
     @State private var showPhotoDeniedAlert = false
-    @State private var themeBannerText: String? = nil
 
     private var deepLinkURLText: String {
         "kitaplarim://book/\(book.id.uuidString)"
@@ -55,94 +54,34 @@ struct BookShareSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 14) {
-
-                    // Floating animated theme banner
-                    ZStack {
-                        if let banner = themeBannerText {
-                            HStack(spacing: 6) {
-                                Image(systemName: "sparkles")
-                                Text(banner)
-                            }
-                            .font(.caption.bold())
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 6)
-                            .background(Color.black.opacity(0.8))
-                            .clipShape(Capsule())
-                            .transition(.move(edge: .top).combined(with: .opacity))
-                        }
+            VStack(spacing: 0) {
+                // Swipeable Card Carousel (Instagram Stories Style)
+                TabView(selection: $selectedTheme) {
+                    ForEach(QuoteCardTheme.allCases) { theme in
+                        bookCardRenderView(for: theme, layout: layoutStyle)
+                            .frame(maxWidth: 320, maxHeight: 460)
+                            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                            .shadow(color: .black.opacity(0.25), radius: 16, x: 0, y: 8)
+                            .tag(theme)
+                            .padding(.vertical, 8)
                     }
-                    .frame(height: 24)
-                    .animation(.spring(response: 0.3), value: themeBannerText)
-
-                    // Variation Selector Chips (Instagram Style)
-                    HStack(spacing: 8) {
-                        ForEach(BookCardLayoutStyle.allCases) { style in
-                            Button {
-                                HapticManager.selection()
-                                withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
-                                    layoutStyle = style
-                                    showBanner(text: "Stil: \(style.rawValue)")
-                                }
-                            } label: {
-                                HStack(spacing: 5) {
-                                    Image(systemName: style.icon)
-                                    Text(style.rawValue)
-                                }
-                                .font(.caption.bold())
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 6)
-                                .background(layoutStyle == style ? Color.indigo : Color(.tertiarySystemFill))
-                                .foregroundStyle(layoutStyle == style ? .white : .primary)
-                                .clipShape(Capsule())
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-
-                    // Swipeable Card Carousel (Instagram Stories Style)
-                    TabView(selection: $selectedTheme) {
-                        ForEach(QuoteCardTheme.allCases) { theme in
-                            bookCardRenderView(for: theme, layout: layoutStyle)
-                                .frame(maxWidth: 330, maxHeight: 490)
-                                .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-                                .shadow(color: .black.opacity(0.35), radius: 18, x: 0, y: 10)
-                                .contentShape(Rectangle())
-                                .onTapGesture {
-                                    cycleLayoutStyle()
-                                }
-                                .tag(theme)
-                                .padding(.vertical, 4)
-                        }
-                    }
-                    .tabViewStyle(.page(indexDisplayMode: .always))
-                    .frame(height: 505)
-                    .onChange(of: selectedTheme) { _, newTheme in
-                        HapticManager.selection()
-                        showBanner(text: "Tema: \(newTheme.rawValue)")
-                    }
-
-                    Text("Karta dokunarak da kapak stilini değiştirebilirsiniz.")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .padding(.top, -6)
-
-                    // Horizontal Action Buttons
-                    ShareCardActionButtons(
-                        image: renderCardToImage(theme: selectedTheme),
-                        previewTitle: book.title,
-                        shareDeepLinkText: shareText,
-                        toast: $toast,
-                        showPhotoDeniedAlert: $showPhotoDeniedAlert
-                    )
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 4)
-
                 }
+                .tabViewStyle(.page(indexDisplayMode: .always))
+                .frame(maxHeight: .infinity)
+
+                // Horizontal Action Buttons (Pinned cleanly to bottom)
+                ShareCardActionButtons(
+                    image: renderCardToImage(theme: selectedTheme),
+                    previewTitle: book.title,
+                    shareDeepLinkText: shareText,
+                    toast: $toast,
+                    showPhotoDeniedAlert: $showPhotoDeniedAlert
+                )
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 20)
             }
-            .background(Color(.systemGroupedBackground))
+            .background(Color(.systemGroupedBackground).ignoresSafeArea())
             .navigationTitle("Kitabı Paylaş")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -153,33 +92,6 @@ struct BookShareSheet: View {
             .toast($toast)
             .photoPermissionAlert(isPresented: $showPhotoDeniedAlert)
             .logViewAppearance("BookShareSheet")
-        }
-    }
-
-    private func cycleLayoutStyle() {
-        HapticManager.selection()
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
-            let all = BookCardLayoutStyle.allCases
-            if let idx = all.firstIndex(of: layoutStyle) {
-                layoutStyle = all[(idx + 1) % all.count]
-            }
-            showBanner(text: "Stil: \(layoutStyle.rawValue)")
-        }
-    }
-
-    private func showBanner(text: String) {
-        withAnimation(.spring(response: 0.3)) {
-            themeBannerText = text
-        }
-        Task {
-            try? await Task.sleep(for: .milliseconds(1400))
-            await MainActor.run {
-                withAnimation(.easeOut(duration: 0.3)) {
-                    if themeBannerText == text {
-                        themeBannerText = nil
-                    }
-                }
-            }
         }
     }
 
@@ -218,12 +130,6 @@ struct BookShareSheet: View {
                     .clipShape(Capsule())
 
                     Spacer()
-
-                    if let genre = book.genre ?? book.categories?.first {
-                        Text(genre)
-                            .font(.caption2.bold())
-                            .foregroundStyle(.white.opacity(0.8))
-                    }
                 }
 
                 Spacer(minLength: 0)

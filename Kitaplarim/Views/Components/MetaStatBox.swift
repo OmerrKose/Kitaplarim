@@ -11,6 +11,7 @@ import SwiftUI
 struct MetaStatBox: View {
     let title: String
     let value: String
+    var maxWidth: CGFloat = 110
 
     var body: some View {
         VStack(spacing: 4) {
@@ -24,6 +25,8 @@ struct MetaStatBox: View {
                 .fontWeight(.bold)
                 .foregroundStyle(.primary)
                 .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(maxWidth: maxWidth)
         }
     }
 }

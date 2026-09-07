@@ -10,6 +10,7 @@ import SwiftData
 import Charts
 
 struct ReadingGoalsDashboardView: View {
+    var isSheet: Bool = false
     @Query private var books: [Book]
 
     enum DashboardChartMetric: String, CaseIterable, Identifiable {
@@ -26,7 +27,6 @@ struct ReadingGoalsDashboardView: View {
 
     @State private var statsVM = StatisticsViewModel()
     @State private var selectedYear: Int = Calendar.current.component(.year, from: Date())
-    @State private var showDetailedAnalytics = false
     @State private var chartMetric: DashboardChartMetric = .books
     @State private var chartStyle: DashboardChartStyle = .bar
     @State private var expandedGenreName: String? = nil
@@ -61,6 +61,22 @@ struct ReadingGoalsDashboardView: View {
         return Array(years).sorted(by: >)
     }
 
+    private var topAuthorsData: [(name: String, count: Int)] {
+        var counts = [String: Int]()
+        for book in books {
+            for author in book.authors {
+                let trimmed = author.trimmingCharacters(in: .whitespaces)
+                if !trimmed.isEmpty {
+                    counts[trimmed, default: 0] += 1
+                }
+            }
+        }
+        return counts.map { (name: $0.key, count: $0.value) }
+            .sorted { $0.count > $1.count }
+            .prefix(5)
+            .map { $0 }
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: AppSpacing.lg) {
@@ -69,7 +85,7 @@ struct ReadingGoalsDashboardView: View {
                 HStack {
                     Text("Yıl Seçimi")
                         .font(.headline)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(AppColors.primaryText)
                     Spacer()
                     Picker("Yıl", selection: $selectedYear) {
                         ForEach(availableYears, id: \.self) { year in
@@ -77,9 +93,9 @@ struct ReadingGoalsDashboardView: View {
                         }
                     }
                     .pickerStyle(.menu)
-                    .tint(.indigo)
+                    .tint(AppColors.accent)
                 }
-                .padding(.horizontal, AppSpacing.md)
+                .padding(.horizontal, AppSpacing.sm)
 
                 // ─── Reading Goal Card ─────────────────────────────────────────
                 ReadingGoalCard(
@@ -99,38 +115,26 @@ struct ReadingGoalsDashboardView: View {
                         value: "\(statsVM.totalPagesRead)",
                         unit: "sayfa",
                         icon: "doc.text.fill",
-                        color: .indigo
+                        color: AppColors.accent
                     )
                     metricTile(
                         title: "Tamamlanan",
                         value: "\(statsVM.readBooks)",
                         unit: "kitap",
                         icon: "checkmark.seal.fill",
-                        color: .green
+                        color: AppColors.success
                     )
                 }
 
                 // ─── Monthly Reading Chart ─────────────────────────────────────
                 VStack(alignment: .leading, spacing: AppSpacing.md) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Aylık Okuma Grafiği")
-                                .font(.headline)
-                            Text("\(String(selectedYear)) Yılı Aktivitesi")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Button {
-                            showDetailedAnalytics = true
-                        } label: {
-                            HStack(spacing: 4) {
-                                Text("Tüm Analiz")
-                                Image(systemName: "chevron.right")
-                            }
-                            .font(.caption.bold())
-                            .foregroundStyle(.indigo)
-                        }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Aylık Okuma Grafiği")
+                            .font(.headline)
+                            .foregroundStyle(AppColors.primaryText)
+                        Text("\(String(selectedYear)) Yılı Aktivitesi")
+                            .font(.caption)
+                            .foregroundStyle(AppColors.secondaryText)
                     }
 
                     // Metric & Style Selector Controls
@@ -160,13 +164,7 @@ struct ReadingGoalsDashboardView: View {
                                         x: .value("Ay", item.monthName),
                                         y: .value("Kitap Sayısı", item.count)
                                     )
-                                    .foregroundStyle(
-                                        LinearGradient(
-                                            colors: [.indigo, .purple],
-                                            startPoint: .bottom,
-                                            endPoint: .top
-                                        )
-                                    )
+                                    .foregroundStyle(AppColors.accent.gradient)
                                     .cornerRadius(6)
                                 } else {
                                     AreaMark(
@@ -175,7 +173,7 @@ struct ReadingGoalsDashboardView: View {
                                     )
                                     .foregroundStyle(
                                         LinearGradient(
-                                            colors: [.indigo.opacity(0.3), .clear],
+                                            colors: [AppColors.accent.opacity(0.25), .clear],
                                             startPoint: .top,
                                             endPoint: .bottom
                                         )
@@ -184,13 +182,13 @@ struct ReadingGoalsDashboardView: View {
                                         x: .value("Ay", item.monthName),
                                         y: .value("Kitap Sayısı", item.count)
                                     )
-                                    .foregroundStyle(.indigo)
+                                    .foregroundStyle(AppColors.accent)
                                     .lineStyle(StrokeStyle(lineWidth: 2.5))
                                     PointMark(
                                         x: .value("Ay", item.monthName),
                                         y: .value("Kitap Sayısı", item.count)
                                     )
-                                    .foregroundStyle(.indigo)
+                                    .foregroundStyle(AppColors.accent)
                                 }
                             }
                         } else {
@@ -200,13 +198,7 @@ struct ReadingGoalsDashboardView: View {
                                         x: .value("Ay", item.monthName),
                                         y: .value("Okunan Sayfa", item.pages)
                                     )
-                                    .foregroundStyle(
-                                        LinearGradient(
-                                            colors: [.purple, .teal],
-                                            startPoint: .bottom,
-                                            endPoint: .top
-                                        )
-                                    )
+                                    .foregroundStyle(AppColors.info.gradient)
                                     .cornerRadius(6)
                                 } else {
                                     AreaMark(
@@ -215,7 +207,7 @@ struct ReadingGoalsDashboardView: View {
                                     )
                                     .foregroundStyle(
                                         LinearGradient(
-                                            colors: [.purple.opacity(0.3), .clear],
+                                            colors: [AppColors.info.opacity(0.25), .clear],
                                             startPoint: .top,
                                             endPoint: .bottom
                                         )
@@ -224,13 +216,13 @@ struct ReadingGoalsDashboardView: View {
                                         x: .value("Ay", item.monthName),
                                         y: .value("Okunan Sayfa", item.pages)
                                     )
-                                    .foregroundStyle(.purple)
+                                    .foregroundStyle(AppColors.info)
                                     .lineStyle(StrokeStyle(lineWidth: 2.5))
                                     PointMark(
                                         x: .value("Ay", item.monthName),
                                         y: .value("Okunan Sayfa", item.pages)
                                     )
-                                    .foregroundStyle(.purple)
+                                    .foregroundStyle(AppColors.info)
                                 }
                             }
                         }
@@ -256,13 +248,14 @@ struct ReadingGoalsDashboardView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("En Çok Okunan Türler")
                                     .font(.headline)
+                                    .foregroundStyle(AppColors.primaryText)
                                 Text("Tür altındaki kitapları görmek için dokunun.")
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(AppColors.secondaryText)
                             }
                             Spacer()
                             Image(systemName: "square.grid.2x2.fill")
-                                .foregroundStyle(.teal)
+                                .foregroundStyle(AppColors.accent)
                         }
 
                         VStack(spacing: 12) {
@@ -284,14 +277,14 @@ struct ReadingGoalsDashboardView: View {
                                                 .frame(width: 10, height: 10)
                                             Text(genre.name)
                                                 .font(.subheadline.bold())
-                                                .foregroundStyle(.primary)
+                                                .foregroundStyle(AppColors.primaryText)
                                             Spacer()
                                             Text("\(genre.count) kitap")
                                                 .font(.subheadline)
-                                                .foregroundStyle(.secondary)
+                                                .foregroundStyle(AppColors.secondaryText)
                                             Image(systemName: expandedGenreName == genre.name ? "chevron.up" : "chevron.down")
                                                 .font(.caption2.bold())
-                                                .foregroundStyle(.tertiary)
+                                                .foregroundStyle(AppColors.tertiaryText)
                                         }
                                     }
                                     .buttonStyle(.plain)
@@ -306,12 +299,12 @@ struct ReadingGoalsDashboardView: View {
                                                         VStack(alignment: .leading, spacing: 2) {
                                                             Text(book.title)
                                                                 .font(.caption.bold())
-                                                                .foregroundStyle(.primary)
+                                                                .foregroundStyle(AppColors.primaryText)
                                                                 .lineLimit(1)
                                                             if let author = book.authors.first {
                                                                 Text(author)
                                                                     .font(.caption2)
-                                                                    .foregroundStyle(.secondary)
+                                                                    .foregroundStyle(AppColors.secondaryText)
                                                                     .lineLimit(1)
                                                             }
                                                         }
@@ -319,7 +312,7 @@ struct ReadingGoalsDashboardView: View {
                                                         if let p = book.pageCount, p > 0 {
                                                             Text("\(p) sf")
                                                                 .font(.caption2)
-                                                                .foregroundStyle(.secondary)
+                                                                .foregroundStyle(AppColors.secondaryText)
                                                         }
                                                     }
                                                     .padding(.vertical, 3)
@@ -340,18 +333,56 @@ struct ReadingGoalsDashboardView: View {
                     .appCardStyle()
                 }
 
+                // ─── Top Authors Section ───────────────────────────────────────
+                if !topAuthorsData.isEmpty {
+                    VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                        HStack {
+                            Text("En Çok Okunan Yazarlar")
+                                .font(.headline)
+                                .foregroundStyle(AppColors.primaryText)
+                            Spacer()
+                            Image(systemName: "person.2.fill")
+                                .foregroundStyle(AppColors.accent)
+                        }
+
+                        VStack(spacing: 0) {
+                            ForEach(Array(topAuthorsData.enumerated()), id: \.element.name) { index, author in
+                                HStack {
+                                    Text("\(index + 1)")
+                                        .font(.caption.bold())
+                                        .foregroundStyle(AppColors.tertiaryText)
+                                        .frame(width: 20, alignment: .leading)
+
+                                    Text(author.name)
+                                        .font(.subheadline.weight(.medium))
+                                        .foregroundStyle(AppColors.primaryText)
+
+                                    Spacer()
+
+                                    Text("\(author.count) kitap")
+                                        .font(.subheadline)
+                                        .foregroundStyle(AppColors.secondaryText)
+                                }
+                                .padding(.vertical, 8)
+
+                                if index < topAuthorsData.count - 1 {
+                                    Divider()
+                                }
+                            }
+                        }
+                    }
+                    .appCardStyle()
+                }
+
                 // ─── Badges & Achievements Section ─────────────────────────────
                 BadgesGridSection(badges: statsVM.badges)
 
             }
             .padding(AppSpacing.md)
         }
-        .background(Color(.systemGroupedBackground))
+        .background(AppColors.groupedBackground)
         .navigationTitle("Okuma Analizi & Hedefler")
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(isPresented: $showDetailedAnalytics) {
-            DetailedAnalyticsSheet()
-        }
         .onAppear {
             statsVM.selectedYear = selectedYear
             statsVM.update(from: books)
@@ -380,14 +411,14 @@ struct ReadingGoalsDashboardView: View {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(value)
                         .font(.system(size: 24, weight: .bold, design: .rounded))
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(AppColors.primaryText)
                     Text(unit)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppColors.secondaryText)
                 }
                 Text(title)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppColors.secondaryText)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

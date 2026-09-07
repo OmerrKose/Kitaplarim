@@ -15,7 +15,7 @@ struct BookSearchView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
-    @State private var viewModel = SearchViewModel.shared
+    @State private var viewModel: SearchViewModel
     @State private var isSearchActive = false
     
     @State private var showScanner = false
@@ -27,9 +27,24 @@ struct BookSearchView: View {
     @Query private var allBooks: [Book]
     @State private var toast: ToastMessage? = nil
 
+    init(isSheet: Bool = false, viewModel: SearchViewModel? = nil) {
+        self.isSheet = isSheet
+        self._viewModel = State(initialValue: viewModel ?? SearchViewModel())
+    }
+
     private var libraryResults: [Book] {
         guard !viewModel.searchText.isEmpty else { return [] }
         return allBooks.filter { $0.matches(query: viewModel.searchText) }
+    }
+
+    private var hasNoResults: Bool {
+        guard !viewModel.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !viewModel.isLoading else { return false }
+        switch viewModel.searchScope {
+        case .online:
+            return viewModel.searchResults.isEmpty && viewModel.errorMessage == nil
+        case .library:
+            return libraryResults.isEmpty
+        }
     }
 
     /// ISBN'e göre O(1) lookup tablosu — allBooks zaten bellekte
@@ -61,38 +76,39 @@ struct BookSearchView: View {
             scopeSwitcher
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
-                .padding(.bottom, 10)
-
-            Divider().opacity(0.4)
+                .padding(.bottom, 12)
 
             // ── Content ────────────────────────────────────────────────
-            ScrollView {
-                LazyVStack(spacing: 0) {
-                    if viewModel.searchText.isEmpty {
-                        emptySearchContent
-                    } else {
-                        searchContent
+            if viewModel.isLoading && viewModel.searchScope == .online {
+                loadingView
+            } else if let error = viewModel.errorMessage, viewModel.searchScope == .online {
+                errorView(error)
+            } else if hasNoResults {
+                noResultsView(scope: viewModel.searchScope)
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 12) {
+                        if viewModel.searchText.isEmpty {
+                            emptySearchContent
+                        } else {
+                            searchContent
+                        }
                     }
-                }
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    dismissKeyboard()
-                }
-            }
-            .scrollDismissesKeyboard(.immediately)
-            .simultaneousGesture(
-                DragGesture().onChanged { _ in
-                    dismissKeyboard()
-                }
-            )
-            .background(
-                Color(.systemGroupedBackground)
                     .contentShape(Rectangle())
                     .onTapGesture {
                         dismissKeyboard()
                     }
-            )
+                    .padding(.vertical, 8)
+                }
+                .scrollDismissesKeyboard(.immediately)
+                .simultaneousGesture(
+                    DragGesture().onChanged { _ in
+                        dismissKeyboard()
+                    }
+                )
+            }
         }
+        .background(Color(.systemGroupedBackground).ignoresSafeArea())
         .searchable(
             text: $viewModel.searchText,
             isPresented: $isSearchActive,
@@ -175,24 +191,28 @@ struct BookSearchView: View {
                     }
                     dismissKeyboard()
                 } label: {
-                    Text(scope.rawValue)
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(viewModel.searchScope == scope ? .white : .primary)
-                        .padding(.vertical, 8)
-                        .frame(maxWidth: .infinity)
-                        .background {
-                            if viewModel.searchScope == scope {
-                                Capsule()
-                                    .fill(Color.accentColor)
-                                    .matchedGeometryEffect(id: "scopeBackground", in: scopeNamespace)
-                            }
+                    HStack(spacing: 7) {
+                        Image(systemName: scope == .online ? "globe" : "books.vertical")
+                            .font(.system(size: 14, weight: .semibold))
+                        Text(scope.rawValue)
+                            .font(.system(size: 15, weight: .semibold))
+                    }
+                    .foregroundStyle(viewModel.searchScope == scope ? .white : AppColors.primaryText)
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity)
+                    .background {
+                        if viewModel.searchScope == scope {
+                            Capsule()
+                                .fill(AppColors.accent)
+                                .matchedGeometryEffect(id: "scopeBackground", in: scopeNamespace)
                         }
+                    }
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(3)
-        .background(Color(uiColor: .secondarySystemFill), in: Capsule())
+        .padding(4)
+        .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
     }
 
     @Namespace private var scopeNamespace
@@ -305,13 +325,7 @@ struct BookSearchView: View {
 
     @ViewBuilder
     private var onlineResultsContent: some View {
-        if viewModel.isLoading {
-            loadingView
-        } else if let msg = viewModel.errorMessage {
-            errorView(msg)
-        } else if viewModel.searchResults.isEmpty {
-            noResultsView(scope: .online)
-        } else {
+        if !viewModel.searchResults.isEmpty {
             resultHeader(count: viewModel.searchResults.count, label: "Çevrimiçi Sonuç")
 
             VStack(spacing: 0) {
@@ -341,6 +355,13 @@ struct BookSearchView: View {
                     }
                 }
             }
+            .background(Color(.secondarySystemGroupedBackground))
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(Color(.separator).opacity(0.35), lineWidth: 1)
+            )
+            .padding(.horizontal, 16)
             .animation(AppAnimation.spring, value: viewModel.searchResults.count)
         }
     }
@@ -349,22 +370,29 @@ struct BookSearchView: View {
 
     @ViewBuilder
     private var libraryResultsContent: some View {
-        if libraryResults.isEmpty {
-            noResultsView(scope: .library)
-        } else {
+        if !libraryResults.isEmpty {
             resultHeader(count: libraryResults.count, label: "Kütüphanende")
 
-            ForEach(Array(libraryResults.enumerated()), id: \.element.id) { index, book in
-                NavigationLink(destination: BookDetailView(book: book)) {
-                    libraryBookRow(book)
-                }
-                .buttonStyle(.plain)
+            VStack(spacing: 0) {
+                ForEach(Array(libraryResults.enumerated()), id: \.element.id) { index, book in
+                    NavigationLink(destination: BookDetailView(book: book)) {
+                        libraryBookRow(book)
+                    }
+                    .buttonStyle(.plain)
 
-                if index < libraryResults.count - 1 {
-                    Divider()
-                        .padding(.leading, 82)
+                    if index < libraryResults.count - 1 {
+                        Divider()
+                            .padding(.leading, 82)
+                    }
                 }
             }
+            .background(Color(.secondarySystemGroupedBackground))
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(Color(.separator).opacity(0.35), lineWidth: 1)
+            )
+            .padding(.horizontal, 16)
         }
     }
 
@@ -372,9 +400,9 @@ struct BookSearchView: View {
         HStack(alignment: .center, spacing: 14) {
 
             // Cover
-            BookCoverView(book: book, width: 52, height: 76, cornerRadius: 8)
+            BookCoverView(book: book, width: 54, height: 78, cornerRadius: 8)
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 5) {
                 Text(book.title)
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.primary)
@@ -387,92 +415,133 @@ struct BookSearchView: View {
                         .lineLimit(1)
                 }
 
-                if let publisher = book.publisher, !publisher.isEmpty {
-                    Text(publisher)
-                        .font(.system(size: 12))
-                        .foregroundStyle(.tertiary)
-                        .lineLimit(1)
+                // Distinguishing metadata line: Genre, Page count & Year
+                HStack(spacing: 6) {
+                    if let genre = book.genre ?? book.categories?.first, !genre.isEmpty {
+                        Text(genre)
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(AppColors.accent)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(AppColors.accent.opacity(0.12))
+                            .clipShape(Capsule())
+                    }
+
+                    if let pages = book.pageCount, pages > 0 {
+                        Text("\(pages) sf")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                    }
+
+                    if let publisher = book.publisher, !publisher.isEmpty {
+                        Text("• \(publisher)")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.tertiary)
+                            .lineLimit(1)
+                    }
                 }
 
                 HStack(spacing: 8) {
-                    ReadingStatusBadge(status: book.status)
+                    ReadingStatusBadge(status: book.status, isCompact: true)
 
                     if let rating = book.rating, rating > 0 {
-                        HStack(spacing: 2) {
-                            ForEach(1...5, id: \.self) { star in
-                                Image(systemName: star <= rating ? "star.fill" : "star")
-                                    .font(.system(size: 10))
-                                    .foregroundStyle(star <= rating ? Color.orange : Color(.systemGray4))
-                            }
-                        }
+                        StarRatingDisplayView(rating: rating)
                     }
                 }
             }
 
-            Spacer()
+            Spacer(minLength: 0)
 
             Image(systemName: "chevron.right")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.quaternary)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 14)
         .padding(.vertical, 8)
+        .contentShape(Rectangle())
     }
 
     // MARK: - State Views
 
     private var loadingView: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 16) {
             ProgressView()
-                .scaleEffect(1.3)
-                .tint(Color.accentColor)
-                .padding(.top, 60)
-            Text("Kitaplar aranıyor...")
-                .font(.system(size: 14))
+                .controlSize(.large)
+                .scaleEffect(1.4)
+                .tint(AppColors.accent)
+
+            Text("Kitaplar Aranıyor...")
+                .font(.system(size: 16, weight: .medium))
                 .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            dismissKeyboard()
         }
     }
 
     private func errorView(_ message: String) -> some View {
-        VStack(spacing: 14) {
-            Image(systemName: "exclamationmark.triangle")
-                .font(.system(size: 40))
-                .foregroundStyle(.orange)
-                .padding(.top, 50)
+        VStack(spacing: 16) {
+            Image(systemName: "wifi.slash")
+                .font(.system(size: 48, weight: .light))
+                .foregroundStyle(.tertiary)
 
-            Text(message)
-                .font(.system(size: 15))
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
+            VStack(spacing: 6) {
+                Text("Kitap Kaynağına Ulaşılamadı")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(.primary)
+
+                Text(message)
+                    .font(.system(size: 14))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 36)
+            }
 
             Button {
                 viewModel.retrySearch()
             } label: {
                 Label("Tekrar Dene", systemImage: "arrow.clockwise")
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.system(size: 15, weight: .medium))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.borderedProminent)
+            .tint(AppColors.accent)
+            .padding(.top, 4)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            dismissKeyboard()
         }
     }
 
     private func noResultsView(scope: SearchScope) -> some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 14) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 40))
-                .foregroundStyle(.quaternary)
-                .padding(.top, 50)
+                .font(.system(size: 48, weight: .light))
+                .foregroundStyle(.tertiary)
 
-            Text("Sonuç Bulunamadı")
-                .font(.system(size: 17, weight: .semibold))
+            VStack(spacing: 6) {
+                Text("Sonuç Bulunamadı")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(.primary)
 
-            Text(scope == .online
-                 ? "\"\(viewModel.searchText)\" için çevrimiçi sonuç bulunamadı."
-                 : "\"\(viewModel.searchText)\" kütüphanenizde bulunamadı.")
-                .font(.system(size: 14))
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
+                Text(scope == .online
+                     ? "“\(viewModel.searchText)” için çevrimiçi sonuç bulunamadı."
+                     : "“\(viewModel.searchText)” kütüphanenizde bulunamadı.")
+                    .font(.system(size: 14))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 32)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            dismissKeyboard()
         }
     }
 

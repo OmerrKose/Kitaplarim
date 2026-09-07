@@ -29,7 +29,7 @@ struct TokenInputField: View {
             HStack(spacing: 6) {
                 if let icon {
                     Image(systemName: icon)
-                        .foregroundStyle(.indigo)
+                        .foregroundStyle(AppColors.accent)
                         .frame(width: 22, alignment: .center)
                 }
                 Text(LocalizedStringKey(title))
@@ -102,8 +102,8 @@ struct TokenInputField: View {
                     .font(.subheadline)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .background(Color.indigo.opacity(0.15))
-                    .foregroundStyle(.indigo)
+                    .background(AppColors.accent.opacity(0.12))
+                    .foregroundStyle(AppColors.accent)
                     .clipShape(Capsule())
                     .onTapGesture {
                         removeToken(token)

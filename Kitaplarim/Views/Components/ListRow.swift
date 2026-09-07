@@ -47,7 +47,7 @@ struct ListRow: View {
                 if !matchingBooks.isEmpty {
                     Text(matchingBooks.map { $0.title }.prefix(2).joined(separator: ", "))
                         .font(.caption)
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(AppColors.accent)
                         .lineLimit(1)
                 }
             }
@@ -74,15 +74,13 @@ struct ListRow: View {
             }
             .frame(width: 52, height: 52, alignment: .leading)
         } else {
-            // Icon fallback
+            // Icon fallback (Apple Reminders / Notes style)
+            let listColor = list.hexColor.flatMap { Color(hex: $0) } ?? AppColors.accent
             ZStack {
-                LinearGradient(
-                    colors: [.indigo.opacity(0.75), .purple.opacity(0.55)],
-                    startPoint: .topLeading, endPoint: .bottomTrailing
-                )
+                listColor.opacity(0.14)
                 Image(systemName: list.symbolName)
                     .font(.title3.weight(.medium))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(listColor)
             }
         }
     }

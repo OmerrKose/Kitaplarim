@@ -19,7 +19,7 @@ struct FormTextFieldRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
-                .foregroundStyle(.indigo)
+                .foregroundStyle(AppColors.accent)
                 .frame(width: 22)
             
             Text(LocalizedStringKey(label))

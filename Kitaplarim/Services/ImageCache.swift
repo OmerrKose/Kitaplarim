@@ -13,7 +13,7 @@ actor ImageCache {
     static let shared = ImageCache()
     
     // NSCache is inherently thread-safe across concurrent threads
-    private let memoryCache = NSCache<NSString, UIImage>()
+    private nonisolated(unsafe) let memoryCache = NSCache<NSString, UIImage>()
     private let fileManager = FileManager.default
     private let cacheDirectory: URL
     private var inFlightTasks: [URL: Task<UIImage?, Never>] = [:]
@@ -100,21 +100,17 @@ actor ImageCache {
     func insert(_ image: UIImage, rawData: Data? = nil, for url: URL) {
         memoryCache.setObject(image, forKey: url.absoluteString as NSString)
         let fileURL = diskURL(for: url)
-        Task.detached(priority: .background) {
-            if let rawData {
-                try? rawData.write(to: fileURL)
-            } else if let data = image.jpegData(compressionQuality: 0.85) {
-                try? data.write(to: fileURL)
-            }
+        if let rawData {
+            try? rawData.write(to: fileURL)
+        } else if let data = image.jpegData(compressionQuality: 0.85) ?? image.pngData() {
+            try? data.write(to: fileURL)
         }
     }
     
     func removeImage(for url: URL) {
         memoryCache.removeObject(forKey: url.absoluteString as NSString)
         let fileURL = diskURL(for: url)
-        Task.detached(priority: .background) {
-            try? FileManager.default.removeItem(at: fileURL)
-        }
+        try? fileManager.removeItem(at: fileURL)
     }
     
     /// Removes disk cache entries older than the given number of days.
@@ -130,6 +126,15 @@ actor ImageCache {
                     try? FileManager.default.removeItem(at: file)
                 }
             }
+        }
+    }
+
+    /// Clears all memory and disk cache entries.
+    func clearCache() {
+        memoryCache.removeAllObjects()
+        let files = (try? fileManager.contentsOfDirectory(at: cacheDirectory, includingPropertiesForKeys: nil)) ?? []
+        for file in files {
+            try? fileManager.removeItem(at: file)
         }
     }
     

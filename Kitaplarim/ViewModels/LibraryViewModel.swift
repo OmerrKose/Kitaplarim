@@ -34,17 +34,8 @@ final class LibraryViewModel {
     var displayMode: DisplayMode = .grid {
         didSet {
             UserDefaults.standard.set(displayMode.rawValue, forKey: "libraryDisplayMode")
-            isGridMode = (displayMode != .list)
         }
     }
-
-    var isGridMode: Bool = true
-    
-    // Sheet state
-    var showScannerSheet = false
-    var showScannedList = false
-    var showManualEntry = false
-    var showCameraDeniedAlert = false
     
     // Grouping State
     var groupingMode: GroupingMode = .all
@@ -80,12 +71,9 @@ final class LibraryViewModel {
         if let saved = UserDefaults.standard.string(forKey: "libraryDisplayMode"),
            let mode = DisplayMode(rawValue: saved) {
             self.displayMode = mode
-            self.isGridMode = (mode != .list)
         } else {
             let legacyGrid = UserDefaults.standard.bool(forKey: "libraryViewMode")
-            let mode: DisplayMode = legacyGrid ? .grid : .list
-            self.displayMode = mode
-            self.isGridMode = (mode != .list)
+            self.displayMode = legacyGrid ? .grid : .list
         }
     }
     

@@ -61,17 +61,17 @@ struct ScannedBooksView: View {
                                         .foregroundStyle(.secondary)
                                         .lineLimit(1)
                                 }
-                                // Duplicate indicator — bold orange pill
+                                // Duplicate indicator — warning pill
                                 if isDuplicate(item) {
                                     HStack(spacing: 3) {
                                         Image(systemName: "exclamationmark.triangle.fill")
-                                        Text("Already in library")
+                                        Text("Kitaplıkta Mevcut")
                                     }
                                     .font(.caption2.bold())
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(AppColors.warning)
                                     .padding(.horizontal, 7)
                                     .padding(.vertical, 3)
-                                    .background(Color.orange)
+                                    .background(AppColors.warning.opacity(0.12))
                                     .clipShape(Capsule())
                                 }
                             }
@@ -86,7 +86,7 @@ struct ScannedBooksView: View {
                             } label: {
                                 Image(systemName: isDuplicate(item) ? "exclamationmark.circle" : "plus.circle.fill")
                                     .font(.title2)
-                                    .foregroundStyle(isDuplicate(item) ? .orange : .blue)
+                                    .foregroundStyle(isDuplicate(item) ? AppColors.warning : AppColors.accent)
                             }
                             .buttonStyle(.plain)
                         }
@@ -98,43 +98,40 @@ struct ScannedBooksView: View {
                     }
                 }
             }
-            .navigationTitle("Scanned Books (\(viewModel.scannedCount))")
+            .navigationTitle("Taranan Kitaplar (\(viewModel.scannedCount))")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button {
-                        dismiss()          // X: close only, do NOT reopen scanner
-                    } label: {
-                        Image(systemName: "xmark.circle")
-                            .font(.title2)
-                            .foregroundStyle(.gray)
-                    }
-                }
-
-                ToolbarItem(placement: .topBarLeading) {
-                    Button {
+                    Button("Kapat") {
                         dismiss()
-                        onDismiss?()       // Scan More: dismiss then reopen scanner
-                    } label: {
-                        Label("Scan More", systemImage: "barcode.viewfinder")
-                            .font(.subheadline)
                     }
-                    .disabled(viewModel.isLookingUp)
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Add All") {
+                    Button("Tümünü Ekle") {
                         addAllBooks()
                     }
+                    .fontWeight(.semibold)
                     .disabled(viewModel.scannedBooks.isEmpty || allBooksAdded)
+                }
+
+                ToolbarItem(placement: .bottomBar) {
+                    Button {
+                        dismiss()
+                        onDismiss?()
+                    } label: {
+                        Label("Daha Fazla Tara", systemImage: "barcode.viewfinder")
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .disabled(viewModel.isLookingUp)
                 }
             }
             // Duplicate warning alert
-            .alert("Already in Library", isPresented: $showDuplicateAlert) {
-                Button("Cancel", role: .cancel) {
+            .alert("Zaten Kitaplıkta", isPresented: $showDuplicateAlert) {
+                Button("İptal", role: .cancel) {
                     pendingDuplicateItem = nil
                 }
-                Button("Add Anyway") {
+                Button("Yine de Ekle") {
                     if let item = pendingDuplicateItem {
                         addBook(item, status: pendingDuplicateStatus)
                     }
@@ -142,7 +139,7 @@ struct ScannedBooksView: View {
                 }
             } message: {
                 if let item = pendingDuplicateItem {
-                    Text("\"\(item.title)\" is already in your library. Add it again?")
+                    Text("\"\(item.title)\" kütüphanenizde zaten mevcut. Tekrar eklemek istiyor musunuz?")
                 }
             }
             .logViewAppearance("ScannedBooksView")

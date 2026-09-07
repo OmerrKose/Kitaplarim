@@ -164,8 +164,8 @@ struct CSVImportExportService {
     }
     
     // MARK: - Export to CSV
-    static func exportToCSV(books: [Book]) -> String {
-        let isTurkish = Locale.current.language.languageCode?.identifier.hasPrefix("tr") ?? true
+    static func exportToCSV(books: [Book], locale: Locale = .current) -> String {
+        let isTurkish = locale.language.languageCode?.identifier.hasPrefix("tr") ?? true
 
         let header = isTurkish
             ? "Başlık,Yazar,ISBN,Durum,Puan,Sayfa Sayısı,Yayınevi,Yayın Yılı,Eklenme Tarihi,Bitirilme Tarihi\n"

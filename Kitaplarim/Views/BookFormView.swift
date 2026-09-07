@@ -74,6 +74,9 @@ struct BookFormView: View {
     @State private var purchasePrice = ""
     @State private var purchaseCurrency = ""
 
+    // Kademeli gösterim (Progressive Disclosure)
+    @State private var showAdvancedDetails = false
+
     // MARK: - Suggestion lists
 
     private var allAuthors:     [String] { Array(Set(allBooks.flatMap { $0.authors })).sorted() }
@@ -100,9 +103,8 @@ struct BookFormView: View {
                 coverSection
                 statusSection
                 infoSection
-                classificationSection
-                detailsSection
                 publicationSection
+                advancedSection
                 purchaseSection
             }
             .scrollDismissesKeyboard(.interactively)
@@ -195,34 +197,10 @@ struct BookFormView: View {
             FormTextFieldRow(icon: "text.cursor", label: "Başlık", text: $title, placeholder: "Kitap başlığı")
             TokenInputField(title: "Yazar(lar)", placeholder: "Yazar ekle...",
                             tokens: $authors, suggestions: allAuthors, icon: "person.fill")
+            FormTextFieldRow(icon: "doc.text", label: "Sayfa Sayısı", text: $totalPages,
+                             placeholder: "0", keyboardType: .numberPad)
         } header: {
-            Text("Kitap Bilgileri")
-        }
-    }
-
-    private var classificationSection: some View {
-        Section {
-            TokenInputField(title: "Kategoriler", placeholder: "Kategori ekle...",
-                            tokens: $categories, suggestions: allCategories, icon: "folder")
-            TokenInputField(title: "Etiketler", placeholder: "Etiket ekle...",
-                            tokens: $tags, suggestions: allTags, icon: "tag")
-        } header: {
-            Text("Sınıflandırma")
-        }
-    }
-
-    private var detailsSection: some View {
-        Section {
-            TokenInputField(title: "Çevirmenler", placeholder: "Çevirmen ekle...",
-                            tokens: $translators, suggestions: allTranslators, icon: "person.2")
-            TokenInputField(title: "Diller", placeholder: "Dil ekle...",
-                            tokens: $languages, suggestions: allLanguages, icon: "globe")
-            FormTextFieldRow(icon: "books.vertical", label: "Seri", text: $series, placeholder: "Seri adı")
-            if !series.isEmpty {
-                FormTextFieldRow(icon: "number", label: "Numara", text: $seriesNumber, placeholder: "Cilt / numara")
-            }
-        } header: {
-            Text("Detaylar")
+            Text("Temel Bilgiler")
         }
     }
 
@@ -231,37 +209,57 @@ struct BookFormView: View {
             TokenInputField(title: "Yayınevi", placeholder: "Yayınevi ekle...",
                             tokens: $publishers, suggestions: allPublishers, icon: "building.2")
 
-            FormTextFieldRow(icon: "mappin.and.ellipse", label: "Yayın Yeri",
-                         text: $publicationPlace, placeholder: "Şehir, Ülke")
+            TokenInputField(title: "Kategoriler", placeholder: "Kategori ekle...",
+                            tokens: $categories, suggestions: allCategories, icon: "folder")
 
-            // Yayın Tarihi — toggle yok, her zaman görünür, opsiyonel temizlenebilir
             optionalDateRow(
                 icon: "calendar",
                 label: "Yayın Tarihi",
                 date: $publishedDate
             )
 
-            // Orijinal Yayın Tarihi
-            optionalDateRow(
-                icon: "clock.arrow.circlepath",
-                label: "Orijinal Yayın Tarihi",
-                date: $originalPublishedDate
-            )
-
-            FormTextFieldRow(icon: "doc.text", label: "Sayfa Sayısı", text: $totalPages,
-                         placeholder: "0", keyboardType: .numberPad)
-
             FormTextFieldRow(icon: "barcode", label: "ISBN", text: $isbn, placeholder: "ISBN-10 veya 13")
-
         } header: {
-            Text("Yayın Bilgileri")
+            Text("Yayın ve Kategori")
+        }
+    }
+
+    private var advancedSection: some View {
+        Section {
+            DisclosureGroup(isExpanded: $showAdvancedDetails) {
+                FormTextFieldRow(icon: "books.vertical", label: "Seri", text: $series, placeholder: "Seri adı")
+                if !series.isEmpty {
+                    FormTextFieldRow(icon: "number", label: "Numara", text: $seriesNumber, placeholder: "Cilt / numara")
+                }
+                TokenInputField(title: "Çevirmenler", placeholder: "Çevirmen ekle...",
+                                tokens: $translators, suggestions: allTranslators, icon: "person.2")
+                TokenInputField(title: "Diller", placeholder: "Dil ekle...",
+                                tokens: $languages, suggestions: allLanguages, icon: "globe")
+                TokenInputField(title: "Etiketler", placeholder: "Etiket ekle...",
+                                tokens: $tags, suggestions: allTags, icon: "tag")
+                FormTextFieldRow(icon: "mappin.and.ellipse", label: "Yayın Yeri",
+                                 text: $publicationPlace, placeholder: "Şehir, Ülke")
+                optionalDateRow(
+                    icon: "clock.arrow.circlepath",
+                    label: "Orijinal Yayın Tarihi",
+                    date: $originalPublishedDate
+                )
+            } label: {
+                Label {
+                    Text("Ek Detaylar (Seri, Çevirmen, Diller...)")
+                        .font(.subheadline.weight(.medium))
+                } icon: {
+                    Image(systemName: "slider.horizontal.2.square")
+                        .foregroundStyle(AppColors.accent)
+                }
+            }
         }
     }
 
     private var purchaseSection: some View {
         Section {
             Toggle("Satın Alma Bilgisi Ekle", isOn: $hasPurchaseInfo.animation())
-                .tint(.indigo)
+                .tint(AppColors.accent)
 
             if hasPurchaseInfo {
                 optionalDateRow(
@@ -294,7 +292,7 @@ struct BookFormView: View {
     private func optionalDateRow(icon: String, label: String, date: Binding<Date?>) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
-                .foregroundStyle(.indigo)
+                .foregroundStyle(AppColors.accent)
                 .frame(width: 22)
 
             if let unwrapped = date.wrappedValue {
@@ -330,7 +328,7 @@ struct BookFormView: View {
                 } label: {
                     Text("Seç")
                         .font(.subheadline)
-                        .foregroundStyle(.indigo)
+                        .foregroundStyle(AppColors.accent)
                 }
                 .buttonStyle(.plain)
             }
@@ -377,6 +375,17 @@ struct BookFormView: View {
             purchaseDate     = pDate
             purchasePrice    = book.purchasePrice.map { String(format: "%.2f", $0) } ?? ""
             purchaseCurrency = book.purchaseCurrency ?? ""
+        }
+
+        // Auto-expand advanced details if any field has content
+        let hasAdvanced = !translators.isEmpty ||
+                          !series.isEmpty ||
+                          !languages.isEmpty ||
+                          !tags.isEmpty ||
+                          !publicationPlace.isEmpty ||
+                          originalPublishedDate != nil
+        if hasAdvanced {
+            showAdvancedDetails = true
         }
     }
 

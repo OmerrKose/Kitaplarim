@@ -42,7 +42,7 @@ struct ShareCardActionButtons: View {
                     .frame(height: 52)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(.indigo)
+                .tint(AppColors.accent)
 
                 Button {
                     PhotoPermissionHelper.saveImageToPhotos(image, onPermissionDenied: {
@@ -81,7 +81,7 @@ struct ShareCardActionButtons: View {
                     .frame(height: 52)
                 }
                 .buttonStyle(.bordered)
-                .tint(.indigo)
+                .tint(AppColors.accent)
             }
         }
     }

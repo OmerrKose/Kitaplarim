@@ -18,6 +18,13 @@
 			remoteGlobalIDString = 0F8800052F43000000000005;
 			remoteInfo = KitaplarimWidgetExtension;
 		};
+		0F9900062F44000000000006 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0F49CA7A2F4253CD00CE825F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0F49CA812F4253CD00CE825F;
+			remoteInfo = Kitaplarim;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -37,6 +44,7 @@
 /* Begin PBXFileReference section */
 		0F49CA822F4253CD00CE825F /* Kitaplarim.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kitaplarim.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0F8800012F43000000000001 /* KitaplarimWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = KitaplarimWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		0F9900012F44000000000001 /* KitaplarimTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KitaplarimTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -73,6 +81,11 @@
 			path = KitaplarimWidgetExtension;
 			sourceTree = "<group>";
 		};
+		0F9900022F44000000000002 /* KitaplarimTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = KitaplarimTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -90,6 +103,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		0F9900042F44000000000004 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -99,6 +119,7 @@
 				0F49CA842F4253CD00CE825F /* Kitaplarim */,
 				0F8800022F43000000000002 /* KitaplarimWidgetExtension */,
 				0F49CA832F4253CD00CE825F /* Products */,
+				0F89633D304EC8B100DB4926 /* Recovered References */,
 			);
 			sourceTree = "<group>";
 		};
@@ -107,8 +128,17 @@
 			children = (
 				0F49CA822F4253CD00CE825F /* Kitaplarim.app */,
 				0F8800012F43000000000001 /* KitaplarimWidgetExtension.appex */,
+				0F9900012F44000000000001 /* KitaplarimTests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		0F89633D304EC8B100DB4926 /* Recovered References */ = {
+			isa = PBXGroup;
+			children = (
+				0F9900022F44000000000002 /* KitaplarimTests */,
+			);
+			name = "Recovered References";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -160,6 +190,29 @@
 			productReference = 0F8800012F43000000000001 /* KitaplarimWidgetExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		0F9900082F44000000000008 /* KitaplarimTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0F9900092F44000000000009 /* Build configuration list for PBXNativeTarget "KitaplarimTests" */;
+			buildPhases = (
+				0F9900032F44000000000003 /* Sources */,
+				0F9900042F44000000000004 /* Frameworks */,
+				0F9900052F44000000000005 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				0F9900072F44000000000007 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				0F9900022F44000000000002 /* KitaplarimTests */,
+			);
+			name = KitaplarimTests;
+			packageProductDependencies = (
+			);
+			productName = KitaplarimTests;
+			productReference = 0F9900012F44000000000001 /* KitaplarimTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -192,6 +245,7 @@
 			targets = (
 				0F49CA812F4253CD00CE825F /* Kitaplarim */,
 				0F8800052F43000000000005 /* KitaplarimWidgetExtension */,
+				0F9900082F44000000000008 /* KitaplarimTests */,
 			);
 		};
 /* End PBXProject section */
@@ -205,6 +259,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		0F88000A2F4300000000000A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0F9900052F44000000000005 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -228,6 +289,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		0F9900032F44000000000003 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -235,6 +303,11 @@
 			isa = PBXTargetDependency;
 			target = 0F8800052F43000000000005 /* KitaplarimWidgetExtension */;
 			targetProxy = 0F8800042F43000000000004 /* PBXContainerItemProxy */;
+		};
+		0F9900072F44000000000007 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0F49CA812F4253CD00CE825F /* Kitaplarim */;
+			targetProxy = 0F9900062F44000000000006 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -506,6 +579,54 @@
 			};
 			name = Release;
 		};
+		0F99000A2F4400000000000A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.omerkose.KitaplarimTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Kitaplarim.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Kitaplarim";
+			};
+			name = Debug;
+		};
+		0F99000B2F4400000000000B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.omerkose.KitaplarimTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Kitaplarim.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Kitaplarim";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -532,6 +653,15 @@
 			buildConfigurations = (
 				0F88000C2F4300000000000C /* Debug */,
 				0F88000D2F4300000000000D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0F9900092F44000000000009 /* Build configuration list for PBXNativeTarget "KitaplarimTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0F99000A2F4400000000000A /* Debug */,
+				0F99000B2F4400000000000B /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

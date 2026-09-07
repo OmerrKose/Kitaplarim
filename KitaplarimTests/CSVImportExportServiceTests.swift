@@ -65,7 +65,7 @@ final class CSVImportExportServiceTests: XCTestCase {
         )
 
         // When
-        let csvOutput = CSVImportExportService.exportToCSV(books: [book])
+        let csvOutput = CSVImportExportService.exportToCSV(books: [book], locale: Locale(identifier: "en"))
 
         // Then
         XCTAssertTrue(csvOutput.contains("Title,Author,ISBN,Status"))

@@ -26,16 +26,16 @@ final class ImageCacheTests: XCTestCase {
         super.tearDown()
     }
 
-    func test_memoryCache_insertionAndRetrieval() {
+    func test_memoryCache_insertionAndRetrieval() async {
         // Given
         let url = URL(string: "https://example.com/image.jpg")!
         let image = UIImage() // In a real test, use a real image if possible, but UIImage() is enough for object equality check in NSCache
 
         // When
-        sut.insert(image, for: url)
+        await sut.insert(image, for: url)
 
         // Then
-        let cachedImage = sut.image(for: url)
+        let cachedImage = await sut.image(for: url)
         XCTAssertNotNil(cachedImage)
     }
 
@@ -50,7 +50,7 @@ final class ImageCacheTests: XCTestCase {
         }
 
         // When
-        sut.insert(image, for: url)
+        await sut.insert(image, for: url)
 
         // Wait for async disk write
         try? await Task.sleep(nanoseconds: 500_000_000) // 0.5 seconds
@@ -66,15 +66,16 @@ final class ImageCacheTests: XCTestCase {
         let renderer = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1))
         let image = renderer.image { _ in }
 
-        sut.insert(image, for: url)
+        await sut.insert(image, for: url)
         try? await Task.sleep(nanoseconds: 200_000_000)
 
         // When
-        sut.removeImage(for: url)
+        await sut.removeImage(for: url)
         try? await Task.sleep(nanoseconds: 200_000_000)
 
         // Then
-        XCTAssertNil(sut.image(for: url))
+        let memImage = await sut.image(for: url)
+        XCTAssertNil(memImage)
         let diskImage = await sut.loadFromDisk(for: url)
         XCTAssertNil(diskImage)
     }
@@ -86,31 +87,38 @@ final class ImageCacheTests: XCTestCase {
         let renderer = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1))
         let image = renderer.image { _ in }
 
-        sut.insert(image, for: url1)
-        sut.insert(image, for: url2)
+        await sut.insert(image, for: url1)
+        await sut.insert(image, for: url2)
         try? await Task.sleep(nanoseconds: 500_000_000)
 
         // When
-        sut.clearCache()
+        await sut.clearCache()
         try? await Task.sleep(nanoseconds: 500_000_000)
 
         // Then
-        XCTAssertNil(sut.image(for: url1))
-        XCTAssertNil(sut.image(for: url2))
-        XCTAssertNil(await sut.loadFromDisk(for: url1))
-        XCTAssertNil(await sut.loadFromDisk(for: url2))
+        let mem1 = await sut.image(for: url1)
+        let mem2 = await sut.image(for: url2)
+        let disk1 = await sut.loadFromDisk(for: url1)
+        let disk2 = await sut.loadFromDisk(for: url2)
+        XCTAssertNil(mem1)
+        XCTAssertNil(mem2)
+        XCTAssertNil(disk1)
+        XCTAssertNil(disk2)
     }
 
     func test_sha256_differentStringsProduceDifferentHashes() async {
         // Given
         let url1 = URL(string: "https://example.com/a.jpg")!
         let url2 = URL(string: "https://example.com/b.jpg")!
-        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1))
-        let image = renderer.image { _ in }
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 10, height: 10))
+        let image = renderer.image { context in
+            UIColor.blue.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 10, height: 10))
+        }
 
         // When
-        sut.insert(image, for: url1)
-        sut.insert(image, for: url2)
+        await sut.insert(image, for: url1)
+        await sut.insert(image, for: url2)
 
         // Wait for async disk write
         try? await Task.sleep(nanoseconds: 500_000_000)

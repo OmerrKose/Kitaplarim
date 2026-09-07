@@ -46,7 +46,7 @@ struct ListsView: View {
                                 } label: {
                                     Label("Düzenle", systemImage: "pencil")
                                 }
-                                .tint(.indigo)
+                                .tint(AppColors.accent)
                             }
                         }
                         .onMove { source, destination in
@@ -139,7 +139,7 @@ struct ListsView: View {
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                             // Sadece drop hedefi büyüyor — kaynak gri kalmıyor
                             .scaleEffect(targetedListID == list.id ? 1.05 : 1.0)
-                            .shadow(color: targetedListID == list.id ? .indigo.opacity(0.4) : .clear,
+                            .shadow(color: targetedListID == list.id ? AppColors.accent.opacity(0.35) : .clear,
                                     radius: targetedListID == list.id ? 8 : 0)
                             .animation(.spring(response: 0.2), value: targetedListID)
                     }

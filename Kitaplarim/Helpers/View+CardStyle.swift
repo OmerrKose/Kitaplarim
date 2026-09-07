@@ -8,22 +8,22 @@
 import SwiftUI
 
 struct AppCardModifier: ViewModifier {
-    var cornerRadius: CGFloat = 16
-    var padding: CGFloat = 16
-    var strokeColor: Color = Color(.separator).opacity(0.4)
-    var backgroundColor: Color = Color(.secondarySystemGroupedBackground)
+    var cornerRadius: CGFloat = AppRadius.large
+    var padding: CGFloat = AppSpacing.cardPadding
+    var strokeColor: Color = AppColors.separator.opacity(0.35)
+    var backgroundColor: Color = AppColors.card
 
     func body(content: Content) -> some View {
         content
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(padding)
             .background(
-                RoundedRectangle(cornerRadius: cornerRadius)
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .fill(backgroundColor)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius)
-                    .stroke(strokeColor, lineWidth: 1)
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .stroke(strokeColor, lineWidth: 0.5)
             )
     }
 }
@@ -31,10 +31,10 @@ struct AppCardModifier: ViewModifier {
 extension View {
     /// Applies the standard modern rounded card container style with subtle border and padding
     func appCardStyle(
-        cornerRadius: CGFloat = 16,
-        padding: CGFloat = 16,
-        backgroundColor: Color = Color(.secondarySystemGroupedBackground),
-        strokeColor: Color = Color(.separator).opacity(0.4)
+        cornerRadius: CGFloat = AppRadius.large,
+        padding: CGFloat = AppSpacing.cardPadding,
+        backgroundColor: Color = AppColors.card,
+        strokeColor: Color = AppColors.separator.opacity(0.35)
     ) -> some View {
         self.modifier(AppCardModifier(
             cornerRadius: cornerRadius,
@@ -42,5 +42,17 @@ extension View {
             strokeColor: strokeColor,
             backgroundColor: backgroundColor
         ))
+    }
+
+    /// Adds a subtle native border to any continuous rounded rectangle shape
+    func appSubtleBorder(
+        radius: CGFloat = AppRadius.large,
+        color: Color = AppColors.separator.opacity(0.35),
+        lineWidth: CGFloat = 0.5
+    ) -> some View {
+        self.overlay(
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .stroke(color, lineWidth: lineWidth)
+        )
     }
 }

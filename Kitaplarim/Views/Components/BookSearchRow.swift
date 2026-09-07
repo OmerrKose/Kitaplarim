@@ -37,10 +37,10 @@ struct BookSearchRow: View {
                     if let genre = item.genre {
                         Text(genre)
                             .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(.indigo)
+                            .foregroundStyle(AppColors.accent)
                             .padding(.horizontal, 7)
                             .padding(.vertical, 2)
-                            .background(.indigo.opacity(0.1))
+                            .background(AppColors.accent.opacity(0.1))
                             .clipShape(Capsule())
                     }
                     if let year = item.publishedDate?.prefix(4) {
@@ -103,7 +103,7 @@ struct BookSearchRow: View {
                 .font(.system(size: 14, weight: .bold))
                 .foregroundStyle(.white)
                 .frame(width: 30, height: 30)
-                .background(Color.accentColor)
+                .background(AppColors.accent)
                 .clipShape(Circle())
                 .transition(.scale.combined(with: .opacity))
         }

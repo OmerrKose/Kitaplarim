@@ -18,9 +18,9 @@ enum AppTab: Int, Hashable {
 struct ContentView: View {
     @AppStorage("selectedTab") var selectedTab: AppTab = .library
     @AppStorage("appColorScheme") private var colorSchemeRaw: String = "system"
-    @State private var showSplash = true
     @Query private var allBooks: [Book]
     @State private var deepLinkedBook: Book?
+    @State private var showAnalyticsSheet = false
 
     private var preferredColorScheme: ColorScheme? {
         switch colorSchemeRaw {
@@ -31,35 +31,30 @@ struct ContentView: View {
     }
 
     var body: some View {
-        ZStack {
-            TabView(selection: $selectedTab) {
-                Tab("Library", systemImage: "books.vertical", value: AppTab.library) {
-                    LibraryView()
-                }
-                Tab("Lists", systemImage: "list.bullet.rectangle", value: AppTab.lists) {
-                    ListsView()
-                }
-                Tab("Settings", systemImage: "gearshape", value: AppTab.settings) {
-                    SettingsView()
-                }
-                Tab("Search", systemImage: "magnifyingglass", value: AppTab.search, role: .search) {
-                    NavigationStack {
-                        BookSearchView()
-                    }
-                }
+        TabView(selection: $selectedTab) {
+            Tab("Library", systemImage: "books.vertical", value: AppTab.library) {
+                LibraryView()
             }
-            .preferredColorScheme(preferredColorScheme)
-
-            if showSplash {
-                SplashView(isVisible: $showSplash)
-                    .zIndex(999)
-                    .transition(.opacity)
+            Tab("Lists", systemImage: "list.bullet.rectangle", value: AppTab.lists) {
+                ListsView()
+            }
+            Tab("Settings", systemImage: "gearshape", value: AppTab.settings) {
+                SettingsView()
+            }
+            Tab("Search", systemImage: "magnifyingglass", value: AppTab.search, role: .search) {
+                NavigationStack {
+                    BookSearchView()
+                }
             }
         }
+        .preferredColorScheme(preferredColorScheme)
         .sheet(item: $deepLinkedBook) { book in
             NavigationStack {
                 BookDetailView(book: book)
             }
+        }
+        .sheet(isPresented: $showAnalyticsSheet) {
+            DetailedAnalyticsSheet()
         }
         .onOpenURL { url in
             handleDeepLink(url)
@@ -85,7 +80,7 @@ struct ContentView: View {
                 deepLinkedBook = matched
             }
         case "stats":
-            selectedTab = .settings
+            showAnalyticsSheet = true
         case "library", "quotes":
             selectedTab = .library
         case "search", "scanner":

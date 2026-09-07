@@ -51,7 +51,7 @@ struct ReadingSessionSheet: View {
                             if let total = book.pageCount {
                                 Text("Hedef: \(total) sayfa • Başlangıç: \(startPage). sayfa")
                                     .font(.caption2.bold())
-                                    .foregroundStyle(.indigo)
+                                    .foregroundStyle(AppColors.accent)
                             }
                         }
                         Spacer()
@@ -64,13 +64,13 @@ struct ReadingSessionSheet: View {
                     VStack(spacing: 16) {
                         ZStack {
                             Circle()
-                                .stroke(Color.indigo.opacity(0.12), lineWidth: 12)
+                                .stroke(AppColors.accent.opacity(0.12), lineWidth: 12)
                                 .frame(width: 210, height: 210)
 
                             Circle()
                                 .trim(from: 0, to: min(1.0, CGFloat(elapsedTime.truncatingRemainder(dividingBy: 3600)) / 3600.0))
                                 .stroke(
-                                    LinearGradient(colors: [.indigo, .purple], startPoint: .topLeading, endPoint: .bottomTrailing),
+                                    LinearGradient(colors: [AppColors.accent, AppColors.accent.opacity(0.7)], startPoint: .topLeading, endPoint: .bottomTrailing),
                                     style: StrokeStyle(lineWidth: 12, lineCap: .round)
                                 )
                                 .rotationEffect(.degrees(-90))
@@ -111,8 +111,8 @@ struct ReadingSessionSheet: View {
                                 }
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 54)
-                                .background(Color.indigo.opacity(0.14))
-                                .foregroundStyle(.indigo)
+                                .background(AppColors.accent.opacity(0.14))
+                                .foregroundStyle(AppColors.accent)
                                 .clipShape(RoundedRectangle(cornerRadius: 16))
                             }
                             .buttonStyle(.plain)
@@ -178,7 +178,7 @@ struct ReadingSessionSheet: View {
                                     TextField("Sayfa", value: $endPage, format: .number)
                                         .font(.title2.bold())
                                         .keyboardType(.numberPad)
-                                        .foregroundStyle(.indigo)
+                                        .foregroundStyle(AppColors.accent)
 
                                     Stepper("", value: $endPage, in: startPage...(book.pageCount ?? 9999))
                                         .labelsHidden()
@@ -212,7 +212,7 @@ struct ReadingSessionSheet: View {
                                         .background(Color(.tertiarySystemGroupedBackground))
                                         .foregroundStyle(.primary)
                                         .clipShape(Capsule())
-                                        .overlay(Capsule().stroke(Color.indigo.opacity(0.3), lineWidth: 1))
+                                        .overlay(Capsule().stroke(AppColors.accent.opacity(0.3), lineWidth: 1))
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -355,7 +355,7 @@ struct ReadingSessionSheet: View {
                         Label("Okunan Sayfa", systemImage: "book.pages")
                             .foregroundStyle(.secondary)
                         Spacer()
-                        Text("\(pagesRead) sayfa").bold().foregroundStyle(.indigo)
+                        Text("\(pagesRead) sayfa").bold().foregroundStyle(AppColors.accent)
                     }
                     if pagesRead > 0 && mins > 0 {
                         Divider()
@@ -384,7 +384,7 @@ struct ReadingSessionSheet: View {
                         .frame(height: 54)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(.indigo)
+                .tint(AppColors.accent)
                 .padding(.horizontal, 20)
                 .padding(.bottom, 20)
             }

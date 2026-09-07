@@ -17,15 +17,9 @@ struct QuoteCardView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            // Left Accent Gradient Line
+            // Left Accent Line
             RoundedRectangle(cornerRadius: 2)
-                .fill(
-                    LinearGradient(
-                        colors: [.indigo, .purple],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
+                .fill(AppColors.accent)
                 .frame(width: 4)
                 .padding(.vertical, 2)
 
@@ -34,15 +28,15 @@ struct QuoteCardView: View {
                 HStack {
                     Image(systemName: "quote.opening")
                         .font(.headline)
-                        .foregroundStyle(.indigo)
+                        .foregroundStyle(AppColors.accent)
 
                     if let page = quote.pageNumber, page > 0 {
                         Text("Sayfa \(page)")
                             .font(.caption.bold())
-                            .foregroundStyle(.indigo)
+                            .foregroundStyle(AppColors.accent)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
-                            .background(Color.indigo.opacity(0.1))
+                            .background(AppColors.accent.opacity(0.1))
                             .clipShape(Capsule())
                     }
 

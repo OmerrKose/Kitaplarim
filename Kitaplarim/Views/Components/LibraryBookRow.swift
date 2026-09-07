@@ -20,40 +20,48 @@ struct LibraryBookRow: View {
             // Info & In-Row Progress
             VStack(alignment: .leading, spacing: 4) {
                 Text(book.title)
-                    .font(.system(.body, design: .default, weight: .semibold))
-                    .foregroundStyle(.primary)
+                    .font(AppTypography.bodyMedium)
+                    .foregroundStyle(AppColors.textPrimary)
                     .lineLimit(2)
 
                 if let author = book.authors.first {
                     Text(author)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .font(AppTypography.subheadline)
+                        .foregroundStyle(AppColors.textSecondary)
                         .lineLimit(1)
                 }
 
-                if book.status == .reading, let pageCount = book.pageCount, let currentPage = book.currentPage, pageCount > 0 {
-                    let ratio = min(max(Double(currentPage) / Double(pageCount), 0), 1.0)
-                    let percent = Int(ratio * 100)
-                    let progressColor = Color.readingProgressColor(for: ratio)
-
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 6) {
-                            ProgressView(value: ratio)
-                                .tint(progressColor)
-                                .scaleEffect(x: 1, y: 1.2, anchor: .center)
-
-                            Text("%\(percent)")
-                                .font(.system(size: 11, weight: .bold, design: .rounded))
-                                .foregroundStyle(progressColor)
-                        }
-
-                        Text("\(currentPage) / \(pageCount) sayfa")
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(.secondary)
+                // Metadata Chips: Genre, Page Count & Publisher
+                HStack(spacing: 6) {
+                    if let genre = book.genre ?? book.categories?.first, !genre.isEmpty {
+                        Text(genre)
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(AppColors.accent)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(AppColors.accent.opacity(0.12))
+                            .clipShape(Capsule())
                     }
-                    .padding(.top, 2)
+
+                    if let pages = book.pageCount, pages > 0 {
+                        Text("\(pages) sf")
+                            .font(.system(size: 11))
+                            .foregroundStyle(AppColors.textSecondary)
+                    }
+
+                    if let publisher = book.publisher, !publisher.isEmpty {
+                        Text("• \(publisher)")
+                            .font(.system(size: 11))
+                            .foregroundStyle(AppColors.textTertiary)
+                            .lineLimit(1)
+                    }
+                }
+
+                if book.status == .reading, let pageCount = book.pageCount, let currentPage = book.currentPage, pageCount > 0 {
+                    BookProgressView(currentPage: currentPage, totalPages: pageCount, isCompact: true)
+                        .padding(.top, 2)
                 } else {
-                    ReadingStatusBadge(status: book.status)
+                    ReadingStatusBadge(status: book.status, isCompact: true)
                         .padding(.top, 2)
                 }
             }
@@ -62,13 +70,7 @@ struct LibraryBookRow: View {
 
             // Rating stars
             if let rating = book.rating, rating > 0 {
-                HStack(spacing: 2) {
-                    ForEach(1...5, id: \.self) { star in
-                        Image(systemName: star <= rating ? "star.fill" : "star")
-                            .font(.system(size: 10))
-                            .foregroundStyle(star <= rating ? Color.orange : Color(.systemGray4))
-                    }
-                }
+                StarRatingDisplayView(rating: rating)
             }
         }
         .padding(.vertical, 6)

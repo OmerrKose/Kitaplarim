@@ -8,7 +8,6 @@
 import SwiftUI
 import SwiftData
 import PhotosUI
-import Charts
 
 struct SettingsView: View {
     @AppStorage("appColorScheme") private var colorSchemeRaw: String = "system"
@@ -21,21 +20,15 @@ struct SettingsView: View {
 
     @State private var showingDeleteAlert = false
     @State private var toast: ToastMessage? = nil
-    @State private var statsVM = StatisticsViewModel()
     @State private var showIconPicker = false
     @State private var isEditingName = false
     @State private var editedName = ""
 
-    // Fix 6: PhotosPicker'ı Menu'den bağımsız tut — isPresented ile iOS 17+ API kullanılıyor
+    // PhotosPicker
     @State private var showPhotoPicker = false
     @State private var photoItem: PhotosPickerItem?
 
     @FocusState private var nameFieldFocused: Bool
-
-    private var totalBooks:   Int { books.count }
-    private var readBooks:    Int { books.filter { $0.status == .read }.count }
-    private var readingBooks: Int { books.filter { $0.status == .reading }.count }
-    private var wantBooks:    Int { totalBooks - readBooks - readingBooks }
 
     private var appVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
@@ -159,78 +152,24 @@ struct SettingsView: View {
                 }
                 .listRowBackground(Color.clear)
 
-                // ─── Stats ────────────────────────────────────────
-                Section("İstatistikler & Hedefler") {
+                // ─── Stats & Goals ────────────────────────────────
+                Section("Okuma Hedefleri & Analiz") {
                     NavigationLink(destination: ReadingGoalsDashboardView()) {
-                        HStack {
-                            Image(systemName: "target")
-                                .foregroundStyle(.purple)
+                        HStack(spacing: AppSpacing.sm) {
+                            Image(systemName: "chart.bar.xaxis")
+                                .foregroundStyle(AppColors.accent)
+                                .font(.title3)
                                 .frame(width: 28)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Okuma Hedefleri & Analiz")
+                                Text("Hedefler ve İstatistikler")
                                     .fontWeight(.medium)
-                                Text("Yıllık Hedef, Grafikler & Rozetler")
+                                Text("Yıllık hedef, okuma grafikleri, tür dağılımı ve rozetler")
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(AppColors.secondaryText)
                             }
                             Spacer()
                         }
-                    }
-
-                    NavigationLink(destination: StatDetailView(status: nil)) {
-                        statRow("books.vertical.fill", .indigo, "Toplam Kitap", "\(totalBooks)")
-                    }
-                    NavigationLink(destination: StatDetailView(status: .read)) {
-                        statRow("checkmark.circle.fill", .green, "Okunan", "\(readBooks)")
-                    }
-                    NavigationLink(destination: StatDetailView(status: .reading)) {
-                        statRow("book.fill", .blue, "Okunuyor", "\(readingBooks)")
-                    }
-                    NavigationLink(destination: StatDetailView(status: .wantToRead)) {
-                        statRow("bookmark.fill", .orange, "Okunacak", "\(wantBooks)")
-                    }
-                    
-                    if totalBooks > 0 {
-                        HStack {
-                            Spacer()
-                            Chart {
-                                SectorMark(
-                                    angle: .value("Okunan", readBooks),
-                                    innerRadius: .ratio(0.65),
-                                    angularInset: 2
-                                )
-                                .foregroundStyle(.green)
-                                .cornerRadius(4)
-                                
-                                SectorMark(
-                                    angle: .value("Okunuyor", readingBooks),
-                                    innerRadius: .ratio(0.65),
-                                    angularInset: 2
-                                )
-                                .foregroundStyle(.blue)
-                                .cornerRadius(4)
-                                
-                                SectorMark(
-                                    angle: .value("Okunacak", wantBooks),
-                                    innerRadius: .ratio(0.65),
-                                    angularInset: 2
-                                )
-                                .foregroundStyle(.orange)
-                                .cornerRadius(4)
-                            }
-                            .frame(width: 130, height: 130)
-                            .overlay {
-                                VStack(spacing: 2) {
-                                    Text("\(totalBooks)")
-                                        .font(.title2.bold())
-                                    Text("kitap")
-                                        .font(.caption2)
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
-                            Spacer()
-                        }
-                        .padding(.vertical, 8)
+                        .padding(.vertical, 2)
                     }
                 }
 
@@ -350,12 +289,6 @@ struct SettingsView: View {
                 }
             }
             .toast($toast)
-            .onAppear {
-                statsVM.update(from: books)
-            }
-            .onChange(of: books.count) { _, _ in
-                statsVM.update(from: books)
-            }
         }
     }
 
@@ -411,37 +344,32 @@ struct SettingsView: View {
     @ViewBuilder
     private func themeOption(id: String, icon: String, label: String) -> some View {
         let isSelected = colorSchemeRaw == id
-        Button { colorSchemeRaw = id } label: {
+        Button {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                colorSchemeRaw = id
+            }
+        } label: {
             VStack(spacing: 6) {
-                Image(systemName: icon).font(.title2).foregroundStyle(isSelected ? .white : .primary)
-                Text(label).font(.caption.bold()).foregroundStyle(isSelected ? .white : .secondary)
+                Image(systemName: icon)
+                    .font(.title2)
+                    .foregroundStyle(isSelected ? Color.white : AppColors.primaryText)
+                Text(label)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(isSelected ? Color.white : AppColors.secondaryText)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
-            .background(
-                isSelected
-                    ? LinearGradient(colors: [.indigo, .purple], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    : LinearGradient(colors: [Color(.secondarySystemGroupedBackground),
-                                              Color(.secondarySystemGroupedBackground)],
-                                     startPoint: .topLeading, endPoint: .bottomTrailing)
+            .background(isSelected ? AppColors.accent : Color(.secondarySystemGroupedBackground))
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous)
+                    .stroke(isSelected ? Color.clear : AppColors.separator.opacity(0.35), lineWidth: 0.5)
             )
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(isSelected ? Color.clear : Color(.separator), lineWidth: 1))
         }
         .buttonStyle(.plain)
-        .animation(.easeInOut(duration: 0.2), value: colorSchemeRaw)
     }
 
     // MARK: - Row Helpers
-
-    private func statRow(_ icon: String, _ color: Color, _ label: String, _ value: String) -> some View {
-        HStack {
-            Image(systemName: icon).foregroundStyle(color).frame(width: 28)
-            Text(label)
-            Spacer()
-            Text(value).foregroundStyle(.secondary).fontWeight(.medium)
-        }
-    }
 
     private func infoRow(_ icon: String, _ color: Color, _ label: String, _ value: String) -> some View {
         HStack {

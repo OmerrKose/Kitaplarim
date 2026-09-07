@@ -58,7 +58,7 @@ struct ListDetailView: View {
                     showBookPicker = true
                 } label: {
                     Label("Kitap Ekle", systemImage: "plus.circle")
-                        .foregroundStyle(.indigo)
+                        .foregroundStyle(AppColors.accent)
                 }
             }
         }
@@ -71,6 +71,7 @@ struct ListDetailView: View {
                 } actions: {
                     Button { showBookPicker = true } label: { Text("Kitap Ekle") }
                         .buttonStyle(.borderedProminent)
+                        .tint(AppColors.accent)
                 }
             } else if !searchText.isEmpty && filteredBooks.isEmpty {
                 ContentUnavailableView.search(text: searchText)

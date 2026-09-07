@@ -12,7 +12,7 @@ struct BookCoverView: View {
     let thumbnailURL: URL?
     var width: CGFloat? = 52
     var height: CGFloat? = 76
-    var cornerRadius: CGFloat = 8
+    var cornerRadius: CGFloat = AppRadius.small
     var shadowRadius: CGFloat = 3
     var shadowY: CGFloat = 2
 
@@ -21,7 +21,7 @@ struct BookCoverView: View {
         book: Book,
         width: CGFloat? = 52,
         height: CGFloat? = 76,
-        cornerRadius: CGFloat = 8,
+        cornerRadius: CGFloat = AppRadius.small,
         shadowRadius: CGFloat = 3,
         shadowY: CGFloat = 2
     ) {
