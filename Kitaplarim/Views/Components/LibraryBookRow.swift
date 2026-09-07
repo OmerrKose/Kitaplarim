@@ -35,7 +35,9 @@ struct LibraryBookRow: View {
                 HStack(spacing: 6) {
                     if let genre = book.genre ?? book.categories?.first, !genre.isEmpty {
                         Text(genre)
-                            .font(.system(size: 11, weight: .medium))
+                            .font(AppTypography.captionSmall.bold())
+                            .lineLimit(1)
+                            .truncationMode(.tail)
                             .foregroundStyle(AppColors.accent)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
@@ -45,13 +47,13 @@ struct LibraryBookRow: View {
 
                     if let pages = book.pageCount, pages > 0 {
                         Text("\(pages) sf")
-                            .font(.system(size: 11))
+                            .font(AppTypography.captionSmall)
                             .foregroundStyle(AppColors.textSecondary)
                     }
 
                     if let publisher = book.publisher, !publisher.isEmpty {
                         Text("• \(publisher)")
-                            .font(.system(size: 11))
+                            .font(AppTypography.captionSmall)
                             .foregroundStyle(AppColors.textTertiary)
                             .lineLimit(1)
                     }
@@ -74,5 +76,6 @@ struct LibraryBookRow: View {
             }
         }
         .padding(.vertical, 6)
+        .contentShape(Rectangle())
     }
 }

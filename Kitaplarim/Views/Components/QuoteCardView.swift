@@ -114,7 +114,7 @@ struct QuoteCardView: View {
                     if copiedToast {
                         Label("Kopyalandı", systemImage: "checkmark")
                             .font(.caption2.bold())
-                            .foregroundStyle(.green)
+                            .foregroundStyle(AppColors.success)
                             .transition(.opacity)
                     }
                 }

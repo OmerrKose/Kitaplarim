@@ -78,7 +78,7 @@ struct BookshelfRowView: View {
                 let ratio = min(1.0, Double(curr) / Double(total))
                 let color = Color.readingProgressColor(for: ratio)
                 Text("%\(Int(ratio * 100))")
-                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .font(AppTypography.statusBadgeSmall)
                     .foregroundStyle(.white)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 2)
@@ -88,8 +88,8 @@ struct BookshelfRowView: View {
                     .padding(5)
             } else if book.status == .read {
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 13))
-                    .foregroundStyle(.green)
+                    .font(AppTypography.caption)
+                    .foregroundStyle(AppColors.success)
                     .background(Circle().fill(.white).frame(width: 10, height: 10))
                     .padding(5)
             }

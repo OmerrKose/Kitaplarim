@@ -86,6 +86,7 @@ struct BookDetailInfoSection: View {
             }
             .background(Color(.secondarySystemGroupedBackground))
             .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+            .appSubtleBorder(radius: AppRadius.medium)
         }
     }
 

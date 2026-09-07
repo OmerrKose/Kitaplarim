@@ -2,7 +2,7 @@
 //  BookProgressView.swift
 //  Kitaplarim
 //
-//  Created by Antigravity on 07.09.2026.
+//  Created by Ömer Köse on 07.09.2026.
 //
 
 import SwiftUI

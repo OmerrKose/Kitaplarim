@@ -193,12 +193,12 @@ struct BookSearchView: View {
                 } label: {
                     HStack(spacing: 7) {
                         Image(systemName: scope == .online ? "globe" : "books.vertical")
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(AppTypography.captionBold)
                         Text(scope.rawValue)
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(AppTypography.subheadlineBold)
                     }
                     .foregroundStyle(viewModel.searchScope == scope ? .white : AppColors.primaryText)
-                    .padding(.vertical, 10)
+                    .padding(.vertical, 8)
                     .frame(maxWidth: .infinity)
                     .background {
                         if viewModel.searchScope == scope {
@@ -376,7 +376,9 @@ struct BookSearchView: View {
             VStack(spacing: 0) {
                 ForEach(Array(libraryResults.enumerated()), id: \.element.id) { index, book in
                     NavigationLink(destination: BookDetailView(book: book)) {
-                        libraryBookRow(book)
+                        LibraryBookRow(book: book, searchText: viewModel.searchText)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 4)
                     }
                     .buttonStyle(.plain)
 
@@ -387,78 +389,10 @@ struct BookSearchView: View {
                 }
             }
             .background(Color(.secondarySystemGroupedBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(Color(.separator).opacity(0.35), lineWidth: 1)
-            )
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous))
+            .appSubtleBorder(radius: AppRadius.large)
             .padding(.horizontal, 16)
         }
-    }
-
-    private func libraryBookRow(_ book: Book) -> some View {
-        HStack(alignment: .center, spacing: 14) {
-
-            // Cover
-            BookCoverView(book: book, width: 54, height: 78, cornerRadius: 8)
-
-            VStack(alignment: .leading, spacing: 5) {
-                Text(book.title)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.primary)
-                    .lineLimit(2)
-
-                if !book.authors.isEmpty {
-                    Text(book.authors.joined(separator: ", "))
-                        .font(.system(size: 13))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-
-                // Distinguishing metadata line: Genre, Page count & Year
-                HStack(spacing: 6) {
-                    if let genre = book.genre ?? book.categories?.first, !genre.isEmpty {
-                        Text(genre)
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(AppColors.accent)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(AppColors.accent.opacity(0.12))
-                            .clipShape(Capsule())
-                    }
-
-                    if let pages = book.pageCount, pages > 0 {
-                        Text("\(pages) sf")
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
-                    }
-
-                    if let publisher = book.publisher, !publisher.isEmpty {
-                        Text("• \(publisher)")
-                            .font(.system(size: 11))
-                            .foregroundStyle(.tertiary)
-                            .lineLimit(1)
-                    }
-                }
-
-                HStack(spacing: 8) {
-                    ReadingStatusBadge(status: book.status, isCompact: true)
-
-                    if let rating = book.rating, rating > 0 {
-                        StarRatingDisplayView(rating: rating)
-                    }
-                }
-            }
-
-            Spacer(minLength: 0)
-
-            Image(systemName: "chevron.right")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.quaternary)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .contentShape(Rectangle())
     }
 
     // MARK: - State Views

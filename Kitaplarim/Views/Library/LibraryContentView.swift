@@ -2,7 +2,7 @@
 //  LibraryContentView.swift
 //  Kitaplarim
 //
-//  Created by Antigravity on 07.09.2026.
+//  Created by Ömer Köse on 07.09.2026.
 //
 
 import SwiftUI
@@ -19,8 +19,6 @@ struct LibraryContentView: View {
     let onDelete: (Book) -> Void
     let onStartSession: (Book) -> Void
     let onIncrementProgress: (Book, Int) -> Void
-
-    @State private var targetedBookID: UUID? = nil
 
     private let gridColumns = [
         GridItem(.flexible(), spacing: 14),
@@ -85,8 +83,6 @@ struct LibraryContentView: View {
                 } label: {
                     LibraryBookCard(book: book)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                        .scaleEffect(targetedBookID == book.id ? 1.04 : 1.0)
-                        .animation(AppAnimation.springSnappy, value: targetedBookID)
                 }
                 .buttonStyle(.plain)
                 .contextMenu {

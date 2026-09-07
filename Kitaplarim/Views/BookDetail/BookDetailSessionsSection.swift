@@ -40,7 +40,7 @@ struct BookDetailSessionsSection: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(session.pagesRead) sayfa okundu (s. \(session.startPage) - \(session.endPage))")
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(AppColors.primaryText)
+                                .foregroundStyle(AppColors.textPrimary)
 
                             Text(session.date.formatted(date: .abbreviated, time: .shortened))
                                 .font(.caption2)
@@ -53,13 +53,18 @@ struct BookDetailSessionsSection: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(AppColors.accent)
                     }
-                    .padding(.vertical, AppSpacing.xs)
+                    .padding(.vertical, 8)
+                    .padding(.horizontal, AppSpacing.cardPadding)
 
                     if session.id != recentSessions.last?.id {
                         Divider()
+                            .padding(.leading, AppSpacing.cardPadding)
                     }
                 }
             }
+            .background(Color(.secondarySystemGroupedBackground))
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+            .appSubtleBorder(radius: AppRadius.medium)
         }
     }
 }

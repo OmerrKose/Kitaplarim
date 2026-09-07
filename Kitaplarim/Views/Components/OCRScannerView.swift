@@ -197,7 +197,7 @@ struct OCRScannerView: View {
                                 .clipShape(RoundedRectangle(cornerRadius: 12))
 
                             if quoteText.isEmpty && !isProcessing {
-                                Text("Metin buraya gelecek veya elle yazabilirsiniz...")
+                                Text("Kitaptan bir alıntı yazın veya sayfayı tarayın...")
                                     .font(.system(.body, design: .serif))
                                     .foregroundStyle(.tertiary)
                                     .padding(.top, 16)
@@ -220,7 +220,7 @@ struct OCRScannerView: View {
                         VStack(spacing: 12) {
                             HStack {
                                 Image(systemName: "doc.text")
-                                    .foregroundStyle(.indigo)
+                                    .foregroundStyle(AppColors.primary)
                                     .frame(width: 24)
                                 Text("Sayfa Numarası")
                                     .font(.subheadline)

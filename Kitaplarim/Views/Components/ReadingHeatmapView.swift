@@ -2,7 +2,7 @@
 //  ReadingHeatmapView.swift
 //  Kitaplarim
 //
-//  Created by Antigravity on 06.09.2026.
+//  Created by Ömer Köse on 06.09.2026.
 //
 
 import SwiftUI

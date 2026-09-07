@@ -2,7 +2,7 @@
 //  LibraryDashboardView.swift
 //  Kitaplarim
 //
-//  Created by Antigravity on 07.09.2026.
+//  Created by Ömer Köse on 07.09.2026.
 //
 
 import SwiftUI
@@ -13,6 +13,7 @@ struct LibraryDashboardView: View {
     let allQuotes: [(quote: BookQuote, book: Book)]
     let statsVM: StatisticsViewModel
     let readingGoal: Int
+    let onSelectBook: (Book) -> Void
     let onStartSession: (Book) -> Void
     let onOpenAnalytics: () -> Void
 
@@ -39,6 +40,7 @@ struct LibraryDashboardView: View {
                     if showHomeReadingHero && !readingBooks.isEmpty {
                         CurrentlyReadingHeroView(
                             readingBooks: readingBooks,
+                            onSelectBook: onSelectBook,
                             onStartSession: onStartSession
                         )
                     }
@@ -113,6 +115,7 @@ struct LibraryDashboardView: View {
             .padding(AppSpacing.cardPadding)
             .background(AppColors.card)
             .clipShape(RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous))
+            .appSubtleBorder(radius: AppRadius.large)
             .appShadow(AppShadow.subtle)
             .padding(.horizontal, AppSpacing.md)
         }
@@ -152,6 +155,7 @@ struct LibraryDashboardView: View {
                 .padding(AppSpacing.cardPadding)
                 .background(AppColors.card)
                 .clipShape(RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous))
+                .appSubtleBorder(radius: AppRadius.large)
                 .appShadow(AppShadow.subtle)
                 .padding(.horizontal, AppSpacing.md)
             }

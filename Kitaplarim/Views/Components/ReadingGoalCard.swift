@@ -44,11 +44,11 @@ struct ReadingGoalCard: View {
                     showingEditSheet = true
                 } label: {
                     Label("Düzenle", systemImage: "pencil")
-                        .font(.subheadline.bold())
-                        .foregroundStyle(Color.indigo)
+                        .font(AppTypography.subheadlineBold)
+                        .foregroundStyle(AppColors.primary)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
-                        .background(Color.indigo.opacity(0.1))
+                        .background(AppColors.primaryLight)
                         .clipShape(Capsule())
                 }
                 .buttonStyle(.plain)
@@ -59,77 +59,69 @@ struct ReadingGoalCard: View {
                 // Animated Circular Progress Ring
                 ZStack {
                     Circle()
-                        .stroke(Color.indigo.opacity(0.15), lineWidth: 12)
+                        .stroke(AppColors.primaryLight, lineWidth: 10)
                     Circle()
                         .trim(from: 0, to: progressFraction)
                         .stroke(
-                            LinearGradient(
-                                colors: [.indigo, .purple],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            style: StrokeStyle(lineWidth: 12, lineCap: .round)
+                            AppColors.primary,
+                            style: StrokeStyle(lineWidth: 10, lineCap: .round)
                         )
                         .rotationEffect(.degrees(-90))
                         .animation(.spring(response: 0.8, dampingFraction: 0.7), value: progressFraction)
 
                     VStack(spacing: 2) {
                         Text(percentageText)
-                            .font(.title2.bold())
-                            .foregroundStyle(.primary)
+                            .font(AppTypography.title)
+                            .foregroundStyle(AppColors.textPrimary)
                         Text("\(currentFinished)/\(yearlyGoal)")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .font(AppTypography.captionSmall)
+                            .foregroundStyle(AppColors.textSecondary)
                     }
                 }
-                .frame(width: 90, height: 90)
+                .frame(width: 88, height: 88)
 
                 // Detail Metrics Breakdown
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
                         Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(.green)
+                            .foregroundStyle(AppColors.success)
                         Text("Okunan:")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .font(AppTypography.subheadline)
+                            .foregroundStyle(AppColors.textSecondary)
                         Spacer()
                         Text("\(currentFinished) kitap")
-                            .font(.subheadline.bold())
+                            .font(AppTypography.subheadlineBold)
                     }
 
                     HStack {
                         Image(systemName: "target")
-                            .foregroundStyle(.indigo)
+                            .foregroundStyle(AppColors.primary)
                         Text("Hedef:")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .font(AppTypography.subheadline)
+                            .foregroundStyle(AppColors.textSecondary)
                         Spacer()
                         Text("\(yearlyGoal) kitap")
-                            .font(.subheadline.bold())
+                            .font(AppTypography.subheadlineBold)
                     }
 
                     HStack {
                         Image(systemName: "flag.checkered")
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(AppColors.warning)
                         Text("Kalan:")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .font(AppTypography.subheadline)
+                            .foregroundStyle(AppColors.textSecondary)
                         Spacer()
                         Text("\(max(0, yearlyGoal - currentFinished)) kitap")
-                            .font(.subheadline.bold())
+                            .font(AppTypography.subheadlineBold)
                     }
                 }
             }
         }
         .padding(AppSpacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color(.secondarySystemGroupedBackground))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(Color(.separator).opacity(0.5), lineWidth: 1)
-        )
+        .background(AppColors.card)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous))
+        .appSubtleBorder(radius: AppRadius.large)
+        .appShadow(AppShadow.subtle)
         .sheet(isPresented: $showingEditSheet) {
             EditGoalSheet(yearlyGoal: $yearlyGoal, year: currentYear)
         }
@@ -161,7 +153,7 @@ struct EditGoalSheet: View {
                             } label: {
                                 Image(systemName: "minus.circle.fill")
                                     .font(.system(size: 36))
-                                    .foregroundStyle(.indigo)
+                                    .foregroundStyle(AppColors.primary)
                             }
                             .buttonStyle(.plain)
 
@@ -174,7 +166,7 @@ struct EditGoalSheet: View {
                             } label: {
                                 Image(systemName: "plus.circle.fill")
                                     .font(.system(size: 36))
-                                    .foregroundStyle(.indigo)
+                                    .foregroundStyle(AppColors.primary)
                             }
                             .buttonStyle(.plain)
                         }

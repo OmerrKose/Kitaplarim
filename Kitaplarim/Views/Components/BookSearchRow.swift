@@ -22,21 +22,23 @@ struct BookSearchRow: View {
             // ── Metadata ───────────────────────────────────────────────
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.title)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.primary)
+                    .font(AppTypography.subheadlineBold)
+                    .foregroundStyle(AppColors.textPrimary)
                     .lineLimit(2)
 
                 if !item.authors.isEmpty {
                     Text(item.authors.joined(separator: ", "))
-                        .font(.system(size: 13))
-                        .foregroundStyle(.secondary)
+                        .font(AppTypography.caption)
+                        .foregroundStyle(AppColors.textSecondary)
                         .lineLimit(1)
                 }
 
                 HStack(spacing: 6) {
                     if let genre = item.genre {
                         Text(genre)
-                            .font(.system(size: 11, weight: .medium))
+                            .font(AppTypography.captionSmall.bold())
+                            .lineLimit(1)
+                            .truncationMode(.tail)
                             .foregroundStyle(AppColors.accent)
                             .padding(.horizontal, 7)
                             .padding(.vertical, 2)
@@ -45,8 +47,8 @@ struct BookSearchRow: View {
                     }
                     if let year = item.publishedDate?.prefix(4) {
                         Text(String(year))
-                            .font(.system(size: 12))
-                            .foregroundStyle(.tertiary)
+                            .font(AppTypography.captionSmall)
+                            .foregroundStyle(AppColors.textTertiary)
                     }
                 }
             }
@@ -92,7 +94,7 @@ struct BookSearchRow: View {
     private var statusButtonLabel: some View {
         if let book = existingBook {
             Image(systemName: book.status.icon)
-                .font(.system(size: 14, weight: .bold))
+                .font(AppTypography.captionBold)
                 .foregroundStyle(book.status.color)
                 .frame(width: 30, height: 30)
                 .background(book.status.color.opacity(0.15))
@@ -100,7 +102,7 @@ struct BookSearchRow: View {
                 .transition(.scale.combined(with: .opacity))
         } else {
             Image(systemName: "plus")
-                .font(.system(size: 14, weight: .bold))
+                .font(AppTypography.captionBold)
                 .foregroundStyle(.white)
                 .frame(width: 30, height: 30)
                 .background(AppColors.accent)

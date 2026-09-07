@@ -115,6 +115,7 @@ struct LibraryView: View {
                             allQuotes: allQuotes,
                             statsVM: statsVM,
                             readingGoal: readingGoal,
+                            onSelectBook: { selectedBookForDetail = $0 },
                             onStartSession: { activeReadingBookForSession = $0 },
                             onOpenAnalytics: { showDetailedAnalytics = true }
                         )
@@ -144,11 +145,6 @@ struct LibraryView: View {
                             HapticManager.impact(.light)
                         }
                     )
-
-                    // 4. Customize Dashboard Footer
-                    if !books.isEmpty && viewModel.searchText.isEmpty {
-                        customizeButtonFooter
-                    }
                 }
 
                 Spacer(minLength: 24)
@@ -290,28 +286,38 @@ struct LibraryView: View {
     @ToolbarContentBuilder
     private var toolbarTrailingContent: some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
-            // View Mode Menu
+            // View Mode & Customization Menu
             Menu {
-                ForEach(LibraryViewModel.DisplayMode.allCases) { mode in
-                    Button {
-                        withAnimation(AppAnimation.springSnappy) {
-                            viewModel.displayMode = mode
-                        }
-                    } label: {
-                        HStack {
-                            Text(mode.rawValue)
-                            Spacer()
-                            Image(systemName: mode.icon)
-                            if viewModel.displayMode == mode {
-                                Image(systemName: "checkmark")
+                Section("Görünüm") {
+                    ForEach(LibraryViewModel.DisplayMode.allCases) { mode in
+                        Button {
+                            withAnimation(AppAnimation.springSnappy) {
+                                viewModel.displayMode = mode
+                            }
+                        } label: {
+                            HStack {
+                                Text(mode.rawValue)
+                                Spacer()
+                                Image(systemName: mode.icon)
+                                if viewModel.displayMode == mode {
+                                    Image(systemName: "checkmark")
+                                }
                             }
                         }
+                    }
+                }
+
+                Section {
+                    Button {
+                        showCustomizeSheet = true
+                    } label: {
+                        Label("Kütüphaneyi Özelleştir", systemImage: "slider.horizontal.3")
                     }
                 }
             } label: {
                 Image(systemName: viewModel.displayMode.icon)
             }
-            .disabled(viewModel.groupingMode != .all || books.isEmpty)
+            .disabled(books.isEmpty)
 
             // Add Book Menu
             Menu {
@@ -328,29 +334,6 @@ struct LibraryView: View {
                 Image(systemName: "plus")
             }
         }
-    }
-
-    // MARK: - Customize Footer
-    private var customizeButtonFooter: some View {
-        Button {
-            showCustomizeSheet = true
-        } label: {
-            HStack(spacing: 8) {
-                Image(systemName: "slider.horizontal.3")
-                Text("Ana Sayfayı Özelleştir")
-            }
-            .font(AppTypography.subheadlineBold)
-            .foregroundStyle(AppColors.textSecondary)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 10)
-            .background(AppColors.card)
-            .clipShape(Capsule())
-            .overlay(
-                Capsule().stroke(AppColors.separator.opacity(0.4), lineWidth: 0.5)
-            )
-        }
-        .buttonStyle(.plain)
-        .padding(.top, 4)
     }
 
     // MARK: - Scanner Sheet

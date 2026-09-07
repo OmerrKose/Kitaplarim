@@ -44,41 +44,32 @@ struct BookDetailHeaderView: View {
                     set: { book.rating = $0 == book.rating ? nil : $0 }
                 ))
                 .padding(.top, AppSpacing.xxs)
-            }
 
-            // App Store / Apple Books style horizontal metadata strip
-            metadataBar
+                // Clean Apple Books style natural metadata line (e.g. "2024 · 384 sayfa · Roman")
+                if let meta = naturalMetadataText {
+                    Text(meta)
+                        .font(AppTypography.footnote)
+                        .foregroundStyle(AppColors.textSecondary)
+                        .padding(.top, 2)
+                }
+            }
         }
     }
 
-    @ViewBuilder
-    private var metadataBar: some View {
-        let hasPublishedDate = book.publishedDate != nil
-        let hasGenre = (book.genre ?? book.categories?.first) != nil
-        let hasPages = book.pageCount != nil
-        let hasPublisher = book.publisher != nil
-
-        if hasPublishedDate || hasGenre || hasPages || hasPublisher {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: AppSpacing.lg) {
-                    Spacer(minLength: AppSpacing.xs)
-                    if let date = book.publishedDate {
-                        MetaStatBox(title: "YAYIN", value: String(date.prefix(4)), maxWidth: 60)
-                    }
-                    if let genre = book.genre ?? book.categories?.first {
-                        let cleanGenre = genre.components(separatedBy: "/").first?.trimmingCharacters(in: .whitespaces) ?? genre
-                        MetaStatBox(title: "TÜR", value: cleanGenre, maxWidth: 95)
-                    }
-                    if let pages = book.pageCount {
-                        MetaStatBox(title: "SAYFA", value: "\(pages)", maxWidth: 65)
-                    }
-                    if let publisher = book.publisher {
-                        MetaStatBox(title: "YAYINEVİ", value: publisher, maxWidth: 115)
-                    }
-                    Spacer(minLength: AppSpacing.xs)
-                }
-            }
-            .padding(.top, AppSpacing.xs)
+    private var naturalMetadataText: String? {
+        var items: [String] = []
+        if let date = book.publishedDate, !date.isEmpty {
+            items.append(String(date.prefix(4)))
         }
+        if let pages = book.pageCount, pages > 0 {
+            items.append("\(pages) sayfa")
+        }
+        if let genre = book.genre ?? book.categories?.first, !genre.isEmpty {
+            let cleanGenre = genre.components(separatedBy: "/").first?.trimmingCharacters(in: .whitespaces) ?? genre
+            if !cleanGenre.isEmpty {
+                items.append(cleanGenre)
+            }
+        }
+        return items.isEmpty ? nil : items.joined(separator: " · ")
     }
 }

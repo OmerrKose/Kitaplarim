@@ -10,39 +10,40 @@ import SwiftData
 
 struct CurrentlyReadingHeroView: View {
     let readingBooks: [Book]
+    let onSelectBook: (Book) -> Void
     let onStartSession: (Book) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Label("Şu An Okunanlar", systemImage: "book.pages.fill")
-                    .font(.headline)
-                    .foregroundStyle(.indigo)
+                    .font(AppTypography.headline)
+                    .foregroundStyle(AppColors.primary)
                 Spacer()
                 Text("\(readingBooks.count) Kitap")
-                    .font(.caption.bold())
-                    .foregroundStyle(.secondary)
+                    .font(AppTypography.captionBold)
+                    .foregroundStyle(AppColors.textSecondary)
             }
             .padding(.horizontal, 20)
 
             if readingBooks.count == 1, let singleBook = readingBooks.first {
-                NavigationLink(destination: BookDetailView(book: singleBook)) {
-                    CurrentlyReadingCardView(book: singleBook, isCarousel: false, onStartSession: {
-                        onStartSession(singleBook)
-                    })
-                }
-                .buttonStyle(.plain)
+                CurrentlyReadingCardView(
+                    book: singleBook,
+                    isCarousel: false,
+                    onSelect: { onSelectBook(singleBook) },
+                    onStartSession: { onStartSession(singleBook) }
+                )
                 .padding(.horizontal, 16)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 14) {
                         ForEach(readingBooks) { book in
-                            NavigationLink(destination: BookDetailView(book: book)) {
-                                CurrentlyReadingCardView(book: book, isCarousel: true, onStartSession: {
-                                    onStartSession(book)
-                                })
-                            }
-                            .buttonStyle(.plain)
+                            CurrentlyReadingCardView(
+                                book: book,
+                                isCarousel: true,
+                                onSelect: { onSelectBook(book) },
+                                onStartSession: { onStartSession(book) }
+                            )
                         }
                     }
                     .padding(.horizontal, 16)
@@ -52,78 +53,119 @@ struct CurrentlyReadingHeroView: View {
     }
 }
 
+private struct CardPressButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.88 : 1.0)
+            .animation(.easeInOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
 struct CurrentlyReadingCardView: View {
     @Bindable var book: Book
     let isCarousel: Bool
+    let onSelect: () -> Void
     let onStartSession: () -> Void
     @Environment(\.modelContext) private var modelContext
 
     var body: some View {
         let total = book.pageCount ?? 0
         let current = book.currentPage ?? 0
+        let isNotStarted = current == 0 || total == 0
+        let actionColor = isNotStarted ? Color.teal : AppColors.primary
+        let actionLightColor = isNotStarted ? Color.teal.opacity(0.12) : AppColors.primaryLight
 
-        HStack(spacing: 14) {
-            BookCoverView(book: book, width: 68, height: 100, cornerRadius: AppRadius.small, shadowRadius: 4)
+        VStack(spacing: 0) {
+            // Tappable upper area for opening book detail (covers entire top half of card)
+            Button {
+                onSelect()
+            } label: {
+                HStack(spacing: 14) {
+                    BookCoverView(book: book, width: 64, height: 96, cornerRadius: AppRadius.small, shadowRadius: 3)
 
-            VStack(alignment: .leading, spacing: 6) {
-                Text(book.title)
-                    .font(AppTypography.subheadlineBold)
-                    .foregroundStyle(AppColors.textPrimary)
-                    .lineLimit(2)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(book.title)
+                            .font(AppTypography.subheadlineBold)
+                            .foregroundStyle(AppColors.textPrimary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
 
-                if let author = book.authors.first {
-                    Text(author)
-                        .font(AppTypography.caption)
-                        .foregroundStyle(AppColors.textSecondary)
-                        .lineLimit(1)
-                }
-
-                // Standardized Progress View
-                BookProgressView(currentPage: current, totalPages: total, isCompact: false, showPageCount: true)
-
-                // Action buttons
-                HStack(spacing: 8) {
-                    Button {
-                        onStartSession()
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "timer")
-                            Text("Okumaya Başla")
+                        if let author = book.authors.first {
+                            Text(author)
+                                .font(AppTypography.caption)
+                                .foregroundStyle(AppColors.textSecondary)
+                                .lineLimit(1)
                         }
-                        .font(AppTypography.statusBadgeLarge)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(AppColors.primary)
-                        .foregroundStyle(.white)
-                        .clipShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
 
-                    Button {
-                        withAnimation {
-                            book.incrementProgress(by: 10)
-                            try? modelContext.save()
-                        }
-                        HapticManager.impact(.light)
-                    } label: {
-                        Text("+10 sf")
-                            .font(AppTypography.statusBadgeLarge)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(AppColors.primaryLight)
-                            .foregroundStyle(AppColors.primary)
-                            .clipShape(Capsule())
+                        Spacer(minLength: 4)
+
+                        // Standardized Progress View
+                        BookProgressView(currentPage: current, totalPages: total, isCompact: false, showPageCount: true)
                     }
-                    .buttonStyle(.plain)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .padding(.horizontal, 14)
+                .padding(.top, 14)
+                .padding(.bottom, 12)
+                .contentShape(Rectangle())
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .buttonStyle(CardPressButtonStyle())
+
+            Divider()
+                .opacity(0.6)
+                .padding(.horizontal, 14)
+
+            // Primary & Secondary Reading Actions
+            HStack(spacing: 10) {
+                // Primary Action: Start / Continue Reading Session
+                Button {
+                    onStartSession()
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: isNotStarted ? "play.fill" : "timer")
+                            .font(AppTypography.captionBold)
+                        Text(isNotStarted ? "Okumaya Başla" : "Okumaya Devam Et")
+                            .font(AppTypography.subheadlineBold)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 38)
+                    .background(actionColor)
+                    .foregroundStyle(.white)
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+                }
+                .buttonStyle(.plain)
+
+                // Secondary Action: Quick +10 pages
+                Button {
+                    withAnimation(AppAnimation.springSnappy) {
+                        book.incrementProgress(by: 10)
+                        try? modelContext.save()
+                    }
+                    HapticManager.impact(.light)
+                } label: {
+                    HStack(spacing: 2) {
+                        Image(systemName: "plus")
+                            .font(AppTypography.captionSmall.bold())
+                        Text("10 sf")
+                            .font(AppTypography.captionBold)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(height: 38)
+                    .background(actionLightColor)
+                    .foregroundStyle(actionColor)
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 10)
+            .padding(.bottom, 14)
         }
-        .padding(14)
         .frame(width: isCarousel ? 320 : nil)
         .frame(maxWidth: isCarousel ? nil : .infinity)
         .background(AppColors.card)
         .clipShape(RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous))
+        .appSubtleBorder(radius: AppRadius.large)
         .appShadow(AppShadow.subtle)
     }
 }

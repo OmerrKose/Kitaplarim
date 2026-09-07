@@ -127,6 +127,8 @@ struct BookPreviewDetail: View {
                     HStack {
                         Text(genre)
                             .font(.caption.bold())
+                            .lineLimit(1)
+                            .truncationMode(.tail)
                             .foregroundStyle(AppColors.accent)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 7)

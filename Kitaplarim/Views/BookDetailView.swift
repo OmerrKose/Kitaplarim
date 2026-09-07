@@ -23,58 +23,45 @@ struct BookDetailView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: AppSpacing.md) {
-                // 1. Hero Cover, Title, Authors, Rating & Metadata
+            VStack(spacing: AppSpacing.lg) {
+                // 1. Hero Cover, Title, Authors, Rating & Natural Metadata
                 BookDetailHeaderView(book: book)
 
-                // 2. Reading Status Selector (Card with Native Menu)
-                BookDetailStatusSection(book: book)
-                    .padding(.horizontal, AppSpacing.screenHorizontal)
+                // 2. High-Priority Unified Reading & Action Area (Card)
+                BookDetailStatusSection(book: book, onStartSession: {
+                    showReadingSession = true
+                })
+                .padding(.horizontal, AppSpacing.screenHorizontal)
 
-                // 3. Reading Progress (Active while reading)
-                if book.status == .reading {
-                    BookDetailProgressSection(book: book) {
-                        showReadingSession = true
-                    }
-                    .appCardStyle()
-                    .padding(.horizontal, AppSpacing.screenHorizontal)
-                }
-
-                // 4. Lists Section
-                listsSection
-                    .appCardStyle()
-                    .padding(.horizontal, AppSpacing.screenHorizontal)
-
-                // 5. Description Section
+                // 3. Description (Plain Section)
                 if let description = book.descriptionText, !description.isEmpty {
                     descriptionSection(text: description)
-                        .appCardStyle()
                         .padding(.horizontal, AppSpacing.screenHorizontal)
                 }
 
-                // 6. Quotes Section
+                // 4. Quotes (Plain Section)
                 BookDetailQuotesSection(
                     book: book,
                     onScanQuote: { showOCRScanner = true },
                     onShareQuote: { quote in selectedQuoteForShare = quote }
                 )
-                .appCardStyle()
                 .padding(.horizontal, AppSpacing.screenHorizontal)
 
-                // 7. Personal Notes Section
+                // 5. Personal Notes (Plain Section)
                 BookDetailNotesSection(book: book)
-                    .appCardStyle()
                     .padding(.horizontal, AppSpacing.screenHorizontal)
 
-                // 8. Book Metadata / Details Section
+                // 6. Lists Section (Plain Section)
+                listsSection
+                    .padding(.horizontal, AppSpacing.screenHorizontal)
+
+                // 7. Book Metadata & Details (Plain Section)
                 BookDetailInfoSection(book: book)
-                    .appCardStyle()
                     .padding(.horizontal, AppSpacing.screenHorizontal)
 
-                // 9. Reading Sessions History
+                // 8. Reading Sessions History (Plain Section)
                 if !book.safeSessions.isEmpty {
                     BookDetailSessionsSection(book: book)
-                        .appCardStyle()
                         .padding(.horizontal, AppSpacing.screenHorizontal)
                 }
 

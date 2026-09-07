@@ -33,6 +33,16 @@ extension ReadingStatus {
         LocalizedStringKey(rawValue)
     }
 
+    /// Yerelleştirilmiş başlık metni (String)
+    var localizedTitle: String {
+        switch self {
+        case .wantToRead:   return String(localized: "Want to Read")
+        case .reading:      return String(localized: "Reading")
+        case .read:         return String(localized: "Read")
+        case .didNotFinish: return String(localized: "Did Not Finish")
+        }
+    }
+
     /// Sıralama önceliği (Şu An Okunan -> Okunacak -> Okundu -> Yarım Bırakıldı)
     var sortPriority: Int {
         switch self {
