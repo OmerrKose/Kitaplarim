@@ -873,6 +873,9 @@
         }
       }
     },
+    "Düzen: %@ • Değiştirmek için dokunun" : {
+
+    },
     "Edit" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1928,6 +1931,9 @@
           }
         }
       }
+    },
+    "Tam Kapak" : {
+
     },
     "Tamamla" : {
 

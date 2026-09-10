@@ -54,8 +54,14 @@ final class WidgetDataSyncService: @unchecked Sendable {
     private func performSync(books: [Book], goalsYear: Int, goalTarget: Int) {
         let currentYear = goalsYear
         let targetGoal = goalTarget > 0 ? goalTarget : 20
-        // 1. Filter currently reading books and persist covers to shared file storage
-        let readingBooks = books.filter { $0.status == .reading }
+        // 1. Filter currently reading books (sorted by most recent activity)
+        let readingBooks = books
+            .filter { $0.status == .reading }
+            .sorted { book1, book2 in
+                let date1 = book1.safeSessions.map { $0.date }.max() ?? book1.addedDate
+                let date2 = book2.safeSessions.map { $0.date }.max() ?? book2.addedDate
+                return date1 > date2
+            }
         let coversDir = Self.coversDirectoryURL
 
         let readingDataList: [CurrentlyReadingWidgetData] = readingBooks.map { book in

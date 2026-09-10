@@ -29,8 +29,12 @@ public struct CurrentlyReadingProvider: TimelineProvider {
     }
 
     public func getSnapshot(in context: Context, completion: @escaping (CurrentlyReadingEntry) -> Void) {
+        if context.isPreview {
+            completion(CurrentlyReadingEntry(date: Date(), book: .placeholder))
+            return
+        }
         let payload = WidgetDataSyncService.shared.loadPayload()
-        let entry = CurrentlyReadingEntry(date: Date(), book: payload.currentlyReading.first ?? .placeholder)
+        let entry = CurrentlyReadingEntry(date: Date(), book: payload.currentlyReading.first)
         completion(entry)
     }
 
@@ -77,32 +81,30 @@ public struct CurrentlyReadingWidgetView: View {
 
     // MARK: - Small Family
     private func smallView(_ book: CurrentlyReadingWidgetData) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
             Link(destination: URL(string: "kitaplarim://book/\(book.id.uuidString)")!) {
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 3) {
                     HStack(alignment: .top) {
-                        coverThumbnail(book, width: 34, height: 48)
+                        coverThumbnail(book, width: 32, height: 46)
                         Spacer()
                         Text("%\(book.progressPercentage)")
-                            .font(.caption2.bold())
+                            .font(.system(size: 11, weight: .bold, design: .rounded))
                             .foregroundStyle(.indigo)
                             .padding(.horizontal, 6)
-                            .padding(.vertical, 3)
+                            .padding(.vertical, 2)
                             .background(Color.indigo.opacity(0.12))
                             .clipShape(Capsule())
                     }
 
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(book.title)
-                            .font(.caption.bold())
-                            .lineLimit(1)
-                            .foregroundStyle(.primary)
+                    Text(book.title)
+                        .font(.system(size: 12, weight: .bold))
+                        .lineLimit(1)
+                        .foregroundStyle(.primary)
 
-                        Text(book.author)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
+                    Text(book.author)
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
 
                     ProgressView(value: book.progress)
                         .tint(.indigo)
@@ -112,31 +114,28 @@ public struct CurrentlyReadingWidgetView: View {
             Spacer(minLength: 0)
 
             HStack(alignment: .center) {
-                Text("s. \(book.currentPage)/\(book.totalPages)")
-                    .font(.system(size: 10, weight: .medium, design: .rounded))
+                Text("\(book.currentPage)/\(book.totalPages)")
+                    .font(.system(size: 10, weight: .semibold, design: .rounded))
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
 
-                Spacer()
+                Spacer(minLength: 2)
 
                 Button(intent: IncrementReadingProgressIntent(bookId: book.id, delta: 10)) {
-                    HStack(spacing: 2) {
-                        Image(systemName: "plus")
-                            .font(.system(size: 9, weight: .bold))
-                        Text("10 sf")
-                            .font(.system(size: 11, weight: .bold, design: .rounded))
-                    }
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Color.indigo)
-                    .clipShape(Capsule())
+                    Text("+10")
+                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Color.indigo)
+                        .clipShape(Capsule())
                 }
                 .buttonStyle(.plain)
-                .frame(minWidth: 50, minHeight: 32)
+                .frame(minWidth: 40, minHeight: 28)
                 .contentShape(Rectangle())
             }
         }
-        .padding(12)
+        .padding(10)
         .containerBackground(for: .widget) {
             Color(uiColor: .systemBackground)
         }

@@ -5,7 +5,7 @@
 //  Created by Ömer Köse on 10.09.2026.
 //
 
-#if canImport(ActivityKit)
+#if os(iOS)
 import Foundation
 import ActivityKit
 
