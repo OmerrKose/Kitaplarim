@@ -13,12 +13,18 @@ struct ReadingSessionSheet: View {
     @Bindable var book: Book
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var elapsedTime: TimeInterval = 0
     @State private var timerActive = true
     @State private var startPage: Int = 0
     @State private var endPage: Int = 0
     @State private var showSummary = false
+
+    // Wall-clock tracking state
+    @State private var sessionStartDate: Date = Date()
+    @State private var accumulatedPausedDuration: TimeInterval = 0
+    @State private var lastPauseDate: Date? = nil
 
     private let timer = Timer.publish(every: 1.0, on: .main, in: .common).autoconnect()
 
@@ -98,10 +104,7 @@ struct ReadingSessionSheet: View {
                         // Ergonomic Primary Controls (54pt height)
                         HStack(spacing: 14) {
                             Button {
-                                withAnimation(.spring(response: 0.3)) {
-                                    timerActive.toggle()
-                                }
-                                HapticManager.impact(.medium)
+                                toggleTimer()
                             } label: {
                                 HStack(spacing: 8) {
                                     Image(systemName: timerActive ? "pause.fill" : "play.fill")
@@ -139,106 +142,7 @@ struct ReadingSessionSheet: View {
                         }
                     }
 
-                    // ─── Pages Input & Quick Add Chips ─────────────────────────
-                    VStack(alignment: .leading, spacing: 14) {
-                        HStack {
-                            Label("Okunan Sayfa Takibi", systemImage: "book.pages")
-                                .font(.headline)
-                            Spacer()
-                            if endPage > startPage {
-                                Text("+\(endPage - startPage) Sayfa")
-                                    .font(.caption.bold())
-                                    .foregroundStyle(.green)
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 3)
-                                    .background(Color.green.opacity(0.12))
-                                    .clipShape(Capsule())
-                            }
-                        }
-
-                        HStack(spacing: 14) {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Başlangıç")
-                                    .font(.caption2.bold())
-                                    .foregroundStyle(.secondary)
-                                Text("\(startPage)")
-                                    .font(.title2.bold())
-                                    .foregroundStyle(.secondary)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding()
-                            .background(Color(.secondarySystemGroupedBackground))
-                            .clipShape(RoundedRectangle(cornerRadius: 14))
-
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Şu Anki / Bitiş Sayfası")
-                                    .font(.caption2.bold())
-                                    .foregroundStyle(.secondary)
-                                HStack {
-                                    TextField("Sayfa", value: $endPage, format: .number)
-                                        .font(.title2.bold())
-                                        .keyboardType(.numberPad)
-                                        .foregroundStyle(AppColors.accent)
-
-                                    Stepper("", value: $endPage, in: startPage...(book.pageCount ?? 9999))
-                                        .labelsHidden()
-                                }
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding()
-                            .background(Color(.secondarySystemGroupedBackground))
-                            .clipShape(RoundedRectangle(cornerRadius: 14))
-                        }
-
-                        // Quick Add Page Chips (+1, +5, +10)
-                        HStack(spacing: 10) {
-                            Text("Hızlı Ekle:")
-                                .font(.caption.bold())
-                                .foregroundStyle(.secondary)
-
-                            ForEach([1, 5, 10, 20], id: \.self) { increment in
-                                Button {
-                                    let maxPages = book.pageCount ?? 9999
-                                    let newPage = min(maxPages, endPage + increment)
-                                    withAnimation(.spring(response: 0.25)) {
-                                        endPage = newPage
-                                    }
-                                    HapticManager.impact(.light)
-                                } label: {
-                                    Text("+\(increment)")
-                                        .font(.subheadline.bold())
-                                        .padding(.horizontal, 14)
-                                        .padding(.vertical, 8)
-                                        .background(Color(.tertiarySystemGroupedBackground))
-                                        .foregroundStyle(.primary)
-                                        .clipShape(Capsule())
-                                        .overlay(Capsule().stroke(AppColors.accent.opacity(0.3), lineWidth: 1))
-                                }
-                                .buttonStyle(.plain)
-                            }
-                            Spacer()
-                        }
-
-                        // Live Stats calculation
-                        if endPage > startPage && elapsedTime >= 15 {
-                            let pagesRead = endPage - startPage
-                            let minutes = elapsedTime / 60.0
-                            let pace = minutes / Double(pagesRead)
-
-                            HStack {
-                                Image(systemName: "bolt.fill")
-                                    .foregroundStyle(.orange)
-                                Text("\(pagesRead) sayfa okundu • Ortalama Hız: \(String(format: "%.1f", pace)) dk / sayfa")
-                                    .font(.caption.bold())
-                                    .foregroundStyle(.secondary)
-                                Spacer()
-                            }
-                            .padding(.horizontal, 4)
-                        }
-                    }
-                    .padding(16)
-                    .background(Color(.secondarySystemGroupedBackground))
-                    .clipShape(RoundedRectangle(cornerRadius: 18))
+                    pageTrackingSection
 
                     Spacer(minLength: 30)
 
@@ -255,12 +159,45 @@ struct ReadingSessionSheet: View {
             }
             .onReceive(timer) { _ in
                 if timerActive {
-                    elapsedTime += 1
+                    recalculateElapsedTime()
+                }
+            }
+            .onChange(of: scenePhase) { _, newPhase in
+                if newPhase == .active && timerActive {
+                    recalculateElapsedTime()
+                }
+            }
+            .onChange(of: endPage) { _, newPage in
+                if #available(iOS 16.1, *) {
+                    ReadingLiveActivityService.shared.updateActivity(
+                        isPaused: !timerActive,
+                        currentElapsedSeconds: elapsedTime,
+                        currentPage: newPage
+                    )
                 }
             }
             .onAppear {
                 startPage = book.currentPage ?? 0
                 endPage = startPage
+                sessionStartDate = Date()
+                accumulatedPausedDuration = 0
+                lastPauseDate = nil
+                recalculateElapsedTime()
+
+                if #available(iOS 16.1, *) {
+                    ReadingLiveActivityService.shared.startActivity(
+                        bookTitle: book.title,
+                        bookAuthor: book.authors.first ?? "",
+                        startPage: startPage,
+                        totalPages: book.pageCount ?? 0,
+                        sessionStartDate: sessionStartDate
+                    )
+                }
+            }
+            .onDisappear {
+                if #available(iOS 16.1, *) {
+                    ReadingLiveActivityService.shared.endActivity()
+                }
             }
             .sheet(isPresented: $showSummary) {
                 sessionSummaryView
@@ -269,11 +206,156 @@ struct ReadingSessionSheet: View {
         }
     }
 
+    // MARK: - Page Tracking Section
+    @ViewBuilder
+    private var pageTrackingSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Label("Okunan Sayfa Takibi", systemImage: "book.pages")
+                    .font(.headline)
+                Spacer()
+                if endPage > startPage {
+                    Text("+\(endPage - startPage) Sayfa")
+                        .font(.caption.bold())
+                        .foregroundStyle(.green)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Color.green.opacity(0.12))
+                        .clipShape(Capsule())
+                }
+            }
+
+            HStack(spacing: 14) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Başlangıç")
+                        .font(.caption2.bold())
+                        .foregroundStyle(.secondary)
+                    Text("\(startPage)")
+                        .font(.title2.bold())
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
+                .background(Color(.secondarySystemGroupedBackground))
+                .clipShape(RoundedRectangle(cornerRadius: 14))
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Şu Anki / Bitiş Sayfası")
+                        .font(.caption2.bold())
+                        .foregroundStyle(.secondary)
+                    HStack {
+                        TextField("Sayfa", value: $endPage, format: .number)
+                            .font(.title2.bold())
+                            .keyboardType(.numberPad)
+                            .foregroundStyle(AppColors.accent)
+
+                        Stepper("", value: $endPage, in: startPage...(book.pageCount ?? 9999))
+                            .labelsHidden()
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
+                .background(Color(.secondarySystemGroupedBackground))
+                .clipShape(RoundedRectangle(cornerRadius: 14))
+            }
+
+            // Quick Add Page Chips (+1, +5, +10)
+            HStack(spacing: 10) {
+                Text("Hızlı Ekle:")
+                    .font(.caption.bold())
+                    .foregroundStyle(.secondary)
+
+                ForEach([1, 5, 10, 20], id: \.self) { increment in
+                    Button {
+                        let maxPages = book.pageCount ?? 9999
+                        let newPage = min(maxPages, endPage + increment)
+                        withAnimation(.spring(response: 0.25)) {
+                            endPage = newPage
+                        }
+                        HapticManager.impact(.light)
+                    } label: {
+                        Text("+\(increment)")
+                            .font(.subheadline.bold())
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .background(Color(.tertiarySystemGroupedBackground))
+                            .foregroundStyle(.primary)
+                            .clipShape(Capsule())
+                            .overlay(Capsule().stroke(AppColors.accent.opacity(0.3), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                }
+                Spacer()
+            }
+
+            // Live Stats calculation
+            if endPage > startPage && elapsedTime >= 15 {
+                let pagesRead = endPage - startPage
+                let minutes = elapsedTime / 60.0
+                let pace = minutes / Double(pagesRead)
+                HStack {
+                    Image(systemName: "bolt.fill")
+                        .foregroundStyle(.indigo)
+                    Text("\(pagesRead) sayfa okundu • Ortalama Hız: \(String(format: "%.1f", pace)) dk / sayfa")
+                        .font(.caption.bold())
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                }
+                .padding(.horizontal, 4)
+            }
+        }
+        .padding(16)
+        .background(Color(.secondarySystemGroupedBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 18))
+    }
+    // MARK: - Timer Control & Recalculation
+    private func toggleTimer() {
+        withAnimation(.spring(response: 0.3)) {
+            timerActive.toggle()
+        }
+        HapticManager.impact(.medium)
+
+        if timerActive {
+            if let pausedAt = lastPauseDate {
+                accumulatedPausedDuration += Date().timeIntervalSince(pausedAt)
+                lastPauseDate = nil
+            }
+            recalculateElapsedTime()
+            if #available(iOS 16.1, *) {
+                ReadingLiveActivityService.shared.updateActivity(
+                    isPaused: false,
+                    currentElapsedSeconds: elapsedTime,
+                    currentPage: endPage
+                )
+            }
+        } else {
+            lastPauseDate = Date()
+            recalculateElapsedTime()
+            if #available(iOS 16.1, *) {
+                ReadingLiveActivityService.shared.updateActivity(
+                    isPaused: true,
+                    currentElapsedSeconds: elapsedTime,
+                    currentPage: endPage
+                )
+            }
+        }
+    }
+
+    private func recalculateElapsedTime() {
+        if timerActive {
+            let totalSeconds = Date().timeIntervalSince(sessionStartDate) - accumulatedPausedDuration
+            elapsedTime = max(0, totalSeconds)
+        }
+    }
+
     // MARK: - Finish Action
     private func finishSession() {
         timerActive = false
+        recalculateElapsedTime()
+        if #available(iOS 16.1, *) {
+            ReadingLiveActivityService.shared.endActivity()
+        }
         HapticManager.notification(.success)
-
         // Persist dedicated ReadingSession record if time was spent or pages were logged
         if elapsedTime >= 15 || endPage > startPage {
             let session = ReadingSession(
