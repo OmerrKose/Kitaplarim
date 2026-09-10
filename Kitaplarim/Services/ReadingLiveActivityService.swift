@@ -73,11 +73,12 @@ final class ReadingLiveActivityService {
     }
 
     func endActivity() {
-        guard let activity = currentActivity as? Activity<ReadingSessionActivityAttributes> else { return }
         self.currentActivity = nil
 
         Task {
-            await activity.end(nil, dismissalPolicy: .immediate)
+            for activity in Activity<ReadingSessionActivityAttributes>.activities {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
         }
     }
 }

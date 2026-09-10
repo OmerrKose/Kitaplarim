@@ -196,7 +196,9 @@ struct ReadingSessionSheet: View {
             }
             .onDisappear {
                 if #available(iOS 16.1, *) {
-                    ReadingLiveActivityService.shared.endActivity()
+                    if !timerActive {
+                        ReadingLiveActivityService.shared.endActivity()
+                    }
                 }
             }
             .sheet(isPresented: $showSummary) {

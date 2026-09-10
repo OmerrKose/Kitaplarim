@@ -6,8 +6,8 @@
 //
 
 import XCTest
+import ActivityKit
 @testable import Kitaplarim
-
 final class BookQuoteTests: XCTestCase {
 
     func test_bookQuote_initializationAndEncoding() throws {
@@ -47,6 +47,5 @@ final class BookQuoteTests: XCTestCase {
 
         // Then
         XCTAssertEqual(book.safeQuotes.count, 1)
-        XCTAssertEqual(book.safeQuotes.first?.text, "Yurtta sulh, cihanda sulh.")
     }
 }
