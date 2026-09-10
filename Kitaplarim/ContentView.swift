@@ -16,12 +16,12 @@ enum AppTab: Int, Hashable {
 }
 
 struct ContentView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage("selectedTab") var selectedTab: AppTab = .library
     @AppStorage("appColorScheme") private var colorSchemeRaw: String = "system"
     @Query private var allBooks: [Book]
     @State private var deepLinkedBook: Book?
     @State private var showAnalyticsSheet = false
-
     private var preferredColorScheme: ColorScheme? {
         switch colorSchemeRaw {
         case "light": return .light
@@ -60,7 +60,13 @@ struct ContentView: View {
             handleDeepLink(url)
         }
         .onAppear {
+            WidgetDataSyncService.shared.reconcileFromWidget(books: allBooks)
             WidgetDataSyncService.shared.sync(books: allBooks)
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .active {
+                WidgetDataSyncService.shared.reconcileFromWidget(books: allBooks)
+            }
         }
         .onChange(of: allBooks) { _, newBooks in
             WidgetDataSyncService.shared.sync(books: newBooks)

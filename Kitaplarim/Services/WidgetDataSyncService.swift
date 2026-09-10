@@ -180,6 +180,25 @@ final class WidgetDataSyncService: @unchecked Sendable {
         }
     }
 
+    /// Reconciles widget page updates back to SwiftData books when the app becomes active
+    @MainActor
+    func reconcileFromWidget(books: [Book]) {
+        let payload = loadPayload()
+        var didChange = false
+
+        for widgetBook in payload.currentlyReading {
+            if let matched = books.first(where: { $0.id == widgetBook.id }) {
+                if widgetBook.currentPage > (matched.currentPage ?? 0) {
+                    matched.setProgress(to: widgetBook.currentPage)
+                    didChange = true
+                }
+            }
+        }
+
+        if didChange {
+            performSync(books: books, goalsYear: Calendar.current.component(.year, from: Date()), goalTarget: 20)
+        }
+    }
     // MARK: - Private Helpers
     private func calculateReadingStreak(books: [Book]) -> Int {
         let readDates = books.compactMap { $0.finishedDate }

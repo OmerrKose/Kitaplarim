@@ -72,56 +72,68 @@ public struct CurrentlyReadingWidgetView: View {
                 emptyView
             }
         }
-        .widgetURL(entry.book != nil ? URL(string: "kitaplarim://book/\(entry.book!.id.uuidString)") : URL(string: "kitaplarim://library"))
+        .widgetURL(family == .accessoryRectangular || family == .accessoryInline ? (entry.book != nil ? URL(string: "kitaplarim://book/\(entry.book!.id.uuidString)") : URL(string: "kitaplarim://library")) : nil)
     }
 
     // MARK: - Small Family
     private func smallView(_ book: CurrentlyReadingWidgetData) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top) {
-                coverThumbnail(book, width: 34, height: 48)
-                Spacer()
-                Text("%\(book.progressPercentage)")
-                    .font(.caption2.bold())
-                    .foregroundStyle(.indigo)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 3)
-                    .background(Color.indigo.opacity(0.12))
-                    .clipShape(Capsule())
+            Link(destination: URL(string: "kitaplarim://book/\(book.id.uuidString)")!) {
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(alignment: .top) {
+                        coverThumbnail(book, width: 34, height: 48)
+                        Spacer()
+                        Text("%\(book.progressPercentage)")
+                            .font(.caption2.bold())
+                            .foregroundStyle(.indigo)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 3)
+                            .background(Color.indigo.opacity(0.12))
+                            .clipShape(Capsule())
+                    }
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(book.title)
+                            .font(.caption.bold())
+                            .lineLimit(1)
+                            .foregroundStyle(.primary)
+
+                        Text(book.author)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+
+                    ProgressView(value: book.progress)
+                        .tint(.indigo)
+                }
             }
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(book.title)
-                    .font(.caption.bold())
-                    .lineLimit(1)
-                    .foregroundStyle(.primary)
+            Spacer(minLength: 0)
 
-                Text(book.author)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-
-            ProgressView(value: book.progress)
-                .tint(.indigo)
-
-            HStack {
+            HStack(alignment: .center) {
                 Text("s. \(book.currentPage)/\(book.totalPages)")
-                    .font(.system(size: 9, weight: .medium))
+                    .font(.system(size: 10, weight: .medium, design: .rounded))
                     .foregroundStyle(.secondary)
 
                 Spacer()
 
                 Button(intent: IncrementReadingProgressIntent(bookId: book.id, delta: 10)) {
-                    Text("+10s")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Color.indigo)
-                        .clipShape(Capsule())
+                    HStack(spacing: 2) {
+                        Image(systemName: "plus")
+                            .font(.system(size: 9, weight: .bold))
+                        Text("10 sf")
+                            .font(.system(size: 11, weight: .bold, design: .rounded))
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(Color.indigo)
+                    .clipShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                .frame(minWidth: 50, minHeight: 32)
+                .contentShape(Rectangle())
             }
         }
         .padding(12)
@@ -133,74 +145,92 @@ public struct CurrentlyReadingWidgetView: View {
     // MARK: - Medium Family
     private func mediumView(_ book: CurrentlyReadingWidgetData) -> some View {
         HStack(spacing: 14) {
-            coverThumbnail(book, width: 70, height: 104)
+            Link(destination: URL(string: "kitaplarim://book/\(book.id.uuidString)")!) {
+                HStack(spacing: 14) {
+                    coverThumbnail(book, width: 70, height: 104)
 
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(book.title)
-                            .font(.subheadline.bold())
-                            .lineLimit(1)
-                            .foregroundStyle(.primary)
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(book.title)
+                                    .font(.subheadline.bold())
+                                    .lineLimit(1)
+                                    .foregroundStyle(.primary)
 
-                        Text(book.author)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
+                                Text(book.author)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
 
-                    Spacer()
+                            Spacer()
 
-                    Text("%\(book.progressPercentage)")
-                        .font(.subheadline.bold())
-                        .foregroundStyle(.indigo)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(Color.indigo.opacity(0.12))
-                        .clipShape(Capsule())
-                }
+                            Text("%\(book.progressPercentage)")
+                                .font(.subheadline.bold())
+                                .foregroundStyle(.indigo)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(Color.indigo.opacity(0.12))
+                                .clipShape(Capsule())
+                        }
 
-                VStack(spacing: 4) {
-                    ProgressView(value: book.progress)
-                        .tint(.indigo)
+                        VStack(spacing: 4) {
+                            ProgressView(value: book.progress)
+                                .tint(.indigo)
 
-                    HStack {
-                        Text("Sayfa \(book.currentPage) / \(book.totalPages)")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        if book.totalPages > book.currentPage {
-                            Text("\(book.totalPages - book.currentPage) sayfa kaldı")
-                                .font(.caption2)
-                                .foregroundStyle(.tertiary)
+                            HStack {
+                                Text("Sayfa \(book.currentPage) / \(book.totalPages)")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                Spacer()
+                                if book.totalPages > book.currentPage {
+                                    Text("\(book.totalPages - book.currentPage) sayfa kaldı")
+                                        .font(.caption2)
+                                        .foregroundStyle(.tertiary)
+                                }
+                            }
                         }
                     }
                 }
+            }
+
+            VStack {
+                Spacer()
 
                 HStack(spacing: 8) {
-                    Spacer()
-
                     Button(intent: IncrementReadingProgressIntent(bookId: book.id, delta: 5)) {
-                        Label("+5s", systemImage: "plus")
-                            .font(.caption2.bold())
-                            .foregroundStyle(.indigo)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(Color.indigo.opacity(0.12))
-                            .clipShape(Capsule())
+                        HStack(spacing: 2) {
+                            Image(systemName: "plus")
+                                .font(.system(size: 9, weight: .bold))
+                            Text("5 sf")
+                                .font(.system(size: 11, weight: .bold, design: .rounded))
+                        }
+                        .foregroundStyle(.indigo)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Color.indigo.opacity(0.14))
+                        .clipShape(Capsule())
                     }
                     .buttonStyle(.plain)
+                    .frame(minWidth: 46, minHeight: 32)
+                    .contentShape(Rectangle())
 
                     Button(intent: IncrementReadingProgressIntent(bookId: book.id, delta: 10)) {
-                        Label("+10s", systemImage: "plus")
-                            .font(.caption2.bold())
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(Color.indigo)
-                            .clipShape(Capsule())
+                        HStack(spacing: 2) {
+                            Image(systemName: "plus")
+                                .font(.system(size: 9, weight: .bold))
+                            Text("10 sf")
+                                .font(.system(size: 11, weight: .bold, design: .rounded))
+                        }
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Color.indigo)
+                        .clipShape(Capsule())
                     }
                     .buttonStyle(.plain)
+                    .frame(minWidth: 50, minHeight: 32)
+                    .contentShape(Rectangle())
                 }
             }
         }
