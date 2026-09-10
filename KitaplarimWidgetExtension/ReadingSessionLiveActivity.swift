@@ -50,20 +50,20 @@ struct ReadingSessionLiveActivity: Widget {
                                     .fill(Color.orange)
                                     .frame(width: 7, height: 7)
                                 Text(formatDuration(context.state.currentElapsedSeconds))
-                                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                                    .font(.system(size: 26, weight: .bold, design: .rounded))
                                     .monospacedDigit()
                                     .multilineTextAlignment(.trailing)
                                     .foregroundStyle(.white.opacity(0.85))
                             }
                         } else {
                             Text(context.attributes.sessionStartDate, style: .timer)
-                                .font(.system(size: 28, weight: .bold, design: .rounded))
+                                .font(.system(size: 26, weight: .bold, design: .rounded))
                                 .monospacedDigit()
                                 .multilineTextAlignment(.trailing)
                                 .foregroundStyle(.white)
                         }
                     }
-                    .frame(width: 90, alignment: .trailing)
+                    .fixedSize(horizontal: true, vertical: false)
                 }
                 .frame(maxWidth: .infinity)
 
@@ -138,28 +138,14 @@ struct ReadingSessionLiveActivity: Widget {
             DynamicIsland {
                 // ─── Expanded Island UI ─────────────────────────────
                 DynamicIslandExpandedRegion(.leading) {
-                    HStack(spacing: 8) {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(Color.indigo.opacity(0.22))
-                                .frame(width: 34, height: 34)
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(Color.indigo.opacity(0.22))
+                            .frame(width: 32, height: 32)
 
-                            Image(systemName: context.state.isPaused ? "pause.fill" : "book.pages.fill")
-                                .font(.system(size: 16, weight: .semibold))
-                                .foregroundStyle(Color.indigo)
-                        }
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(context.attributes.bookTitle)
-                                .font(.headline.bold())
-                                .lineLimit(1)
-                                .foregroundStyle(.white)
-
-                            Text(context.attributes.bookAuthor)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
+                        Image(systemName: context.state.isPaused ? "pause.fill" : "book.pages.fill")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(Color.indigo)
                     }
                 }
 
@@ -171,23 +157,37 @@ struct ReadingSessionLiveActivity: Widget {
                                     .fill(Color.orange)
                                     .frame(width: 6, height: 6)
                                 Text(formatDuration(context.state.currentElapsedSeconds))
-                                    .font(.system(size: 24, weight: .bold, design: .rounded))
+                                    .font(.system(size: 22, weight: .bold, design: .rounded))
                                     .monospacedDigit()
                                     .multilineTextAlignment(.trailing)
                                     .foregroundStyle(.white.opacity(0.85))
                             }
                         } else {
                             Text(context.attributes.sessionStartDate, style: .timer)
-                                .font(.system(size: 24, weight: .bold, design: .rounded))
+                                .font(.system(size: 22, weight: .bold, design: .rounded))
                                 .monospacedDigit()
                                 .multilineTextAlignment(.trailing)
                                 .foregroundStyle(.white)
                         }
                     }
+                    .fixedSize(horizontal: true, vertical: false)
                 }
 
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        // Full-width Title & Author (Zero truncation)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(context.attributes.bookTitle)
+                                .font(.headline.bold())
+                                .lineLimit(1)
+                                .foregroundStyle(.white)
+
+                            Text(context.attributes.bookAuthor)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+
                         if context.attributes.totalPages > 0 {
                             let ratio = min(1.0, max(0.0, Double(context.state.currentPage) / Double(context.attributes.totalPages)))
                             VStack(spacing: 3) {
@@ -254,14 +254,14 @@ struct ReadingSessionLiveActivity: Widget {
                         .monospacedDigit()
                         .multilineTextAlignment(.trailing)
                         .foregroundStyle(.orange)
-                        .frame(width: 36, alignment: .trailing)
+                        .fixedSize(horizontal: true, vertical: false)
                 } else {
                     Text(context.attributes.sessionStartDate, style: .timer)
                         .font(.system(size: 12, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .multilineTextAlignment(.trailing)
                         .foregroundStyle(.white)
-                        .frame(width: 36, alignment: .trailing)
+                        .frame(maxWidth: 48, alignment: .trailing)
                 }
             } minimal: {
                 Image(systemName: "book.pages.fill")
