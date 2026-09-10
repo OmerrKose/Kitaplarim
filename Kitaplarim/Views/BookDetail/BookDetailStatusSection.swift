@@ -10,8 +10,8 @@ import SwiftUI
 struct BookDetailStatusSection: View {
     @Bindable var book: Book
     var onStartSession: (() -> Void)? = nil
+    var onComplete: (() -> Void)? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     @State private var isEditingPage = false
     @State private var pageInput: String = ""
     private var totalPages: Int? { book.pageCount }
@@ -59,6 +59,7 @@ struct BookDetailStatusSection: View {
             Menu {
                 ForEach(ReadingStatus.allCases) { status in
                     Button {
+                        let wasNotRead = book.status != .read
                         withAnimation(AppAnimation.statusChange) {
                             book.status = status
                             if status == .read && book.finishedDate == nil {
@@ -68,6 +69,11 @@ struct BookDetailStatusSection: View {
                             }
                         }
                         HapticManager.selection()
+                        if status == .read && wasNotRead {
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                                onComplete?()
+                            }
+                        }
                     } label: {
                         Label(status.localizedKey, systemImage: book.status == status ? "checkmark" : status.icon)
                     }
@@ -368,7 +374,13 @@ struct BookDetailStatusSection: View {
     }
     private func commitPageEdit() {
         if let page = Int(pageInput) {
+            let wasNotRead = book.status != .read
             book.setProgress(to: page)
+            if book.status == .read && wasNotRead {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    onComplete?()
+                }
+            }
         }
         isEditingPage = false
     }

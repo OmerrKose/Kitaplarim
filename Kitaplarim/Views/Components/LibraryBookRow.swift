@@ -11,6 +11,7 @@ import SwiftUI
 struct LibraryBookRow: View {
     let book: Book
     var searchText: String = ""
+    var onQuickIncrement: (() -> Void)? = nil
 
     var body: some View {
         HStack(spacing: 14) {
@@ -70,12 +71,29 @@ struct LibraryBookRow: View {
 
             Spacer(minLength: 0)
 
-            // Rating stars
-            if let rating = book.rating, rating > 0 {
+            // Trailing: quick increment for currently reading, or star rating
+            if book.status == .reading, let onQuickIncrement {
+                Button {
+                    onQuickIncrement()
+                } label: {
+                    HStack(spacing: 2) {
+                        Image(systemName: "plus")
+                            .font(.system(size: 8, weight: .bold))
+                        Text("10 sf")
+                            .font(AppTypography.captionSmall)
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .background(AppColors.secondarySurface)
+                    .foregroundStyle(AppColors.textSecondary)
+                    .clipShape(Capsule())
+                    .appSubtleBorder(radius: AppRadius.badge)
+                }
+                .buttonStyle(.plain)
+            } else if let rating = book.rating, rating > 0 {
                 StarRatingDisplayView(rating: rating)
             }
         }
-        .padding(.vertical, 6)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(book.title), \(book.authors.first ?? ""), \(book.status.localizedTitle)")

@@ -215,8 +215,10 @@ struct ReadingHeatmapView: View {
             }
         }
         .padding(16)
-        .background(Color(.secondarySystemGroupedBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .background(AppColors.card)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous))
+        .appSubtleBorder(radius: AppRadius.large)
+        .appShadow(AppShadow.subtle)
     }
 
     private func colorForPages(_ pages: Int) -> Color {

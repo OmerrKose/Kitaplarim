@@ -139,6 +139,10 @@ struct ReadingGoalsDashboardView: View {
                         color: .teal
                     )
                 }
+
+                // ─── Reading Streak & Activity Heatmap ─────────────────────────
+                ReadingHeatmapView()
+
                 // ─── Monthly Reading Chart ─────────────────────────────────────
                 VStack(alignment: .leading, spacing: AppSpacing.md) {
                     VStack(alignment: .leading, spacing: 2) {

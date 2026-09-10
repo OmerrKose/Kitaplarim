@@ -51,9 +51,15 @@ struct LibraryContentView: View {
                 Button {
                     onSelect(book)
                 } label: {
-                    LibraryBookRow(book: book, searchText: searchText)
-                        .padding(.horizontal, AppSpacing.md)
-                        .padding(.vertical, 4)
+                    LibraryBookRow(
+                        book: book,
+                        searchText: searchText,
+                        onQuickIncrement: book.status == .reading ? {
+                            onIncrementProgress(book, 10)
+                        } : nil
+                    )
+                    .padding(.horizontal, AppSpacing.md)
+                    .padding(.vertical, 4)
                 }
                 .buttonStyle(.plain)
                 .contextMenu {
@@ -137,9 +143,15 @@ struct LibraryContentView: View {
                         Button {
                             onSelect(book)
                         } label: {
-                            LibraryBookRow(book: book, searchText: searchText)
-                                .padding(.horizontal, AppSpacing.md)
-                                .padding(.vertical, 4)
+                            LibraryBookRow(
+                                book: book,
+                                searchText: searchText,
+                                onQuickIncrement: book.status == .reading ? {
+                                    onIncrementProgress(book, 10)
+                                } : nil
+                            )
+                            .padding(.horizontal, AppSpacing.md)
+                            .padding(.vertical, 4)
                         }
                         .buttonStyle(.plain)
                         .contextMenu {

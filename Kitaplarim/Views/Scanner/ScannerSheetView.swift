@@ -30,13 +30,8 @@ struct ScannerSheetView: View {
         GeometryReader { geometry in
             ZStack {
                 // Camera View (blurred & paused during lookup)
-                ScannerView(viewModel: viewModel, isScanning: .init(
-                    get: { isScanning && !viewModel.isLookingUp },
-                    set: { isScanning = $0 }
-                ))
-                .ignoresSafeArea()
-                .blur(radius: viewModel.isLookingUp ? 12 : 0)
-                .animation(.easeInOut(duration: 0.25), value: viewModel.isLookingUp)
+                ScannerView(viewModel: viewModel, isScanning: $isScanning)
+                    .ignoresSafeArea()
 
                 // Camera warmup overlay
                 if !isCameraReady {
@@ -56,7 +51,7 @@ struct ScannerSheetView: View {
                 let centerY = geometry.size.height / 2
 
                 ZStack {
-                    Color.black.opacity(viewModel.isLookingUp ? 0.7 : 0.5).ignoresSafeArea()
+                    Color.black.opacity(0.5).ignoresSafeArea()
                     RoundedRectangle(cornerRadius: cornerRadius)
                         .frame(width: viewfinderWidth, height: viewfinderHeight)
                         .position(x: centerX, y: centerY)
@@ -67,39 +62,11 @@ struct ScannerSheetView: View {
 
                 // Viewfinder White border
                 RoundedRectangle(cornerRadius: cornerRadius)
-                    .stroke(viewModel.isLookingUp ? Color.indigo : Color.white, lineWidth: 3)
+                    .stroke(viewModel.isLookingUp ? AppColors.primary : Color.white, lineWidth: 2.5)
                     .frame(width: viewfinderWidth, height: viewfinderHeight)
                     .position(x: centerX, y: centerY)
-                    .shadow(color: viewModel.isLookingUp ? Color.indigo.opacity(0.8) : Color.white.opacity(0.5), radius: 8)
+                    .shadow(color: viewModel.isLookingUp ? AppColors.primary.opacity(0.8) : Color.white.opacity(0.4), radius: 6)
                     .allowsHitTesting(false)
-
-                // ─── Center Glassmorphic Lookup HUD ─────────────────────────────
-                if viewModel.isLookingUp {
-                    VStack(spacing: 16) {
-                        ProgressView()
-                            .tint(.white)
-                            .scaleEffect(1.4)
-
-                        VStack(spacing: 4) {
-                            Text("Kitap Bilgileri Aranıyor...")
-                                .font(.headline.bold())
-                                .foregroundStyle(.white)
-                            Text("Lütfen kamerayı sabit tutun")
-                                .font(.caption)
-                                .foregroundStyle(.white.opacity(0.8))
-                        }
-                    }
-                    .padding(.horizontal, 28)
-                    .padding(.vertical, 22)
-                    .background(
-                        RoundedRectangle(cornerRadius: 20)
-                            .fill(.ultraThinMaterial)
-                            .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.3), lineWidth: 1))
-                    )
-                    .shadow(color: .black.opacity(0.3), radius: 16, x: 0, y: 8)
-                    .transition(.scale.combined(with: .opacity))
-                    .position(x: centerX, y: centerY)
-                }
 
                 // UI Controls
                 VStack {
@@ -110,9 +77,32 @@ struct ScannerSheetView: View {
                                 .foregroundStyle(.white.opacity(0.9))
                                 .shadow(radius: 4)
                         }
-                        .padding()
+
                         Spacer()
+
+                        // Continuous Bulk Scan Indicator
+                        HStack(spacing: 6) {
+                            if viewModel.isLookingUp {
+                                ProgressView()
+                                    .tint(.white)
+                                    .scaleEffect(0.7)
+                            } else {
+                                Image(systemName: "bolt.fill")
+                                    .font(.caption2)
+                                    .foregroundStyle(.yellow)
+                            }
+                            Text(viewModel.isLookingUp ? "Kitap aranıyor..." : "Seri Tarama Aktif")
+                                .font(AppTypography.captionBold)
+                                .foregroundStyle(.white)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(.ultraThinMaterial)
+                        .clipShape(Capsule())
+                        .shadow(radius: 4)
                     }
+                    .padding(.horizontal)
+                    .padding(.top, 50)
 
                     Spacer()
 
