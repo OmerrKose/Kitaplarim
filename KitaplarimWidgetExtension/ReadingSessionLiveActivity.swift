@@ -17,14 +17,15 @@ struct ReadingSessionLiveActivity: Widget {
         ActivityConfiguration(for: ReadingSessionActivityAttributes.self) { context in
             // ─── Lock Screen / Banner UI ─────────────────────────
             VStack(spacing: 12) {
-                HStack(spacing: 12) {
+                // Top Row: Book Info (Left) + Prominent Timer (Flush Right)
+                HStack(alignment: .center, spacing: 12) {
                     ZStack {
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(Color.indigo.opacity(0.2))
+                            .fill(Color.indigo.opacity(0.22))
                             .frame(width: 46, height: 46)
 
                         Image(systemName: context.state.isPaused ? "pause.fill" : "book.pages.fill")
-                            .font(.title3)
+                            .font(.system(size: 20, weight: .semibold))
                             .foregroundStyle(Color.indigo)
                     }
 
@@ -34,40 +35,34 @@ struct ReadingSessionLiveActivity: Widget {
                             .lineLimit(1)
                             .foregroundStyle(.white)
 
-                        HStack(spacing: 6) {
-                            Text(context.attributes.bookAuthor)
-                                .font(.subheadline)
-                                .foregroundStyle(.white.opacity(0.75))
-                                .lineLimit(1)
-
-                            if context.attributes.totalPages > 0 {
-                                Text("• s. \(context.state.currentPage)/\(context.attributes.totalPages)")
-                                    .font(.caption)
-                                    .foregroundStyle(.white.opacity(0.65))
-                            }
-                        }
+                        Text(context.attributes.bookAuthor)
+                            .font(.subheadline)
+                            .foregroundStyle(.white.opacity(0.75))
+                            .lineLimit(1)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
-                    Spacer()
-
-                    // Prominent Timer (No redundant status text)
-                    if context.state.isPaused {
-                        HStack(spacing: 4) {
-                            Circle()
-                                .fill(Color.orange)
-                                .frame(width: 6, height: 6)
-                            Text(formatDuration(context.state.currentElapsedSeconds))
-                                .font(.system(size: 26, weight: .bold, design: .rounded))
+                    // Prominent Timer (No redundant status text, flush right)
+                    VStack(alignment: .trailing, spacing: 0) {
+                        if context.state.isPaused {
+                            HStack(spacing: 5) {
+                                Circle()
+                                    .fill(Color.orange)
+                                    .frame(width: 7, height: 7)
+                                Text(formatDuration(context.state.currentElapsedSeconds))
+                                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                                    .monospacedDigit()
+                                    .foregroundStyle(.white.opacity(0.85))
+                            }
+                        } else {
+                            Text(timerInterval: context.attributes.sessionStartDate...Date.distantFuture, countsDown: false)
+                                .font(.system(size: 28, weight: .bold, design: .rounded))
                                 .monospacedDigit()
-                                .foregroundStyle(.white.opacity(0.75))
+                                .foregroundStyle(.white)
                         }
-                    } else {
-                        Text(timerInterval: context.attributes.sessionStartDate...Date.distantFuture, countsDown: false)
-                            .font(.system(size: 26, weight: .bold, design: .rounded))
-                            .monospacedDigit()
-                            .foregroundStyle(Color.indigo)
                     }
                 }
+                .frame(maxWidth: .infinity)
 
                 // Prominent Large Progress Bar (8pt)
                 if context.attributes.totalPages > 0 {
@@ -134,23 +129,31 @@ struct ReadingSessionLiveActivity: Widget {
                 .padding(.top, 2)
             }
             .padding(16)
-            .activityBackgroundTint(Color.black.opacity(0.9))
+            .activityBackgroundTint(Color.black.opacity(0.92))
             .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             DynamicIsland {
                 // ─── Expanded Island UI ─────────────────────────────
                 DynamicIslandExpandedRegion(.leading) {
                     HStack(spacing: 8) {
-                        Image(systemName: "book.pages.fill")
-                            .font(.title3)
-                            .foregroundStyle(Color.indigo)
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .fill(Color.indigo.opacity(0.22))
+                                .frame(width: 34, height: 34)
+
+                            Image(systemName: context.state.isPaused ? "pause.fill" : "book.pages.fill")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(Color.indigo)
+                        }
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text(context.attributes.bookTitle)
-                                .font(.subheadline.bold())
+                                .font(.headline.bold())
                                 .lineLimit(1)
+                                .foregroundStyle(.white)
+
                             Text(context.attributes.bookAuthor)
-                                .font(.caption2)
+                                .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
                         }
@@ -163,19 +166,20 @@ struct ReadingSessionLiveActivity: Widget {
                             HStack(spacing: 4) {
                                 Circle()
                                     .fill(Color.orange)
-                                    .frame(width: 5, height: 5)
+                                    .frame(width: 6, height: 6)
                                 Text(formatDuration(context.state.currentElapsedSeconds))
-                                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                                    .font(.system(size: 26, weight: .bold, design: .rounded))
                                     .monospacedDigit()
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.white.opacity(0.85))
                             }
                         } else {
                             Text(timerInterval: context.attributes.sessionStartDate...Date.distantFuture, countsDown: false)
-                                .font(.system(size: 22, weight: .bold, design: .rounded))
+                                .font(.system(size: 26, weight: .bold, design: .rounded))
                                 .monospacedDigit()
-                                .foregroundStyle(Color.indigo)
+                                .foregroundStyle(.white)
                         }
                     }
+                    .frame(maxWidth: .infinity, alignment: .trailing)
                 }
 
                 DynamicIslandExpandedRegion(.bottom) {
@@ -209,7 +213,7 @@ struct ReadingSessionLiveActivity: Widget {
                                     Image(systemName: context.state.isPaused ? "play.fill" : "pause.fill")
                                     Text(context.state.isPaused ? "Devam" : "Duraklat")
                                 }
-                                .font(.caption2.bold())
+                                .font(.caption.bold())
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 34)
                                 .background(Color.white.opacity(0.18))
@@ -223,7 +227,7 @@ struct ReadingSessionLiveActivity: Widget {
                                     Image(systemName: "checkmark.circle.fill")
                                     Text("Bitir")
                                 }
-                                .font(.caption2.bold())
+                                .font(.caption.bold())
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 34)
                                 .background(Color.green.opacity(0.28))
@@ -237,25 +241,23 @@ struct ReadingSessionLiveActivity: Widget {
                 }
             } compactLeading: {
                 Image(systemName: context.state.isPaused ? "pause.fill" : "book.pages.fill")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(Color.indigo)
             } compactTrailing: {
                 if context.state.isPaused {
                     Text(formatDuration(context.state.currentElapsedSeconds))
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(.orange)
-                        .frame(width: 42, alignment: .trailing)
                 } else {
                     Text(timerInterval: context.attributes.sessionStartDate...Date.distantFuture, countsDown: false)
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
                         .monospacedDigit()
-                        .foregroundStyle(Color.indigo)
-                        .frame(width: 42, alignment: .trailing)
+                        .foregroundStyle(.white)
                 }
             } minimal: {
                 Image(systemName: "book.pages.fill")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(Color.indigo)
             }
         }
