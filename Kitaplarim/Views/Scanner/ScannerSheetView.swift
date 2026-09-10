@@ -82,18 +82,21 @@ struct ScannerSheetView: View {
 
                         // Continuous Bulk Scan Indicator
                         HStack(spacing: 6) {
-                            if viewModel.isLookingUp {
+                            if viewModel.pendingLookupsCount > 0 {
                                 ProgressView()
                                     .tint(.white)
                                     .scaleEffect(0.7)
+                                Text(viewModel.pendingLookupsCount == 1 ? "1 kitap aranıyor..." : "\(viewModel.pendingLookupsCount) kitap aranıyor...")
+                                    .font(AppTypography.captionBold)
+                                    .foregroundStyle(.white)
                             } else {
                                 Image(systemName: "bolt.fill")
                                     .font(.caption2)
                                     .foregroundStyle(.yellow)
+                                Text("Seri Tarama Aktif")
+                                    .font(AppTypography.captionBold)
+                                    .foregroundStyle(.white)
                             }
-                            Text(viewModel.isLookingUp ? "Kitap aranıyor..." : "Seri Tarama Aktif")
-                                .font(AppTypography.captionBold)
-                                .foregroundStyle(.white)
                         }
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)

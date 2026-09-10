@@ -204,11 +204,17 @@ struct BookDetailStatusSection: View {
 
                     Button {
                         let animation = reduceMotion ? Animation.easeInOut(duration: 0.15) : AppAnimation.springSnappy
+                        let wasNotRead = book.status != .read
                         withAnimation(animation) {
                             book.incrementProgress(by: 10)
                             pageInput = String(book.currentPage ?? 0)
                         }
                         HapticManager.impact(.light)
+                        if book.status == .read && wasNotRead {
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                                onComplete?()
+                            }
+                        }
                     } label: {
                         Text("+10")
                             .font(AppTypography.captionSmall)
@@ -242,23 +248,56 @@ struct BookDetailStatusSection: View {
                 .foregroundStyle(AppColors.textSecondary)
             }
 
-            // Primary CTA: Start / Continue Reading Session
-            if let onStartSession {
-                let isNotStarted = (book.currentPage ?? 0) == 0 || (book.pageCount ?? 0) == 0
-                Button {
-                    onStartSession()
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: isNotStarted ? "play.fill" : "timer")
-                            .font(AppTypography.subheadlineBold)
-                        Text(isNotStarted ? "Okumaya Başla" : "Okumaya Devam Et")
-                            .font(AppTypography.headline)
+            // Primary CTA: Start / Continue Reading Session & Quick Finish Button
+            HStack(spacing: 10) {
+                if let onStartSession {
+                    let isNotStarted = (book.currentPage ?? 0) == 0 || (book.pageCount ?? 0) == 0
+                    Button {
+                        onStartSession()
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: isNotStarted ? "play.fill" : "timer")
+                                .font(AppTypography.subheadlineBold)
+                            Text(isNotStarted ? "Okumaya Başla" : "Okumaya Devam Et")
+                                .font(AppTypography.headline)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 46)
+                        .background(AppColors.primary)
+                        .foregroundStyle(.white)
+                        .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
                     }
-                    .frame(maxWidth: .infinity)
+                    .buttonStyle(.plain)
+                }
+
+                Button {
+                    let animation = reduceMotion ? Animation.easeInOut(duration: 0.15) : AppAnimation.statusChange
+                    withAnimation(animation) {
+                        book.status = .read
+                        if let total = book.pageCount, total > 0 {
+                            book.currentPage = total
+                        }
+                        if book.finishedDate == nil {
+                            book.finishedDate = Date()
+                        }
+                    }
+                    HapticManager.notification(.success)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                        onComplete?()
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(AppTypography.subheadlineBold)
+                        Text("Bitir")
+                            .font(AppTypography.subheadlineBold)
+                    }
+                    .padding(.horizontal, 14)
                     .frame(height: 46)
-                    .background(AppColors.primary)
-                    .foregroundStyle(.white)
+                    .background(AppColors.secondarySurface)
+                    .foregroundStyle(AppColors.success)
                     .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+                    .appSubtleBorder(radius: AppRadius.medium)
                 }
                 .buttonStyle(.plain)
             }

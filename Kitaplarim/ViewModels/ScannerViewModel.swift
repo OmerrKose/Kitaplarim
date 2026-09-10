@@ -34,7 +34,9 @@ final class ScannerViewModel {
     
     /// Number of books successfully scanned and looked up
     var scannedCount: Int { scannedBooks.count }
-    
+
+    /// Number of books currently being looked up in the background
+    var pendingLookupsCount: Int { activeTasks.count }
     /// Processes a scanned ISBN by looking it up via the API and adding to the scanned books list.
     /// Prevents duplicate ISBNs from being processed multiple times.
     /// - Parameter isbn: The ISBN barcode string to lookup

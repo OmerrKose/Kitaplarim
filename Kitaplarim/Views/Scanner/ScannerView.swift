@@ -91,8 +91,8 @@ struct ScannerView: UIViewControllerRepresentable {
                 guard roiRect.contains(CGPoint(x: centerX, y: centerY)) else { return }
 
                 recentlyScanned.insert(isbn)
+                HapticManager.impact(.light)
                 parent.viewModel.addScannedISBN(isbn)
-                // Allow rescanning after 1.5s cooldown
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
                     self?.recentlyScanned.remove(isbn)
                 }

@@ -14,13 +14,28 @@ struct BookDetailView: View {
     @Bindable var book: Book
     @Query(sort: \LibraryList.name) private var allLists: [LibraryList]
 
-    @State private var showEditSheet = false
-    @State private var showOCRScanner = false
-    @State private var showReadingSession = false
-    @State private var showBookShareSheet = false
-    @State private var selectedQuoteForShare: BookQuote? = nil
+    private enum ActiveSheet: Identifiable {
+        case edit
+        case ocrScanner
+        case readingSession
+        case bookShare
+        case quoteShare(BookQuote)
+        case celebration
+
+        var id: String {
+            switch self {
+            case .edit: return "edit"
+            case .ocrScanner: return "ocrScanner"
+            case .readingSession: return "readingSession"
+            case .bookShare: return "bookShare"
+            case .quoteShare(let q): return "quote_\(q.id)"
+            case .celebration: return "celebration"
+            }
+        }
+    }
+
+    @State private var activeSheet: ActiveSheet? = nil
     @State private var isDescriptionExpanded = false
-    @State private var showCompletionCelebration = false
     var body: some View {
         ScrollView {
             VStack(spacing: AppSpacing.lg) {
@@ -30,8 +45,8 @@ struct BookDetailView: View {
                 // 2. High-Priority Unified Reading & Action Area (Card)
                 BookDetailStatusSection(
                     book: book,
-                    onStartSession: { showReadingSession = true },
-                    onComplete: { showCompletionCelebration = true }
+                    onStartSession: { activeSheet = .readingSession },
+                    onComplete: { activeSheet = .celebration }
                 )
                 .padding(.horizontal, AppSpacing.screenHorizontal)
 
@@ -44,8 +59,8 @@ struct BookDetailView: View {
                 // 4. Quotes (Plain Section)
                 BookDetailQuotesSection(
                     book: book,
-                    onScanQuote: { showOCRScanner = true },
-                    onShareQuote: { quote in selectedQuoteForShare = quote }
+                    onScanQuote: { activeSheet = .ocrScanner },
+                    onShareQuote: { quote in activeSheet = .quoteShare(quote) }
                 )
                 .padding(.horizontal, AppSpacing.screenHorizontal)
 
@@ -77,43 +92,48 @@ struct BookDetailView: View {
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {
-                    showBookShareSheet = true
+                    activeSheet = .bookShare
                 } label: {
                     Image(systemName: "square.and.arrow.up")
                 }
 
                 Button("Düzenle") {
-                    showEditSheet = true
+                    activeSheet = .edit
                 }
             }
         }
-        .sheet(isPresented: $showEditSheet) {
-            BookFormView(book: book)
-        }
-        .sheet(isPresented: $showOCRScanner) {
-            OCRScannerView(
-                bookTitle: book.title,
-                defaultPage: book.currentPage
-            ) { newQuote in
-                withAnimation {
-                    if book.quotes == nil { book.quotes = [] }
-                    book.quotes?.append(newQuote)
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
+            case .edit:
+                BookFormView(book: book)
+            case .ocrScanner:
+                OCRScannerView(
+                    bookTitle: book.title,
+                    defaultPage: book.currentPage
+                ) { newQuote in
+                    withAnimation {
+                        if book.quotes == nil { book.quotes = [] }
+                        book.quotes?.append(newQuote)
+                    }
                 }
+            case .readingSession:
+                ReadingSessionSheet(book: book)
+            case .bookShare:
+                BookShareSheet(book: book)
+            case .quoteShare(let quote):
+                QuoteShareSheet(quote: quote, book: book)
+            case .celebration:
+                BookCompletionCelebrationSheet(book: book, onShare: {
+                    activeSheet = .bookShare
+                })
             }
         }
-        .sheet(isPresented: $showReadingSession) {
-            ReadingSessionSheet(book: book)
-        }
-        .sheet(isPresented: $showBookShareSheet) {
-            BookShareSheet(book: book)
-        }
-        .sheet(item: $selectedQuoteForShare) { quote in
-            QuoteShareSheet(quote: quote, book: book)
-        }
-        .sheet(isPresented: $showCompletionCelebration) {
-            BookCompletionCelebrationSheet(book: book, onShare: {
-                showBookShareSheet = true
-            })
+        .onChange(of: book.status) { oldStatus, newStatus in
+            if newStatus == .read && oldStatus != .read {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    activeSheet = .celebration
+                }
+            }
         }
         .logViewAppearance("BookDetailView")
     }
