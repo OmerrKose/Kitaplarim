@@ -52,15 +52,18 @@ struct ReadingSessionLiveActivity: Widget {
                                 Text(formatDuration(context.state.currentElapsedSeconds))
                                     .font(.system(size: 28, weight: .bold, design: .rounded))
                                     .monospacedDigit()
+                                    .multilineTextAlignment(.trailing)
                                     .foregroundStyle(.white.opacity(0.85))
                             }
                         } else {
                             Text(context.attributes.sessionStartDate, style: .timer)
                                 .font(.system(size: 28, weight: .bold, design: .rounded))
                                 .monospacedDigit()
+                                .multilineTextAlignment(.trailing)
                                 .foregroundStyle(.white)
                         }
                     }
+                    .frame(width: 90, alignment: .trailing)
                 }
                 .frame(maxWidth: .infinity)
 
@@ -168,18 +171,19 @@ struct ReadingSessionLiveActivity: Widget {
                                     .fill(Color.orange)
                                     .frame(width: 6, height: 6)
                                 Text(formatDuration(context.state.currentElapsedSeconds))
-                                    .font(.system(size: 26, weight: .bold, design: .rounded))
+                                    .font(.system(size: 24, weight: .bold, design: .rounded))
                                     .monospacedDigit()
+                                    .multilineTextAlignment(.trailing)
                                     .foregroundStyle(.white.opacity(0.85))
                             }
                         } else {
                             Text(context.attributes.sessionStartDate, style: .timer)
                                 .font(.system(size: 24, weight: .bold, design: .rounded))
                                 .monospacedDigit()
+                                .multilineTextAlignment(.trailing)
                                 .foregroundStyle(.white)
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .trailing)
                 }
 
                 DynamicIslandExpandedRegion(.bottom) {
@@ -248,12 +252,16 @@ struct ReadingSessionLiveActivity: Widget {
                     Text(formatDuration(context.state.currentElapsedSeconds))
                         .font(.system(size: 12, weight: .bold, design: .rounded))
                         .monospacedDigit()
+                        .multilineTextAlignment(.trailing)
                         .foregroundStyle(.orange)
+                        .frame(width: 36, alignment: .trailing)
                 } else {
                     Text(context.attributes.sessionStartDate, style: .timer)
                         .font(.system(size: 12, weight: .bold, design: .rounded))
                         .monospacedDigit()
+                        .multilineTextAlignment(.trailing)
                         .foregroundStyle(.white)
+                        .frame(width: 36, alignment: .trailing)
                 }
             } minimal: {
                 Image(systemName: "book.pages.fill")
