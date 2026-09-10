@@ -55,7 +55,7 @@ struct ReadingSessionLiveActivity: Widget {
                                     .foregroundStyle(.white.opacity(0.85))
                             }
                         } else {
-                            Text(timerInterval: context.attributes.sessionStartDate...Date.distantFuture, countsDown: false)
+                            Text(context.attributes.sessionStartDate, style: .timer)
                                 .font(.system(size: 28, weight: .bold, design: .rounded))
                                 .monospacedDigit()
                                 .foregroundStyle(.white)
@@ -173,8 +173,8 @@ struct ReadingSessionLiveActivity: Widget {
                                     .foregroundStyle(.white.opacity(0.85))
                             }
                         } else {
-                            Text(timerInterval: context.attributes.sessionStartDate...Date.distantFuture, countsDown: false)
-                                .font(.system(size: 26, weight: .bold, design: .rounded))
+                            Text(context.attributes.sessionStartDate, style: .timer)
+                                .font(.system(size: 24, weight: .bold, design: .rounded))
                                 .monospacedDigit()
                                 .foregroundStyle(.white)
                         }
@@ -250,7 +250,7 @@ struct ReadingSessionLiveActivity: Widget {
                         .monospacedDigit()
                         .foregroundStyle(.orange)
                 } else {
-                    Text(timerInterval: context.attributes.sessionStartDate...Date.distantFuture, countsDown: false)
+                    Text(context.attributes.sessionStartDate, style: .timer)
                         .font(.system(size: 12, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(.white)

@@ -22,9 +22,12 @@ public struct ToggleReadingSessionLiveActivityIntent: LiveActivityIntent {
         for activity in Activity<ReadingSessionActivityAttributes>.activities {
             let state = activity.content.state
             let newPaused = !state.isPaused
+            let elapsed = newPaused
+                ? max(state.currentElapsedSeconds, Date().timeIntervalSince(activity.attributes.sessionStartDate))
+                : state.currentElapsedSeconds
             let updatedState = ReadingSessionActivityAttributes.ContentState(
                 isPaused: newPaused,
-                currentElapsedSeconds: state.currentElapsedSeconds,
+                currentElapsedSeconds: elapsed,
                 currentPage: state.currentPage
             )
             await activity.update(.init(state: updatedState, staleDate: nil))
