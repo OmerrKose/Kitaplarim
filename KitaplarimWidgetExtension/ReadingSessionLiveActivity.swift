@@ -5,7 +5,7 @@
 //  Created by Ömer Köse on 10.09.2026.
 //
 
-#if canImport(ActivityKit)
+#if os(iOS)
 import SwiftUI
 import WidgetKit
 import ActivityKit
@@ -16,59 +16,63 @@ struct ReadingSessionLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: ReadingSessionActivityAttributes.self) { context in
             // ─── Lock Screen / Banner UI ─────────────────────────
-            VStack(spacing: 10) {
+            VStack(spacing: 12) {
                 HStack(spacing: 12) {
                     ZStack {
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(Color.indigo.opacity(0.18))
-                            .frame(width: 42, height: 42)
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(Color.indigo.opacity(0.2))
+                            .frame(width: 46, height: 46)
 
                         Image(systemName: context.state.isPaused ? "pause.fill" : "book.pages.fill")
                             .font(.title3)
                             .foregroundStyle(Color.indigo)
                     }
 
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 3) {
                         Text(context.attributes.bookTitle)
-                            .font(.subheadline.bold())
+                            .font(.headline.bold())
                             .lineLimit(1)
                             .foregroundStyle(.white)
 
-                        Text(context.attributes.bookAuthor)
-                            .font(.caption)
-                            .foregroundStyle(.white.opacity(0.75))
-                            .lineLimit(1)
+                        HStack(spacing: 6) {
+                            Text(context.attributes.bookAuthor)
+                                .font(.subheadline)
+                                .foregroundStyle(.white.opacity(0.75))
+                                .lineLimit(1)
+
+                            if context.attributes.totalPages > 0 {
+                                Text("• s. \(context.state.currentPage)/\(context.attributes.totalPages)")
+                                    .font(.caption)
+                                    .foregroundStyle(.white.opacity(0.65))
+                            }
+                        }
                     }
 
                     Spacer()
 
-                    VStack(alignment: .trailing, spacing: 2) {
-                        if context.state.isPaused {
+                    // Prominent Timer (No redundant status text)
+                    if context.state.isPaused {
+                        HStack(spacing: 4) {
+                            Circle()
+                                .fill(Color.orange)
+                                .frame(width: 6, height: 6)
                             Text(formatDuration(context.state.currentElapsedSeconds))
-                                .font(.system(.title3, design: .rounded).bold())
+                                .font(.system(size: 26, weight: .bold, design: .rounded))
                                 .monospacedDigit()
-                                .foregroundStyle(.white.opacity(0.7))
-
-                            Text("Duraklatıldı")
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(.orange)
-                        } else {
-                            Text(timerInterval: context.attributes.sessionStartDate...Date.distantFuture, countsDown: false)
-                                .font(.system(.title3, design: .rounded).bold())
-                                .monospacedDigit()
-                                .foregroundStyle(Color.indigo)
-
-                            Text("Okunuyor")
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(.green)
+                                .foregroundStyle(.white.opacity(0.75))
                         }
+                    } else {
+                        Text(timerInterval: context.attributes.sessionStartDate...Date.distantFuture, countsDown: false)
+                            .font(.system(size: 26, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(Color.indigo)
                     }
                 }
 
-                // Prominent Progress Bar
+                // Prominent Large Progress Bar (8pt)
                 if context.attributes.totalPages > 0 {
                     let ratio = min(1.0, max(0.0, Double(context.state.currentPage) / Double(context.attributes.totalPages)))
-                    VStack(spacing: 4) {
+                    VStack(spacing: 5) {
                         GeometryReader { geo in
                             ZStack(alignment: .leading) {
                                 Capsule()
@@ -77,60 +81,60 @@ struct ReadingSessionLiveActivity: Widget {
                                     .fill(
                                         LinearGradient(colors: [Color.indigo, Color.purple], startPoint: .leading, endPoint: .trailing)
                                     )
-                                    .frame(width: max(6, geo.size.width * CGFloat(ratio)))
+                                    .frame(width: max(8, geo.size.width * CGFloat(ratio)))
                             }
                         }
-                        .frame(height: 7)
+                        .frame(height: 8)
 
                         HStack {
                             Text("s. \(context.state.currentPage) / \(context.attributes.totalPages)")
-                                .font(.system(size: 10, weight: .semibold, design: .rounded))
-                                .foregroundStyle(.white.opacity(0.8))
+                                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                                .foregroundStyle(.white.opacity(0.85))
                             Spacer()
                             Text("%\(Int(ratio * 100)) tamamlandı")
-                                .font(.system(size: 10, weight: .bold, design: .rounded))
+                                .font(.system(size: 11, weight: .bold, design: .rounded))
                                 .foregroundStyle(Color.indigo)
                         }
                     }
                     .padding(.top, 2)
                 }
 
-                // Interactive Control Buttons
-                HStack(spacing: 10) {
+                // Interactive Pill Buttons (42pt height Capsule)
+                HStack(spacing: 12) {
                     Button(intent: ToggleReadingSessionLiveActivityIntent()) {
-                        HStack(spacing: 5) {
+                        HStack(spacing: 6) {
                             Image(systemName: context.state.isPaused ? "play.fill" : "pause.fill")
-                                .font(.system(size: 11, weight: .bold))
+                                .font(.system(size: 13, weight: .bold))
                             Text(context.state.isPaused ? "Devam Et" : "Duraklat")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.system(size: 13, weight: .bold))
                         }
                         .frame(maxWidth: .infinity)
-                        .frame(height: 36)
-                        .background(Color.white.opacity(0.16))
+                        .frame(height: 42)
+                        .background(Color.white.opacity(0.18))
                         .foregroundStyle(.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .clipShape(Capsule())
                     }
                     .buttonStyle(.plain)
 
                     Button(intent: EndReadingSessionLiveActivityIntent()) {
-                        HStack(spacing: 5) {
+                        HStack(spacing: 6) {
                             Image(systemName: "checkmark.circle.fill")
-                                .font(.system(size: 11, weight: .bold))
+                                .font(.system(size: 13, weight: .bold))
                             Text("Bitir")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.system(size: 13, weight: .bold))
                         }
                         .frame(maxWidth: .infinity)
-                        .frame(height: 36)
-                        .background(Color.green.opacity(0.25))
+                        .frame(height: 42)
+                        .background(Color.green.opacity(0.28))
                         .foregroundStyle(.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .clipShape(Capsule())
                     }
                     .buttonStyle(.plain)
                 }
                 .padding(.top, 2)
             }
-            .padding(14)
-            .activityBackgroundTint(Color.black.opacity(0.88))
+            .padding(16)
+            .activityBackgroundTint(Color.black.opacity(0.9))
             .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             DynamicIsland {
@@ -154,37 +158,38 @@ struct ReadingSessionLiveActivity: Widget {
                 }
 
                 DynamicIslandExpandedRegion(.trailing) {
-                    VStack(alignment: .trailing, spacing: 2) {
+                    VStack(alignment: .trailing, spacing: 0) {
                         if context.state.isPaused {
-                            Text(formatDuration(context.state.currentElapsedSeconds))
-                                .font(.system(.subheadline, design: .rounded).bold())
-                                .foregroundStyle(.secondary)
-                            Text("Duraklatıldı")
-                                .font(.caption2)
-                                .foregroundStyle(.orange)
+                            HStack(spacing: 4) {
+                                Circle()
+                                    .fill(Color.orange)
+                                    .frame(width: 5, height: 5)
+                                Text(formatDuration(context.state.currentElapsedSeconds))
+                                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                                    .monospacedDigit()
+                                    .foregroundStyle(.secondary)
+                            }
                         } else {
                             Text(timerInterval: context.attributes.sessionStartDate...Date.distantFuture, countsDown: false)
-                                .font(.system(.subheadline, design: .rounded).bold())
+                                .font(.system(size: 22, weight: .bold, design: .rounded))
+                                .monospacedDigit()
                                 .foregroundStyle(Color.indigo)
-                            Text("Okunuyor")
-                                .font(.caption2)
-                                .foregroundStyle(.green)
                         }
                     }
                 }
 
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(spacing: 6) {
+                    VStack(spacing: 8) {
                         if context.attributes.totalPages > 0 {
                             let ratio = min(1.0, max(0.0, Double(context.state.currentPage) / Double(context.attributes.totalPages)))
-                            VStack(spacing: 2) {
+                            VStack(spacing: 3) {
                                 GeometryReader { geo in
                                     ZStack(alignment: .leading) {
                                         Capsule().fill(Color.white.opacity(0.2))
                                         Capsule().fill(Color.indigo).frame(width: max(6, geo.size.width * CGFloat(ratio)))
                                     }
                                 }
-                                .frame(height: 6)
+                                .frame(height: 7)
 
                                 HStack {
                                     Text("\(context.state.currentPage)/\(context.attributes.totalPages) sf")
@@ -198,7 +203,7 @@ struct ReadingSessionLiveActivity: Widget {
                             }
                         }
 
-                        HStack(spacing: 10) {
+                        HStack(spacing: 12) {
                             Button(intent: ToggleReadingSessionLiveActivityIntent()) {
                                 HStack(spacing: 4) {
                                     Image(systemName: context.state.isPaused ? "play.fill" : "pause.fill")
@@ -206,7 +211,7 @@ struct ReadingSessionLiveActivity: Widget {
                                 }
                                 .font(.caption2.bold())
                                 .frame(maxWidth: .infinity)
-                                .frame(height: 30)
+                                .frame(height: 34)
                                 .background(Color.white.opacity(0.18))
                                 .foregroundStyle(.white)
                                 .clipShape(Capsule())
@@ -220,8 +225,8 @@ struct ReadingSessionLiveActivity: Widget {
                                 }
                                 .font(.caption2.bold())
                                 .frame(maxWidth: .infinity)
-                                .frame(height: 30)
-                                .background(Color.green.opacity(0.25))
+                                .frame(height: 34)
+                                .background(Color.green.opacity(0.28))
                                 .foregroundStyle(.white)
                                 .clipShape(Capsule())
                             }
@@ -232,32 +237,40 @@ struct ReadingSessionLiveActivity: Widget {
                 }
             } compactLeading: {
                 Image(systemName: context.state.isPaused ? "pause.fill" : "book.pages.fill")
-                    .font(.caption2)
+                    .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Color.indigo)
             } compactTrailing: {
                 if context.state.isPaused {
                     Text(formatDuration(context.state.currentElapsedSeconds))
-                        .font(.system(.caption2, design: .rounded).bold())
+                        .font(.system(size: 11, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(.orange)
+                        .frame(width: 42, alignment: .trailing)
                 } else {
                     Text(timerInterval: context.attributes.sessionStartDate...Date.distantFuture, countsDown: false)
-                        .font(.system(.caption2, design: .rounded).bold())
+                        .font(.system(size: 11, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(Color.indigo)
+                        .frame(width: 42, alignment: .trailing)
                 }
             } minimal: {
                 Image(systemName: "book.pages.fill")
-                    .font(.caption2)
+                    .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Color.indigo)
             }
         }
     }
 
     private func formatDuration(_ duration: TimeInterval) -> String {
-        let mins = Int(duration) / 60
-        let secs = Int(duration) % 60
-        return String(format: "%02d:%02d", mins, secs)
+        let totalSeconds = Int(duration)
+        let hours = totalSeconds / 3600
+        let mins = (totalSeconds % 3600) / 60
+        let secs = totalSeconds % 60
+        if hours > 0 {
+            return String(format: "%d:%02d:%02d", hours, mins, secs)
+        } else {
+            return String(format: "%02d:%02d", mins, secs)
+        }
     }
 }
 #endif
