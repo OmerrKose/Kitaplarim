@@ -372,7 +372,14 @@ struct ReadingSessionSheet: View {
         }
         try? modelContext.save()
 
-        showSummary = true
+        let total = book.pageCount ?? 0
+        let isBookCompleted = total > 0 && endPage >= total
+
+        if isBookCompleted {
+            dismiss()
+        } else {
+            showSummary = true
+        }
     }
 
     // MARK: - Dynamic Motivation Feedback Engine

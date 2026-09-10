@@ -9,36 +9,60 @@ import SwiftUI
 
 // MARK: - Social Share Card Theme Presets
 enum ShareCardTheme: String, CaseIterable, Identifiable {
-    case midnight = "Gece"
-    case sunset = "Gün Batımı"
-    case amber = "Sıcak Amber"
-    case emerald = "Zümrüt"
-    case minimalist = "Minimal"
+    case parchment  = "Keten & Kağıt"
+    case midnight   = "Gece Mavisi"
+    case bordeaux   = "Editoryal Bordo"
+    case emerald    = "Derin Orman"
+    case amber      = "Sıcak Amber"
+    case minimalist = "Monokrom"
 
     var id: String { rawValue }
 
+    var isLight: Bool {
+        self == .parchment
+    }
+
     var gradientColors: [Color] {
         switch self {
+        case .parchment:
+            return [Color(hex: "FAF7F0") ?? .white, Color(hex: "F2EAE0") ?? .white]
         case .midnight:
-            return [Color(hex: "0F172A") ?? .black, Color(hex: "1E1B4B") ?? .indigo, Color(hex: "312E81") ?? .purple]
-        case .sunset:
-            return [Color(hex: "4C1D95") ?? .purple, Color(hex: "831843") ?? .pink, Color(hex: "9A3412") ?? .orange]
-        case .amber:
-            return [Color(hex: "451A03") ?? .brown, Color(hex: "78350F") ?? .orange, Color(hex: "92400E") ?? .yellow]
+            return [Color(hex: "0A0F1D") ?? .black, Color(hex: "131B32") ?? .indigo, Color(hex: "1F294D") ?? .purple]
+        case .bordeaux:
+            return [Color(hex: "230B10") ?? .black, Color(hex: "3C101A") ?? .purple, Color(hex: "4D1522") ?? .pink]
         case .emerald:
-            return [Color(hex: "064E3B") ?? .teal, Color(hex: "065F46") ?? .green, Color(hex: "134E4A") ?? .teal]
+            return [Color(hex: "05241C") ?? .black, Color(hex: "0B3B2E") ?? .teal, Color(hex: "114D3C") ?? .green]
+        case .amber:
+            return [Color(hex: "2E1404") ?? .black, Color(hex: "4D220A") ?? .brown, Color(hex: "662E0E") ?? .orange]
         case .minimalist:
-            return [Color(hex: "18181B") ?? .gray, Color(hex: "27272A") ?? .black]
+            return [Color(hex: "141416") ?? .black, Color(hex: "1C1C20") ?? .gray]
         }
+    }
+
+    var textColor: Color {
+        isLight ? (Color(hex: "1C1917") ?? .black) : .white
+    }
+
+    var secondaryTextColor: Color {
+        isLight ? (Color(hex: "78716C") ?? .secondary) : Color.white.opacity(0.75)
+    }
+
+    var badgeBackground: Color {
+        isLight ? Color.black.opacity(0.06) : Color.white.opacity(0.14)
+    }
+
+    var badgeForeground: Color {
+        isLight ? (Color(hex: "292524") ?? .primary) : .white
     }
 
     var accentColor: Color {
         switch self {
+        case .parchment: return Color(hex: "B45309") ?? .orange
         case .midnight: return .indigo
-        case .sunset: return .pink
+        case .bordeaux: return Color(hex: "E11D48") ?? .pink
+        case .emerald: return Color(hex: "059669") ?? .teal
         case .amber: return .orange
-        case .emerald: return .mint
-        case .minimalist: return .white
+        case .minimalist: return isLight ? .black : .white
         }
     }
 }
