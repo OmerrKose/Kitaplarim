@@ -40,9 +40,9 @@ struct CustomizeDashboardSheetView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("profileName") private var profileName: String = "Kitaplığım"
     @AppStorage("showHomeReadingHero") private var showHomeReadingHero: Bool = true
-    @AppStorage("showHomeGoalCard") private var showHomeGoalCard: Bool = true
+    @AppStorage("showHomeGoalCard") private var showHomeGoalCard: Bool = false
     @AppStorage("showHomeCategoryLibrary") private var showHomeCategoryLibrary: Bool = true
-    @AppStorage("showHomeQuoteCard") private var showHomeQuoteCard: Bool = true
+    @AppStorage("showHomeQuoteCard") private var showHomeQuoteCard: Bool = false
     @AppStorage("homeSectionOrderJson") private var sectionOrderJson: String = ""
 
     @State private var sections: [HomeDashboardSection] = []
@@ -134,9 +134,9 @@ struct CustomizeDashboardSheetView: View {
         withAnimation {
             sections = HomeDashboardSection.allCases
             showHomeReadingHero = true
-            showHomeGoalCard = true
+            showHomeGoalCard = false
             showHomeCategoryLibrary = true
-            showHomeQuoteCard = true
+            showHomeQuoteCard = false
             saveSections()
         }
         HapticManager.notification(.warning)

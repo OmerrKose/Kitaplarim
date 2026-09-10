@@ -16,9 +16,9 @@ struct CurrentlyReadingHeroView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Label("Şu An Okunanlar", systemImage: "book.pages.fill")
+                Text("Şu An Okunanlar")
                     .font(AppTypography.headline)
-                    .foregroundStyle(AppColors.primary)
+                    .foregroundStyle(AppColors.textPrimary)
                 Spacer()
                 Text("\(readingBooks.count) Kitap")
                     .font(AppTypography.captionBold)
@@ -67,14 +67,13 @@ struct CurrentlyReadingCardView: View {
     let onSelect: () -> Void
     let onStartSession: () -> Void
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let total = book.pageCount ?? 0
         let current = book.currentPage ?? 0
         let isNotStarted = current == 0 || total == 0
-        let actionColor = isNotStarted ? Color.teal : AppColors.primary
-        let actionLightColor = isNotStarted ? Color.teal.opacity(0.12) : AppColors.primaryLight
-
+        let actionColor = AppColors.primary
         VStack(spacing: 0) {
             // Tappable upper area for opening book detail (covers entire top half of card)
             Button {
@@ -137,7 +136,8 @@ struct CurrentlyReadingCardView: View {
 
                 // Secondary Action: Quick +10 pages
                 Button {
-                    withAnimation(AppAnimation.springSnappy) {
+                    let animation = reduceMotion ? Animation.easeInOut(duration: 0.15) : AppAnimation.springSnappy
+                    withAnimation(animation) {
                         book.incrementProgress(by: 10)
                         try? modelContext.save()
                     }
@@ -151,8 +151,8 @@ struct CurrentlyReadingCardView: View {
                     }
                     .padding(.horizontal, 12)
                     .frame(height: 38)
-                    .background(actionLightColor)
-                    .foregroundStyle(actionColor)
+                    .background(AppColors.secondarySurface)
+                    .foregroundStyle(AppColors.textSecondary)
                     .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
                 }
                 .buttonStyle(.plain)

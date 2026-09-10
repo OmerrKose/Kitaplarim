@@ -71,7 +71,6 @@ struct LibraryView: View {
                 BookFormView(book: book)
             }
             .toolbar {
-                toolbarLeadingContent
                 toolbarTrailingContent
             }
             .sheet(isPresented: $showSearchSheet) {
@@ -121,9 +120,9 @@ struct LibraryView: View {
                         )
                     }
 
-                    // 2. Grouping Filter Chips
-                    if showHomeCategoryLibrary && !books.isEmpty {
-                        categoryPickerSection
+                    // 2. Active Filter & Grouping Indicator (Subtle, dismissible)
+                    if (viewModel.groupingMode != .all || viewModel.selectedStatus != nil) && !books.isEmpty {
+                        activeFiltersSection
                     }
 
                     // 3. Primary Book Content (List / Grid / Bookshelf / Groups)
@@ -145,54 +144,94 @@ struct LibraryView: View {
                             HapticManager.impact(.light)
                         }
                     )
-                }
 
+                    // 4. Customize Home / Library Button at the bottom
+                    if viewModel.searchText.isEmpty {
+                        Button {
+                            showCustomizeSheet = true
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "slider.horizontal.3")
+                                    .font(AppTypography.caption)
+                                Text("Ana Sayfayı Düzenle")
+                                    .font(AppTypography.subheadlineBold)
+                            }
+                            .foregroundStyle(AppColors.textSecondary)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 9)
+                            .background(AppColors.card)
+                            .clipShape(Capsule())
+                            .appSubtleBorder(radius: AppRadius.badge)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.top, AppSpacing.sm)
+                    }
+                }
                 Spacer(minLength: 24)
             }
             .padding(.vertical, 8)
         }
     }
 
-    // MARK: - Category / Grouping Chips
-    private var categoryPickerSection: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(LibraryViewModel.GroupingMode.allCases) { mode in
-                    let isSelected = viewModel.groupingMode == mode
-                    Button {
-                        withAnimation(AppAnimation.springSnappy) {
-                            viewModel.groupingMode = mode
-                        }
-                        HapticManager.selection()
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: modeIcon(for: mode))
-                                .font(AppTypography.caption)
-                            Text(mode.rawValue)
-                                .font(AppTypography.subheadlineBold)
-                            if mode == .all {
-                                Text("\(books.count)")
-                                    .font(AppTypography.captionSmall.bold())
-                                    .padding(.horizontal, 6)
-                                    .padding(.vertical, 2)
-                                    .background(isSelected ? Color.white.opacity(0.25) : AppColors.primaryLight)
-                                    .clipShape(Capsule())
-                            }
-                        }
-                        .padding(.horizontal, 14)
-                        .frame(height: 38)
-                        .background(isSelected ? AppColors.primary : AppColors.card)
-                        .foregroundStyle(isSelected ? .white : AppColors.textPrimary)
-                        .clipShape(Capsule())
-                        .overlay(
-                            Capsule().stroke(isSelected ? Color.clear : AppColors.separator.opacity(0.4), lineWidth: 0.5)
-                        )
+    // MARK: - Active Filter & Grouping Indicator
+    private var activeFiltersSection: some View {
+        HStack(spacing: 8) {
+            if viewModel.groupingMode != .all {
+                Button {
+                    withAnimation(AppAnimation.springSnappy) {
+                        viewModel.groupingMode = .all
                     }
-                    .buttonStyle(.plain)
+                    HapticManager.selection()
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: modeIcon(for: viewModel.groupingMode))
+                            .font(AppTypography.captionSmall)
+                        Text(viewModel.groupingMode.rawValue)
+                            .font(AppTypography.captionBold)
+                        Image(systemName: "xmark.circle.fill")
+                            .font(AppTypography.captionSmall)
+                            .foregroundStyle(AppColors.textTertiary)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(AppColors.card)
+                    .foregroundStyle(AppColors.textPrimary)
+                    .clipShape(Capsule())
+                    .appSubtleBorder(radius: AppRadius.badge)
                 }
+                .buttonStyle(.plain)
             }
-            .padding(.horizontal, AppSpacing.md)
+
+            if let status = viewModel.selectedStatus {
+                Button {
+                    withAnimation(AppAnimation.springSnappy) {
+                        viewModel.selectedStatus = nil
+                    }
+                    HapticManager.selection()
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: status.icon)
+                            .font(AppTypography.captionSmall)
+                            .foregroundStyle(status.color)
+                        Text(status.localizedKey)
+                            .font(AppTypography.captionBold)
+                        Image(systemName: "xmark.circle.fill")
+                            .font(AppTypography.captionSmall)
+                            .foregroundStyle(AppColors.textTertiary)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(AppColors.card)
+                    .foregroundStyle(AppColors.textPrimary)
+                    .clipShape(Capsule())
+                    .appSubtleBorder(radius: AppRadius.badge)
+                }
+                .buttonStyle(.plain)
+            }
+
+            Spacer()
         }
+        .padding(.horizontal, AppSpacing.md)
     }
 
     private func modeIcon(for mode: LibraryViewModel.GroupingMode) -> String {
@@ -254,55 +293,42 @@ struct LibraryView: View {
 
     // MARK: - Toolbar Items
     @ToolbarContentBuilder
-    private var toolbarLeadingContent: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
+    private var toolbarTrailingContent: some ToolbarContent {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            // Consolidated View, Group, Sort & Filter Menu
             Menu {
-                Section("Okuma Durumu") {
-                    Picker("Durum", selection: $viewModel.selectedStatus) {
-                        Text("Tümü").tag(nil as ReadingStatus?)
-                        ForEach(ReadingStatus.allCases) { status in
-                            Text(status.localizedKey).tag(status as ReadingStatus?)
+                Section("Görünüm") {
+                    Picker("Görünüm", selection: $viewModel.displayMode) {
+                        ForEach(LibraryViewModel.DisplayMode.allCases) { mode in
+                            Label(mode.rawValue, systemImage: mode.icon)
+                                .tag(mode)
                         }
                     }
                 }
 
-                Section("Sıralama") {
-                    Picker("Sırala", selection: $viewModel.sortOption) {
+                Section("Grupla") {
+                    Picker("Gruplama", selection: $viewModel.groupingMode) {
+                        ForEach(LibraryViewModel.GroupingMode.allCases) { mode in
+                            Label(mode.rawValue, systemImage: modeIcon(for: mode))
+                                .tag(mode)
+                        }
+                    }
+                }
+
+                Section("Sırala") {
+                    Picker("Sıralama", selection: $viewModel.sortOption) {
                         ForEach(LibraryViewModel.SortOption.allCases) { option in
                             Text(option.title).tag(option)
                         }
                     }
                 }
-            } label: {
-                let isActive = viewModel.isFiltered
-                Label("Filtrele & Sırala", systemImage: isActive
-                      ? "line.3.horizontal.decrease.circle.fill"
-                      : "line.3.horizontal.decrease.circle")
-                    .foregroundStyle(isActive ? AnyShapeStyle(AppColors.primary) : AnyShapeStyle(AppColors.textPrimary))
-            }
-        }
-    }
 
-    @ToolbarContentBuilder
-    private var toolbarTrailingContent: some ToolbarContent {
-        ToolbarItemGroup(placement: .topBarTrailing) {
-            // View Mode & Customization Menu
-            Menu {
-                Section("Görünüm") {
-                    ForEach(LibraryViewModel.DisplayMode.allCases) { mode in
-                        Button {
-                            withAnimation(AppAnimation.springSnappy) {
-                                viewModel.displayMode = mode
-                            }
-                        } label: {
-                            HStack {
-                                Text(mode.rawValue)
-                                Spacer()
-                                Image(systemName: mode.icon)
-                                if viewModel.displayMode == mode {
-                                    Image(systemName: "checkmark")
-                                }
-                            }
+                Section("Filtrele") {
+                    Picker("Okuma Durumu", selection: $viewModel.selectedStatus) {
+                        Text("Tüm Durumlar").tag(nil as ReadingStatus?)
+                        ForEach(ReadingStatus.allCases) { status in
+                            Label(status.localizedKey, systemImage: status.icon)
+                                .tag(status as ReadingStatus?)
                         }
                     }
                 }
@@ -311,13 +337,14 @@ struct LibraryView: View {
                     Button {
                         showCustomizeSheet = true
                     } label: {
-                        Label("Kütüphaneyi Özelleştir", systemImage: "slider.horizontal.3")
+                        Label("Ana Sayfayı Düzenle", systemImage: "slider.horizontal.3")
                     }
                 }
             } label: {
-                Image(systemName: viewModel.displayMode.icon)
+                let isModified = viewModel.isFiltered || viewModel.groupingMode != .all
+                Image(systemName: isModified ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                    .foregroundStyle(isModified ? AnyShapeStyle(AppColors.primary) : AnyShapeStyle(AppColors.textPrimary))
             }
-            .disabled(books.isEmpty)
 
             // Add Book Menu
             Menu {

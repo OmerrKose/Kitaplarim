@@ -108,24 +108,37 @@ struct ReadingGoalsDashboardView: View {
                     )
                 )
 
-                // ─── Total Pages & Quick Metrics Card ──────────────────────────
-                HStack(spacing: AppSpacing.md) {
+                // ─── 4-Tile Quick Metrics Grid ─────────────────────────────────
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: AppSpacing.md), GridItem(.flexible(), spacing: AppSpacing.md)], spacing: AppSpacing.md) {
                     metricTile(
                         title: "Okunan Sayfa",
-                        value: "\(statsVM.totalPagesRead)",
+                        value: "\(statsVM.currentYearPagesRead)",
                         unit: "sayfa",
                         icon: "doc.text.fill",
-                        color: AppColors.accent
+                        color: AppColors.primary
                     )
                     metricTile(
                         title: "Tamamlanan",
-                        value: "\(statsVM.readBooks)",
+                        value: "\(statsVM.currentYearFinishedBooks)",
                         unit: "kitap",
                         icon: "checkmark.seal.fill",
                         color: AppColors.success
                     )
+                    metricTile(
+                        title: "Aylık Ortalama",
+                        value: String(format: "%.1f", statsVM.averageBooksPerMonth),
+                        unit: "kitap/ay",
+                        icon: "calendar.badge.clock",
+                        color: .purple
+                    )
+                    metricTile(
+                        title: "Ort. Sayfa Boyutu",
+                        value: statsVM.averageBookPages > 0 ? "\(statsVM.averageBookPages)" : "—",
+                        unit: "sayfa",
+                        icon: "book.pages.fill",
+                        color: .teal
+                    )
                 }
-
                 // ─── Monthly Reading Chart ─────────────────────────────────────
                 VStack(alignment: .leading, spacing: AppSpacing.md) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -367,6 +380,58 @@ struct ReadingGoalsDashboardView: View {
 
                                 if index < topAuthorsData.count - 1 {
                                     Divider()
+                                }
+                            }
+                        }
+                    }
+                    .appCardStyle()
+                }
+                // ─── Rating Distribution Section ───────────────────────────────
+                if statsVM.totalRatedBooksCount > 0 {
+                    VStack(alignment: .leading, spacing: AppSpacing.md) {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Değerlendirme Dağılımı")
+                                    .font(.headline)
+                                    .foregroundStyle(AppColors.primaryText)
+                                Text("\(statsVM.totalRatedBooksCount) kitap puanlandı • Ortalama \(String(format: "%.1f", statsVM.averageRating)) ★")
+                                    .font(.caption)
+                                    .foregroundStyle(AppColors.secondaryText)
+                            }
+                            Spacer()
+                            Image(systemName: "star.leadinghalf.filled")
+                                .foregroundStyle(.orange)
+                        }
+
+                        VStack(spacing: 8) {
+                            ForEach(statsVM.ratingDistribution.reversed()) { item in
+                                let ratio = statsVM.totalRatedBooksCount > 0 ? Double(item.count) / Double(statsVM.totalRatedBooksCount) : 0.0
+                                HStack(spacing: 8) {
+                                    HStack(spacing: 2) {
+                                        Text("\(item.stars)")
+                                            .font(AppTypography.captionSmall.bold())
+                                            .foregroundStyle(AppColors.textPrimary)
+                                        Image(systemName: "star.fill")
+                                            .font(.system(size: 9))
+                                            .foregroundStyle(.orange)
+                                    }
+                                    .frame(width: 26, alignment: .trailing)
+
+                                    GeometryReader { geo in
+                                        ZStack(alignment: .leading) {
+                                            Capsule()
+                                                .fill(Color(.tertiarySystemFill))
+                                            Capsule()
+                                                .fill(Color.orange)
+                                                .frame(width: max(ratio > 0 ? 6 : 0, geo.size.width * CGFloat(ratio)))
+                                        }
+                                    }
+                                    .frame(height: 7)
+
+                                    Text("\(item.count)")
+                                        .font(AppTypography.captionSmall)
+                                        .foregroundStyle(AppColors.textSecondary)
+                                        .frame(width: 24, alignment: .leading)
                                 }
                             }
                         }

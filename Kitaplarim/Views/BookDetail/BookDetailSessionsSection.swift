@@ -24,12 +24,12 @@ struct BookDetailSessionsSection: View {
                 Spacer()
 
                 if let pace = book.averageMinutesPerPage {
-                    Text("Ort. \(String(format: "%.1f", pace)) dk/sayfa")
-                        .font(.caption2.weight(.bold))
-                        .foregroundStyle(AppColors.accent)
+                    Text("Ort. \(String(format: "%.1f", pace)) dk/sf")
+                        .font(AppTypography.captionSmall)
+                        .foregroundStyle(AppColors.textSecondary)
                         .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(AppColors.accent.opacity(0.1))
+                        .padding(.vertical, 3)
+                        .background(AppColors.secondarySurface)
                         .clipShape(Capsule())
                 }
             }
@@ -50,8 +50,8 @@ struct BookDetailSessionsSection: View {
                         Spacer()
 
                         Text(session.formattedDuration)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(AppColors.accent)
+                            .font(AppTypography.captionBold)
+                            .foregroundStyle(AppColors.textSecondary)
                     }
                     .padding(.vertical, 8)
                     .padding(.horizontal, AppSpacing.cardPadding)
@@ -62,7 +62,7 @@ struct BookDetailSessionsSection: View {
                     }
                 }
             }
-            .background(Color(.secondarySystemGroupedBackground))
+            .background(AppColors.card)
             .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
             .appSubtleBorder(radius: AppRadius.medium)
         }

@@ -39,22 +39,34 @@ struct LibraryBookCard: View {
                     .lineLimit(2)
                     .foregroundStyle(AppColors.textPrimary)
                     .multilineTextAlignment(.leading)
+                    .frame(height: 38, alignment: .topLeading)
 
-                if let author = book.authors.first {
-                    Text(author)
-                        .font(AppTypography.caption)
-                        .foregroundStyle(AppColors.textSecondary)
-                        .lineLimit(1)
-                }
+                Text(book.authors.first ?? " ")
+                    .font(AppTypography.caption)
+                    .foregroundStyle(AppColors.textSecondary)
+                    .lineLimit(1)
+                    .frame(height: 16, alignment: .leading)
 
-                // In-card progress or rating
-                if book.status == .reading, let total = book.pageCount, let curr = book.currentPage, total > 0 {
-                    BookProgressView(currentPage: curr, totalPages: total, isCompact: true, showPageCount: false)
-                        .padding(.top, 2)
-                } else if let rating = book.rating, rating > 0 {
-                    StarRatingDisplayView(rating: rating)
-                        .padding(.top, 2)
+                // Standardized footer slot (consistent 16pt height)
+                HStack(spacing: 4) {
+                    if book.status == .reading, let total = book.pageCount, let curr = book.currentPage, total > 0 {
+                        BookProgressView(currentPage: curr, totalPages: total, isCompact: true, showPageCount: false)
+                    } else if let rating = book.rating, rating > 0 {
+                        StarRatingDisplayView(rating: rating)
+                    } else if let pages = book.pageCount, pages > 0 {
+                        Text("\(pages) sf")
+                            .font(AppTypography.captionSmall)
+                            .foregroundStyle(AppColors.textTertiary)
+                    } else if let genre = book.genre ?? book.categories?.first, !genre.isEmpty {
+                        Text(genre)
+                            .font(AppTypography.captionSmall)
+                            .foregroundStyle(AppColors.textTertiary)
+                            .lineLimit(1)
+                    } else {
+                        Spacer()
+                    }
                 }
+                .frame(height: 16, alignment: .leading)
             }
             .padding(.horizontal, 4)
             .padding(.bottom, 4)
@@ -63,5 +75,7 @@ struct LibraryBookCard: View {
         .background(AppColors.card)
         .clipShape(RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous))
         .appShadow(AppShadow.subtle)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(book.title), \(book.authors.first ?? ""), \(book.status.localizedTitle)")
     }
 }

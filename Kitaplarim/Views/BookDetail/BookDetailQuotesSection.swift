@@ -31,10 +31,10 @@ struct BookDetailQuotesSection: View {
                             Text("Alıntı Tara")
                                 .font(.caption.weight(.bold))
                         }
-                        .foregroundStyle(AppColors.accent)
+                        .foregroundStyle(AppColors.textSecondary)
                         .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(AppColors.accent.opacity(0.1))
+                        .padding(.vertical, 5)
+                        .background(AppColors.secondarySurface)
                         .clipShape(Capsule())
                     }
                     .buttonStyle(.plain)
@@ -46,18 +46,19 @@ struct BookDetailQuotesSection: View {
                     HStack(spacing: AppSpacing.sm) {
                         Image(systemName: "camera")
                             .font(.subheadline)
-                            .foregroundStyle(AppColors.accent)
+                            .foregroundStyle(AppColors.textSecondary)
                         Text("Kamerayla veya elle alıntı ekleyin...")
                             .font(.subheadline)
                             .foregroundStyle(AppColors.secondaryText)
                         Spacer()
                         Image(systemName: "plus.circle.fill")
                             .font(.subheadline)
-                            .foregroundStyle(AppColors.accent)
+                            .foregroundStyle(AppColors.textSecondary)
                     }
                     .padding(AppSpacing.cardPadding)
-                    .background(Color(.secondarySystemGroupedBackground))
+                    .background(AppColors.card)
                     .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+                    .appSubtleBorder(radius: AppRadius.medium)
                 }
                 .buttonStyle(.plain)
             } else {

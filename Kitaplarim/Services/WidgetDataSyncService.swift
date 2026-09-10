@@ -42,9 +42,18 @@ final class WidgetDataSyncService: @unchecked Sendable {
         goalsYear: Int = Calendar.current.component(.year, from: Date()),
         goalTarget: Int = UserDefaults.standard.integer(forKey: "readingGoal_\(Calendar.current.component(.year, from: Date()))")
     ) {
+        debounceSyncTask?.cancel()
+        debounceSyncTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            guard !Task.isCancelled else { return }
+            self.performSync(books: books, goalsYear: goalsYear, goalTarget: goalTarget)
+        }
+    }
+
+    @MainActor
+    private func performSync(books: [Book], goalsYear: Int, goalTarget: Int) {
         let currentYear = goalsYear
         let targetGoal = goalTarget > 0 ? goalTarget : 20
-
         // 1. Filter currently reading books and persist covers to shared file storage
         let readingBooks = books.filter { $0.status == .reading }
         let coversDir = Self.coversDirectoryURL

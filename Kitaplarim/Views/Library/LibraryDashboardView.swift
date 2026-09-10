@@ -18,8 +18,8 @@ struct LibraryDashboardView: View {
     let onOpenAnalytics: () -> Void
 
     @AppStorage("showHomeReadingHero") private var showHomeReadingHero: Bool = true
-    @AppStorage("showHomeGoalCard") private var showHomeGoalCard: Bool = true
-    @AppStorage("showHomeQuoteCard") private var showHomeQuoteCard: Bool = true
+    @AppStorage("showHomeGoalCard") private var showHomeGoalCard: Bool = false
+    @AppStorage("showHomeQuoteCard") private var showHomeQuoteCard: Bool = false
     @AppStorage("homeMiniChartMetric") private var homeMiniChartMetric: String = "pages"
     @AppStorage("homeSectionOrderJson") private var sectionOrderJson: String = ""
 
@@ -67,55 +67,50 @@ struct LibraryDashboardView: View {
         Button {
             onOpenAnalytics()
         } label: {
-            VStack(spacing: 12) {
-                HStack(spacing: 16) {
-                    // Circular Progress
-                    ZStack {
-                        Circle()
-                            .stroke(AppColors.primary.opacity(0.12), lineWidth: 5)
-                            .frame(width: 48, height: 48)
+            HStack(spacing: 12) {
+                let currentYearRead = statsVM.currentYearFinishedBooks
+                let goalRatio = readingGoal > 0 ? min(1.0, Double(currentYearRead) / Double(readingGoal)) : 0.0
 
-                        let currentYearRead = statsVM.currentYearFinishedBooks
-                        let goalRatio = readingGoal > 0 ? min(1.0, Double(currentYearRead) / Double(readingGoal)) : 0.0
+                ZStack {
+                    Circle()
+                        .stroke(AppColors.primary.opacity(0.12), lineWidth: 3.5)
+                        .frame(width: 32, height: 32)
 
-                        Circle()
-                            .trim(from: 0, to: goalRatio)
-                            .stroke(
-                                AppColors.primary,
-                                style: StrokeStyle(lineWidth: 5, lineCap: .round)
-                            )
-                            .rotationEffect(.degrees(-90))
-                            .frame(width: 48, height: 48)
+                    Circle()
+                        .trim(from: 0, to: goalRatio)
+                        .stroke(
+                            AppColors.primary,
+                            style: StrokeStyle(lineWidth: 3.5, lineCap: .round)
+                        )
+                        .rotationEffect(.degrees(-90))
+                        .frame(width: 32, height: 32)
 
-                        Text("%\(Int(goalRatio * 100))")
-                            .font(AppTypography.statusBadgeSmall)
-                            .foregroundStyle(AppColors.primary)
-                    }
-
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack {
-                            Text("\(Calendar.current.component(.year, from: Date())) Okuma Hedefi")
-                                .font(AppTypography.subheadlineBold)
-                                .foregroundStyle(AppColors.textPrimary)
-                            Spacer()
-                            HStack(spacing: 4) {
-                                Text("Analiz")
-                                Image(systemName: "chevron.right")
-                            }
-                            .font(AppTypography.captionBold)
-                            .foregroundStyle(AppColors.primary)
-                        }
-
-                        Text("\(statsVM.currentYearFinishedBooks) / \(readingGoal) Kitap • \(statsVM.currentYearPagesRead) Sayfa")
-                            .font(AppTypography.caption)
-                            .foregroundStyle(AppColors.textSecondary)
-                    }
+                    Text("%\(Int(goalRatio * 100))")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundStyle(AppColors.primary)
                 }
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(Calendar.current.component(.year, from: Date())) Okuma Hedefi")
+                        .font(AppTypography.subheadlineBold)
+                        .foregroundStyle(AppColors.textPrimary)
+
+                    Text("\(statsVM.currentYearFinishedBooks) / \(readingGoal) Kitap • \(statsVM.currentYearPagesRead) Sayfa")
+                        .font(AppTypography.caption)
+                        .foregroundStyle(AppColors.textSecondary)
+                }
+
+                Spacer()
+
+                Image(systemName: "chevron.right")
+                    .font(AppTypography.captionSmall)
+                    .foregroundStyle(AppColors.textTertiary)
             }
-            .padding(AppSpacing.cardPadding)
+            .padding(.horizontal, AppSpacing.cardPadding)
+            .padding(.vertical, 10)
             .background(AppColors.card)
-            .clipShape(RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous))
-            .appSubtleBorder(radius: AppRadius.large)
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+            .appSubtleBorder(radius: AppRadius.medium)
             .appShadow(AppShadow.subtle)
             .padding(.horizontal, AppSpacing.md)
         }
@@ -126,23 +121,10 @@ struct LibraryDashboardView: View {
     private var featuredQuoteCard: some View {
         Group {
             if let item = allQuotes.first {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Label("Öne Çıkan Alıntı", systemImage: "quote.opening")
-                            .font(AppTypography.captionBold)
-                            .foregroundStyle(AppColors.primary)
-                        Spacer()
-                    }
-
-                    Text("“\(item.quote.text)”")
-                        .font(AppTypography.subheadline)
-                        .italic()
-                        .foregroundStyle(AppColors.textPrimary)
-                        .lineLimit(3)
-
-                    HStack {
-                        Text(item.book.title)
-                            .font(AppTypography.captionBold)
+                            .font(AppTypography.captionSmall.bold())
                             .foregroundStyle(AppColors.textSecondary)
                         Spacer()
                         if let p = item.quote.pageNumber {
@@ -151,11 +133,22 @@ struct LibraryDashboardView: View {
                                 .foregroundStyle(AppColors.textTertiary)
                         }
                     }
+
+                    Text("“\(item.quote.text)”")
+                        .font(.system(.subheadline, design: .serif))
+                        .italic()
+                        .foregroundStyle(AppColors.textPrimary)
+                        .lineLimit(2)
+
+                    Text(item.book.title)
+                        .font(AppTypography.captionBold)
+                        .foregroundStyle(AppColors.textSecondary)
                 }
-                .padding(AppSpacing.cardPadding)
+                .padding(.horizontal, AppSpacing.cardPadding)
+                .padding(.vertical, 10)
                 .background(AppColors.card)
-                .clipShape(RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous))
-                .appSubtleBorder(radius: AppRadius.large)
+                .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+                .appSubtleBorder(radius: AppRadius.medium)
                 .appShadow(AppShadow.subtle)
                 .padding(.horizontal, AppSpacing.md)
             }

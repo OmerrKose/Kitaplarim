@@ -32,7 +32,7 @@ struct BookDetailNotesSection: View {
                 } label: {
                     Image(systemName: isEditingNotes ? "checkmark.circle.fill" : "pencil.circle")
                         .font(.title3)
-                        .foregroundStyle(isEditingNotes ? AppColors.success : AppColors.accent)
+                        .foregroundStyle(isEditingNotes ? AppColors.success : AppColors.textSecondary)
                 }
             }
 
@@ -40,8 +40,9 @@ struct BookDetailNotesSection: View {
                 TextEditor(text: $notesText)
                     .frame(minHeight: 120)
                     .padding(AppSpacing.xs)
-                    .background(Color(.secondarySystemGroupedBackground))
+                    .background(AppColors.card)
                     .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+                    .appSubtleBorder(radius: AppRadius.medium)
                     .toolbar {
                         ToolbarItemGroup(placement: .keyboard) {
                             Spacer()

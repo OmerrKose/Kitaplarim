@@ -10,10 +10,10 @@ import SwiftUI
 struct BookDetailStatusSection: View {
     @Bindable var book: Book
     var onStartSession: (() -> Void)? = nil
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var isEditingPage = false
     @State private var pageInput: String = ""
-
     private var totalPages: Int? { book.pageCount }
     private var current: Double { Double(book.currentPage ?? 0) }
     private var total: Double { Double(totalPages ?? 0) }
@@ -174,84 +174,83 @@ struct BookDetailStatusSection: View {
 
                 Spacer()
 
-                // Subtle Step Controls (-1 / +10)
-                HStack(spacing: 6) {
+                // Subtle, accessible step controls (-1 / +10)
+                HStack(spacing: 4) {
                     Button {
-                        withAnimation(AppAnimation.springSnappy) {
+                        let animation = reduceMotion ? Animation.easeInOut(duration: 0.15) : AppAnimation.springSnappy
+                        withAnimation(animation) {
                             book.incrementProgress(by: -1)
                             pageInput = String(book.currentPage ?? 0)
                         }
                         HapticManager.impact(.light)
                     } label: {
                         Image(systemName: "minus")
-                            .font(AppTypography.captionBold)
-                            .frame(width: 32, height: 32)
+                            .font(AppTypography.caption)
+                            .frame(width: 28, height: 28)
                             .background(AppColors.secondarySurface)
-                            .foregroundStyle(AppColors.textPrimary)
+                            .foregroundStyle(AppColors.textSecondary)
                             .clipShape(Circle())
                     }
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
                     .buttonStyle(.plain)
                     .disabled((book.currentPage ?? 0) <= 0)
 
                     Button {
-                        withAnimation(AppAnimation.springSnappy) {
+                        let animation = reduceMotion ? Animation.easeInOut(duration: 0.15) : AppAnimation.springSnappy
+                        withAnimation(animation) {
                             book.incrementProgress(by: 10)
                             pageInput = String(book.currentPage ?? 0)
                         }
                         HapticManager.impact(.light)
                     } label: {
                         Text("+10")
-                            .font(AppTypography.captionSmall.bold())
+                            .font(AppTypography.captionSmall)
                             .padding(.horizontal, 8)
-                            .frame(height: 32)
-                            .background(AppColors.primaryLight)
-                            .foregroundStyle(AppColors.primary)
+                            .frame(height: 28)
+                            .background(AppColors.secondarySurface)
+                            .foregroundStyle(AppColors.textSecondary)
                             .clipShape(Capsule())
                     }
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
                     .buttonStyle(.plain)
                     .disabled(hasTotal && (book.currentPage ?? 0) >= Int(total))
                 }
             }
 
-            // Estimated Remaining Reading Time (if pace exists)
+            // Estimated Remaining Reading Time (clean typographic metadata)
             if let paceText = book.estimatedRemainingReadingTimeText {
-                HStack(spacing: 6) {
-                    Image(systemName: "clock.badge.checkmark")
+                HStack(spacing: 4) {
+                    Image(systemName: "clock")
+                        .font(AppTypography.captionSmall)
+                    Text("\(paceText) kaldı")
                         .font(AppTypography.caption)
-                        .foregroundStyle(AppColors.primary)
-                    Text("Tahmini Kalan: \(paceText)")
-                        .font(AppTypography.captionBold)
-                        .foregroundStyle(AppColors.textPrimary)
-
                     if let pace = book.averageMinutesPerPage {
-                        Text("(~\(String(format: "%.1f", pace)) dk/sf)")
+                        Text("· ~\(String(format: "%.1f", pace)) dk/sf")
                             .font(AppTypography.captionSmall)
                             .foregroundStyle(AppColors.textTertiary)
                     }
                     Spacer()
                 }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(AppColors.primaryLight.opacity(0.6))
-                .clipShape(RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous))
+                .foregroundStyle(AppColors.textSecondary)
             }
 
             // Primary CTA: Start / Continue Reading Session
             if let onStartSession {
                 let isNotStarted = (book.currentPage ?? 0) == 0 || (book.pageCount ?? 0) == 0
-                let actionColor = isNotStarted ? Color.teal : AppColors.primary
                 Button {
                     onStartSession()
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: isNotStarted ? "play.fill" : "timer")
-                            .font(AppTypography.headline)
+                            .font(AppTypography.subheadlineBold)
                         Text(isNotStarted ? "Okumaya Başla" : "Okumaya Devam Et")
                             .font(AppTypography.headline)
                     }
                     .frame(maxWidth: .infinity)
                     .frame(height: 46)
-                    .background(actionColor)
+                    .background(AppColors.primary)
                     .foregroundStyle(.white)
                     .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
                 }
@@ -263,20 +262,21 @@ struct BookDetailStatusSection: View {
     // MARK: - Want To Read Content
     private var wantToReadContent: some View {
         Button {
-            withAnimation(AppAnimation.statusChange) {
+            let animation = reduceMotion ? Animation.easeInOut(duration: 0.15) : AppAnimation.statusChange
+            withAnimation(animation) {
                 book.status = .reading
             }
             HapticManager.notification(.success)
             onStartSession?()
         } label: {
-            HStack(spacing: 8) {
-                Image(systemName: "book.fill")
+            HStack(spacing: 6) {
+                Image(systemName: "play.fill")
                     .font(AppTypography.subheadlineBold)
-                Text("Bu Kitabı Okumaya Başla")
+                Text("Okumaya Başla")
                     .font(AppTypography.headline)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 44)
+            .frame(height: 46)
             .background(AppColors.primary)
             .foregroundStyle(.white)
             .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
@@ -309,20 +309,25 @@ struct BookDetailStatusSection: View {
             .padding(.top, 4)
 
             Button {
-                withAnimation(AppAnimation.statusChange) {
+                let animation = reduceMotion ? Animation.easeInOut(duration: 0.15) : AppAnimation.statusChange
+                withAnimation(animation) {
                     book.status = .reading
                     book.currentPage = 0
                 }
                 HapticManager.notification(.success)
                 onStartSession?()
             } label: {
-                Text("Yeniden Oku")
-                    .font(AppTypography.subheadlineBold)
-                    .foregroundStyle(AppColors.primary)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 36)
-                    .background(AppColors.primaryLight)
-                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+                HStack(spacing: 6) {
+                    Image(systemName: "arrow.counterclockwise")
+                        .font(AppTypography.subheadlineBold)
+                    Text("Yeniden Oku")
+                        .font(AppTypography.headline)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 44)
+                .background(AppColors.secondarySurface)
+                .foregroundStyle(AppColors.textPrimary)
+                .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
             }
             .buttonStyle(.plain)
         }
@@ -339,24 +344,28 @@ struct BookDetailStatusSection: View {
             }
 
             Button {
-                withAnimation(AppAnimation.statusChange) {
+                let animation = reduceMotion ? Animation.easeInOut(duration: 0.15) : AppAnimation.statusChange
+                withAnimation(animation) {
                     book.status = .reading
                 }
                 HapticManager.notification(.success)
                 onStartSession?()
             } label: {
-                Text("Kaldığın Yerden Devam Et")
-                    .font(AppTypography.subheadlineBold)
-                    .foregroundStyle(AppColors.primary)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 38)
-                    .background(AppColors.primaryLight)
-                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+                HStack(spacing: 6) {
+                    Image(systemName: "play.fill")
+                        .font(AppTypography.subheadlineBold)
+                    Text("Okumaya Devam Et")
+                        .font(AppTypography.headline)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 46)
+                .background(AppColors.primary)
+                .foregroundStyle(.white)
+                .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
             }
             .buttonStyle(.plain)
         }
     }
-
     private func commitPageEdit() {
         if let page = Int(pageInput) {
             book.setProgress(to: page)

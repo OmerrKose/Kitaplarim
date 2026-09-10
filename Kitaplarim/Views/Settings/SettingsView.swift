@@ -23,6 +23,7 @@ struct SettingsView: View {
     @State private var showIconPicker = false
     @State private var isEditingName = false
     @State private var editedName = ""
+    @State private var showCustomizeDashboard = false
 
     // PhotosPicker
     @State private var showPhotoPicker = false
@@ -184,6 +185,30 @@ struct SettingsView: View {
                         }
                     }
                     .padding(.vertical, 6)
+
+                    Button {
+                        showCustomizeDashboard = true
+                    } label: {
+                        HStack(spacing: AppSpacing.sm) {
+                            Image(systemName: "slider.horizontal.3")
+                                .foregroundStyle(AppColors.primary)
+                                .frame(width: 28)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Ana Sayfayı Düzenle")
+                                    .fontWeight(.medium)
+                                    .foregroundStyle(AppColors.textPrimary)
+                                Text("Bölüm sıralaması, görünürlük ve başlık")
+                                    .font(.caption)
+                                    .foregroundStyle(AppColors.textSecondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(AppTypography.captionSmall)
+                                .foregroundStyle(AppColors.textTertiary)
+                        }
+                        .padding(.vertical, 2)
+                    }
+                    .buttonStyle(.plain)
                 }
 
                 // ─── Data Management ──────────────────────────────
@@ -273,7 +298,9 @@ struct SettingsView: View {
             .sheet(isPresented: $showIconPicker) {
                 IconColorPickerSheet(iconName: $profileIconName, colorName: $profileIconColorName)
             }
-            // Fix 6: PhotosPicker doğrudan view'e bağlı, Menu içinde değil
+            .sheet(isPresented: $showCustomizeDashboard) {
+                CustomizeDashboardSheetView()
+            }
             .photosPicker(isPresented: $showPhotoPicker, selection: $photoItem, matching: .images)
             .onChange(of: photoItem) { _, newItem in
                 Task {

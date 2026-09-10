@@ -10,13 +10,15 @@ import SwiftUI
 struct StarRatingView: View {
     @Binding var rating: Int
     var maxRating: Int = 5
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 8) {
             ForEach(1...maxRating, id: \.self) { star in
                 let isFilled = star <= rating
                 Button {
-                    withAnimation(.spring(response: 0.25, dampingFraction: 0.6)) {
+                    let animation = reduceMotion ? Animation.easeInOut(duration: 0.15) : Animation.spring(response: 0.25, dampingFraction: 0.6)
+                    withAnimation(animation) {
                         rating = (rating == star) ? 0 : star
                     }
                     HapticManager.impact(.light)
@@ -24,13 +26,16 @@ struct StarRatingView: View {
                     Image(systemName: isFilled ? "star.fill" : "star")
                         .font(.system(size: 22, weight: .semibold))
                         .foregroundStyle(isFilled ? Color.orange : Color(.systemGray3))
-                        .frame(width: 32, height: 32)
+                        .frame(width: 36, height: 36)
                         .contentShape(Rectangle())
-                        .scaleEffect(isFilled && star == rating ? 1.15 : 1.0)
+                        .scaleEffect(isFilled && star == rating && !reduceMotion ? 1.15 : 1.0)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("\(star) yıldız")
+                .accessibilityAddTraits(isFilled ? .isSelected : [])
             }
         }
+        .accessibilityElement(children: .contain)
         .padding(.horizontal, 10)
         .padding(.vertical, 4)
         .background(Color(.secondarySystemBackground).opacity(0.7))

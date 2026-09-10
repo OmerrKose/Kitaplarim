@@ -156,8 +156,11 @@ struct BookDetailView: View {
             .foregroundStyle(isSelected ? Color.white : AppColors.primaryText)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .background(isSelected ? AppColors.accent : Color(.secondarySystemGroupedBackground))
+            .background(isSelected ? AppColors.primary : AppColors.card)
             .clipShape(Capsule())
+            .overlay(
+                Capsule().stroke(isSelected ? Color.clear : AppColors.separator.opacity(0.35), lineWidth: 0.5)
+            )
         }
         .buttonStyle(.plain)
     }

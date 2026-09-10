@@ -188,6 +188,33 @@ final class StatisticsViewModel {
     var wantFraction: Double {
         totalBooks > 0 ? Double(wantToReadBooks) / Double(totalBooks) : 0
     }
+    // Analytics & Habit Metrics
+    var averageBookPages: Int {
+        guard currentYearFinishedBooks > 0 else { return 0 }
+        return currentYearPagesRead / currentYearFinishedBooks
+    }
+
+    var averageBooksPerMonth: Double {
+        let calendar = Calendar.current
+        let currentYear = calendar.component(.year, from: Date())
+        let monthsElapsed = (selectedYear == currentYear) ? max(1, calendar.component(.month, from: Date())) : 12
+        return Double(currentYearFinishedBooks) / Double(monthsElapsed)
+    }
+
+    var mostProductiveMonth: MonthlyReadingCount? {
+        monthlyCounts.filter { $0.count > 0 }.max(by: { $0.count < $1.count })
+    }
+
+    var averageRating: Double {
+        let rated = ratingDistribution.reduce(0) { $0 + $1.count }
+        guard rated > 0 else { return 0 }
+        let totalStars = ratingDistribution.reduce(0) { $0 + ($1.stars * $1.count) }
+        return Double(totalStars) / Double(rated)
+    }
+
+    var totalRatedBooksCount: Int {
+        ratingDistribution.reduce(0) { $0 + $1.count }
+    }
 
     // Goal calculation helper
     func goalStatusText(current: Int, target: Int) -> String {

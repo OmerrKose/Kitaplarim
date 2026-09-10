@@ -84,7 +84,7 @@ struct BookDetailInfoSection: View {
                 // Added date is always available
                 detailRow(icon: "clock", label: "Eklenme Tarihi", value: book.addedDate.appFormattedMedium)
             }
-            .background(Color(.secondarySystemGroupedBackground))
+            .background(AppColors.card)
             .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
             .appSubtleBorder(radius: AppRadius.medium)
         }
@@ -99,7 +99,7 @@ struct BookDetailInfoSection: View {
         HStack(alignment: .top, spacing: AppSpacing.sm) {
             Image(systemName: icon)
                 .font(.subheadline)
-                .foregroundStyle(AppColors.accent)
+                .foregroundStyle(AppColors.textSecondary)
                 .frame(width: 22, alignment: .center)
 
             Text(label)

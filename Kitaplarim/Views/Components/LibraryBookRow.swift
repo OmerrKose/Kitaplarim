@@ -35,13 +35,13 @@ struct LibraryBookRow: View {
                 HStack(spacing: 6) {
                     if let genre = book.genre ?? book.categories?.first, !genre.isEmpty {
                         Text(genre)
-                            .font(AppTypography.captionSmall.bold())
+                            .font(AppTypography.captionSmall)
                             .lineLimit(1)
                             .truncationMode(.tail)
-                            .foregroundStyle(AppColors.accent)
+                            .foregroundStyle(AppColors.textSecondary)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(AppColors.accent.opacity(0.12))
+                            .background(AppColors.secondarySurface)
                             .clipShape(Capsule())
                     }
 
@@ -77,5 +77,7 @@ struct LibraryBookRow: View {
         }
         .padding(.vertical, 6)
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(book.title), \(book.authors.first ?? ""), \(book.status.localizedTitle)")
     }
 }
