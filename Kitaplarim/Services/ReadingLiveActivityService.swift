@@ -14,7 +14,7 @@ import ActivityKit
 final class ReadingLiveActivityService {
     static let shared = ReadingLiveActivityService()
 
-    private var currentActivity: Any? = nil
+    private var currentActivity: Activity<ReadingSessionActivityAttributes>? = nil
 
     private init() {}
 
@@ -25,10 +25,23 @@ final class ReadingLiveActivityService {
         totalPages: Int,
         sessionStartDate: Date
     ) {
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        let authInfo = ActivityAuthorizationInfo()
+        guard authInfo.areActivitiesEnabled else {
+            #if DEBUG
+            print("[ReadingLiveActivityService] Live Activities disabled by user in Settings")
+            #endif
+            return
+        }
 
-        // End any orphaned previous activity
-        endActivity()
+        // Capture existing activities to end ONLY them (prevents race condition terminating new activity)
+        let previousActivities = Activity<ReadingSessionActivityAttributes>.activities
+        if !previousActivities.isEmpty {
+            Task {
+                for act in previousActivities {
+                    await act.end(nil, dismissalPolicy: .immediate)
+                }
+            }
+        }
 
         let attributes = ReadingSessionActivityAttributes(
             bookTitle: bookTitle,
@@ -45,12 +58,15 @@ final class ReadingLiveActivityService {
         )
 
         do {
-            let activity = try Activity<ReadingSessionActivityAttributes>.request(
+            let activity = try Activity.request(
                 attributes: attributes,
                 content: .init(state: initialContentState, staleDate: nil),
                 pushType: nil
             )
             self.currentActivity = activity
+            #if DEBUG
+            print("[ReadingLiveActivityService] Successfully started Live Activity: \(activity.id)")
+            #endif
         } catch {
             #if DEBUG
             print("[ReadingLiveActivityService] Failed to start Live Activity: \(error)")
@@ -59,7 +75,9 @@ final class ReadingLiveActivityService {
     }
 
     func updateActivity(isPaused: Bool, currentElapsedSeconds: TimeInterval, currentPage: Int) {
-        guard let activity = currentActivity as? Activity<ReadingSessionActivityAttributes> else { return }
+        let activity = currentActivity ?? Activity<ReadingSessionActivityAttributes>.activities.first
+        guard let activity else { return }
+        self.currentActivity = activity
 
         let updatedContentState = ReadingSessionActivityAttributes.ContentState(
             isPaused: isPaused,
@@ -73,11 +91,15 @@ final class ReadingLiveActivityService {
     }
 
     func endActivity() {
+        let activity = currentActivity ?? Activity<ReadingSessionActivityAttributes>.activities.first
         self.currentActivity = nil
 
         Task {
-            for activity in Activity<ReadingSessionActivityAttributes>.activities {
+            if let activity {
                 await activity.end(nil, dismissalPolicy: .immediate)
+            }
+            for act in Activity<ReadingSessionActivityAttributes>.activities {
+                await act.end(nil, dismissalPolicy: .immediate)
             }
         }
     }

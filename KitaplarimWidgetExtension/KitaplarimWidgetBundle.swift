@@ -14,8 +14,6 @@ struct KitaplarimWidgetBundle: WidgetBundle {
         CurrentlyReadingWidget()
         ReadingGoalWidget()
         DailyQuoteWidget()
-        if #available(iOS 16.1, *) {
-            ReadingSessionLiveActivity()
-        }
+        ReadingSessionLiveActivity()
     }
 }
