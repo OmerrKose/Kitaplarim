@@ -118,8 +118,8 @@
 			children = (
 				0F49CA842F4253CD00CE825F /* Kitaplarim */,
 				0F8800022F43000000000002 /* KitaplarimWidgetExtension */,
+				0F9900022F44000000000002 /* KitaplarimTests */,
 				0F49CA832F4253CD00CE825F /* Products */,
-				0F89633D304EC8B100DB4926 /* Recovered References */,
 			);
 			sourceTree = "<group>";
 		};
@@ -131,14 +131,6 @@
 				0F9900012F44000000000001 /* KitaplarimTests.xctest */,
 			);
 			name = Products;
-			sourceTree = "<group>";
-		};
-		0F89633D304EC8B100DB4926 /* Recovered References */ = {
-			isa = PBXGroup;
-			children = (
-				0F9900022F44000000000002 /* KitaplarimTests */,
-			);
-			name = "Recovered References";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
