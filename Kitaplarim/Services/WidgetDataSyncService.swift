@@ -13,7 +13,11 @@ final class WidgetDataSyncService: @unchecked Sendable {
 
     static let appGroupIdentifier = "group.com.omerkose.Kitaplarim"
     static let storageKey = "kitaplarim_widget_payload"
+    static let lastReadBookIdKey = "kitaplarim_last_read_book_id"
 
+    func markBookAsActiveRead(bookId: UUID) {
+        userDefaults.set(bookId.uuidString, forKey: Self.lastReadBookIdKey)
+    }
     static var sharedContainerURL: URL? {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupIdentifier)
     }
@@ -50,16 +54,35 @@ final class WidgetDataSyncService: @unchecked Sendable {
         }
     }
 
+    /// Immediately performs sync without debouncing, useful when backgrounding or starting a session
+    @MainActor
+    func syncImmediately(
+        books: [Book],
+        goalsYear: Int = Calendar.current.component(.year, from: Date()),
+        goalTarget: Int = UserDefaults.standard.integer(forKey: "readingGoal_\(Calendar.current.component(.year, from: Date()))")
+    ) {
+        debounceSyncTask?.cancel()
+        performSync(books: books, goalsYear: goalsYear, goalTarget: goalTarget)
+    }
     @MainActor
     private func performSync(books: [Book], goalsYear: Int, goalTarget: Int) {
         let currentYear = goalsYear
         let targetGoal = goalTarget > 0 ? goalTarget : 20
-        // 1. Filter currently reading books (sorted by most recent activity)
+        let activeBookId = userDefaults.string(forKey: Self.lastReadBookIdKey)
+
+        // 1. Filter currently reading books (sorted by active read, then most recent activity)
         let readingBooks = books
             .filter { $0.status == .reading }
             .sorted { book1, book2 in
-                let date1 = book1.safeSessions.map { $0.date }.max() ?? book1.addedDate
-                let date2 = book2.safeSessions.map { $0.date }.max() ?? book2.addedDate
+                if let activeBookId {
+                    let is1Active = book1.id.uuidString == activeBookId
+                    let is2Active = book2.id.uuidString == activeBookId
+                    if is1Active != is2Active {
+                        return is1Active
+                    }
+                }
+                let date1 = book1.lastReadDate ?? book1.safeSessions.map { $0.date }.max() ?? book1.addedDate
+                let date2 = book2.lastReadDate ?? book2.safeSessions.map { $0.date }.max() ?? book2.addedDate
                 return date1 > date2
             }
         let coversDir = Self.coversDirectoryURL
@@ -145,6 +168,19 @@ final class WidgetDataSyncService: @unchecked Sendable {
               let payload = try? JSONDecoder().decode(WidgetSharedPayload.self, from: data) else {
             return .placeholder
         }
+
+        let activeBookId = defaults.string(forKey: Self.lastReadBookIdKey)
+        if let activeBookId, let index = payload.currentlyReading.firstIndex(where: { $0.id.uuidString == activeBookId }), index > 0 {
+            var reordered = payload.currentlyReading
+            let active = reordered.remove(at: index)
+            reordered.insert(active, at: 0)
+            return WidgetSharedPayload(
+                currentlyReading: reordered,
+                goal: payload.goal,
+                quotes: payload.quotes,
+                lastUpdated: payload.lastUpdated
+            )
+        }
         return payload
     }
 
@@ -152,6 +188,7 @@ final class WidgetDataSyncService: @unchecked Sendable {
     @MainActor
     func incrementPage(bookId: UUID, by delta: Int) {
         let defaults = UserDefaults(suiteName: Self.appGroupIdentifier) ?? UserDefaults.standard
+        defaults.set(bookId.uuidString, forKey: Self.lastReadBookIdKey)
         guard let data = defaults.data(forKey: Self.storageKey),
               let payload = try? JSONDecoder().decode(WidgetSharedPayload.self, from: data) else {
             return

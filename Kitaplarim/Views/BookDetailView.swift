@@ -45,8 +45,14 @@ struct BookDetailView: View {
                 // 2. High-Priority Unified Reading & Action Area (Card)
                 BookDetailStatusSection(
                     book: book,
-                    onStartSession: { activeSheet = .readingSession },
-                    onComplete: { activeSheet = .celebration }
+                    onStartSession: {
+                        if book.status != .reading {
+                            book.status = .reading
+                        }
+                        book.lastReadDate = Date()
+                        WidgetDataSyncService.shared.markBookAsActiveRead(bookId: book.id)
+                        activeSheet = .readingSession
+                    },
                 )
                 .padding(.horizontal, AppSpacing.screenHorizontal)
 

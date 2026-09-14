@@ -47,7 +47,7 @@ final class Book {
     var quotes: [BookQuote]?
     var currentPage: Int?      // for reading progress
     var manualSortOrder: Int?  // user-defined drag-and-drop order (nil = use addedDate)
-
+    var lastReadDate: Date?    // tracks most recent reading activity timestamp
     // Status
     var status: ReadingStatus
 
@@ -96,7 +96,7 @@ final class Book {
         let maxPages = pageCount ?? Int.max
         let clamped = max(0, min(page, maxPages))
         self.currentPage = clamped
-
+        self.lastReadDate = Date()
         if let total = pageCount, clamped >= total {
             if self.status != .read {
                 self.status = .read
@@ -141,7 +141,8 @@ final class Book {
         personalNotes: String? = nil,
         quotes: [BookQuote]? = nil,
         currentPage: Int? = nil,
-        manualSortOrder: Int? = nil
+        manualSortOrder: Int? = nil,
+        lastReadDate: Date? = nil
     ) {
         self.id = id
         self.title = title
@@ -172,6 +173,7 @@ final class Book {
         self.quotes = quotes
         self.currentPage = currentPage
         self.manualSortOrder = manualSortOrder
+        self.lastReadDate = lastReadDate
     }
 }
 

@@ -184,6 +184,14 @@ struct ReadingSessionSheet: View {
                 lastPauseDate = nil
                 recalculateElapsedTime()
 
+                if book.status != .reading {
+                    book.status = .reading
+                }
+                book.lastReadDate = Date()
+                WidgetDataSyncService.shared.markBookAsActiveRead(bookId: book.id)
+                let descriptor = FetchDescriptor<Book>()
+                let all = (try? modelContext.fetch(descriptor)) ?? [book]
+                WidgetDataSyncService.shared.syncImmediately(books: all)
                 if #available(iOS 16.1, *) {
                     ReadingLiveActivityService.shared.startActivity(
                         bookTitle: book.title,
@@ -371,8 +379,15 @@ struct ReadingSessionSheet: View {
 
         if endPage > (book.currentPage ?? 0) {
             book.setProgress(to: endPage)
+        } else {
+            book.lastReadDate = Date()
         }
         try? modelContext.save()
+
+        WidgetDataSyncService.shared.markBookAsActiveRead(bookId: book.id)
+        let finishDescriptor = FetchDescriptor<Book>()
+        let allBooksAfterFinish = (try? modelContext.fetch(finishDescriptor)) ?? [book]
+        WidgetDataSyncService.shared.syncImmediately(books: allBooksAfterFinish)
 
         let total = book.pageCount ?? 0
         let isBookCompleted = total > 0 && endPage >= total

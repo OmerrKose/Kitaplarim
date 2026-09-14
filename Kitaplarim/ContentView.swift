@@ -66,10 +66,13 @@ struct ContentView: View {
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
                 WidgetDataSyncService.shared.reconcileFromWidget(books: allBooks)
+                WidgetDataSyncService.shared.sync(books: allBooks)
+            } else if newPhase == .background || newPhase == .inactive {
+                WidgetDataSyncService.shared.syncImmediately(books: allBooks)
             }
         }
-        .onChange(of: allBooks) { _, newBooks in
-            WidgetDataSyncService.shared.sync(books: newBooks)
+        .onChange(of: allBooks.map { "\($0.id)-\($0.currentPage ?? 0)-\($0.status.rawValue)-\($0.lastReadDate?.timeIntervalSince1970 ?? 0)" }) { _, _ in
+            WidgetDataSyncService.shared.sync(books: allBooks)
         }
         .logViewAppearance("ContentView")
     }

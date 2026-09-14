@@ -115,7 +115,15 @@ struct LibraryView: View {
                             statsVM: statsVM,
                             readingGoal: readingGoal,
                             onSelectBook: { selectedBookForDetail = $0 },
-                            onStartSession: { activeReadingBookForSession = $0 },
+                            onStartSession: { book in
+                                if book.status != .reading {
+                                    book.status = .reading
+                                }
+                                book.lastReadDate = Date()
+                                WidgetDataSyncService.shared.markBookAsActiveRead(bookId: book.id)
+                                WidgetDataSyncService.shared.syncImmediately(books: books)
+                                activeReadingBookForSession = book
+                            },
                             onOpenAnalytics: { showDetailedAnalytics = true }
                         )
                     }
@@ -135,16 +143,25 @@ struct LibraryView: View {
                         onSelect: { selectedBookForDetail = $0 },
                         onEdit: { selectedBookForEdit = $0 },
                         onDelete: { book in modelContext.delete(book) },
-                        onStartSession: { activeReadingBookForSession = $0 },
+                        onStartSession: { book in
+                            if book.status != .reading {
+                                book.status = .reading
+                            }
+                            book.lastReadDate = Date()
+                            WidgetDataSyncService.shared.markBookAsActiveRead(bookId: book.id)
+                            WidgetDataSyncService.shared.syncImmediately(books: books)
+                            activeReadingBookForSession = book
+                        },
                         onIncrementProgress: { book, delta in
                             withAnimation {
                                 book.incrementProgress(by: delta)
                                 try? modelContext.save()
                             }
+                            WidgetDataSyncService.shared.markBookAsActiveRead(bookId: book.id)
+                            WidgetDataSyncService.shared.syncImmediately(books: books)
                             HapticManager.impact(.light)
                         }
                     )
-
                     // 4. Customize Home / Library Button at the bottom
                     if viewModel.searchText.isEmpty {
                         Button {

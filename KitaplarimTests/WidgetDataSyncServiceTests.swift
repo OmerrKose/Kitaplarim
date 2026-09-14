@@ -1,0 +1,98 @@
+//
+//  WidgetDataSyncServiceTests.swift
+//  KitaplarimTests
+//
+//  Created by Ömer Köse on 14.09.2026.
+//
+
+import XCTest
+import ActivityKit
+import SwiftUI
+@testable import Kitaplarim
+
+final class WidgetDataSyncServiceTests: XCTestCase {
+
+    @MainActor
+    func test_widgetSync_latestReadBookBecomesFirst() {
+        let bookA = Book(
+            title: "Book A",
+            authors: ["Author A"],
+            pageCount: 300,
+            status: .reading,
+            addedDate: Date().addingTimeInterval(-10000)
+        )
+        let bookB = Book(
+            title: "Book B",
+            authors: ["Author B"],
+            pageCount: 200,
+            status: .reading,
+            addedDate: Date().addingTimeInterval(-20000)
+        )
+
+        WidgetDataSyncService.shared.markBookAsActiveRead(bookId: bookA.id)
+        WidgetDataSyncService.shared.syncImmediately(books: [bookA, bookB])
+
+        var payload = WidgetDataSyncService.shared.loadPayload()
+        XCTAssertEqual(payload.currentlyReading.first?.id, bookA.id)
+
+        bookB.setProgress(to: 45)
+        WidgetDataSyncService.shared.markBookAsActiveRead(bookId: bookB.id)
+        WidgetDataSyncService.shared.syncImmediately(books: [bookA, bookB])
+
+        payload = WidgetDataSyncService.shared.loadPayload()
+        XCTAssertEqual(payload.currentlyReading.first?.id, bookB.id)
+        XCTAssertEqual(payload.currentlyReading.first?.currentPage, 45)
+    }
+
+    @MainActor
+    func test_widgetSync_sortsByLastReadDateWhenNoExplicitActiveId() {
+        let now = Date()
+        let olderBook = Book(
+            title: "Older Read Book",
+            authors: ["Author 1"],
+            status: .reading,
+            addedDate: now.addingTimeInterval(-5000),
+            lastReadDate: now.addingTimeInterval(-2000)
+        )
+        let newerBook = Book(
+            title: "Newer Read Book",
+            authors: ["Author 2"],
+            status: .reading,
+            addedDate: now.addingTimeInterval(-10000),
+            lastReadDate: now.addingTimeInterval(-100)
+        )
+
+        UserDefaults(suiteName: WidgetDataSyncService.appGroupIdentifier)?.removeObject(forKey: WidgetDataSyncService.lastReadBookIdKey)
+
+        WidgetDataSyncService.shared.syncImmediately(books: [olderBook, newerBook])
+        let payload = WidgetDataSyncService.shared.loadPayload()
+
+        XCTAssertEqual(payload.currentlyReading.first?.id, newerBook.id)
+    }
+
+    func test_liveActivity_startsAndRemainsActive_overlay() async throws {
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+
+        await MainActor.run {
+            ReadingLiveActivityService.shared.startActivity(
+                bookTitle: "Test Live Book",
+                bookAuthor: "Author",
+                startPage: 12,
+                totalPages: 240,
+                sessionStartDate: Date()
+            )
+        }
+
+        let activities = Activity<ReadingSessionActivityAttributes>.activities
+        XCTAssertFalse(activities.isEmpty, "Live Activity should be started")
+
+        try await Task.sleep(nanoseconds: 2_500_000_000)
+
+        let activitiesAfterWait = Activity<ReadingSessionActivityAttributes>.activities
+        XCTAssertFalse(activitiesAfterWait.isEmpty, "Live Activity should remain active after 2.5s")
+
+        await MainActor.run {
+            ReadingLiveActivityService.shared.endActivity()
+        }
+    }
+}

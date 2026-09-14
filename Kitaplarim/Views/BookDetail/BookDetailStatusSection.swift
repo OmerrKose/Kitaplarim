@@ -310,7 +310,9 @@ struct BookDetailStatusSection: View {
             let animation = reduceMotion ? Animation.easeInOut(duration: 0.15) : AppAnimation.statusChange
             withAnimation(animation) {
                 book.status = .reading
+                book.lastReadDate = Date()
             }
+            WidgetDataSyncService.shared.markBookAsActiveRead(bookId: book.id)
             HapticManager.notification(.success)
             onStartSession?()
         } label: {
@@ -358,7 +360,9 @@ struct BookDetailStatusSection: View {
                 withAnimation(animation) {
                     book.status = .reading
                     book.currentPage = 0
+                    book.lastReadDate = Date()
                 }
+                WidgetDataSyncService.shared.markBookAsActiveRead(bookId: book.id)
                 HapticManager.notification(.success)
                 onStartSession?()
             } label: {
@@ -392,7 +396,9 @@ struct BookDetailStatusSection: View {
                 let animation = reduceMotion ? Animation.easeInOut(duration: 0.15) : AppAnimation.statusChange
                 withAnimation(animation) {
                     book.status = .reading
+                    book.lastReadDate = Date()
                 }
+                WidgetDataSyncService.shared.markBookAsActiveRead(bookId: book.id)
                 HapticManager.notification(.success)
                 onStartSession?()
             } label: {

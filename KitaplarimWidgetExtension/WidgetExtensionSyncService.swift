@@ -13,7 +13,7 @@ final class WidgetDataSyncService: @unchecked Sendable {
 
     static let appGroupIdentifier = "group.com.omerkose.Kitaplarim"
     static let storageKey = "kitaplarim_widget_payload"
-
+    static let lastReadBookIdKey = "kitaplarim_last_read_book_id"
     private var userDefaults: UserDefaults {
         UserDefaults(suiteName: Self.appGroupIdentifier) ?? UserDefaults.standard
     }
@@ -35,6 +35,19 @@ final class WidgetDataSyncService: @unchecked Sendable {
               let payload = try? JSONDecoder().decode(WidgetSharedPayload.self, from: data) else {
             return .placeholder
         }
+
+        let activeBookId = defaults.string(forKey: Self.lastReadBookIdKey)
+        if let activeBookId, let index = payload.currentlyReading.firstIndex(where: { $0.id.uuidString == activeBookId }), index > 0 {
+            var reordered = payload.currentlyReading
+            let active = reordered.remove(at: index)
+            reordered.insert(active, at: 0)
+            return WidgetSharedPayload(
+                currentlyReading: reordered,
+                goal: payload.goal,
+                quotes: payload.quotes,
+                lastUpdated: payload.lastUpdated
+            )
+        }
         return payload
     }
 
@@ -42,6 +55,7 @@ final class WidgetDataSyncService: @unchecked Sendable {
     @MainActor
     func incrementPage(bookId: UUID, by delta: Int) {
         let defaults = UserDefaults(suiteName: Self.appGroupIdentifier) ?? UserDefaults.standard
+        defaults.set(bookId.uuidString, forKey: Self.lastReadBookIdKey)
         guard let data = defaults.data(forKey: Self.storageKey),
               let payload = try? JSONDecoder().decode(WidgetSharedPayload.self, from: data) else {
             return
