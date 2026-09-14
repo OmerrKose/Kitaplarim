@@ -1,65 +1,44 @@
 # Kitaplarim
 
-A personal book library tracker for iOS, built with SwiftUI and SwiftData.
+A modern, privacy-focused personal book library tracker for iOS, built with SwiftUI, SwiftData, and ActivityKit.
 
-## What It Does
+## Key Features
 
-- Add books by **barcode scan**, **title/author/ISBN search**, or **manual entry**
-- Track reading status: Want to Read · Reading · Read
-- Record reading progress (current page) with automatic completion detection
-- Organize books into **custom lists** with icons and cover photos
-- View reading statistics with per-status drill-down
+- **Book Cataloging**: Add books via **barcode scanning**, **title/author/ISBN search** (Open Library with Google Books fallback), or **manual entry**.
+- **Reading Sessions & Live Activities**: Built-in reading timer with wall-clock background tracking, dynamic motivational feedback, and live Dynamic Island & Lock Screen Live Activities with interactive controls (Pause / Resume / Finish).
+- **Home Screen Widgets**: Quick-look widget showing your most recently read book, current page progress, and interactive page update buttons.
+- **Reading Analytics & Goals**: Set yearly reading goals, visualize reading pace over time (books & pages), and track reading habits.
+- **Customizable Library Views**: Switch between **List**, 2-column **Grid**, and realistic 3D **Bookshelf** cover views. Drag-to-reorder dashboard sections.
+- **Social & Story Sharing**: Export cinematic book posters, editorial quote cards, and Instagram story-ready graphics with custom themes.
+- **Lists & Organization**: Custom reading lists with custom icons, color tags, and notes.
+- **Data Portability**: Export and import your library via localized CSV documents.
 
 ## Architecture
 
-**MVVM** with SwiftData persistence. One component per file.
+Built with **MVVM** and modern Swift features (SwiftData `@Model`, `@Observable`, ActivityKit, AppIntents, and App Groups).
 
 ```
 Kitaplarim/
-├── Models/
-│   ├── Book.swift              # @Model, ReadingStatus enum
-│   ├── BookItem.swift          # API result DTO
-│   ├── LibraryList.swift       # @Model
-│   └── RecentSearch.swift
-├── ViewModels/
-│   ├── ScannerViewModel.swift  # @Observable, barcode scan logic
-│   └── SearchViewModel.swift   # ObservableObject (unused — search is in-view)
+├── Models/                     # SwiftData @Model entities (Book, ReadingSession, LibraryList)
+├── ViewModels/                 # Observable state handlers (ScannerViewModel, etc.)
 ├── Views/
-│   ├── Library/
-│   │   ├── LibraryView.swift
-│   │   └── EditBookView.swift
-│   ├── Search/
-│   │   ├── BookSearchView.swift
-│   │   └── AddBookManualView.swift
-│   ├── Scanner/
-│   │   ├── ScannerView.swift       # UIViewControllerRepresentable
-│   │   ├── ScannerSheetView.swift  # Camera UI + genie animation
-│   │   └── ScannedBooksView.swift
-│   ├── Lists/
-│   │   ├── ListsView.swift
-│   │   ├── ListDetailView.swift
-│   │   ├── EditListView.swift
-│   │   └── BookSelectionView.swift
-│   ├── Settings/
-│   │   ├── SettingsView.swift
-│   │   └── StatDetailView.swift
-│   ├── Components/
-│   │   ├── LibraryBookRow.swift
-│   │   ├── BookSearchRow.swift
-│   │   ├── BookPreviewDetail.swift
-│   │   ├── StarRatingView.swift
-│   │   ├── DetailItem.swift
-│   │   ├── ListRow.swift
-│   │   └── CachedAsyncImage.swift
-│   └── BookDetailView.swift
+│   ├── Library/                # Library view, ReadingSessionSheet, dashboard components
+│   ├── BookDetail/             # Modular book detail sections & status controls
+│   ├── Search/                 # Search, manual book entry, and barcode scanner
+│   ├── Lists/                  # Custom collections and list management
+│   ├── Analytics/              # Charts, goal progress, and statistics
+│   ├── Share/                  # Story and poster card sharing sheets
+│   └── Components/             # Reusable UI components & custom styling
 ├── Services/
-│   ├── OpenLibraryAPI.swift    # Primary search + ISBN lookup
-│   ├── OpenLibraryModels.swift # Codable response models
-│   ├── GoogleBooksAPI.swift    # Fallback for Turkish/missing books
-│   └── ImageCache.swift
-└── Resources/
-    ├── Localizable.xcstrings   # EN + TR
-    └── Assets.xcassets
+│   ├── ReadingLiveActivityService.swift  # Live Activity lifecycle & state management
+│   ├── WidgetDataSyncService.swift       # Shared App Group payload & widget reload engine
+│   ├── OpenLibraryAPI.swift              # Primary book search & ISBN lookup
+│   └── GoogleBooksAPI.swift              # Fallback book metadata provider
+KitaplarimWidgetExtension/
+├── CurrentlyReadingWidget.swift          # Home Screen interactive widget
+├── ReadingSessionLiveActivity.swift      # Dynamic Island & Lock Screen ActivityKit view
+└── ReadingSessionLiveActivityIntents.swift# Interactive AppIntents for widget controls
+KitaplarimTests/                          # Unit & integration test suites
 ```
 
 ## APIs
@@ -69,23 +48,21 @@ Kitaplarim/
 | [Open Library](https://openlibrary.org/developers/api) | Primary search + ISBN barcode lookup | No |
 | [Google Books](https://developers.google.com/books) | Fallback when Open Library returns 0 results | Yes (free) |
 
-**Fallback strategy:** Open Library is queried first. If it returns 0 results, Google Books is automatically tried — improving coverage for Turkish and less common books.
-
-**Cover images:**
-- Open Library: `https://covers.openlibrary.org/b/id/<id>-M.jpg`
-- Google Books: `https://books.google.com/books/content?id=...`
+**Fallback strategy:** Queries Open Library first. If no results are found, it queries Google Books automatically to maximize coverage for Turkish and indie releases.
 
 ## Requirements
 
-- **iOS 26+**
+- **iOS 17+** (Live Activities & AppIntents require iOS 16.1+)
 - **Xcode 16+**
-- No third-party Swift packages
+- App Groups entitlement (`group.com.omerkose.Kitaplarim`) for widget and Live Activity synchronization
+- Zero external third-party package dependencies (pure Apple frameworks)
 
 ## Localization
 
-Supports **English** and **Turkish** via `Localizable.xcstrings`.
+Fully localized in **English** and **Turkish** via `Localizable.xcstrings`.
 
 ## Setup
 
-1. Get a free Google Books API key from [console.cloud.google.com](https://console.cloud.google.com)
-2. Add it to `GoogleBooksAPI.swift` → `apiKey`
+1. (Optional) Get a free Google Books API key from [Google Cloud Console](https://console.cloud.google.com) and add it to `GoogleBooksAPI.swift`.
+2. Open `Kitaplarim.xcodeproj` in Xcode and select your Development Team for signing & capabilities.
+3. Build and run the `Kitaplarim` scheme on simulator or physical device.
