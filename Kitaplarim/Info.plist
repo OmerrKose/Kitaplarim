@@ -7,12 +7,6 @@
 		<string>Turkish</string>
 		<string>en</string>
 	</array>
-	<key>NSCameraUsageDescription</key>
-	<string>Kitap barkodlarını taramak ve sayfalardan metin/alıntı ayıklamak için kamera erişimi gereklidir.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Kitap kapağı, alıntı metni taraması ve profil fotoğrafı seçimi için fotoğraflarınıza erişim gereklidir.</string>
-	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Kitap kapaklarını ve alıntı görsellerini galerinize kaydetmek için izin gereklidir.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -26,7 +20,5 @@
 			</array>
 		</dict>
 	</array>
-	<key>NSSupportsLiveActivities</key>
-	<true/>
 </dict>
 </plist>

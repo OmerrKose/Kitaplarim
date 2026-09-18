@@ -440,7 +440,10 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Kitaplarim/Info.plist;
-				INFOPLIST_KEY_NSCameraUsageDescription = "This app needs access to the camera to scan book barcodes.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Kitap barkodlarını taramak ve sayfalardan metin/alıntı ayıklamak için kamera erişimi gereklidir.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Kitap kapaklarını ve alıntı görsellerini galerinize kaydetmek için izin gereklidir.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Kitap kapağı, alıntı metni taraması ve profil fotoğrafı seçimi için fotoğraflarınıza erişim gereklidir.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -478,7 +481,10 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Kitaplarim/Info.plist;
-				INFOPLIST_KEY_NSCameraUsageDescription = "This app needs access to the camera to scan book barcodes.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Kitap barkodlarını taramak ve sayfalardan metin/alıntı ayıklamak için kamera erişimi gereklidir.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Kitap kapaklarını ve alıntı görsellerini galerinize kaydetmek için izin gereklidir.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Kitap kapağı, alıntı metni taraması ve profil fotoğrafı seçimi için fotoğraflarınıza erişim gereklidir.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
