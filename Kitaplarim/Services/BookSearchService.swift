@@ -18,9 +18,11 @@ protocol BookSearchServiceProtocol: Sendable {
 // MARK: - Implementation
 
 actor BookSearchService: BookSearchServiceProtocol {
+    private let backend: BackendBookAPI
     private let openLibrary: OpenLibraryAPI
     private let googleBooks: GoogleBooksAPI
     private let requestTimeout: TimeInterval
+    private let backendCircuit = CircuitBreaker(threshold: 3, cooldown: 15)
     private let googleCircuit = CircuitBreaker(threshold: 3, cooldown: 15)
     private let openCircuit = CircuitBreaker(threshold: 3, cooldown: 15)
     
@@ -29,21 +31,23 @@ actor BookSearchService: BookSearchServiceProtocol {
     private let cacheTTL: TimeInterval = 300
     
     init(
+        backend: BackendBookAPI = BackendBookAPI(),
         openLibrary: OpenLibraryAPI = OpenLibraryAPI(),
         googleBooks: GoogleBooksAPI = GoogleBooksAPI(),
         timeout: TimeInterval = 12
     ) {
+        self.backend = backend
         self.openLibrary = openLibrary
         self.googleBooks = googleBooks
         self.requestTimeout = timeout
     }
     
     func resetCircuits() async {
+        await backendCircuit.reset()
         await googleCircuit.reset()
         await openCircuit.reset()
         queryCache.removeAll()
     }
-    
     // MARK: - Search (Parallel with Robust Fallback & Fast Cache)
     
     func search(query: String) async throws -> [BookItem] {
@@ -52,6 +56,16 @@ actor BookSearchService: BookSearchServiceProtocol {
             return cached.results
         }
 
+        // Step 1: Query your own backend catalog first (<70ms cache hit or server-side fetch)
+        if await !backendCircuit.isOpen,
+           let backendResults = try? await withTimeout(4, operation: { try await self.backend.searchBooks(query: query) }),
+           !backendResults.isEmpty {
+            await backendCircuit.recordSuccess()
+            cache(results: backendResults, for: key)
+            return backendResults
+        }
+
+        // Step 2: Direct fallback to client-side external APIs if backend is offline/unreachable
         async let googleFetch = fetchFromGoogleSafe(query)
         async let openFetch = fetchFromOpenLibrarySafe(query)
 
@@ -68,32 +82,43 @@ actor BookSearchService: BookSearchServiceProtocol {
             throw AppError.allProvidersFailed
         }
 
-        if queryCache.count > 50 {
-            queryCache.removeAll()
-        }
-        queryCache[key] = (results: finalResults, timestamp: Date())
+        cache(results: finalResults, for: key)
         return finalResults
     }
     
     // MARK: - ISBN Lookup (Sequential fallback, OL-first for richer data)
     
     func lookupISBN(_ isbn: String) async throws -> BookItem? {
-        // Step 1: OL dedicated ISBN endpoint (richest data)
+        // Step 1: Query your own backend catalog first (instant DB hit or backend caches from Open Library)
+        if await !backendCircuit.isOpen,
+           let book = try? await withTimeout(5, operation: { try await self.backend.searchByISBN(isbn: isbn) }) {
+            await backendCircuit.recordSuccess()
+            return book
+        }
+
+        // Step 2: Direct fallback to OL dedicated ISBN endpoint (offline fallback)
         if let book = try? await fetchWithTimeout({ try await self.openLibrary.searchByISBN(isbn: isbn) }) {
             return book
         }
         
-        // Step 2: OL text search with ISBN string
+        // Step 3: Direct fallback to OL text search with ISBN string
         if let book = try? await fetchWithTimeout({ try await self.openLibrary.searchBooks(query: isbn) }).first {
             return book
         }
         
-        // Step 3: Google Books
+        // Step 4: Direct fallback to Google Books
         if let book = try? await fetchWithTimeout({ try await self.googleBooks.searchBooks(query: isbn) }).first {
             return book
         }
         
         return nil
+    }
+
+    private func cache(results: [BookItem], for key: String) {
+        if queryCache.count > 50 {
+            queryCache.removeAll()
+        }
+        queryCache[key] = (results: results, timestamp: Date())
     }
     
     // MARK: - Private helpers

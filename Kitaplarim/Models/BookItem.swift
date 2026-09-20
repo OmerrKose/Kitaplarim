@@ -9,7 +9,7 @@ import Foundation
 
 /// Unified model for book data from any API source.
 /// Used for search results and previews before being saved as a `Book`.
-struct BookItem: Identifiable, Hashable, Sendable {
+struct BookItem: Identifiable, Hashable, Sendable, Codable {
     let id: String
     let title: String
     let authors: [String]
