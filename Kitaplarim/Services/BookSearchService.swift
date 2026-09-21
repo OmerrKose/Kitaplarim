@@ -25,6 +25,7 @@ actor BookSearchService: BookSearchServiceProtocol {
     private let backendCircuit = CircuitBreaker(threshold: 3, cooldown: 15)
     private let googleCircuit = CircuitBreaker(threshold: 3, cooldown: 15)
     private let openCircuit = CircuitBreaker(threshold: 3, cooldown: 15)
+    private let allowExternalFallback = false
     
     // In-memory query cache with 5-minute TTL
     private var queryCache: [String: (results: [BookItem], timestamp: Date)] = [:]
@@ -72,6 +73,11 @@ actor BookSearchService: BookSearchServiceProtocol {
             }
         }
 
+        guard allowExternalFallback else {
+            cache(results: [], for: key)
+            return []
+        }
+
         // Step 2: Direct fallback to client-side external APIs if backend is offline/unreachable
         async let googleFetch = fetchFromGoogleSafe(query)
         async let openFetch = fetchFromOpenLibrarySafe(query)
@@ -88,7 +94,6 @@ actor BookSearchService: BookSearchServiceProtocol {
         } else {
             throw AppError.allProvidersFailed
         }
-
         cache(results: finalResults, for: key)
         return finalResults
     }
@@ -108,6 +113,10 @@ actor BookSearchService: BookSearchServiceProtocol {
                 print("⚠️ [BookSearchService] Backend ISBN lookup failed for '\(isbn)': \(error). Falling back.")
                 #endif
             }
+        }
+
+        guard allowExternalFallback else {
+            return nil
         }
 
         // Step 2: Direct fallback to OL dedicated ISBN endpoint (offline fallback)
