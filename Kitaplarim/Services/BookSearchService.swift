@@ -57,12 +57,19 @@ actor BookSearchService: BookSearchServiceProtocol {
         }
 
         // Step 1: Query your own backend catalog first (<70ms cache hit or server-side fetch)
-        if await !backendCircuit.isOpen,
-           let backendResults = try? await withTimeout(4, operation: { try await self.backend.searchBooks(query: query) }),
-           !backendResults.isEmpty {
-            await backendCircuit.recordSuccess()
-            cache(results: backendResults, for: key)
-            return backendResults
+        if await !backendCircuit.isOpen {
+            do {
+                let backendResults = try await withTimeout(4, operation: { try await self.backend.searchBooks(query: query) })
+                if !backendResults.isEmpty {
+                    await backendCircuit.recordSuccess()
+                    cache(results: backendResults, for: key)
+                    return backendResults
+                }
+            } catch {
+                #if DEBUG
+                print("⚠️ [BookSearchService] Backend query failed for '\(query)': \(error). Falling back to Google/OpenLibrary.")
+                #endif
+            }
         }
 
         // Step 2: Direct fallback to client-side external APIs if backend is offline/unreachable
@@ -90,10 +97,17 @@ actor BookSearchService: BookSearchServiceProtocol {
     
     func lookupISBN(_ isbn: String) async throws -> BookItem? {
         // Step 1: Query your own backend catalog first (instant DB hit or backend caches from Open Library)
-        if await !backendCircuit.isOpen,
-           let book = try? await withTimeout(5, operation: { try await self.backend.searchByISBN(isbn: isbn) }) {
-            await backendCircuit.recordSuccess()
-            return book
+        if await !backendCircuit.isOpen {
+            do {
+                if let book = try await withTimeout(5, operation: { try await self.backend.searchByISBN(isbn: isbn) }) {
+                    await backendCircuit.recordSuccess()
+                    return book
+                }
+            } catch {
+                #if DEBUG
+                print("⚠️ [BookSearchService] Backend ISBN lookup failed for '\(isbn)': \(error). Falling back.")
+                #endif
+            }
         }
 
         // Step 2: Direct fallback to OL dedicated ISBN endpoint (offline fallback)

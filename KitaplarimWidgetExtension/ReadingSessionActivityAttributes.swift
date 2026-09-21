@@ -10,8 +10,8 @@ import Foundation
 import ActivityKit
 
 @available(iOS 16.1, *)
-public struct ReadingSessionActivityAttributes: ActivityAttributes {
-    public struct ContentState: Codable, Hashable {
+public nonisolated struct ReadingSessionActivityAttributes: ActivityAttributes {
+    public struct ContentState: Codable, Hashable, Sendable {
         public var isPaused: Bool
         public var currentElapsedSeconds: TimeInterval
         public var currentPage: Int

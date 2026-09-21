@@ -11,8 +11,20 @@ struct BackendBookAPI: Sendable {
     private let baseURL: URL
     private let session: URLSession
 
+    nonisolated static var defaultBaseURL: URL {
+        #if targetEnvironment(simulator)
+        return URL(string: "http://localhost:5050/api/v1/books")!
+        #else
+        // Physical iPhone on the same Wi-Fi network as the development Mac
+        if let customHost = UserDefaults.standard.string(forKey: "backend_host"), !customHost.isEmpty {
+            return URL(string: "http://\(customHost):5050/api/v1/books")!
+        }
+        return URL(string: "http://192.168.1.23:5050/api/v1/books")!
+        #endif
+    }
+
     nonisolated init(
-        baseURL: URL = URL(string: "http://localhost:5050/api/v1/books")!,
+        baseURL: URL = BackendBookAPI.defaultBaseURL,
         session: URLSession = URLSession.shared
     ) {
         self.baseURL = baseURL
@@ -29,16 +41,27 @@ struct BackendBookAPI: Sendable {
 
         guard let url = components.url else { throw APIError.invalidURL }
 
+        #if DEBUG
+        print("🌐 [BackendBookAPI] Requesting: \(url.absoluteString)")
+        #endif
+
         let (data, response) = try await session.data(from: url)
         guard let httpResponse = response as? HTTPURLResponse else {
             throw AppError.requestFailed
         }
 
         guard httpResponse.statusCode == 200 else {
+            #if DEBUG
+            print("⚠️ [BackendBookAPI] HTTP Error: \(httpResponse.statusCode) for \(url)")
+            #endif
             throw APIError.httpError(httpResponse.statusCode)
         }
 
-        return try JSONDecoder().decode([BookItem].self, from: data)
+        let items = try JSONDecoder().decode([BookItem].self, from: data)
+        #if DEBUG
+        print("✅ [BackendBookAPI] Received \(items.count) books from backend")
+        #endif
+        return items
     }
 
     /// Looks up a book by ISBN from your local database catalog.
@@ -49,19 +72,33 @@ struct BackendBookAPI: Sendable {
 
         let url = baseURL.appendingPathComponent("isbn").appendingPathComponent(cleanIsbn)
 
+        #if DEBUG
+        print("🌐 [BackendBookAPI] Looking up ISBN: \(url.absoluteString)")
+        #endif
+
         let (data, response) = try await session.data(from: url)
         guard let httpResponse = response as? HTTPURLResponse else {
             throw AppError.requestFailed
         }
 
         if httpResponse.statusCode == 404 {
+            #if DEBUG
+            print("ℹ️ [BackendBookAPI] ISBN \(cleanIsbn) not found (404)")
+            #endif
             return nil
         }
 
         guard httpResponse.statusCode == 200 else {
+            #if DEBUG
+            print("⚠️ [BackendBookAPI] HTTP Error: \(httpResponse.statusCode) for ISBN \(cleanIsbn)")
+            #endif
             throw APIError.httpError(httpResponse.statusCode)
         }
 
-        return try JSONDecoder().decode(BookItem.self, from: data)
+        let item = try JSONDecoder().decode(BookItem.self, from: data)
+        #if DEBUG
+        print("✅ [BackendBookAPI] Found book for ISBN \(cleanIsbn): \(item.title)")
+        #endif
+        return item
     }
 }
