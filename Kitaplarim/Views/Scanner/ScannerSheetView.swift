@@ -171,7 +171,8 @@ struct ScannerSheetView: View {
         .onAppear {
             viewModel.lastError = nil
             startInactivityTimer()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(400))
                 withAnimation(.easeOut(duration: 0.3)) {
                     isCameraReady = true
                 }
@@ -289,7 +290,8 @@ private struct GenieBookCard: View {
             withAnimation(.easeIn(duration: 0.15).delay(0.55)) {
                 opacity = 0
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.75) {
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(750))
                 onFinish()
             }
         }

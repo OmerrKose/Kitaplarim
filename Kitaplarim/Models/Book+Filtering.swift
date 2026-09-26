@@ -35,3 +35,21 @@ extension Book {
         return false
     }
 }
+
+// MARK: - Lightweight collection fingerprint for change detection
+
+extension [Book] {
+    /// A cheap integer fingerprint combining count, statuses, and pages.
+    /// Much cheaper than building a [String] array for onChange comparison.
+    var widgetFingerprint: Int {
+        var hasher = Hasher()
+        hasher.combine(count)
+        for book in self {
+            hasher.combine(book.id)
+            hasher.combine(book.currentPage ?? 0)
+            hasher.combine(book.status.rawValue)
+            hasher.combine(Int(book.lastReadDate?.timeIntervalSince1970 ?? 0))
+        }
+        return hasher.finalize()
+    }
+}

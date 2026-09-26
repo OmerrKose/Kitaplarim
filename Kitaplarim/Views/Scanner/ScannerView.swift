@@ -35,7 +35,9 @@ struct ScannerView: UIViewControllerRepresentable {
         // Defer startScanning so it doesn't block the initial layout pass
         if isScanning && !context.coordinator.isStarted {
             context.coordinator.isStarted = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(150))
+                guard isScanning else { return }
                 try? uiViewController.startScanning()
             }
         } else if !isScanning && context.coordinator.isStarted {
@@ -93,7 +95,8 @@ struct ScannerView: UIViewControllerRepresentable {
                 recentlyScanned.insert(isbn)
                 HapticManager.impact(.light)
                 parent.viewModel.addScannedISBN(isbn)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                Task { @MainActor [weak self] in
+                    try? await Task.sleep(for: .seconds(1.5))
                     self?.recentlyScanned.remove(isbn)
                 }
             default:

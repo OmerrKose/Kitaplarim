@@ -71,7 +71,7 @@ struct ContentView: View {
                 WidgetDataSyncService.shared.syncImmediately(books: allBooks)
             }
         }
-        .onChange(of: allBooks.map { "\($0.id)-\($0.currentPage ?? 0)-\($0.status.rawValue)-\($0.lastReadDate?.timeIntervalSince1970 ?? 0)" }) { _, _ in
+        .onChange(of: allBooks.widgetFingerprint) { _, _ in
             WidgetDataSyncService.shared.sync(books: allBooks)
         }
         .logViewAppearance("ContentView")

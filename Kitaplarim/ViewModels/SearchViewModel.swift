@@ -19,7 +19,6 @@ enum SearchScope: String, CaseIterable, Identifiable {
 @Observable
 @MainActor
 final class SearchViewModel {
-    static let shared = SearchViewModel()
 
     var searchText = ""
     var searchScope: SearchScope = .online
@@ -105,18 +104,7 @@ final class SearchViewModel {
     // MARK: - Add Book
     
     func addBook(_ item: BookItem, status: ReadingStatus, context: ModelContext) {
-        let book = Book(
-            title: item.title,
-            authors: item.authors,
-            isbn: item.isbn13,
-            pageCount: item.pageCount,
-            publisher: item.publisher,
-            publishedDate: item.publishedDate,
-            descriptionText: item.description,
-            thumbnailURL: item.thumbnailURL,
-            genre: item.genre,
-            status: status
-        )
+        let book = item.toBook(status: status)
         context.insert(book)
         HapticManager.notification(.success)
     }
@@ -149,7 +137,7 @@ final class SearchViewModel {
     
     // MARK: - Private
     
-    private func loadRecentSearches() {
+    func loadRecentSearches() {
         if let data = UserDefaults.standard.data(forKey: "recentSearches"),
            let decoded = try? JSONDecoder().decode([RecentSearch].self, from: data) {
             recentSearches = decoded

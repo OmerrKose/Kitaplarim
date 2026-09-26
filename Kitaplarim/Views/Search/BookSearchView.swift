@@ -25,6 +25,7 @@ struct BookSearchView: View {
     @State private var scannerVM = ScannerViewModel()
 
     @Query private var allBooks: [Book]
+    @State private var libraryISBNIndex: [String: Book] = [:]
     @State private var toast: ToastMessage? = nil
 
     init(isSheet: Bool = false, viewModel: SearchViewModel? = nil) {
@@ -47,16 +48,6 @@ struct BookSearchView: View {
         }
     }
 
-    /// ISBN'e göre O(1) lookup tablosu — allBooks zaten bellekte
-    private var libraryISBNIndex: [String: Book] {
-        Dictionary(
-            allBooks.compactMap { book -> (String, Book)? in
-                guard let isbn = book.isbn, !isbn.isEmpty else { return nil }
-                return (isbn, book)
-            },
-            uniquingKeysWith: { first, _ in first }
-        )
-    }
 
     /// Arama sonucundaki bir kitabın kütüphanede zaten olup olmadığını döner
     private func existingBook(for item: BookItem) -> Book? {
@@ -68,6 +59,16 @@ struct BookSearchView: View {
         return allBooks.first {
             $0.title.lowercased().trimmingCharacters(in: .whitespaces) == normalizedTitle
         }
+    }
+
+    private func rebuildISBNIndex() {
+        libraryISBNIndex = Dictionary(
+            allBooks.compactMap { book -> (String, Book)? in
+                guard let isbn = book.isbn, !isbn.isEmpty else { return nil }
+                return (isbn, book)
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
     }
 
     var body: some View {
@@ -140,9 +141,14 @@ struct BookSearchView: View {
             viewModel.search(query: trimmed)
         }
         .onAppear {
+            viewModel.loadRecentSearches()
+            rebuildISBNIndex()
             if !viewModel.searchText.isEmpty && viewModel.searchScope == .online && viewModel.searchResults.isEmpty && viewModel.errorMessage == nil {
                 viewModel.search(query: viewModel.searchText)
             }
+        }
+        .onChange(of: allBooks.count) { _, _ in
+            rebuildISBNIndex()
         }
         .toast($toast)
         .navigationTitle("Kitap Ara")
@@ -170,7 +176,7 @@ struct BookSearchView: View {
         .sheet(isPresented: $showScanner) { scannerSheet }
         .sheet(isPresented: $showScannedList) {
             ScannedBooksView(viewModel: scannerVM) {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { showScanner = true }
+                Task { @MainActor in try? await Task.sleep(for: .milliseconds(300)); showScanner = true }
             }
         }
         .sheet(isPresented: $showManualEntry) { BookFormView() }
@@ -500,7 +506,7 @@ struct BookSearchView: View {
                 isScanning: $showScanner,
                 onShowScannedList: {
                     showScanner = false
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { showScannedList = true }
+                    Task { @MainActor in try? await Task.sleep(for: .milliseconds(300)); showScannedList = true }
                 },
                 onDismiss: { showScanner = false }
             )

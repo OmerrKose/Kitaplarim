@@ -136,7 +136,8 @@ struct BookDetailView: View {
         }
         .onChange(of: book.status) { oldStatus, newStatus in
             if newStatus == .read && oldStatus != .read {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(300))
                     activeSheet = .celebration
                 }
             }
@@ -329,7 +330,8 @@ struct BookCompletionCelebrationSheet: View {
                         Button {
                             saveNotes()
                             dismiss()
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                            Task { @MainActor in
+                                try? await Task.sleep(for: .milliseconds(350))
                                 onShare()
                             }
                         } label: {

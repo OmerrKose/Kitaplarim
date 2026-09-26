@@ -79,7 +79,7 @@ struct LibraryView: View {
             .sheet(isPresented: $showScannerSheet) { scannerSheet }
             .sheet(isPresented: $showScannedList) {
                 ScannedBooksView(viewModel: scannerVM) {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { showScannerSheet = true }
+                    Task { @MainActor in try? await Task.sleep(for: .milliseconds(300)); showScannerSheet = true }
                 }
             }
             .sheet(isPresented: $showManualEntry) { BookFormView() }
@@ -92,7 +92,7 @@ struct LibraryView: View {
             .onAppear {
                 statsVM.update(from: books)
             }
-            .onChange(of: books.map { "\($0.id)-\($0.currentPage ?? 0)-\($0.status.rawValue)" }) { _, _ in
+            .onChange(of: books.widgetFingerprint) { _, _ in
                 statsVM.update(from: books)
             }
             .logViewAppearance("LibraryView")
@@ -389,7 +389,7 @@ struct LibraryView: View {
                 isScanning: $showScannerSheet,
                 onShowScannedList: {
                     showScannerSheet = false
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { showScannedList = true }
+                    Task { @MainActor in try? await Task.sleep(for: .milliseconds(300)); showScannedList = true }
                 },
                 onDismiss: { showScannerSheet = false }
             )

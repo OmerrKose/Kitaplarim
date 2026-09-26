@@ -70,7 +70,8 @@ struct BookDetailStatusSection: View {
                         }
                         HapticManager.selection()
                         if status == .read && wasNotRead {
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                            Task { @MainActor in
+                                try? await Task.sleep(for: .milliseconds(350))
                                 onComplete?()
                             }
                         }
@@ -211,7 +212,8 @@ struct BookDetailStatusSection: View {
                         }
                         HapticManager.impact(.light)
                         if book.status == .read && wasNotRead {
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                            Task { @MainActor in
+                                try? await Task.sleep(for: .milliseconds(350))
                                 onComplete?()
                             }
                         }
@@ -282,7 +284,8 @@ struct BookDetailStatusSection: View {
                         }
                     }
                     HapticManager.notification(.success)
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(350))
                         onComplete?()
                     }
                 } label: {
@@ -422,7 +425,8 @@ struct BookDetailStatusSection: View {
             let wasNotRead = book.status != .read
             book.setProgress(to: page)
             if book.status == .read && wasNotRead {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(350))
                     onComplete?()
                 }
             }

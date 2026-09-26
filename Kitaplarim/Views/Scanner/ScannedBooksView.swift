@@ -186,7 +186,8 @@ struct ScannedBooksView: View {
         )
         modelContext.insert(newBook)
         // Remove from scanned list after a short delay so the checkmark flashes briefly
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(600))
             if let idx = viewModel.scannedBooks.firstIndex(where: { $0.id == item.id }) {
                 withAnimation { viewModel.removeBook(at: IndexSet([idx])) }
             }
@@ -207,7 +208,8 @@ struct ScannedBooksView: View {
         }
         // Clear scanner list immediately
         viewModel.reset()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(300))
             dismiss()
             selectedTab = 0
         }
