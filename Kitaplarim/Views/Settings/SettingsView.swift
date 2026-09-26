@@ -15,6 +15,7 @@ struct SettingsView: View {
     @AppStorage("profileAvatarBase64") private var profileAvatarBase64: String = ""
     @AppStorage("profileIconName") private var profileIconName: String = "books.vertical.fill"
     @AppStorage("profileIconColor") private var profileIconColorName: String = "indigo"
+    @AppStorage("backend_host") private var backendHost: String = "192.168.1.23"
     @Environment(\.modelContext) private var modelContext
     @Query private var books: [Book]
 
@@ -275,6 +276,30 @@ struct SettingsView: View {
                             .foregroundStyle(.secondary)
                     }
                     .padding(.top, 4)
+                }
+
+                // ─── Backend Server ────────────────────────────────
+                Section {
+                    HStack(spacing: 12) {
+                        Image(systemName: "server.rack")
+                            .foregroundStyle(.indigo)
+                            .frame(width: 28)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Sunucu Adresi (IP)")
+                                .font(.subheadline)
+                                .fontWeight(.medium)
+                            TextField("192.168.1.23", text: $backendHost)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                                .keyboardType(.numbersAndPunctuation)
+                        }
+                    }
+                } header: {
+                    Text("Katalog Sunucusu (Geliştirici)")
+                } footer: {
+                    Text("Fiziksel iPhone'un Mac'teki backend'e bağlanabilmesi için Mac'inizin yerel Wi-Fi IP adresi gereklidir. Simülatörde otomatik olarak localhost kullanılır.")
                 }
 
                 // ─── About ────────────────────────────────────────

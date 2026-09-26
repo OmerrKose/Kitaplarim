@@ -20,6 +20,63 @@ struct BookItem: Identifiable, Hashable, Sendable, Codable {
     let genre: String?
     let thumbnailURL: URL?
     let isbn13: String?
+    let originalTitle: String?
+    let translators: [String]?
+    let series: String?
+    let seriesNumber: String?
+    let categories: [String]?
+    let language: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, authors, description, publisher, publishedDate
+        case pageCount, genre, isbn13, originalTitle, translators
+        case series, seriesNumber, categories, language
+        case thumbnailURL = "thumbnailURL"
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        title = try container.decode(String.self, forKey: .title)
+        authors = try container.decode([String].self, forKey: .authors)
+        description = try container.decodeIfPresent(String.self, forKey: .description)
+        publisher = try container.decodeIfPresent(String.self, forKey: .publisher)
+        publishedDate = try container.decodeIfPresent(String.self, forKey: .publishedDate)
+        pageCount = try container.decodeIfPresent(Int.self, forKey: .pageCount)
+        genre = try container.decodeIfPresent(String.self, forKey: .genre)
+        isbn13 = try container.decodeIfPresent(String.self, forKey: .isbn13)
+        originalTitle = try container.decodeIfPresent(String.self, forKey: .originalTitle)
+        translators = try container.decodeIfPresent([String].self, forKey: .translators)
+        series = try container.decodeIfPresent(String.self, forKey: .series)
+        seriesNumber = try container.decodeIfPresent(String.self, forKey: .seriesNumber)
+        categories = try container.decodeIfPresent([String].self, forKey: .categories)
+        language = try container.decodeIfPresent(String.self, forKey: .language)
+
+        // Backend sends "ThumbnailURL", Google/OL may send "thumbnailURL"
+        if let urlString = try container.decodeIfPresent(String.self, forKey: .thumbnailURL) {
+            thumbnailURL = URL(string: urlString)
+        } else {
+            thumbnailURL = nil
+        }
+    }
+
+    // Direct initializer for Google/OL API clients that construct BookItem manually
+    init(
+        id: String, title: String, authors: [String], description: String? = nil,
+        publisher: String? = nil, publishedDate: String? = nil, pageCount: Int? = nil,
+        genre: String? = nil, thumbnailURL: URL? = nil, isbn13: String? = nil,
+        originalTitle: String? = nil, translators: [String]? = nil,
+        series: String? = nil, seriesNumber: String? = nil,
+        categories: [String]? = nil, language: String? = nil
+    ) {
+        self.id = id; self.title = title; self.authors = authors
+        self.description = description; self.publisher = publisher
+        self.publishedDate = publishedDate; self.pageCount = pageCount
+        self.genre = genre; self.thumbnailURL = thumbnailURL; self.isbn13 = isbn13
+        self.originalTitle = originalTitle; self.translators = translators
+        self.series = series; self.seriesNumber = seriesNumber
+        self.categories = categories; self.language = language
+    }
 }
 
 extension BookItem {
@@ -35,6 +92,11 @@ extension BookItem {
             descriptionText: description,
             thumbnailURL: thumbnailURL,
             genre: genre,
+            categories: categories,
+            translators: translators,
+            series: series,
+            seriesNumber: seriesNumber,
+            languages: language != nil ? [language!] : nil,
             status: status
         )
     }

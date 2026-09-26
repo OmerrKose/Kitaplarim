@@ -944,6 +944,9 @@
         }
       }
     },
+    "Fiziksel iPhone'un Mac'teki backend'e bağlanabilmesi için Mac'inizin yerel Wi-Fi IP adresi gereklidir. Simülatörde otomatik olarak localhost kullanılır." : {
+
+    },
     "Fotoğraf Seç" : {
 
     },
@@ -1069,6 +1072,9 @@
 
     },
     "Kapat" : {
+
+    },
+    "Katalog Sunucusu (Geliştirici)" : {
 
     },
     "Kaydet" : {
@@ -1905,6 +1911,9 @@
 
     },
     "Şu Anki / Bitiş Sayfası" : {
+
+    },
+    "Sunucu Adresi (IP)" : {
 
     },
     "SwiftData CloudKit senkronizasyonu etkindir. Aynı Apple ID ile giriş yapılmış tüm iOS ve macOS cihazlarınız kütüphane verilerinizi otomatik olarak eşitler." : {

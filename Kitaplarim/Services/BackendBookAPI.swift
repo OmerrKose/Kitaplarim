@@ -12,13 +12,18 @@ struct BackendBookAPI: Sendable {
     private let session: URLSession
 
     nonisolated static var defaultBaseURL: URL {
-        #if targetEnvironment(simulator)
-        return URL(string: "http://localhost:5050/api/v1/books")!
-        #else
-        // Physical iPhone on the same Wi-Fi network as the development Mac
+        // 1. User override (Settings → Backend Host)
         if let customHost = UserDefaults.standard.string(forKey: "backend_host"), !customHost.isEmpty {
             return URL(string: "http://\(customHost):5050/api/v1/books")!
         }
+        // 2. Info.plist / xcconfig value (set BACKEND_HOST in build settings per scheme)
+        if let plistHost = Bundle.main.object(forInfoDictionaryKey: "BACKEND_HOST") as? String, !plistHost.isEmpty {
+            return URL(string: "http://\(plistHost):5050/api/v1/books")!
+        }
+        #if targetEnvironment(simulator)
+        return URL(string: "http://localhost:5050/api/v1/books")!
+        #else
+        // Physical device: Development Mac local network Wi-Fi IP
         return URL(string: "http://192.168.1.23:5050/api/v1/books")!
         #endif
     }
