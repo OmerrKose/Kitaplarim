@@ -47,6 +47,11 @@ final class SearchViewModel {
             return
         }
         
+        guard trimmed.count >= 3 else {
+            clearResults() // 3 karakterden azsa listeyi boşalt
+            return
+        }
+        
         // If results already exist for the same query and no error, retain them
         if !force && trimmed == lastSearchedQuery && !searchResults.isEmpty && errorMessage == nil {
             return

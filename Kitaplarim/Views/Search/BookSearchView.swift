@@ -37,11 +37,17 @@ struct BookSearchView: View {
         guard !viewModel.searchText.isEmpty else { return [] }
         return allBooks.filter { $0.matches(query: viewModel.searchText) }
     }
+    private var isWaitingForMoreCharacters: Bool {
+        let trimmed = viewModel.searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return viewModel.searchScope == .online && !trimmed.isEmpty && trimmed.count < 3
+    }
 
     private var hasNoResults: Bool {
-        guard !viewModel.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !viewModel.isLoading else { return false }
+        let trimmed = viewModel.searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !viewModel.isLoading else { return false }
         switch viewModel.searchScope {
         case .online:
+            if trimmed.count < 3 { return false }
             return viewModel.searchResults.isEmpty && viewModel.errorMessage == nil
         case .library:
             return libraryResults.isEmpty
@@ -84,6 +90,8 @@ struct BookSearchView: View {
                 loadingView
             } else if let error = viewModel.errorMessage, viewModel.searchScope == .online {
                 errorView(error)
+            } else if isWaitingForMoreCharacters {
+                waitingForInputView
             } else if hasNoResults {
                 noResultsView(scope: viewModel.searchScope)
             } else {
@@ -450,6 +458,31 @@ struct BookSearchView: View {
             .buttonStyle(.borderedProminent)
             .tint(AppColors.accent)
             .padding(.top, 4)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            dismissKeyboard()
+        }
+    }
+
+    private var waitingForInputView: some View {
+        VStack(spacing: 14) {
+            Image(systemName: "text.cursor")
+                .font(.system(size: 48, weight: .light))
+                .foregroundStyle(.tertiary)
+
+            VStack(spacing: 6) {
+                Text("Arama Yapılıyor...")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(.primary)
+
+                Text("Aramanın başlaması için en az 3 karakter girmelisiniz.")
+                    .font(.system(size: 14))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 32)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())

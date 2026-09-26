@@ -85,6 +85,7 @@ struct BookSearchRow: View {
             .menuStyle(.button)
             .buttonStyle(.borderless)
         }
+        .contentShape(Rectangle()) // Tüm satırın (boşluklar dahil) tıklanabilir olmasını sağlar
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
     }

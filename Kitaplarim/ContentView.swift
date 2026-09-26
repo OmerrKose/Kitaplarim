@@ -62,17 +62,26 @@ struct ContentView: View {
         .onAppear {
             WidgetDataSyncService.shared.reconcileFromWidget(books: allBooks)
             WidgetDataSyncService.shared.sync(books: allBooks)
+            Task {
+                await LibrarySyncService.shared.sync(books: allBooks)
+            }
         }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
                 WidgetDataSyncService.shared.reconcileFromWidget(books: allBooks)
                 WidgetDataSyncService.shared.sync(books: allBooks)
+                Task {
+                    await LibrarySyncService.shared.sync(books: allBooks)
+                }
             } else if newPhase == .background || newPhase == .inactive {
                 WidgetDataSyncService.shared.syncImmediately(books: allBooks)
             }
         }
         .onChange(of: allBooks.widgetFingerprint) { _, _ in
             WidgetDataSyncService.shared.sync(books: allBooks)
+            Task {
+                await LibrarySyncService.shared.sync(books: allBooks)
+            }
         }
         .logViewAppearance("ContentView")
     }

@@ -18,6 +18,7 @@ struct SettingsView: View {
     @AppStorage("backend_host") private var backendHost: String = "192.168.1.23"
     @Environment(\.modelContext) private var modelContext
     @Query private var books: [Book]
+    @State private var syncService = LibrarySyncService.shared
 
     @State private var showingDeleteAlert = false
     @State private var toast: ToastMessage? = nil
@@ -294,6 +295,36 @@ struct SettingsView: View {
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
                                 .keyboardType(.numbersAndPunctuation)
+                        }
+                    }
+
+                    // Senkronizasyon Durumu & Manuel Eşitleme
+                    HStack(spacing: 12) {
+                        Image(systemName: "arrow.triangle.2.circlepath")
+                            .foregroundStyle(.indigo)
+                            .frame(width: 28)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Senkronizasyon")
+                                .font(.subheadline)
+                                .fontWeight(.medium)
+                            Text(syncService.status.displayText)
+                                .font(.caption)
+                                .foregroundStyle(syncService.isOnline ? Color.secondary : Color.orange)
+                        }
+                        Spacer()
+                        if syncService.status == .syncing {
+                            ProgressView()
+                                .controlSize(.small)
+                        } else {
+                            Button("Şimdi Eşitle") {
+                                Task {
+                                    await syncService.sync(books: books)
+                                }
+                            }
+                            .font(.caption.bold())
+                            .buttonStyle(.bordered)
+                            .tint(.indigo)
+                            .disabled(!syncService.isOnline)
                         }
                     }
                 } header: {
