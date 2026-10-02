@@ -14,7 +14,7 @@ struct BackendBookAPI: Sendable {
     nonisolated static var defaultBaseURL: URL {
         // 1. User override (Settings → Backend Host)
         if let customHost = UserDefaults.standard.string(forKey: "backend_host"), !customHost.isEmpty {
-            return URL(string: "http://\(customHost):5050/api/v1/books")!
+            return sanitizeBaseURL(from: customHost)
         }
         // 2. Info.plist / xcconfig value (set BACKEND_HOST in build settings per scheme)
         if let plistHost = Bundle.main.object(forInfoDictionaryKey: "BACKEND_HOST") as? String, !plistHost.isEmpty {
@@ -26,6 +26,27 @@ struct BackendBookAPI: Sendable {
         // Physical device: Development Mac local network Wi-Fi IP
         return URL(string: "http://192.168.1.23:5050/api/v1/books")!
         #endif
+    }
+
+    nonisolated private static func sanitizeBaseURL(from input: String) -> URL {
+        var cleaned = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        var scheme = "http"
+        if cleaned.hasPrefix("https://") {
+            scheme = "https"
+            cleaned = String(cleaned.dropFirst(8))
+        } else if cleaned.hasPrefix("http://") {
+            cleaned = String(cleaned.dropFirst(7))
+        }
+        // Strip trailing slashes or subpaths
+        cleaned = cleaned.components(separatedBy: "/").first ?? cleaned
+        // Strip port if already provided by user, otherwise append 5050
+        let hostPort: String
+        if cleaned.contains(":") {
+            hostPort = cleaned
+        } else {
+            hostPort = "\(cleaned):5050"
+        }
+        return URL(string: "\(scheme)://\(hostPort)/api/v1/books") ?? URL(string: "http://localhost:5050/api/v1/books")!
     }
 
     nonisolated init(

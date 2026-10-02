@@ -21,6 +21,35 @@ public struct UserBookSyncDto: Codable, Sendable {
     public let lastReadDate: Date?
     public let updatedAt: Date
     public let isDeleted: Bool
+    public init(
+        id: String,
+        title: String,
+        authors: [String],
+        isbn13: String? = nil,
+        currentPage: Int = 0,
+        pageCount: Int? = nil,
+        status: String = "wantToRead",
+        rating: Int? = nil,
+        personalNotes: String? = nil,
+        thumbnailURL: String? = nil,
+        lastReadDate: Date? = nil,
+        updatedAt: Date = Date(),
+        isDeleted: Bool = false
+    ) {
+        self.id = id
+        self.title = title
+        self.authors = authors
+        self.isbn13 = isbn13
+        self.currentPage = currentPage
+        self.pageCount = pageCount
+        self.status = status
+        self.rating = rating
+        self.personalNotes = personalNotes
+        self.thumbnailURL = thumbnailURL
+        self.lastReadDate = lastReadDate
+        self.updatedAt = updatedAt
+        self.isDeleted = isDeleted
+    }
 
     public init(from book: Book, isDeleted: Bool = false) {
         self.id = book.id.uuidString
@@ -36,6 +65,16 @@ public struct UserBookSyncDto: Codable, Sendable {
         self.lastReadDate = book.lastReadDate
         self.updatedAt = book.lastReadDate ?? book.addedDate
         self.isDeleted = isDeleted
+    }
+
+    public static func tombstone(id: UUID, updatedAt: Date = Date()) -> UserBookSyncDto {
+        UserBookSyncDto(
+            id: id.uuidString,
+            title: "",
+            authors: [],
+            updatedAt: updatedAt,
+            isDeleted: true
+        )
     }
 }
 

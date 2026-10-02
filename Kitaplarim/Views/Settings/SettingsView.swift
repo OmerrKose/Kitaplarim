@@ -318,7 +318,7 @@ struct SettingsView: View {
                         } else {
                             Button("Şimdi Eşitle") {
                                 Task {
-                                    await syncService.sync(books: books)
+                                    await syncService.sync(books: books, context: modelContext)
                                 }
                             }
                             .font(.caption.bold())
@@ -418,7 +418,10 @@ struct SettingsView: View {
     // MARK: - Actions
 
     private func deleteAllBooks() {
-        for book in books { modelContext.delete(book) }
+        for book in books {
+            LibrarySyncService.shared.recordDeletion(bookId: book.id)
+            modelContext.delete(book)
+        }
         try? modelContext.save()
     }
 

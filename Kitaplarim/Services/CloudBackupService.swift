@@ -45,6 +45,7 @@ struct KitaplarimBackupData: Codable {
         let personalNotes: String?
         let currentPage: Int?
         let quotes: [QuoteBackupItem]?
+        let sessions: [SessionBackupItem]?
         let listNames: [String]?
         let thumbnailURL: String?
         let coverImageBase64: String?
@@ -56,6 +57,15 @@ struct KitaplarimBackupData: Codable {
         let pageNumber: Int?
         let dateAdded: Date
         let note: String?
+    }
+
+    struct SessionBackupItem: Codable {
+        let id: UUID
+        let date: Date
+        let durationSeconds: Double
+        let startPage: Int
+        let endPage: Int
+        let notes: String?
     }
 
     struct ListBackupItem: Codable {
@@ -129,6 +139,17 @@ final class CloudBackupService {
                 )
             }
 
+            let sessionItems: [KitaplarimBackupData.SessionBackupItem]? = book.sessions?.map { s in
+                KitaplarimBackupData.SessionBackupItem(
+                    id: s.id,
+                    date: s.date,
+                    durationSeconds: s.durationSeconds,
+                    startPage: s.startPage,
+                    endPage: s.endPage,
+                    notes: s.notes
+                )
+            }
+
             let listNames = book.lists?.map { $0.name }
 
             return KitaplarimBackupData.BookBackupItem(
@@ -159,8 +180,8 @@ final class CloudBackupService {
                 personalNotes: book.personalNotes,
                 currentPage: book.currentPage,
                 quotes: quoteItems,
+                sessions: sessionItems,
                 listNames: listNames,
-                thumbnailURL: book.thumbnailURL?.absoluteString,
                 coverImageBase64: book.coverImageData?.base64EncodedString()
             )
         }
@@ -305,6 +326,21 @@ final class CloudBackupService {
                         pageNumber: q.pageNumber,
                         dateAdded: q.dateAdded,
                         note: q.note
+                    )
+                }
+            }
+
+            // Restore reading sessions
+            if let sItems = bItem.sessions {
+                newBook.sessions = sItems.map { s in
+                    ReadingSession(
+                        id: s.id,
+                        date: s.date,
+                        durationSeconds: s.durationSeconds,
+                        startPage: s.startPage,
+                        endPage: s.endPage,
+                        notes: s.notes,
+                        book: newBook
                     )
                 }
             }

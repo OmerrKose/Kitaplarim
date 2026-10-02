@@ -142,7 +142,10 @@ struct LibraryView: View {
                         groupingMode: viewModel.groupingMode,
                         onSelect: { selectedBookForDetail = $0 },
                         onEdit: { selectedBookForEdit = $0 },
-                        onDelete: { book in modelContext.delete(book) },
+                        onDelete: { book in
+                            LibrarySyncService.shared.recordDeletion(bookId: book.id)
+                            modelContext.delete(book)
+                        },
                         onStartSession: { book in
                             if book.status != .reading {
                                 book.status = .reading

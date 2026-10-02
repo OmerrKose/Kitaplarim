@@ -8,7 +8,7 @@
 import Foundation
 import Network
 import Observation
-
+import SwiftData
 @Observable
 @MainActor
 public final class LibrarySyncService {
@@ -52,7 +52,7 @@ public final class LibrarySyncService {
     private let monitor = NWPathMonitor()
     private let monitorQueue = DispatchQueue(label: "com.omerkose.kitaplarim.networkMonitor")
     private var isSyncInProgress = false
-
+    private let pendingDeletedKey = "kitaplarim_pending_deleted_ids"
     public var deviceId: String {
         if let existing = UserDefaults.standard.string(forKey: "sync_device_id"), !existing.isEmpty {
             return existing
@@ -60,6 +60,25 @@ public final class LibrarySyncService {
         let newId = UUID().uuidString
         UserDefaults.standard.set(newId, forKey: "sync_device_id")
         return newId
+    }
+
+    /// Records a deleted book ID to sync soft deletion to the server
+    public func recordDeletion(bookId: UUID) {
+        var list = pendingDeletedIds
+        if !list.contains(bookId.uuidString) {
+            list.append(bookId.uuidString)
+            UserDefaults.standard.set(list, forKey: pendingDeletedKey)
+        }
+    }
+
+    private var pendingDeletedIds: [String] {
+        UserDefaults.standard.stringArray(forKey: pendingDeletedKey) ?? []
+    }
+
+    private func clearPendingDeletions(_ ids: [String]) {
+        var current = pendingDeletedIds
+        current.removeAll { ids.contains($0) }
+        UserDefaults.standard.set(current, forKey: pendingDeletedKey)
     }
 
     private init() {
@@ -94,7 +113,7 @@ public final class LibrarySyncService {
     }
 
     /// Performs sync with the backend. Safe to call anytime; if offline, marks as pending.
-    public func sync(books: [Book]) async {
+    public func sync(books: [Book], context: ModelContext? = nil) async {
         guard !isSyncInProgress else { return }
 
         guard isOnline else {
@@ -119,7 +138,14 @@ public final class LibrarySyncService {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.timeoutInterval = 10
 
-            let changes = books.map { UserBookSyncDto(from: $0) }
+            var changes = books.map { UserBookSyncDto(from: $0) }
+            let tombstoneIds = pendingDeletedIds
+            for deletedId in tombstoneIds {
+                if let uuid = UUID(uuidString: deletedId) {
+                    changes.append(UserBookSyncDto.tombstone(id: uuid))
+                }
+            }
+
             let payload = SyncRequestPayload(
                 deviceId: deviceId,
                 since: lastSyncedAt,
@@ -147,10 +173,13 @@ public final class LibrarySyncService {
             let decoder = JSONDecoder()
             decoder.dateDecodingStrategy = .iso8601
             let result = try decoder.decode(SyncResponsePayload.self, from: data)
+            if let context, !result.serverChanges.isEmpty {
+                reconcileServerChanges(result.serverChanges, books: books, in: context)
+            }
 
+            clearPendingDeletions(tombstoneIds)
             self.lastSyncedAt = result.serverTime
             self.status = .synced(Date())
-
             #if DEBUG
             print("✅ [LibrarySyncService] Sync successful. Server processed \(result.processedCount) books at \(result.serverTime).")
             #endif
@@ -162,5 +191,58 @@ public final class LibrarySyncService {
         }
 
         isSyncInProgress = false
+    }
+
+    /// Applies changes received from the server (e.g. from other devices or backend enrichments)
+    private func reconcileServerChanges(_ changes: [UserBookSyncDto], books: [Book], in context: ModelContext) {
+        let bookMap = Dictionary(uniqueKeysWithValues: books.map { ($0.id.uuidString, $0) })
+
+        for change in changes {
+            guard let uuid = UUID(uuidString: change.id) else { continue }
+
+            if let localBook = bookMap[change.id] {
+                if change.isDeleted {
+                    context.delete(localBook)
+                } else {
+                    // Update local book properties if server is newer
+                    let localUpdated = localBook.lastReadDate ?? localBook.addedDate
+                    if change.updatedAt > localUpdated {
+                        localBook.title = change.title
+                        localBook.authors = change.authors
+                        localBook.isbn = change.isbn13 ?? localBook.isbn
+                        localBook.currentPage = change.currentPage
+                        if let pCount = change.pageCount { localBook.pageCount = pCount }
+                        if let status = ReadingStatus(rawValue: change.status) { localBook.status = status }
+                        localBook.rating = change.rating
+                        localBook.personalNotes = change.personalNotes
+                        if let thumb = change.thumbnailURL, let url = URL(string: thumb) {
+                            localBook.thumbnailURL = url
+                        }
+                        localBook.lastReadDate = change.lastReadDate
+                    }
+                }
+            } else if !change.isDeleted {
+                // Insert new book from server
+                let status = ReadingStatus(rawValue: change.status) ?? .wantToRead
+                let newBook = Book(
+                    id: uuid,
+                    title: change.title,
+                    authors: change.authors,
+                    isbn: change.isbn13,
+                    pageCount: change.pageCount,
+                    status: status,
+                    rating: change.rating,
+                    personalNotes: change.personalNotes,
+                    currentPage: change.currentPage
+                )
+                newBook.lastReadDate = change.lastReadDate
+                if let thumb = change.thumbnailURL, let url = URL(string: thumb) {
+                    newBook.thumbnailURL = url
+                }
+                context.insert(newBook)
+            }
+        }
+
+        try? context.save()
     }
 }

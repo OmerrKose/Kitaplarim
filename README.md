@@ -32,8 +32,8 @@ Kitaplarim/
 ├── Services/
 │   ├── ReadingLiveActivityService.swift  # Live Activity lifecycle & state management
 │   ├── WidgetDataSyncService.swift       # Shared App Group payload & widget reload engine
-│   ├── OpenLibraryAPI.swift              # Primary book search & ISBN lookup
-│   └── GoogleBooksAPI.swift              # Fallback book metadata provider
+│   ├── BackendBookAPI.swift              # Dedicated catalog & sync REST client
+│   └── LibrarySyncService.swift          # Offline-first bi-directional sync engine
 KitaplarimWidgetExtension/
 ├── CurrentlyReadingWidget.swift          # Home Screen interactive widget
 ├── ReadingSessionLiveActivity.swift      # Dynamic Island & Lock Screen ActivityKit view
@@ -45,8 +45,8 @@ KitaplarimTests/                          # Unit & integration test suites
 
 | API | Usage | Key Required |
 |-----|-------|-------------|
-| [Open Library](https://openlibrary.org/developers/api) | Primary search + ISBN barcode lookup | No |
-| [Google Books](https://developers.google.com/books) | Fallback when Open Library returns 0 results | Yes (free) |
+| Local Backend API | Primary catalog search, fuzzy matching & ISBN lookup | No |
+| Local Backend Sync | Offline-first two-way cloud sync (/api/v1/sync) | No |
 
 **Fallback strategy:** Queries Open Library first. If no results are found, it queries Google Books automatically to maximize coverage for Turkish and indie releases.
 
@@ -63,6 +63,6 @@ Fully localized in **English** and **Turkish** via `Localizable.xcstrings`.
 
 ## Setup
 
-1. (Optional) Get a free Google Books API key from [Google Cloud Console](https://console.cloud.google.com) and add it to `GoogleBooksAPI.swift`.
+1. Ensure the local .NET backend (`KitaplarimBackend`) is running.
 2. Open `Kitaplarim.xcodeproj` in Xcode and select your Development Team for signing & capabilities.
 3. Build and run the `Kitaplarim` scheme on simulator or physical device.

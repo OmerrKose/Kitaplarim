@@ -12,7 +12,10 @@ import SwiftData
 
 struct BookDetailView: View {
     @Bindable var book: Book
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
     @Query(sort: \LibraryList.name) private var allLists: [LibraryList]
+    @Query private var allBooks: [Book]
 
     private enum ActiveSheet: Identifiable {
         case edit
@@ -36,6 +39,7 @@ struct BookDetailView: View {
 
     @State private var activeSheet: ActiveSheet? = nil
     @State private var isDescriptionExpanded = false
+    @State private var showDeleteConfirmation = false
     var body: some View {
         ScrollView {
             VStack(spacing: AppSpacing.lg) {
@@ -88,6 +92,10 @@ struct BookDetailView: View {
                         .padding(.horizontal, AppSpacing.screenHorizontal)
                 }
 
+                // 9. Danger Zone: Delete Book Button
+                deleteButton
+                    .padding(.horizontal, AppSpacing.screenHorizontal)
+                    .padding(.top, AppSpacing.xs)
                 Spacer(minLength: AppSpacing.lg)
             }
             .padding(.bottom, AppSpacing.md)
@@ -105,6 +113,16 @@ struct BookDetailView: View {
 
                 Button("Düzenle") {
                     activeSheet = .edit
+                }
+
+                Menu {
+                    Button(role: .destructive) {
+                        showDeleteConfirmation = true
+                    } label: {
+                        Label("Kitaplıktan Sil", systemImage: "trash")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
                 }
             }
         }
@@ -142,9 +160,20 @@ struct BookDetailView: View {
                 }
             }
         }
+        .confirmationDialog(
+            "Bu kitabı kütüphanenizden silmek istediğinize emin misiniz?",
+            isPresented: $showDeleteConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Kitabı Sil", role: .destructive) {
+                deleteBook()
+            }
+            Button("Vazgeç", role: .cancel) { }
+        } message: {
+            Text("\"\(book.title)\" kalıcı olarak silinecek. Bu işlem geri alınamaz.")
+        }
         .logViewAppearance("BookDetailView")
     }
-
     // MARK: - Lists Section
     private var listsSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
@@ -226,6 +255,38 @@ struct BookDetailView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: - Delete Action & UI
+    private var deleteButton: some View {
+        Button(role: .destructive) {
+            showDeleteConfirmation = true
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "trash")
+                Text("Kitaplığımdan Sil")
+            }
+            .font(AppTypography.subheadline.weight(.semibold))
+            .foregroundStyle(AppColors.destructive)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 14)
+            .background(AppColors.destructive.opacity(0.10))
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func deleteBook() {
+        HapticManager.notification(.warning)
+        LibrarySyncService.shared.recordDeletion(bookId: book.id)
+        let remainingBooks = allBooks.filter { $0.id != book.id }
+        modelContext.delete(book)
+        try? modelContext.save()
+        WidgetDataSyncService.shared.syncImmediately(books: remainingBooks)
+        Task {
+            await LibrarySyncService.shared.sync(books: remainingBooks, context: modelContext)
+        }
+        dismiss()
     }
 }
 

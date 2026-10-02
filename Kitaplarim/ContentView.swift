@@ -17,6 +17,7 @@ enum AppTab: Int, Hashable {
 
 struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.modelContext) private var modelContext
     @AppStorage("selectedTab") var selectedTab: AppTab = .library
     @AppStorage("appColorScheme") private var colorSchemeRaw: String = "system"
     @Query private var allBooks: [Book]
@@ -63,7 +64,7 @@ struct ContentView: View {
             WidgetDataSyncService.shared.reconcileFromWidget(books: allBooks)
             WidgetDataSyncService.shared.sync(books: allBooks)
             Task {
-                await LibrarySyncService.shared.sync(books: allBooks)
+                await LibrarySyncService.shared.sync(books: allBooks, context: modelContext)
             }
         }
         .onChange(of: scenePhase) { _, newPhase in
@@ -71,7 +72,7 @@ struct ContentView: View {
                 WidgetDataSyncService.shared.reconcileFromWidget(books: allBooks)
                 WidgetDataSyncService.shared.sync(books: allBooks)
                 Task {
-                    await LibrarySyncService.shared.sync(books: allBooks)
+                    await LibrarySyncService.shared.sync(books: allBooks, context: modelContext)
                 }
             } else if newPhase == .background || newPhase == .inactive {
                 WidgetDataSyncService.shared.syncImmediately(books: allBooks)
@@ -80,7 +81,7 @@ struct ContentView: View {
         .onChange(of: allBooks.widgetFingerprint) { _, _ in
             WidgetDataSyncService.shared.sync(books: allBooks)
             Task {
-                await LibrarySyncService.shared.sync(books: allBooks)
+                await LibrarySyncService.shared.sync(books: allBooks, context: modelContext)
             }
         }
         .logViewAppearance("ContentView")
