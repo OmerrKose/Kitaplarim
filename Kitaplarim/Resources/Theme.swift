@@ -8,38 +8,46 @@
 import SwiftUI
 
 // MARK: - AppColors
-/// Semantic palette designed for calm, premium personal library aesthetic with full Light/Dark mode support.
+/// Semantic palette designed for a warm, literary Old Bookshop / Library Card aesthetic.
 enum AppColors {
-    // Primary Brand & Accent
-    static let primary = Color.indigo
-    static let primaryLight = Color.indigo.opacity(0.12)
+    // Primary Brand & Accent (Burgundy)
+    static let primary = Color.dynamic(light: Color(hex: "#7A2632", fallback: .red), dark: Color(hex: "#C9727C", fallback: .pink))
+    static let onPrimary = Color.dynamic(light: .white, dark: Color(hex: "#1A1714", fallback: .black))
+    static let primaryLight = primary.opacity(0.12)
     static let secondary = Color(uiColor: .secondaryLabel)
-    static let accent = Color.indigo
+    static let accent = primary
 
-    // Canvas & Surfaces (System-adaptive)
-    static let background = Color(uiColor: .systemGroupedBackground)
-    static let groupedBackground = Color(uiColor: .systemGroupedBackground)
-    static let surface = Color(uiColor: .secondarySystemGroupedBackground)
-    static let card = Color(uiColor: .secondarySystemGroupedBackground)
-    static let cardBackground = Color(uiColor: .secondarySystemGroupedBackground)
-    static let secondarySurface = Color(uiColor: .tertiarySystemGroupedBackground)
+    // Canvas & Surfaces (Warm Paper)
+    static let background = Color.dynamic(light: Color(hex: "#FBF8F2", fallback: .white), dark: Color(hex: "#1A1714", fallback: .black))
+    static let groupedBackground = background
+    static let surface = Color.dynamic(light: Color(hex: "#F3EEE3", fallback: .white), dark: Color(hex: "#24201C", fallback: .black))
+    static let card = surface
+    static let cardBackground = surface
+    static let secondarySurface = Color.dynamic(light: Color(hex: "#EAE3D5", fallback: .gray), dark: Color(hex: "#2E2A25", fallback: .gray))
+    static let border = Color.dynamic(light: Color(hex: "#E2DACB", fallback: .gray), dark: Color(hex: "#3A342E", fallback: .gray))
 
     // Typography Labels
-    static let textPrimary = Color(uiColor: .label)
-    static let textSecondary = Color(uiColor: .secondaryLabel)
-    static let textTertiary = Color(uiColor: .tertiaryLabel)
+    static let textPrimary = Color.dynamic(light: Color(hex: "#2B2520", fallback: .black), dark: Color(hex: "#EDE6DA", fallback: .white))
+    static let textSecondary = Color.dynamic(light: Color(hex: "#6B6258", fallback: .gray), dark: Color(hex: "#A89E92", fallback: .gray))
+    static let textTertiary = Color.dynamic(light: Color(hex: "#948B7E", fallback: .gray), dark: Color(hex: "#7A7268", fallback: .gray))
     static let primaryText = textPrimary
     static let secondaryText = textSecondary
     static let tertiaryText = textTertiary
 
-    // Semantic Status Colors
-    static let success = Color.green
-    static let warning = Color.orange
+    // Reading Status Semantic Colors
+    static let statusWantToRead = Color.dynamic(light: Color(hex: "#4E6478", fallback: .gray), dark: Color(hex: "#9AA8B8", fallback: .gray))
+    static let statusReading = Color.dynamic(light: Color(hex: "#946018", fallback: .orange), dark: Color(hex: "#D9A04A", fallback: .yellow))
+    static let statusRead = Color.dynamic(light: Color(hex: "#4D6B4A", fallback: .green), dark: Color(hex: "#8FAF89", fallback: .green))
+    static let statusDidNotFinish = Color.dynamic(light: Color(hex: "#7B4F6A", fallback: .purple), dark: Color(hex: "#C08AAA", fallback: .purple))
+
+    // Status fallbacks
+    static let success = statusRead
+    static let warning = statusReading
     static let destructive = Color.red
-    static let info = Color.blue
+    static let info = statusWantToRead
 
     // Dividers & Fills
-    static let separator = Color(uiColor: .separator)
+    static let separator = border
     static let tertiaryFill = Color(uiColor: .tertiarySystemFill)
     static let quaternaryFill = Color(uiColor: .quaternarySystemFill)
 }
@@ -89,22 +97,21 @@ enum AppSpacing {
 }
 
 // MARK: - AppRadius
-/// Continuous corner radius constants for consistent curved shapes.
 enum AppRadius {
-    static let small: CGFloat = 8
-    static let medium: CGFloat = 12
-    static let large: CGFloat = 16
-    static let extraLarge: CGFloat = 20
+    static let small: CGFloat = 4
+    static let medium: CGFloat = 6
+    static let large: CGFloat = 8
+    static let extraLarge: CGFloat = 10
     static let capsule: CGFloat = 9999
 
-    // Aliases & Semantic values
-    static let xs: CGFloat = 6
-    static let sm: CGFloat = 8
-    static let md: CGFloat = 12
-    static let lg: CGFloat = 16
-    static let xl: CGFloat = 24
-    static let card: CGFloat = 16
-    static let badge: CGFloat = 9999
+    static let xs: CGFloat = 3
+    static let sm: CGFloat = 4
+    static let md: CGFloat = 6
+    static let lg: CGFloat = 8
+    static let xl: CGFloat = 10
+    static let card: CGFloat = 6
+    static let button: CGFloat = 6
+    static let badge: CGFloat = 2
 }
 
 // MARK: - AppShadow
@@ -144,5 +151,43 @@ enum AppAnimation {
 extension View {
     func appShadow(_ config: AppShadow.Config) -> some View {
         shadow(color: config.color, radius: config.radius, x: config.x, y: config.y)
+    }
+}
+
+// MARK: - ThemeManager
+enum ThemeManager {
+    @MainActor
+    static func applyTheme(_ schemeRaw: String) {
+        let style: UIUserInterfaceStyle
+        switch schemeRaw {
+        case "light":
+            style = .light
+        case "dark":
+            style = .dark
+        default:
+            style = .unspecified
+        }
+
+        for scene in UIApplication.shared.connectedScenes {
+            guard let windowScene = scene as? UIWindowScene else { continue }
+            for window in windowScene.windows {
+                window.overrideUserInterfaceStyle = style
+                if let root = window.rootViewController {
+                    updateControllerHierarchy(root, style: style)
+                }
+            }
+        }
+    }
+
+    @MainActor
+    private static func updateControllerHierarchy(_ vc: UIViewController, style: UIUserInterfaceStyle) {
+        vc.overrideUserInterfaceStyle = style
+        vc.setNeedsStatusBarAppearanceUpdate()
+        for child in vc.children {
+            updateControllerHierarchy(child, style: style)
+        }
+        if let presented = vc.presentedViewController {
+            updateControllerHierarchy(presented, style: style)
+        }
     }
 }

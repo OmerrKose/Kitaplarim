@@ -68,23 +68,24 @@ struct BadgeItemCell: View {
             VStack(spacing: 8) {
                 ZStack {
                     Circle()
-                        .fill(
-                            badge.isUnlocked
-                                ? LinearGradient(colors: [.amber, .orange], startPoint: .topLeading, endPoint: .bottomTrailing)
-                                : LinearGradient(colors: [Color(.systemGray5), Color(.systemGray4)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                        )
+                        .fill(badge.isUnlocked ? AppColors.primary.opacity(0.12) : AppColors.secondarySurface)
                         .frame(width: 56, height: 56)
+                        .overlay(
+                            Circle()
+                                .stroke(badge.isUnlocked ? AppColors.primary : AppColors.border, style: StrokeStyle(lineWidth: 1.5, dash: badge.isUnlocked ? [] : [4, 3]))
+                        )
 
                     Image(systemName: badge.iconName)
-                        .font(.system(size: 24, weight: .semibold))
-                        .foregroundStyle(badge.isUnlocked ? .white : Color(.systemGray))
+                        .font(.system(size: 22, weight: .medium))
+                        .foregroundStyle(badge.isUnlocked ? AppColors.primary : AppColors.textTertiary)
 
                     if !badge.isUnlocked {
                         Image(systemName: "lock.fill")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(.white)
-                            .padding(4)
-                            .background(Circle().fill(Color.black.opacity(0.6)))
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(AppColors.textSecondary)
+                            .padding(3)
+                            .background(Circle().fill(AppColors.surface))
+                            .overlay(Circle().stroke(AppColors.border, lineWidth: 0.5))
                             .offset(x: 18, y: 18)
                     }
                 }

@@ -136,16 +136,12 @@ final class StatisticsViewModel {
         let booksForGenres = yearBooks.isEmpty ? readList : yearBooks
         var categoryMap = [String: [Book]]()
         for book in booksForGenres {
-            let categories = book.safeCategories.isEmpty ? (book.genre != nil ? [book.genre!] : []) : book.safeCategories
+            let categories = !book.safeCategories.isEmpty ? book.safeCategories : (book.genre.map { [$0] } ?? [])
             for category in categories {
                 let trimmed = category.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !trimmed.isEmpty {
-                    if categoryMap[trimmed] == nil {
-                        categoryMap[trimmed] = []
-                    }
-                    if !categoryMap[trimmed]!.contains(where: { $0.id == book.id }) {
-                        categoryMap[trimmed]!.append(book)
-                    }
+                guard !trimmed.isEmpty else { continue }
+                if !(categoryMap[trimmed]?.contains(where: { $0.id == book.id }) ?? false) {
+                    categoryMap[trimmed, default: []].append(book)
                 }
             }
         }

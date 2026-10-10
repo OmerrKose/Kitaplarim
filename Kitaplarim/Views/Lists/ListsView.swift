@@ -63,6 +63,8 @@ struct ListsView: View {
                         viewModel.toggleGridMode()
                     } label: {
                         Image(systemName: viewModel.isGridMode ? "list.bullet" : "square.grid.3x3")
+                            .font(.system(size: 17))
+                            .foregroundStyle(AppColors.primary)
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
@@ -70,6 +72,8 @@ struct ListsView: View {
                         viewModel.showCreateAlert = true
                     } label: {
                         Image(systemName: "plus")
+                            .font(.system(size: 17))
+                            .foregroundStyle(AppColors.primary)
                     }
                 }
             }

@@ -130,13 +130,10 @@ struct ReadingSessionSheet: View {
                                         .font(.headline)
                                 }
                                 .frame(maxWidth: .infinity)
-                                .frame(height: 54)
-                                .background(
-                                    LinearGradient(colors: [.green, Color(hex: "059669") ?? .green], startPoint: .topLeading, endPoint: .bottomTrailing)
-                                )
-                                .foregroundStyle(.white)
-                                .clipShape(RoundedRectangle(cornerRadius: 16))
-                                .shadow(color: .green.opacity(0.3), radius: 8, x: 0, y: 4)
+                                .frame(height: 52)
+                                .background(AppColors.primary)
+                                .foregroundStyle(AppColors.onPrimary)
+                                .clipShape(RoundedRectangle(cornerRadius: AppRadius.button))
                             }
                             .buttonStyle(.plain)
                         }

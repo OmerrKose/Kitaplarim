@@ -25,7 +25,5 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
-	<key>NSLocalNetworkUsageDescription</key>
-	<string>Yerel kitap kataloğu sunucusuna bağlanmak için yerel ağ izni gereklidir.</string>
 </dict>
 </plist>

@@ -54,9 +54,6 @@ struct LibraryDashboardView: View {
                     if showHomeQuoteCard && !allQuotes.isEmpty {
                         featuredQuoteCard
                     }
-
-                case .categoryLibrary:
-                    EmptyView()
                 }
             }
         }

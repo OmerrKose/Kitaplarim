@@ -41,13 +41,7 @@ struct StatDetailView: View {
     }
 
     private var color: Color {
-        switch status {
-        case .read:         return .green
-        case .reading:      return .blue
-        case .wantToRead:   return .orange
-        case .didNotFinish: return .purple
-        case nil:           return .indigo
-        }
+        status?.color ?? AppColors.primary
     }
 
     var body: some View {

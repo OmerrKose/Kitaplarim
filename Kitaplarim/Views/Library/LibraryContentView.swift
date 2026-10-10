@@ -46,7 +46,7 @@ struct LibraryContentView: View {
 
     // MARK: - List Mode
     private var scrollListView: some View {
-        VStack(spacing: 0) {
+        LazyVStack(spacing: 0) {
             ForEach(Array(filteredBooks.enumerated()), id: \.element.id) { index, book in
                 Button {
                     onSelect(book)
@@ -122,7 +122,7 @@ struct LibraryContentView: View {
     // MARK: - Grouped View
     private var groupedSectionsView: some View {
         let groups = computeGroupedData()
-        return VStack(spacing: AppSpacing.md) {
+        return LazyVStack(spacing: AppSpacing.md) {
             ForEach(groups, id: \.title) { group in
                 VStack(alignment: .leading, spacing: 0) {
                     HStack {

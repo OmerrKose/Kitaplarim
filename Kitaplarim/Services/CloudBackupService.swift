@@ -182,6 +182,7 @@ final class CloudBackupService {
                 quotes: quoteItems,
                 sessions: sessionItems,
                 listNames: listNames,
+                thumbnailURL: book.thumbnailURL?.absoluteString,
                 coverImageBase64: book.coverImageData?.base64EncodedString()
             )
         }
@@ -248,8 +249,12 @@ final class CloudBackupService {
         // 1. Fetch existing to avoid duplicates
         let existingDescriptor = FetchDescriptor<Book>()
         let existingBooks = (try? modelContext.fetch(existingDescriptor)) ?? []
-        let existingTitles = Set(existingBooks.map { $0.title.lowercased().trimmingCharacters(in: .whitespaces) })
-        let existingISBNs = Set(existingBooks.compactMap { $0.isbn })
+        let existingSignatures = Set(existingBooks.map {
+            let t = $0.title.lowercased().trimmingCharacters(in: .whitespaces)
+            let a = ($0.authors.first ?? "").lowercased().trimmingCharacters(in: .whitespaces)
+            return "\(t)|\(a)"
+        })
+        let existingISBNs = Set(existingBooks.compactMap { $0.isbn?.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty })
 
         let listDescriptor = FetchDescriptor<LibraryList>()
         let existingLists = (try? modelContext.fetch(listDescriptor)) ?? []
@@ -276,9 +281,15 @@ final class CloudBackupService {
 
         var booksAdded = 0
         for bItem in backup.books {
-            let normalized = bItem.title.lowercased().trimmingCharacters(in: .whitespaces)
-            if existingTitles.contains(normalized) { continue }
-            if let isbn = bItem.isbn, existingISBNs.contains(isbn) { continue }
+            let t = bItem.title.lowercased().trimmingCharacters(in: .whitespaces)
+            let a = (bItem.authors.first ?? "").lowercased().trimmingCharacters(in: .whitespaces)
+            let sig = "\(t)|\(a)"
+            if let isbn = bItem.isbn?.trimmingCharacters(in: .whitespaces), !isbn.isEmpty, existingISBNs.contains(isbn) {
+                continue
+            }
+            if existingSignatures.contains(sig) {
+                continue
+            }
 
             let status = ReadingStatus(rawValue: bItem.statusRaw) ?? .wantToRead
             let newBook = Book(

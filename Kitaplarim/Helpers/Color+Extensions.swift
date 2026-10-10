@@ -19,6 +19,19 @@ extension Color {
         self.init(red: r, green: g, blue: b)
     }
 
+    init(hex: String, fallback: Color = .gray) {
+        if let parsed = Color(hex: hex) {
+            self = parsed
+        } else {
+            self = fallback
+        }
+    }
+
+    static func dynamic(light: Color, dark: Color) -> Color {
+        Color(UIColor { traitCollection in
+            traitCollection.userInterfaceStyle == .dark ? UIColor(dark) : UIColor(light)
+        })
+    }
     /// Converts SwiftUI Color to Hex string (e.g. "4F46E5")
     func toHex() -> String? {
         guard let components = UIColor(self).cgColor.components, components.count >= 3 else { return nil }

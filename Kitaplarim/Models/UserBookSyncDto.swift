@@ -51,7 +51,7 @@ public struct UserBookSyncDto: Codable, Sendable {
         self.isDeleted = isDeleted
     }
 
-    public init(from book: Book, isDeleted: Bool = false) {
+    init(from book: Book, isDeleted: Bool = false) {
         self.id = book.id.uuidString
         self.title = book.title
         self.authors = book.authors
@@ -63,7 +63,7 @@ public struct UserBookSyncDto: Codable, Sendable {
         self.personalNotes = book.personalNotes
         self.thumbnailURL = book.thumbnailURL?.absoluteString
         self.lastReadDate = book.lastReadDate
-        self.updatedAt = book.lastReadDate ?? book.addedDate
+        self.updatedAt = book.updatedAt
         self.isDeleted = isDeleted
     }
 

@@ -166,16 +166,21 @@ struct BookSearchView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { dismiss() } label: {
                         Text("Kapat")
-                            .fontWeight(.medium)
+                            .font(.system(size: 17))
+                            .foregroundStyle(AppColors.primary)
                     }
                 }
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button { requestCameraAndOpenScanner() } label: {
                     Image(systemName: "barcode.viewfinder")
+                        .font(.system(size: 17))
+                        .foregroundStyle(AppColors.primary)
                 }
                 Button { showManualEntry = true } label: {
                     Image(systemName: "square.and.pencil")
+                        .font(.system(size: 17))
+                        .foregroundStyle(AppColors.primary)
                 }
             }
         }

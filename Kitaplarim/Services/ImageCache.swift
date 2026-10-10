@@ -100,10 +100,12 @@ actor ImageCache {
     func insert(_ image: UIImage, rawData: Data? = nil, for url: URL) {
         memoryCache.setObject(image, forKey: url.absoluteString as NSString)
         let fileURL = diskURL(for: url)
-        if let rawData {
-            try? rawData.write(to: fileURL)
-        } else if let data = image.jpegData(compressionQuality: 0.85) ?? image.pngData() {
-            try? data.write(to: fileURL)
+        Task.detached(priority: .utility) {
+            if let rawData {
+                try? rawData.write(to: fileURL)
+            } else if let data = image.jpegData(compressionQuality: 0.85) ?? image.pngData() {
+                try? data.write(to: fileURL)
+            }
         }
     }
     

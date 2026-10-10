@@ -11,7 +11,6 @@ import SwiftUI
 enum HomeDashboardSection: String, CaseIterable, Identifiable, Codable {
     case currentlyReading = "currentlyReading"
     case readingGoals = "readingGoals"
-    case categoryLibrary = "categoryLibrary"
     case featuredQuote = "featuredQuote"
 
     var id: String { rawValue }
@@ -20,7 +19,6 @@ enum HomeDashboardSection: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .currentlyReading: return "Şu An Okunanlar"
         case .readingGoals: return "Okuma Hedefi & Sayfa Özeti"
-        case .categoryLibrary: return "Kütüphane Kitapları & Kategoriler"
         case .featuredQuote: return "Öne Çıkan Alıntı"
         }
     }
@@ -29,7 +27,6 @@ enum HomeDashboardSection: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .currentlyReading: return "book.pages.fill"
         case .readingGoals: return "chart.bar.fill"
-        case .categoryLibrary: return "books.vertical.fill"
         case .featuredQuote: return "quote.opening"
         }
     }
@@ -41,7 +38,6 @@ struct CustomizeDashboardSheetView: View {
     @AppStorage("profileName") private var profileName: String = "Kitaplığım"
     @AppStorage("showHomeReadingHero") private var showHomeReadingHero: Bool = true
     @AppStorage("showHomeGoalCard") private var showHomeGoalCard: Bool = false
-    @AppStorage("showHomeCategoryLibrary") private var showHomeCategoryLibrary: Bool = true
     @AppStorage("showHomeQuoteCard") private var showHomeQuoteCard: Bool = false
     @AppStorage("homeSectionOrderJson") private var sectionOrderJson: String = ""
 
@@ -135,7 +131,6 @@ struct CustomizeDashboardSheetView: View {
             sections = HomeDashboardSection.allCases
             showHomeReadingHero = true
             showHomeGoalCard = false
-            showHomeCategoryLibrary = true
             showHomeQuoteCard = false
             saveSections()
         }
@@ -148,8 +143,6 @@ struct CustomizeDashboardSheetView: View {
             return $showHomeReadingHero
         case .readingGoals:
             return $showHomeGoalCard
-        case .categoryLibrary:
-            return $showHomeCategoryLibrary
         case .featuredQuote:
             return $showHomeQuoteCard
         }

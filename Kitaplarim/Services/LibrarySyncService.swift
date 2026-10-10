@@ -113,7 +113,7 @@ public final class LibrarySyncService {
     }
 
     /// Performs sync with the backend. Safe to call anytime; if offline, marks as pending.
-    public func sync(books: [Book], context: ModelContext? = nil) async {
+    func sync(books: [Book], context: ModelContext? = nil) async {
         guard !isSyncInProgress else { return }
 
         guard isOnline else {
@@ -138,7 +138,12 @@ public final class LibrarySyncService {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.timeoutInterval = 10
 
-            var changes = books.map { UserBookSyncDto(from: $0) }
+            let lastSync = lastSyncedAt
+            let booksToSend = books.filter { book in
+                guard let lastSync else { return true }
+                return book.updatedAt > lastSync
+            }
+            var changes = booksToSend.map { UserBookSyncDto(from: $0) }
             let tombstoneIds = pendingDeletedIds
             for deletedId in tombstoneIds {
                 if let uuid = UUID(uuidString: deletedId) {

@@ -10,6 +10,8 @@ import SwiftData
 
 @main
 struct KitaplarimApp: App {
+    @AppStorage("appColorScheme") private var colorSchemeRaw: String = "system"
+
     var sharedModelContainer: ModelContainer = {
         // Ensure Application Support directory exists before CoreData/SwiftData initialization to eliminate stat errno 2 warnings
         let fileManager = FileManager.default
@@ -29,6 +31,10 @@ struct KitaplarimApp: App {
         do {
             return try ModelContainer(for: schema, configurations: [modelConfiguration])
         } catch {
+            let inMemoryConfig = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+            if let fallback = try? ModelContainer(for: schema, configurations: [inMemoryConfig]) {
+                return fallback
+            }
             fatalError("Could not create ModelContainer: \(error)")
         }
     }()
@@ -36,7 +42,12 @@ struct KitaplarimApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .onAppear {
+                    ThemeManager.applyTheme(colorSchemeRaw)
+                }
+                .onChange(of: colorSchemeRaw) { _, newVal in
+                    ThemeManager.applyTheme(newVal)
+                }
         }
-        .modelContainer(sharedModelContainer)
     }
 }

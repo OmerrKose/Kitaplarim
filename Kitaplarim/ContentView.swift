@@ -11,7 +11,7 @@ import SwiftData
 enum AppTab: Int, Hashable {
     case library = 0
     case lists = 1
-    case settings = 2
+    case reading = 2
     case search = 3
 }
 
@@ -23,32 +23,26 @@ struct ContentView: View {
     @Query private var allBooks: [Book]
     @State private var deepLinkedBook: Book?
     @State private var showAnalyticsSheet = false
-    private var preferredColorScheme: ColorScheme? {
-        switch colorSchemeRaw {
-        case "light": return .light
-        case "dark":  return .dark
-        default:      return nil
-        }
-    }
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            Tab("Library", systemImage: "books.vertical", value: AppTab.library) {
+            Tab("Kitaplık", systemImage: "books.vertical.fill", value: AppTab.library) {
                 LibraryView()
             }
-            Tab("Lists", systemImage: "list.bullet.rectangle", value: AppTab.lists) {
+            Tab("Listeler", systemImage: "list.bullet.rectangle", value: AppTab.lists) {
                 ListsView()
             }
-            Tab("Settings", systemImage: "gearshape", value: AppTab.settings) {
-                SettingsView()
+            Tab("Okuma", systemImage: "chart.bar.fill", value: AppTab.reading) {
+                NavigationStack {
+                    ReadingGoalsDashboardView()
+                }
             }
-            Tab("Search", systemImage: "magnifyingglass", value: AppTab.search, role: .search) {
+            Tab("Ara", systemImage: "magnifyingglass", value: AppTab.search, role: .search) {
                 NavigationStack {
                     BookSearchView()
                 }
             }
         }
-        .preferredColorScheme(preferredColorScheme)
         .sheet(item: $deepLinkedBook) { book in
             NavigationStack {
                 BookDetailView(book: book)

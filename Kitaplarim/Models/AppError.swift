@@ -26,7 +26,7 @@ enum AppError: LocalizedError {
         case .decodingFailed:       return "Veri çözümlenemedi."
         case .httpError(let code):
             switch code {
-            case 403: return "Google Books API kota sınırına ulaşıldı (HTTP 403). Manuel arama deneyin."
+            case 403: return "Kitap arama servisi erişim kotası veya engeli (HTTP 403). Lütfen manuel arama deneyin."
             case 429: return "Çok fazla istek gönderildi, biraz bekleyin (HTTP 429)."
             case 500...599: return "Sunucu hatası (HTTP \(code)). Lütfen tekrar deneyin."
             default: return "HTTP Hata \(code). Lütfen tekrar deneyin."

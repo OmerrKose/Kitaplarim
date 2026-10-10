@@ -13,14 +13,23 @@ struct LibraryView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Book.addedDate, order: .reverse) private var books: [Book]
     @AppStorage("profileName") private var profileName: String = "Kitaplığım"
+    @AppStorage("profileAvatarBase64") private var profileAvatarBase64: String = ""
+    @AppStorage("profileIconName") private var profileIconName: String = "books.vertical.fill"
     @AppStorage("readingGoal2026") private var readingGoal: Int = 20
+    @AppStorage("appColorScheme") private var colorSchemeRaw: String = "system"
 
-    // Dashboard Customization Toggles
-    @AppStorage("showHomeCategoryLibrary") private var showHomeCategoryLibrary: Bool = true
-
+    private var preferredColorScheme: ColorScheme? {
+        switch colorSchemeRaw {
+        case "light": return .light
+        case "dark":  return .dark
+        default:      return nil
+        }
+    }
     @State private var viewModel = LibraryViewModel()
     @State private var statsVM = StatisticsViewModel()
     @State private var scannerVM = ScannerViewModel()
+    @State private var syncService = LibrarySyncService.shared
+    @State private var toast: ToastMessage? = nil
 
     // Sheet States
     @State private var showSearchSheet = false
@@ -30,7 +39,7 @@ struct LibraryView: View {
     @State private var showCameraDeniedAlert = false
     @State private var showCustomizeSheet = false
     @State private var showDetailedAnalytics = false
-
+    @State private var showSettingsSheet = false
     // Quick session sheet
     @State private var activeReadingBookForSession: Book? = nil
 
@@ -71,6 +80,25 @@ struct LibraryView: View {
                 BookFormView(book: book)
             }
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        showSettingsSheet = true
+                    } label: {
+                        if let data = Data(base64Encoded: profileAvatarBase64), let img = UIImage(data: data) {
+                            Image(uiImage: img)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 26, height: 26)
+                                .clipShape(Circle())
+                                .overlay(Circle().stroke(AppColors.border, lineWidth: 1))
+                        } else {
+                            Image(systemName: profileIconName.isEmpty ? "gearshape" : profileIconName)
+                                .font(.system(size: 17))
+                                .foregroundStyle(AppColors.primary)
+                        }
+                    }
+                    .accessibilityLabel("Profil ve Ayarlar")
+                }
                 toolbarTrailingContent
             }
             .sheet(isPresented: $showSearchSheet) {
@@ -85,6 +113,9 @@ struct LibraryView: View {
             .sheet(isPresented: $showManualEntry) { BookFormView() }
             .sheet(isPresented: $showCustomizeSheet) { CustomizeDashboardSheetView() }
             .sheet(isPresented: $showDetailedAnalytics) { DetailedAnalyticsSheet() }
+            .sheet(isPresented: $showSettingsSheet) {
+                SettingsView()
+            }
             .sheet(item: $activeReadingBookForSession) { book in
                 ReadingSessionSheet(book: book)
             }
@@ -96,6 +127,12 @@ struct LibraryView: View {
                 statsVM.update(from: books)
             }
             .logViewAppearance("LibraryView")
+            .toast($toast)
+            .onChange(of: syncService.status) { _, newStatus in
+                if case .error(let msg) = newStatus {
+                    toast = ToastMessage(message: msg, type: .error)
+                }
+            }
         }
     }
 
@@ -363,7 +400,8 @@ struct LibraryView: View {
             } label: {
                 let isModified = viewModel.isFiltered || viewModel.groupingMode != .all
                 Image(systemName: isModified ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
-                    .foregroundStyle(isModified ? AnyShapeStyle(AppColors.primary) : AnyShapeStyle(AppColors.textPrimary))
+                    .foregroundStyle(AppColors.primary)
+                    .opacity(isModified ? 1.0 : 0.7)
             }
 
             // Add Book Menu
@@ -379,6 +417,7 @@ struct LibraryView: View {
                 }
             } label: {
                 Image(systemName: "plus")
+                    .foregroundStyle(AppColors.primary)
             }
         }
     }

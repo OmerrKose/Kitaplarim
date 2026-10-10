@@ -21,10 +21,10 @@ extension ReadingStatus {
     /// Durum rengi
     var color: Color {
         switch self {
-        case .wantToRead:   return .orange
-        case .reading:      return .blue
-        case .read:         return .green
-        case .didNotFinish: return .purple
+        case .wantToRead:   return AppColors.statusWantToRead
+        case .reading:      return AppColors.statusReading
+        case .read:         return AppColors.statusRead
+        case .didNotFinish: return AppColors.statusDidNotFinish
         }
     }
 

@@ -25,6 +25,9 @@
         }
       }
     },
+    "\"%@\" kalıcı olarak silinecek. Bu işlem geri alınamaz." : {
+
+    },
     "\"%@\" kütüphanenizde zaten mevcut. Tekrar eklemek istiyor musunuz?" : {
 
     },
@@ -444,6 +447,12 @@
       }
     },
     "Arama yaparak, barkod tarayarak veya elle kütüphanenize ilk kitabınızı ekleyebilirsiniz." : {
+
+    },
+    "Arama Yapılıyor..." : {
+
+    },
+    "Aramanın başlaması için en az 3 karakter girmelisiniz." : {
 
     },
     "Are you sure you want to delete your entire library? This action cannot be undone." : {
@@ -1127,6 +1136,9 @@
     "Kitaplığıma Kaydet" : {
 
     },
+    "Kitaplığımdan Sil" : {
+
+    },
     "Kitaplıkta Mevcut" : {
 
     },
@@ -1802,6 +1814,9 @@
           }
         }
       }
+    },
+    "Senkronizasyon" : {
+
     },
     "Seri Tarama Aktif" : {
 

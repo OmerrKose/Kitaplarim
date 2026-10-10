@@ -48,6 +48,7 @@ final class Book {
     var currentPage: Int?      // for reading progress
     var manualSortOrder: Int?  // user-defined drag-and-drop order (nil = use addedDate)
     var lastReadDate: Date?    // tracks most recent reading activity timestamp
+    var updatedAt: Date = Date() // tracks latest modification timestamp for sync
     // Status
     var status: ReadingStatus
 
@@ -142,7 +143,8 @@ final class Book {
         quotes: [BookQuote]? = nil,
         currentPage: Int? = nil,
         manualSortOrder: Int? = nil,
-        lastReadDate: Date? = nil
+        lastReadDate: Date? = nil,
+        updatedAt: Date = Date()
     ) {
         self.id = id
         self.title = title
@@ -174,6 +176,7 @@ final class Book {
         self.currentPage = currentPage
         self.manualSortOrder = manualSortOrder
         self.lastReadDate = lastReadDate
+        self.updatedAt = updatedAt
     }
 }
 

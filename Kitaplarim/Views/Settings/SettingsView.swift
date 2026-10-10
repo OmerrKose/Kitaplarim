@@ -52,6 +52,13 @@ struct SettingsView: View {
         Color.named(profileIconColorName) ?? .indigo
     }
 
+    private var preferredColorScheme: ColorScheme? {
+        switch colorSchemeRaw {
+        case "light": return .light
+        case "dark":  return .dark
+        default:      return nil
+        }
+    }
     var body: some View {
         NavigationStack {
             List {
@@ -373,6 +380,12 @@ struct SettingsView: View {
             }
             .toast($toast)
         }
+        .onAppear {
+            ThemeManager.applyTheme(colorSchemeRaw)
+        }
+        .onChange(of: colorSchemeRaw) { _, newVal in
+            ThemeManager.applyTheme(newVal)
+        }
     }
 
     // MARK: - Commit name edit
@@ -433,6 +446,7 @@ struct SettingsView: View {
         Button {
             withAnimation(.easeInOut(duration: 0.2)) {
                 colorSchemeRaw = id
+                ThemeManager.applyTheme(id)
             }
         } label: {
             VStack(spacing: 6) {
