@@ -25,8 +25,44 @@ struct ListsView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if viewModel.isGridMode {
+            ZStack {
+                AppColors.background.ignoresSafeArea()
+
+                if lists.isEmpty {
+                    ContentUnavailableView {
+                        Label {
+                            Text("Liste Yok")
+                                .font(AppTypography.title3)
+                                .foregroundStyle(AppColors.textPrimary)
+                        } icon: {
+                            Image(systemName: "list.bullet.rectangle.portrait")
+                                .font(.system(size: 52))
+                                .foregroundStyle(AppColors.primary.opacity(0.7))
+                        }
+                    } description: {
+                        Text("Kütüphaneni düzenlemek için liste oluştur.")
+                            .font(AppTypography.subheadline)
+                            .foregroundStyle(AppColors.textSecondary)
+                    } actions: {
+                        Button {
+                            viewModel.showCreateAlert = true
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "plus")
+                                Text("Liste Oluştur")
+                            }
+                            .font(.system(size: 15, weight: .semibold))
+                            .padding(.horizontal, 20)
+                            .padding(.vertical, 10)
+                            .background(AppColors.primary)
+                            .foregroundStyle(AppColors.onPrimary)
+                            .clipShape(RoundedRectangle(cornerRadius: AppRadius.button))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                } else if viewModel.filteredLists(lists).isEmpty && !viewModel.searchText.isEmpty {
+                    ContentUnavailableView.search(text: viewModel.searchText)
+                } else if viewModel.isGridMode {
                     gridScrollView
                 } else {
                     List {
@@ -34,6 +70,7 @@ struct ListsView: View {
                             NavigationLink(destination: ListDetailView(list: list)) {
                                 ListRow(list: list, highlightText: viewModel.searchText)
                             }
+                            .listRowBackground(AppColors.card)
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                 Button(role: .destructive) {
                                     viewModel.listToDelete = list
@@ -53,6 +90,8 @@ struct ListsView: View {
                             viewModel.moveLists(lists, from: source, to: destination)
                         }
                     }
+                    .scrollContentBackground(.hidden)
+                    .background(Color.clear)
                 }
             }
             .searchable(text: $viewModel.searchText, prompt: "Liste veya kitap ara...")
@@ -103,30 +142,6 @@ struct ListsView: View {
             }
             .sheet(item: $viewModel.listToEdit) { list in
                 EditListView(list: list)
-            }
-            .overlay {
-                if lists.isEmpty {
-                    ContentUnavailableView {
-                        Label {
-                            Text("Liste Yok")
-                        } icon: {
-                            if #available(iOS 17.0, *) {
-                                Image(systemName: "list.bullet.rectangle.portrait")
-                                    .font(.system(size: 56))
-                                    .foregroundStyle(.tertiary)
-                                    .symbolEffect(.wiggle.byLayer, options: .repeating.speed(0.4))
-                            } else {
-                                Image(systemName: "list.bullet.rectangle.portrait")
-                                    .font(.system(size: 56))
-                                    .foregroundStyle(.tertiary)
-                            }
-                        }
-                    } description: {
-                        Text("Kütüphaneni düzenlemek için liste oluştur.")
-                    }
-                } else if viewModel.filteredLists(lists).isEmpty && !viewModel.searchText.isEmpty {
-                    ContentUnavailableView.search(text: viewModel.searchText)
-                }
             }
             .logViewAppearance("ListsView")
         }

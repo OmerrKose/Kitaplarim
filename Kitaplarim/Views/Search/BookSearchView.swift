@@ -117,7 +117,7 @@ struct BookSearchView: View {
                 )
             }
         }
-        .background(Color(.systemGroupedBackground).ignoresSafeArea())
+        .background(AppColors.background.ignoresSafeArea())
         .searchable(
             text: $viewModel.searchText,
             isPresented: $isSearchActive,

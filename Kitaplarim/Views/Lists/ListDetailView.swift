@@ -38,6 +38,7 @@ struct ListDetailView: View {
         List {
             ForEach(filteredBooks) { book in
                 bookRow(book)
+                    .listRowBackground(AppColors.card)
                     .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                         Button(role: .destructive) {
                             removeBook(book)
@@ -62,6 +63,8 @@ struct ListDetailView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(AppColors.background.ignoresSafeArea())
         .overlay {
             if books.isEmpty {
                 ContentUnavailableView {

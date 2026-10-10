@@ -78,8 +78,10 @@ struct ReadingGoalsDashboardView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: AppSpacing.lg) {
+        ZStack {
+            AppColors.background.ignoresSafeArea()
+            ScrollView {
+                VStack(spacing: AppSpacing.lg) {
 
                 // ─── Year Selector Picker ──────────────────────────────────────
                 HStack {
@@ -448,8 +450,8 @@ struct ReadingGoalsDashboardView: View {
 
             }
             .padding(AppSpacing.md)
+            }
         }
-        .background(AppColors.groupedBackground)
         .navigationTitle("Okuma Analizi & Hedefler")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {

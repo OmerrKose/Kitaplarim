@@ -63,14 +63,16 @@ struct LibraryView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if books.isEmpty {
-                    emptyLibraryView
-                } else {
-                    mainScrollView
+            ZStack {
+                AppColors.background.ignoresSafeArea()
+                Group {
+                    if books.isEmpty {
+                        emptyLibraryView
+                    } else {
+                        mainScrollView
+                    }
                 }
             }
-            .background(AppColors.background)
             .searchable(text: $viewModel.searchText, prompt: "Başlık, yazar veya yayınevi ara...")
             .navigationTitle(profileName.isEmpty ? "Kitaplığım" : profileName)
             .navigationDestination(item: $selectedBookForDetail) { book in

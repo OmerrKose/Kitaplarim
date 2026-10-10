@@ -17,15 +17,14 @@ enum AppColors {
     static let secondary = Color(uiColor: .secondaryLabel)
     static let accent = primary
 
-    // Canvas & Surfaces (Warm Paper)
-    static let background = Color.dynamic(light: Color(hex: "#FBF8F2", fallback: .white), dark: Color(hex: "#1A1714", fallback: .black))
+    // Canvas & Surfaces (Warm Paper & Crisp Reading Surfaces)
+    static let background = Color.dynamic(light: Color(hex: "#F9F7F2", fallback: .white), dark: Color(hex: "#151311", fallback: .black))
     static let groupedBackground = background
-    static let surface = Color.dynamic(light: Color(hex: "#F3EEE3", fallback: .white), dark: Color(hex: "#24201C", fallback: .black))
+    static let surface = Color.dynamic(light: Color(hex: "#FFFFFF", fallback: .white), dark: Color(hex: "#1F1C18", fallback: .black))
     static let card = surface
     static let cardBackground = surface
-    static let secondarySurface = Color.dynamic(light: Color(hex: "#EAE3D5", fallback: .gray), dark: Color(hex: "#2E2A25", fallback: .gray))
-    static let border = Color.dynamic(light: Color(hex: "#E2DACB", fallback: .gray), dark: Color(hex: "#3A342E", fallback: .gray))
-
+    static let secondarySurface = Color.dynamic(light: Color(hex: "#F4F0E8", fallback: .gray), dark: Color(hex: "#28241F", fallback: .gray))
+    static let border = Color.dynamic(light: Color(hex: "#E8E2D6", fallback: .gray), dark: Color(hex: "#332D26", fallback: .gray))
     // Typography Labels
     static let textPrimary = Color.dynamic(light: Color(hex: "#2B2520", fallback: .black), dark: Color(hex: "#EDE6DA", fallback: .white))
     static let textSecondary = Color.dynamic(light: Color(hex: "#6B6258", fallback: .gray), dark: Color(hex: "#A89E92", fallback: .gray))

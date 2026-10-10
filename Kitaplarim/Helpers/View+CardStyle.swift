@@ -10,7 +10,7 @@ import SwiftUI
 struct AppCardModifier: ViewModifier {
     var cornerRadius: CGFloat = AppRadius.large
     var padding: CGFloat = AppSpacing.cardPadding
-    var strokeColor: Color = AppColors.separator.opacity(0.35)
+    var strokeColor: Color = AppColors.border
     var backgroundColor: Color = AppColors.card
 
     func body(content: Content) -> some View {
@@ -23,7 +23,7 @@ struct AppCardModifier: ViewModifier {
             )
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .stroke(strokeColor, lineWidth: 0.5)
+                    .stroke(strokeColor, lineWidth: 0.75)
             )
     }
 }
@@ -34,7 +34,7 @@ extension View {
         cornerRadius: CGFloat = AppRadius.large,
         padding: CGFloat = AppSpacing.cardPadding,
         backgroundColor: Color = AppColors.card,
-        strokeColor: Color = AppColors.separator.opacity(0.35)
+        strokeColor: Color = AppColors.border
     ) -> some View {
         self.modifier(AppCardModifier(
             cornerRadius: cornerRadius,
@@ -47,8 +47,8 @@ extension View {
     /// Adds a subtle native border to any continuous rounded rectangle shape
     func appSubtleBorder(
         radius: CGFloat = AppRadius.large,
-        color: Color = AppColors.separator.opacity(0.35),
-        lineWidth: CGFloat = 0.5
+        color: Color = AppColors.border,
+        lineWidth: CGFloat = 0.75
     ) -> some View {
         self.overlay(
             RoundedRectangle(cornerRadius: radius, style: .continuous)
