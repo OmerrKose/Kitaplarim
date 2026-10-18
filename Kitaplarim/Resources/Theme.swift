@@ -67,11 +67,11 @@ enum AppTypography {
     static let captionBold = Font.caption.bold()
     static let captionSmall = Font.caption2
 
-    // Search / Specialized Badges
-    static let scopeTab = Font.system(size: 14, weight: .semibold)
-    static let resultHeader = Font.system(size: 13, weight: .semibold)
-    static let statusBadgeLarge = Font.system(size: 11, weight: .bold)
-    static let statusBadgeSmall = Font.system(size: 9, weight: .bold)
+    // Search / Specialized Badges (Dynamic Type relative)
+    static let scopeTab = Font.subheadline.weight(.semibold)
+    static let resultHeader = Font.footnote.weight(.semibold)
+    static let statusBadgeLarge = Font.caption2.weight(.bold)
+    static let statusBadgeSmall = Font.caption2.weight(.semibold)
 }
 
 /// Backward compatibility alias for AppFonts
@@ -167,26 +167,23 @@ enum ThemeManager {
             style = .unspecified
         }
 
+        let bgUIColor = UIColor(AppColors.background)
+
+        let navAppearance = UINavigationBarAppearance()
+        navAppearance.configureWithTransparentBackground()
+        navAppearance.backgroundColor = .clear
+        navAppearance.backgroundEffect = nil
+        navAppearance.shadowColor = .clear
+        UINavigationBar.appearance().standardAppearance = navAppearance
+        UINavigationBar.appearance().compactAppearance = navAppearance
+        UINavigationBar.appearance().scrollEdgeAppearance = navAppearance
+
         for scene in UIApplication.shared.connectedScenes {
             guard let windowScene = scene as? UIWindowScene else { continue }
             for window in windowScene.windows {
                 window.overrideUserInterfaceStyle = style
-                if let root = window.rootViewController {
-                    updateControllerHierarchy(root, style: style)
-                }
+                window.backgroundColor = bgUIColor
             }
-        }
-    }
-
-    @MainActor
-    private static func updateControllerHierarchy(_ vc: UIViewController, style: UIUserInterfaceStyle) {
-        vc.overrideUserInterfaceStyle = style
-        vc.setNeedsStatusBarAppearanceUpdate()
-        for child in vc.children {
-            updateControllerHierarchy(child, style: style)
-        }
-        if let presented = vc.presentedViewController {
-            updateControllerHierarchy(presented, style: style)
         }
     }
 }

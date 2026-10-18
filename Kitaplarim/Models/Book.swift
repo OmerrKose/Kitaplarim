@@ -96,18 +96,19 @@ final class Book {
     func setProgress(to page: Int) {
         let maxPages = pageCount ?? Int.max
         let clamped = max(0, min(page, maxPages))
+        let now = Date()
         self.currentPage = clamped
-        self.lastReadDate = Date()
+        self.lastReadDate = now
+        self.updatedAt = now
         if let total = pageCount, clamped >= total {
             if self.status != .read {
                 self.status = .read
-                self.finishedDate = Date()
+                self.finishedDate = now
             }
         } else if clamped > 0 && self.status == .wantToRead {
             self.status = .reading
         }
     }
-
     /// Increments reading progress by a delta
     func incrementProgress(by delta: Int) {
         setProgress(to: (currentPage ?? 0) + delta)

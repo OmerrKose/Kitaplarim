@@ -195,6 +195,24 @@ struct ScannerSheetView: View {
         } message: {
             Text("30 saniyedir herhangi bir barkod taranmadı. Taramaya devam etmek istiyor musunuz?")
         }
+        .alert(
+            "Barkod Sorgulanamadı",
+            isPresented: Binding(
+                get: { viewModel.lastError != nil },
+                set: { if !$0 { viewModel.lastError = nil } }
+            )
+        ) {
+            Button("Devam Et") {
+                viewModel.lastError = nil
+                resetInactivityTimer()
+            }
+            Button("Tarayıcıyı Kapat", role: .cancel) {
+                viewModel.lastError = nil
+                handleTimeoutClose()
+            }
+        } message: {
+            Text(viewModel.lastError ?? "Sunucuya bağlanılamadı. Lütfen sunucu bağlantısını kontrol edin.")
+        }
         .logViewAppearance("ScannerSheetView")
     }
 

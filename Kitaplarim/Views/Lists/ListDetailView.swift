@@ -84,7 +84,8 @@ struct ListDetailView: View {
                     placement: .navigationBarDrawer(displayMode: .always),
                     prompt: "Başlık, yazar veya yayınevi ara...")
         .navigationTitle(list.name)
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
+        .transparentNavigationBar()
         .environment(\.editMode, .constant(isManaging ? .active : .inactive))
         .toolbar(content: { listToolbar })
         .sheet(isPresented: $showEditSheet) {

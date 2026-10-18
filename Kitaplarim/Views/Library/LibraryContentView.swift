@@ -45,23 +45,20 @@ struct LibraryContentView: View {
     }
 
     // MARK: - List Mode
+    // MARK: - List Mode (Unified List Container with Spaced Rows)
     private var scrollListView: some View {
         LazyVStack(spacing: 0) {
             ForEach(Array(filteredBooks.enumerated()), id: \.element.id) { index, book in
-                Button {
-                    onSelect(book)
-                } label: {
-                    LibraryBookRow(
-                        book: book,
-                        searchText: searchText,
-                        onQuickIncrement: book.status == .reading ? {
-                            onIncrementProgress(book, 10)
-                        } : nil
-                    )
-                    .padding(.horizontal, AppSpacing.md)
-                    .padding(.vertical, 4)
-                }
-                .buttonStyle(.plain)
+                LibraryBookRow(
+                    book: book,
+                    searchText: searchText,
+                    onSelect: { onSelect(book) },
+                    onQuickIncrement: book.status == .reading ? {
+                        onIncrementProgress(book, 10)
+                    } : nil
+                )
+                .padding(.horizontal, AppSpacing.md)
+                .padding(.vertical, 12)
                 .contextMenu {
                     bookContextMenu(book: book)
                 }
@@ -76,6 +73,7 @@ struct LibraryContentView: View {
         .padding(.vertical, 6)
         .background(AppColors.card)
         .clipShape(RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous))
+        .appSubtleBorder(radius: AppRadius.large)
         .appShadow(AppShadow.subtle)
         .padding(.horizontal, AppSpacing.md)
     }
@@ -140,24 +138,19 @@ struct LibraryContentView: View {
                     Divider().padding(.horizontal, AppSpacing.md)
 
                     ForEach(Array(group.books.enumerated()), id: \.element.id) { index, book in
-                        Button {
-                            onSelect(book)
-                        } label: {
-                            LibraryBookRow(
-                                book: book,
-                                searchText: searchText,
-                                onQuickIncrement: book.status == .reading ? {
-                                    onIncrementProgress(book, 10)
-                                } : nil
-                            )
-                            .padding(.horizontal, AppSpacing.md)
-                            .padding(.vertical, 4)
-                        }
-                        .buttonStyle(.plain)
+                        LibraryBookRow(
+                            book: book,
+                            searchText: searchText,
+                            onSelect: { onSelect(book) },
+                            onQuickIncrement: book.status == .reading ? {
+                                onIncrementProgress(book, 10)
+                            } : nil
+                        )
+                        .padding(.horizontal, AppSpacing.md)
+                        .padding(.vertical, 10)
                         .contextMenu {
                             bookContextMenu(book: book)
                         }
-
                         if index < group.books.count - 1 {
                             Divider()
                                 .padding(.leading, 82)
@@ -188,14 +181,14 @@ struct LibraryContentView: View {
             }
         case .byPublisher:
             for book in filteredBooks {
-                let pub = book.publisher?.trimmingCharacters(in: .whitespaces)
-                let name = (pub == nil || pub!.isEmpty) ? "Belirtilmemiş Yayınevi" : pub!
+                let trimmed = book.publisher?.trimmingCharacters(in: .whitespaces) ?? ""
+                let name = trimmed.isEmpty ? "Belirtilmemiş Yayınevi" : trimmed
                 groups[name, default: []].append(book)
             }
         case .byCategory:
             for book in filteredBooks {
-                let cat = book.genre ?? book.categories?.first
-                let name = (cat == nil || cat!.trimmingCharacters(in: .whitespaces).isEmpty) ? "Kategorisiz" : cat!.trimmingCharacters(in: .whitespaces)
+                let trimmed = (book.genre ?? book.categories?.first)?.trimmingCharacters(in: .whitespaces) ?? ""
+                let name = trimmed.isEmpty ? "Kategorisiz" : trimmed
                 groups[name, default: []].append(book)
             }
         case .all:

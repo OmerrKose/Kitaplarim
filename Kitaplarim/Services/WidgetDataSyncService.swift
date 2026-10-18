@@ -7,6 +7,11 @@
 
 import Foundation
 import WidgetKit
+import SwiftData
+import UIKit
+#if canImport(ActivityKit)
+import ActivityKit
+#endif
 
 final class WidgetDataSyncService: @unchecked Sendable {
     static let shared = WidgetDataSyncService()
@@ -14,9 +19,20 @@ final class WidgetDataSyncService: @unchecked Sendable {
     static let appGroupIdentifier = "group.com.omerkose.Kitaplarim"
     static let storageKey = "kitaplarim_widget_payload"
     static let lastReadBookIdKey = "kitaplarim_last_read_book_id"
+    static let pendingWidgetPagesKey = "kitaplarim_pending_widget_pages"
+    static let darwinNotificationName = "com.omerkose.Kitaplarim.widgetPageUpdated"
+    static let localNotificationName = Notification.Name("kitaplarim.widgetPageUpdated")
 
     func markBookAsActiveRead(bookId: UUID) {
         userDefaults.set(bookId.uuidString, forKey: Self.lastReadBookIdKey)
+    }
+
+    func clearPendingPage(for bookId: UUID) {
+        let defaults = userDefaults
+        if var pending = defaults.dictionary(forKey: Self.pendingWidgetPagesKey) as? [String: Int] {
+            pending.removeValue(forKey: bookId.uuidString)
+            defaults.set(pending, forKey: Self.pendingWidgetPagesKey)
+        }
     }
     static var sharedContainerURL: URL? {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupIdentifier)
@@ -68,7 +84,22 @@ final class WidgetDataSyncService: @unchecked Sendable {
     private func performSync(books: [Book], goalsYear: Int, goalTarget: Int) {
         let currentYear = goalsYear
         let targetGoal = goalTarget > 0 ? goalTarget : 20
-        let activeBookId = userDefaults.string(forKey: Self.lastReadBookIdKey)
+        let defaults = userDefaults
+
+        // Apply any un-reconciled widget page updates BEFORE building the payload so app sync never clobbers widget buttons
+        if var pending = defaults.dictionary(forKey: Self.pendingWidgetPagesKey) as? [String: Int], !pending.isEmpty {
+            for (bookIdStr, targetPage) in pending {
+                if let matched = books.first(where: { $0.id.uuidString == bookIdStr }) {
+                    if targetPage != (matched.currentPage ?? 0) {
+                        matched.setProgress(to: targetPage)
+                    }
+                    pending.removeValue(forKey: bookIdStr)
+                }
+            }
+            defaults.set(pending, forKey: Self.pendingWidgetPagesKey)
+        }
+
+        let activeBookId = defaults.string(forKey: Self.lastReadBookIdKey)
 
         // 1. Filter currently reading books (sorted by active read, then most recent activity)
         let readingBooks = books
@@ -89,13 +120,30 @@ final class WidgetDataSyncService: @unchecked Sendable {
 
         let readingDataList: [CurrentlyReadingWidgetData] = readingBooks.map { book in
             var filename: String? = nil
-            if let coverData = book.coverImageData, let coversDir {
+            if let coversDir {
                 let file = "cover_\(book.id.uuidString).jpg"
                 let targetURL = coversDir.appendingPathComponent(file)
-                if !FileManager.default.fileExists(atPath: targetURL.path) {
+                if FileManager.default.fileExists(atPath: targetURL.path) {
+                    filename = file
+                } else if let coverData = book.coverImageData {
                     try? coverData.write(to: targetURL)
+                    filename = file
+                } else if let thumbURL = book.thumbnailURL {
+                    if let cachedImg = ImageCache.shared.memoryCachedImage(for: thumbURL),
+                       let jpegData = cachedImg.jpegData(compressionQuality: 0.82) {
+                        try? jpegData.write(to: targetURL)
+                        filename = file
+                    } else {
+                        let bookId = book.id
+                        Task.detached(priority: .utility) {
+                            if let img = await ImageCache.shared.loadOrDownload(from: thumbURL),
+                               let jpegData = img.jpegData(compressionQuality: 0.82) {
+                                try? jpegData.write(to: targetURL)
+                                await WidgetDataSyncService.shared.attachCoverFilename(file, for: bookId)
+                            }
+                        }
+                    }
                 }
-                filename = file
             }
 
             return CurrentlyReadingWidgetData(
@@ -104,12 +152,11 @@ final class WidgetDataSyncService: @unchecked Sendable {
                 author: book.authors.first ?? "Bilinmeyen Yazar",
                 currentPage: book.currentPage ?? 0,
                 totalPages: book.pageCount ?? 0,
-                coverImageData: nil, // Omitting raw data from UserDefaults payload to keep it lean (<1KB)
+                coverImageData: nil,
                 coverFilename: filename,
                 genre: book.genre ?? book.categories?.first
             )
         }
-
         // 2. Compute goal statistics
         let finishedBooksThisYear = books.filter { book in
             guard book.status == .read, let finished = book.finishedDate else { return false }
@@ -185,6 +232,34 @@ final class WidgetDataSyncService: @unchecked Sendable {
     }
 
     /// Directly increments progress for interactive AppIntent
+    func attachCoverFilename(_ filename: String, for bookId: UUID) {
+        let defaults = userDefaults
+        guard let data = defaults.data(forKey: Self.storageKey),
+              let payload = try? JSONDecoder().decode(WidgetSharedPayload.self, from: data) else {
+            return
+        }
+        var updatedReading = payload.currentlyReading
+        guard let idx = updatedReading.firstIndex(where: { $0.id == bookId }) else { return }
+        let item = updatedReading[idx]
+        updatedReading[idx] = CurrentlyReadingWidgetData(
+            id: item.id,
+            title: item.title,
+            author: item.author,
+            currentPage: item.currentPage,
+            totalPages: item.totalPages,
+            coverImageData: item.coverImageData,
+            coverFilename: filename,
+            genre: item.genre
+        )
+        savePayload(WidgetSharedPayload(
+            currentlyReading: updatedReading,
+            goal: payload.goal,
+            quotes: payload.quotes,
+            lastUpdated: Date()
+        ))
+    }
+
+    /// Directly increments progress for interactive AppIntent
     @MainActor
     func incrementPage(bookId: UUID, by delta: Int) {
         let defaults = UserDefaults(suiteName: Self.appGroupIdentifier) ?? UserDefaults.standard
@@ -198,6 +273,11 @@ final class WidgetDataSyncService: @unchecked Sendable {
         if let index = updatedReading.firstIndex(where: { $0.id == bookId }) {
             let item = updatedReading[index]
             let newPage = min(max(item.currentPage + delta, 0), item.totalPages > 0 ? item.totalPages : Int.max)
+
+            var pending = (defaults.dictionary(forKey: Self.pendingWidgetPagesKey) as? [String: Int]) ?? [:]
+            pending[bookId.uuidString] = newPage
+            defaults.set(pending, forKey: Self.pendingWidgetPagesKey)
+
             updatedReading[index] = CurrentlyReadingWidgetData(
                 id: item.id,
                 title: item.title,
@@ -218,28 +298,68 @@ final class WidgetDataSyncService: @unchecked Sendable {
 
             if let encoded = try? JSONEncoder().encode(newPayload) {
                 defaults.set(encoded, forKey: Self.storageKey)
+                defaults.synchronize()
                 WidgetCenter.shared.reloadAllTimelines()
             }
+
+            #if canImport(ActivityKit)
+            if #available(iOS 16.1, *) {
+                ReadingLiveActivityService.shared.syncCurrentPageIfMatching(bookId: bookId, currentPage: newPage)
+            }
+            #endif
+
+            let center = CFNotificationCenterGetDarwinNotifyCenter()
+            CFNotificationCenterPostNotification(center, CFNotificationName(Self.darwinNotificationName as CFString), nil, nil, true)
+            NotificationCenter.default.post(name: Self.localNotificationName, object: nil, userInfo: ["bookId": bookId, "newPage": newPage])
         }
     }
 
-    /// Reconciles widget page updates back to SwiftData books when the app becomes active
+    /// Reconciles widget page updates back to SwiftData books when the app is active or notified
     @MainActor
-    func reconcileFromWidget(books: [Book]) {
+    func reconcileFromWidget(books: [Book], context: ModelContext? = nil) {
+        let defaults = userDefaults
+        var pending = (defaults.dictionary(forKey: Self.pendingWidgetPagesKey) as? [String: Int]) ?? [:]
         let payload = loadPayload()
         var didChange = false
+
+        for (bookIdStr, targetPage) in pending {
+            if let matched = books.first(where: { $0.id.uuidString == bookIdStr }) {
+                if targetPage != (matched.currentPage ?? 0) {
+                    matched.setProgress(to: targetPage)
+                    didChange = true
+                    #if canImport(ActivityKit)
+                    if #available(iOS 16.1, *) {
+                        ReadingLiveActivityService.shared.syncCurrentPageIfMatching(bookId: matched.id, currentPage: targetPage)
+                    }
+                    #endif
+                }
+                pending.removeValue(forKey: bookIdStr)
+            }
+        }
+
+        if !pending.isEmpty || defaults.object(forKey: Self.pendingWidgetPagesKey) != nil {
+            defaults.set(pending, forKey: Self.pendingWidgetPagesKey)
+        }
 
         for widgetBook in payload.currentlyReading {
             if let matched = books.first(where: { $0.id == widgetBook.id }) {
                 if widgetBook.currentPage > (matched.currentPage ?? 0) {
                     matched.setProgress(to: widgetBook.currentPage)
                     didChange = true
+                    #if canImport(ActivityKit)
+                    if #available(iOS 16.1, *) {
+                        ReadingLiveActivityService.shared.syncCurrentPageIfMatching(bookId: matched.id, currentPage: widgetBook.currentPage)
+                    }
+                    #endif
                 }
             }
         }
 
         if didChange {
-            performSync(books: books, goalsYear: Calendar.current.component(.year, from: Date()), goalTarget: 20)
+            try? context?.save()
+            let year = Calendar.current.component(.year, from: Date())
+            let target = UserDefaults.standard.integer(forKey: "readingGoal_\(year)")
+            performSync(books: books, goalsYear: year, goalTarget: target > 0 ? target : 20)
         }
     }
     // MARK: - Private Helpers

@@ -97,18 +97,22 @@ struct BookSearchRow: View {
             Image(systemName: book.status.icon)
                 .font(AppTypography.captionBold)
                 .foregroundStyle(book.status.color)
-                .frame(width: 30, height: 30)
+                .frame(width: 32, height: 32)
                 .background(book.status.color.opacity(0.15))
                 .clipShape(Circle())
-                .transition(.scale.combined(with: .opacity))
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+                .accessibilityLabel("Okuma durumu: \(book.status.localizedTitle)")
         } else {
             Image(systemName: "plus")
                 .font(AppTypography.captionBold)
-                .foregroundStyle(.white)
-                .frame(width: 30, height: 30)
+                .foregroundStyle(AppColors.onPrimary)
+                .frame(width: 32, height: 32)
                 .background(AppColors.accent)
                 .clipShape(Circle())
-                .transition(.scale.combined(with: .opacity))
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+                .accessibilityLabel("Kütüphaneye ekle")
         }
     }
 }

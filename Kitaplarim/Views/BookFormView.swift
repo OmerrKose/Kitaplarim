@@ -448,6 +448,7 @@ struct BookFormView: View {
             book.purchaseDate        = hasPurchaseInfo ? purchaseDate : nil
             book.purchasePrice       = priceVal
             book.purchaseCurrency    = hasPurchaseInfo && !purchaseCurrency.isEmpty ? purchaseCurrency : nil
+            book.updatedAt           = Date()
         }
     }
 }

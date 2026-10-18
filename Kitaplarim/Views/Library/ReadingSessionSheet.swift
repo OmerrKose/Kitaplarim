@@ -25,9 +25,9 @@ struct ReadingSessionSheet: View {
     @State private var sessionStartDate: Date = Date()
     @State private var accumulatedPausedDuration: TimeInterval = 0
     @State private var lastPauseDate: Date? = nil
+    @State private var lastObservedLiveActivityUpdate: Date = .distantPast
 
     private let timer = Timer.publish(every: 1.0, on: .main, in: .common).autoconnect()
-
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -63,9 +63,9 @@ struct ReadingSessionSheet: View {
                         Spacer()
                     }
                     .padding(14)
-                    .background(Color(.secondarySystemGroupedBackground))
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
-
+                    .background(AppColors.surface)
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.card))
+                    .appSubtleBorder(radius: AppRadius.card)
                     // ─── Timer Display & Ring ──────────────────────────────────
                     VStack(spacing: 16) {
                         ZStack {
@@ -146,7 +146,7 @@ struct ReadingSessionSheet: View {
                 }
                 .padding()
             }
-            .background(Color(.systemGroupedBackground))
+            .background(AppColors.background)
             .navigationTitle("Okuma Seansı")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -155,16 +155,30 @@ struct ReadingSessionSheet: View {
                 }
             }
             .onReceive(timer) { _ in
+                reconcileExternalLiveActivityState()
                 if timerActive {
                     recalculateElapsedTime()
                 }
             }
+            .onReceive(NotificationCenter.default.publisher(for: WidgetDataSyncService.localNotificationName)) { _ in
+                reconcileExternalLiveActivityState()
+                if let updatedBookPage = book.currentPage, updatedBookPage > endPage {
+                    endPage = updatedBookPage
+                }
+            }
             .onChange(of: scenePhase) { _, newPhase in
-                if newPhase == .active && timerActive {
-                    recalculateElapsedTime()
+                if newPhase == .active {
+                    reconcileExternalLiveActivityState()
+                    if timerActive {
+                        recalculateElapsedTime()
+                    }
                 }
             }
             .onChange(of: endPage) { _, newPage in
+                if newPage > (book.currentPage ?? 0) {
+                    WidgetDataSyncService.shared.clearPendingPage(for: book.id)
+                    book.setProgress(to: newPage)
+                }
                 if #available(iOS 16.1, *) {
                     ReadingLiveActivityService.shared.updateActivity(
                         isPaused: !timerActive,
@@ -179,18 +193,21 @@ struct ReadingSessionSheet: View {
                 sessionStartDate = Date()
                 accumulatedPausedDuration = 0
                 lastPauseDate = nil
+                lastObservedLiveActivityUpdate = Date()
                 recalculateElapsedTime()
 
                 if book.status != .reading {
                     book.status = .reading
                 }
                 book.lastReadDate = Date()
+                book.updatedAt = Date()
                 WidgetDataSyncService.shared.markBookAsActiveRead(bookId: book.id)
                 let descriptor = FetchDescriptor<Book>()
                 let all = (try? modelContext.fetch(descriptor)) ?? [book]
                 WidgetDataSyncService.shared.syncImmediately(books: all)
                 if #available(iOS 16.1, *) {
                     ReadingLiveActivityService.shared.startActivity(
+                        bookId: book.id,
                         bookTitle: book.title,
                         bookAuthor: book.authors.first ?? "",
                         startPage: startPage,
@@ -316,6 +333,40 @@ struct ReadingSessionSheet: View {
         .clipShape(RoundedRectangle(cornerRadius: 18))
     }
     // MARK: - Timer Control & Recalculation
+    private func reconcileExternalLiveActivityState() {
+        guard let state = LiveActivitySyncState.load(),
+              state.bookIdString == book.id.uuidString,
+              state.updatedAt > lastObservedLiveActivityUpdate else {
+            return
+        }
+        lastObservedLiveActivityUpdate = state.updatedAt
+
+        if state.currentPage > endPage {
+            endPage = state.currentPage
+        }
+
+        if state.didRequestEnd {
+            elapsedTime = max(elapsedTime, state.currentElapsedSeconds)
+            LiveActivitySyncState.clear()
+            finishSession()
+            return
+        }
+
+        let shouldBeActive = !state.isPaused
+        if shouldBeActive != timerActive {
+            timerActive = shouldBeActive
+            if shouldBeActive {
+                if let pausedAt = lastPauseDate {
+                    accumulatedPausedDuration += Date().timeIntervalSince(pausedAt)
+                    lastPauseDate = nil
+                }
+            } else {
+                lastPauseDate = state.updatedAt
+                elapsedTime = state.currentElapsedSeconds
+            }
+        }
+    }
+
     private func toggleTimer() {
         withAnimation(.spring(response: 0.3)) {
             timerActive.toggle()
@@ -328,6 +379,7 @@ struct ReadingSessionSheet: View {
                 lastPauseDate = nil
             }
             recalculateElapsedTime()
+            lastObservedLiveActivityUpdate = Date()
             if #available(iOS 16.1, *) {
                 ReadingLiveActivityService.shared.updateActivity(
                     isPaused: false,
@@ -338,6 +390,7 @@ struct ReadingSessionSheet: View {
         } else {
             lastPauseDate = Date()
             recalculateElapsedTime()
+            lastObservedLiveActivityUpdate = Date()
             if #available(iOS 16.1, *) {
                 ReadingLiveActivityService.shared.updateActivity(
                     isPaused: true,
@@ -354,7 +407,6 @@ struct ReadingSessionSheet: View {
             elapsedTime = max(0, totalSeconds)
         }
     }
-
     // MARK: - Finish Action
     private func finishSession() {
         timerActive = false
@@ -362,9 +414,16 @@ struct ReadingSessionSheet: View {
         if #available(iOS 16.1, *) {
             ReadingLiveActivityService.shared.endActivity()
         }
+
+        // If elapsed time is under 10 seconds and no pages were added, assume accidental start and dismiss silently
+        if elapsedTime < 10 && endPage == startPage {
+            dismiss()
+            return
+        }
+
         HapticManager.notification(.success)
         // Persist dedicated ReadingSession record if time was spent or pages were logged
-        if elapsedTime >= 15 || endPage > startPage {
+        if elapsedTime >= 10 || endPage > startPage {
             let session = ReadingSession(
                 durationSeconds: elapsedTime,
                 startPage: startPage,

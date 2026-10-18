@@ -17,39 +17,53 @@ struct BookDetailNotesSection: View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
             HStack {
                 Label("Kişisel Notlarım", systemImage: "note.text")
-                    .font(.headline)
+                    .font(.system(.headline, design: .rounded).weight(.bold))
                     .foregroundStyle(AppColors.primaryText)
 
                 Spacer()
 
                 Button {
                     if isEditingNotes {
-                        book.personalNotes = notesText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : notesText
+                        let trimmed = notesText.trimmingCharacters(in: .whitespacesAndNewlines)
+                        book.personalNotes = trimmed.isEmpty ? nil : trimmed
+                        book.updatedAt = Date()
                     }
                     withAnimation(.easeInOut(duration: 0.2)) {
                         isEditingNotes.toggle()
                     }
                 } label: {
-                    Image(systemName: isEditingNotes ? "checkmark.circle.fill" : "pencil.circle")
-                        .font(.title3)
-                        .foregroundStyle(isEditingNotes ? AppColors.success : AppColors.textSecondary)
+                    HStack(spacing: 4) {
+                        Image(systemName: isEditingNotes ? "checkmark" : "square.and.pencil")
+                            .font(.system(size: 11, weight: .bold))
+                        Text(isEditingNotes ? "Kaydet" : (book.personalNotes?.isEmpty == false ? "Düzenle" : "Not Ekle"))
+                            .font(AppTypography.captionBold)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(isEditingNotes ? AppColors.primary : AppColors.secondarySurface)
+                    .foregroundStyle(isEditingNotes ? AppColors.onPrimary : AppColors.primary)
+                    .clipShape(Capsule())
                 }
+                .buttonStyle(.plain)
             }
 
             if isEditingNotes {
                 TextEditor(text: $notesText)
-                    .frame(minHeight: 120)
-                    .padding(AppSpacing.xs)
-                    .background(AppColors.card)
+                    .frame(minHeight: 110)
+                    .padding(8)
+                    .scrollContentBackground(.hidden)
+                    .background(AppColors.secondarySurface)
                     .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
-                    .appSubtleBorder(radius: AppRadius.medium)
+                    .appSubtleBorder(radius: AppRadius.medium, color: AppColors.primary.opacity(0.4))
                     .toolbar {
                         ToolbarItemGroup(placement: .keyboard) {
                             Spacer()
                             Button("Bitti") {
                                 UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
                                 if isEditingNotes {
-                                    book.personalNotes = notesText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : notesText
+                                    let trimmed = notesText.trimmingCharacters(in: .whitespacesAndNewlines)
+                                    book.personalNotes = trimmed.isEmpty ? nil : trimmed
+                                    book.updatedAt = Date()
                                     withAnimation(.easeInOut(duration: 0.2)) {
                                         isEditingNotes = false
                                     }
@@ -60,16 +74,40 @@ struct BookDetailNotesSection: View {
                     }
             } else if let notes = book.personalNotes, !notes.isEmpty {
                 Text(notes)
-                    .font(.subheadline)
-                    .foregroundStyle(AppColors.secondaryText)
-                    .lineSpacing(4)
+                    .font(.body)
+                    .foregroundStyle(AppColors.textPrimary.opacity(0.9))
+                    .lineSpacing(5)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            isEditingNotes = true
+                        }
+                    }
             } else {
-                Text("Not eklemek için düzenle ikonuna dokunun...")
-                    .font(.subheadline)
-                    .foregroundStyle(AppColors.tertiaryText)
-                    .italic()
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        isEditingNotes = true
+                    }
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "pencil.line")
+                            .font(.subheadline)
+                            .foregroundStyle(AppColors.textSecondary)
+                        Text("Bu kitap hakkındaki düşüncelerinizi veya notlarınızı yazın...")
+                            .font(.subheadline)
+                            .foregroundStyle(AppColors.secondaryText)
+                        Spacer()
+                    }
+                    .padding(12)
+                    .background(AppColors.secondarySurface.opacity(0.7))
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+                }
+                .buttonStyle(.plain)
             }
         }
+        .appCardStyle(cornerRadius: AppRadius.large)
+        .appShadow(AppShadow.subtle)
         .onAppear {
             notesText = book.personalNotes ?? ""
         }

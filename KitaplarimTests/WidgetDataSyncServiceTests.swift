@@ -70,6 +70,31 @@ final class WidgetDataSyncServiceTests: XCTestCase {
         XCTAssertEqual(payload.currentlyReading.first?.id, newerBook.id)
     }
 
+    @MainActor
+    func test_widgetIncrementPage_isNotOverwrittenByAppSyncAndReconcilesIntoBook() {
+        let book = Book(
+            title: "Tutunamayanlar",
+            authors: ["Oğuz Atay"],
+            pageCount: 724,
+            status: .reading,
+            currentPage: 100
+        )
+        let initialUpdatedAt = book.updatedAt.addingTimeInterval(-60)
+        book.updatedAt = initialUpdatedAt
+
+        WidgetDataSyncService.shared.syncImmediately(books: [book])
+        WidgetDataSyncService.shared.incrementPage(bookId: book.id, by: 10)
+
+        // Even if the app triggers syncImmediately before explicit reconcileFromWidget,
+        // pending widget pages must be applied to the book and preserved in the payload.
+        WidgetDataSyncService.shared.syncImmediately(books: [book])
+
+        XCTAssertEqual(book.currentPage, 110)
+        XCTAssertGreaterThan(book.updatedAt, initialUpdatedAt)
+
+        let payload = WidgetDataSyncService.shared.loadPayload()
+        XCTAssertEqual(payload.currentlyReading.first(where: { $0.id == book.id })?.currentPage, 110)
+    }
     func test_liveActivity_startsAndRemainsActive_overlay() async throws {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
 

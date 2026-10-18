@@ -35,7 +35,7 @@ struct LibraryBookCard: View {
             // ─── Title, Author & Metadata ───────────────────────────────────
             VStack(alignment: .leading, spacing: 4) {
                 Text(book.title)
-                    .font(AppTypography.subheadlineBold)
+                    .font(.system(.subheadline, design: .rounded).weight(.bold))
                     .lineLimit(2)
                     .foregroundStyle(AppColors.textPrimary)
                     .multilineTextAlignment(.leading)

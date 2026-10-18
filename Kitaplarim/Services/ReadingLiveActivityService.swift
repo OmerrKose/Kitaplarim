@@ -19,12 +19,15 @@ final class ReadingLiveActivityService {
     private init() {}
 
     func startActivity(
+        bookId: UUID = UUID(),
         bookTitle: String,
         bookAuthor: String,
         startPage: Int,
         totalPages: Int,
-        sessionStartDate: Date
+        sessionStartDate: Date,
+        coverFilename: String? = nil
     ) {
+        LiveActivitySyncState.clear()
         let authInfo = ActivityAuthorizationInfo()
         guard authInfo.areActivitiesEnabled else {
             #if DEBUG
@@ -33,7 +36,6 @@ final class ReadingLiveActivityService {
             return
         }
 
-        // Capture existing activities to end ONLY them (prevents race condition terminating new activity)
         let previousActivities = Activity<ReadingSessionActivityAttributes>.activities
         if !previousActivities.isEmpty {
             Task {
@@ -43,18 +45,30 @@ final class ReadingLiveActivityService {
             }
         }
 
+        let resolvedCover = coverFilename ?? {
+            let file = "cover_\(bookId.uuidString).jpg"
+            if let dir = WidgetDataSyncService.coversDirectoryURL,
+               FileManager.default.fileExists(atPath: dir.appendingPathComponent(file).path) {
+                return file
+            }
+            return nil
+        }()
+
         let attributes = ReadingSessionActivityAttributes(
+            bookIdString: bookId.uuidString,
             bookTitle: bookTitle,
             bookAuthor: bookAuthor,
             startPage: startPage,
             totalPages: totalPages,
-            sessionStartDate: sessionStartDate
+            sessionStartDate: sessionStartDate,
+            coverFilename: resolvedCover
         )
 
         let initialContentState = ReadingSessionActivityAttributes.ContentState(
             isPaused: false,
             currentElapsedSeconds: 0,
-            currentPage: startPage
+            currentPage: startPage,
+            timerReferenceDate: sessionStartDate
         )
 
         do {
@@ -64,9 +78,6 @@ final class ReadingLiveActivityService {
                 pushType: nil
             )
             self.currentActivity = activity
-            #if DEBUG
-            print("[ReadingLiveActivityService] Successfully started Live Activity: \(activity.id)")
-            #endif
         } catch {
             #if DEBUG
             print("[ReadingLiveActivityService] Failed to start Live Activity: \(error)")
@@ -79,18 +90,43 @@ final class ReadingLiveActivityService {
         guard let activity else { return }
         self.currentActivity = activity
 
+        let now = Date()
+        let refDate = now.addingTimeInterval(-max(0, currentElapsedSeconds))
         let updatedContentState = ReadingSessionActivityAttributes.ContentState(
             isPaused: isPaused,
             currentElapsedSeconds: currentElapsedSeconds,
-            currentPage: currentPage
+            currentPage: currentPage,
+            timerReferenceDate: refDate
         )
+
+        LiveActivitySyncState.save(LiveActivitySyncState(
+            bookIdString: activity.attributes.bookIdString,
+            isPaused: isPaused,
+            currentElapsedSeconds: currentElapsedSeconds,
+            currentPage: currentPage,
+            timerReferenceDate: refDate,
+            didRequestEnd: false,
+            updatedAt: now
+        ))
 
         Task {
             await activity.update(.init(state: updatedContentState, staleDate: nil))
         }
     }
 
+    func syncCurrentPageIfMatching(bookId: UUID, currentPage: Int) {
+        let activity = currentActivity ?? Activity<ReadingSessionActivityAttributes>.activities.first
+        guard let activity, activity.attributes.bookIdString == bookId.uuidString else { return }
+        let state = activity.content.state
+        let now = Date()
+        let elapsed = state.isPaused
+            ? state.currentElapsedSeconds
+            : max(state.currentElapsedSeconds, now.timeIntervalSince(state.timerReferenceDate))
+        updateActivity(isPaused: state.isPaused, currentElapsedSeconds: elapsed, currentPage: currentPage)
+    }
+
     func endActivity() {
+        LiveActivitySyncState.clear()
         let activity = currentActivity ?? Activity<ReadingSessionActivityAttributes>.activities.first
         self.currentActivity = nil
 

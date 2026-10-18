@@ -58,6 +58,35 @@ public struct DailyQuoteWidgetView: View {
     let entry: DailyQuoteEntry
     @Environment(\.widgetFamily) var family
 
+    private let accentColor = Color(UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.820, green: 0.455, blue: 0.498, alpha: 1.0)
+            : UIColor(red: 0.478, green: 0.149, blue: 0.196, alpha: 1.0)
+    })
+    private let paperTop = Color(UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.125, green: 0.110, blue: 0.098, alpha: 1.0)
+            : UIColor(red: 0.984, green: 0.973, blue: 0.953, alpha: 1.0)
+    })
+    private let paperBottom = Color(UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.086, green: 0.075, blue: 0.067, alpha: 1.0)
+            : UIColor(red: 0.949, green: 0.929, blue: 0.894, alpha: 1.0)
+    })
+    private let cardSurface = Color(UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.165, green: 0.145, blue: 0.129, alpha: 1.0)
+            : UIColor.white
+    })
+    private let cardBorder = Color(UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor.white.withAlphaComponent(0.10)
+            : UIColor(red: 0.855, green: 0.824, blue: 0.769, alpha: 0.85)
+    })
+
+    private var paperBackground: some View {
+        LinearGradient(colors: [paperTop, paperBottom], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
     public init(entry: DailyQuoteEntry) {
         self.entry = entry
     }
@@ -82,110 +111,150 @@ public struct DailyQuoteWidgetView: View {
 
     // MARK: - Medium Family
     private func mediumView(_ quote: DailyQuoteWidgetData) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Label("Günün Alıntısı", systemImage: "quote.opening")
-                    .font(.caption.bold())
-                    .foregroundStyle(.indigo)
-                Spacer()
-                if let page = quote.pageNumber, page > 0 {
-                    Text("s. \(page)")
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
+        ZStack(alignment: .topTrailing) {
+            Text("“")
+                .font(.system(size: 64, weight: .bold, design: .serif))
+                .foregroundStyle(accentColor.opacity(0.10))
+                .offset(x: -4, y: -12)
+
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Label("GÜNÜN ALINTISI", systemImage: "quote.opening")
+                        .font(.system(size: 9, weight: .bold))
+                        .tracking(0.7)
+                        .foregroundStyle(accentColor)
+                    Spacer()
+                    if let page = quote.pageNumber, page > 0 {
+                        Text("s. \(page)")
+                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(accentColor)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2)
+                            .background(accentColor.opacity(0.12))
+                            .clipShape(Capsule())
+                    }
                 }
-            }
 
-            Text("“\(quote.text)”")
-                .font(.system(.subheadline, design: .serif))
-                .italic()
-                .lineSpacing(3)
-                .lineLimit(3)
-                .foregroundStyle(.primary)
+                Spacer(minLength: 0)
 
-            Spacer(minLength: 0)
+                Text("“\(quote.text)”")
+                    .font(.system(size: 14, weight: .medium, design: .serif))
+                    .italic()
+                    .lineSpacing(2.5)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.85)
+                    .foregroundStyle(.primary)
 
-            HStack {
-                VStack(alignment: .leading, spacing: 1) {
+                Spacer(minLength: 0)
+
+                HStack(spacing: 6) {
+                    Image(systemName: "book.closed.fill")
+                        .font(.system(size: 10))
+                        .foregroundStyle(accentColor)
                     Text(quote.bookTitle)
-                        .font(.caption.bold())
+                        .font(.system(size: 11, weight: .bold, design: .rounded))
                         .lineLimit(1)
                         .foregroundStyle(.primary)
 
                     if !quote.author.isEmpty {
-                        Text(quote.author)
-                            .font(.caption2)
+                        Text("• \(quote.author)")
+                            .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
+                    Spacer(minLength: 0)
                 }
-                Spacer()
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(cardSurface)
+                .clipShape(Capsule())
+                .overlay(Capsule().strokeBorder(cardBorder, lineWidth: 0.75))
             }
         }
         .padding(14)
         .containerBackground(for: .widget) {
-            Color(uiColor: .systemBackground)
+            paperBackground
         }
     }
 
     // MARK: - Large Family
     private func largeView(_ quote: DailyQuoteWidgetData) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Label("Kitaplığından Bir Alıntı", systemImage: "quote.opening")
-                    .font(.subheadline.bold())
-                    .foregroundStyle(.indigo)
+                Label("KİTAPLIĞINDAN BİR ALINTI", systemImage: "quote.opening")
+                    .font(.system(size: 10, weight: .bold))
+                    .tracking(0.8)
+                    .foregroundStyle(accentColor)
                 Spacer()
                 Image(systemName: "bookmark.fill")
                     .font(.caption)
-                    .foregroundStyle(.indigo.opacity(0.6))
+                    .foregroundStyle(accentColor)
             }
 
-            Spacer()
-
-            VStack(alignment: .leading, spacing: 8) {
-                Image(systemName: "quote.bubble.fill")
-                    .font(.title3)
-                    .foregroundStyle(.indigo.opacity(0.4))
+            ZStack(alignment: .topLeading) {
+                Text("“")
+                    .font(.system(size: 80, weight: .bold, design: .serif))
+                    .foregroundStyle(accentColor.opacity(0.09))
+                    .offset(x: -6, y: -18)
 
                 Text("“\(quote.text)”")
                     .font(.system(size: 18, weight: .regular, design: .serif))
                     .italic()
                     .lineSpacing(6)
+                    .lineLimit(7)
+                    .minimumScaleFactor(0.75)
                     .foregroundStyle(.primary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
             }
+            .padding(16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(cardSurface)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(cardBorder, lineWidth: 0.75)
+            )
 
-            Spacer()
+            HStack(alignment: .center, spacing: 10) {
+                ZStack {
+                    Circle()
+                        .fill(accentColor.opacity(0.14))
+                        .frame(width: 32, height: 32)
+                    Image(systemName: "book.closed.fill")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(accentColor)
+                }
 
-            Divider()
-
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(quote.bookTitle)
-                        .font(.headline)
+                        .font(.system(.subheadline, design: .rounded).weight(.bold))
                         .lineLimit(1)
+                        .foregroundStyle(.primary)
 
                     if !quote.author.isEmpty {
                         Text(quote.author)
-                            .font(.subheadline)
+                            .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
                 }
-                Spacer()
+                Spacer(minLength: 8)
                 if let page = quote.pageNumber, page > 0 {
                     Text("Sayfa \(page)")
-                        .font(.caption.bold())
-                        .foregroundStyle(.indigo)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(Color.indigo.opacity(0.12))
+                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(accentColor)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(accentColor.opacity(0.14))
                         .clipShape(Capsule())
                 }
             }
         }
-        .padding(18)
+        .padding(15)
         .containerBackground(for: .widget) {
-            Color(uiColor: .systemBackground)
+            paperBackground
         }
     }
 
@@ -194,7 +263,7 @@ public struct DailyQuoteWidgetView: View {
         VStack(spacing: 6) {
             Image(systemName: "quote.opening")
                 .font(.title2)
-                .foregroundStyle(.indigo)
+                .foregroundStyle(accentColor)
             Text("Henüz alıntı eklenmedi")
                 .font(.caption.bold())
             Text("Kitap detayından yeni bir alıntı kaydedin")
@@ -203,7 +272,7 @@ public struct DailyQuoteWidgetView: View {
         }
         .padding()
         .containerBackground(for: .widget) {
-            Color(uiColor: .systemBackground)
+            paperBackground
         }
     }
 }
@@ -221,5 +290,6 @@ public struct DailyQuoteWidget: Widget {
         .configurationDisplayName("Günün Alıntısı")
         .description("Kitaplarınızdan kaydettiğiniz alıntılardan ilham alın.")
         .supportedFamilies([.systemMedium, .systemLarge])
+        .contentMarginsDisabled()
     }
 }

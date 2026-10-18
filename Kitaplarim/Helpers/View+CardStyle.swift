@@ -55,4 +55,21 @@ extension View {
                 .stroke(color, lineWidth: lineWidth)
         )
     }
+
+    /// Adds a subtle capsule/pill border that matches Capsule() clip shapes without rectangular corners
+    func appCapsuleBorder(
+        color: Color = AppColors.border,
+        lineWidth: CGFloat = 0.75
+    ) -> some View {
+        self.overlay(
+            Capsule()
+                .strokeBorder(color, lineWidth: lineWidth)
+        )
+    }
+
+    /// Keeps the navigation bar background transparent while retaining the subtle iOS scroll-edge blur
+    func transparentNavigationBar() -> some View {
+        self
+            .toolbarBackground(.hidden, for: .navigationBar)
+    }
 }

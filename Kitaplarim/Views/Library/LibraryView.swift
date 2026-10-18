@@ -46,6 +46,9 @@ struct LibraryView: View {
     // Navigation Destinations
     @State private var selectedBookForDetail: Book? = nil
     @State private var selectedBookForEdit: Book? = nil
+    @State private var showAllBooksCatalog: Bool = false
+
+    private let homeRecentBooksLimit = 10
 
     private var currentlyReadingBooks: [Book] {
         books.filter { $0.status == .reading }
@@ -61,25 +64,66 @@ struct LibraryView: View {
         viewModel.filteredBooks(books)
     }
 
+    private var isDefaultHomeMode: Bool {
+        viewModel.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !viewModel.isFiltered
+            && viewModel.groupingMode == .all
+    }
+
+    private var homeDisplayedBooks: [Book] {
+        if isDefaultHomeMode {
+            return Array(filteredBooks.prefix(homeRecentBooksLimit))
+        }
+        return filteredBooks
+    }
     var body: some View {
         NavigationStack {
-            ZStack {
-                AppColors.background.ignoresSafeArea()
-                Group {
-                    if books.isEmpty {
-                        emptyLibraryView
-                    } else {
-                        mainScrollView
-                    }
+            Group {
+                if books.isEmpty {
+                    emptyLibraryView
+                } else {
+                    mainScrollView
                 }
             }
-            .searchable(text: $viewModel.searchText, prompt: "Başlık, yazar veya yayınevi ara...")
+            .background(AppColors.background.ignoresSafeArea())
+            .searchable(text: $viewModel.searchText, prompt: "Kitaplığımda ara...")
             .navigationTitle(profileName.isEmpty ? "Kitaplığım" : profileName)
+            .navigationBarTitleDisplayMode(.inline)
+            .transparentNavigationBar()
             .navigationDestination(item: $selectedBookForDetail) { book in
                 BookDetailView(book: book)
             }
             .navigationDestination(item: $selectedBookForEdit) { book in
                 BookFormView(book: book)
+            }
+            .navigationDestination(isPresented: $showAllBooksCatalog) {
+                AllBooksLibraryView(
+                    books: books,
+                    onSelect: { selectedBookForDetail = $0 },
+                    onEdit: { selectedBookForEdit = $0 },
+                    onDelete: { book in
+                        LibrarySyncService.shared.recordDeletion(bookId: book.id)
+                        modelContext.delete(book)
+                    },
+                    onStartSession: { book in
+                        if book.status != .reading {
+                            book.status = .reading
+                        }
+                        book.lastReadDate = Date()
+                        WidgetDataSyncService.shared.markBookAsActiveRead(bookId: book.id)
+                        WidgetDataSyncService.shared.syncImmediately(books: books)
+                        activeReadingBookForSession = book
+                    },
+                    onIncrementProgress: { book, delta in
+                        withAnimation {
+                            book.incrementProgress(by: delta)
+                            try? modelContext.save()
+                        }
+                        WidgetDataSyncService.shared.markBookAsActiveRead(bookId: book.id)
+                        WidgetDataSyncService.shared.syncImmediately(books: books)
+                        HapticManager.impact(.light)
+                    }
+                )
             }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -125,16 +169,22 @@ struct LibraryView: View {
             .onAppear {
                 statsVM.update(from: books)
             }
+            .task {
+                // Continuous 10-second connectivity & server health check while LibraryView is active
+                while !Task.isCancelled {
+                    let hadIssue = syncService.connectionIssue != nil
+                    let currentIssue = await syncService.checkConnectivityAndServer()
+                    if hadIssue && currentIssue == nil {
+                        await syncService.sync(books: books, context: modelContext)
+                    }
+                    try? await Task.sleep(for: .seconds(10))
+                }
+            }
             .onChange(of: books.widgetFingerprint) { _, _ in
                 statsVM.update(from: books)
             }
             .logViewAppearance("LibraryView")
             .toast($toast)
-            .onChange(of: syncService.status) { _, newStatus in
-                if case .error(let msg) = newStatus {
-                    toast = ToastMessage(message: msg, type: .error)
-                }
-            }
         }
     }
 
@@ -142,6 +192,11 @@ struct LibraryView: View {
     private var mainScrollView: some View {
         ScrollView {
             VStack(spacing: AppSpacing.md) {
+                // 0. Persistent Connectivity / Server Status Banner (stays until online; rechecked every 10s)
+                if let issue = syncService.connectionIssue {
+                    persistentConnectivityBanner(issue: issue)
+                }
+
                 if filteredBooks.isEmpty {
                     ContentUnavailableView.search(text: viewModel.searchText)
                         .padding(.top, 40)
@@ -172,10 +227,42 @@ struct LibraryView: View {
                         activeFiltersSection
                     }
 
-                    // 3. Primary Book Content (List / Grid / Bookshelf / Groups)
+                    // 3. Section Header for Recent Books on Main Page
+                    if isDefaultHomeMode && !filteredBooks.isEmpty {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(filteredBooks.count > homeRecentBooksLimit ? "Son Eklenenler" : "Kitaplarım")
+                                .font(.system(.headline, design: .rounded).weight(.bold))
+                                .foregroundStyle(AppColors.textPrimary)
+
+                            Spacer()
+
+                            if filteredBooks.count > homeRecentBooksLimit {
+                                Button {
+                                    showAllBooksCatalog = true
+                                } label: {
+                                    HStack(spacing: 4) {
+                                        Text("Tümünü Gör (\(filteredBooks.count))")
+                                        Image(systemName: "chevron.right")
+                                            .font(.system(size: 11, weight: .bold))
+                                    }
+                                    .font(AppTypography.captionBold)
+                                    .foregroundStyle(AppColors.primary)
+                                }
+                                .buttonStyle(.plain)
+                            } else {
+                                Text("\(filteredBooks.count) kitap")
+                                    .font(AppTypography.caption)
+                                    .foregroundStyle(AppColors.textSecondary)
+                            }
+                        }
+                        .padding(.horizontal, AppSpacing.md)
+                        .padding(.top, 4)
+                    }
+
+                    // 4. Primary Book Content (Recent 10 on Home, or full filtered list when searching/filtering)
                     LibraryContentView(
                         books: books,
-                        filteredBooks: filteredBooks,
+                        filteredBooks: homeDisplayedBooks,
                         searchText: viewModel.searchText,
                         displayMode: viewModel.displayMode,
                         groupingMode: viewModel.groupingMode,
@@ -204,7 +291,34 @@ struct LibraryView: View {
                             HapticManager.impact(.light)
                         }
                     )
-                    // 4. Customize Home / Library Button at the bottom
+
+                    // 5. Prominent "Tüm Kitapları Gör" Button when user has > 10 books
+                    if isDefaultHomeMode && filteredBooks.count > homeRecentBooksLimit {
+                        Button {
+                            showAllBooksCatalog = true
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "books.vertical.fill")
+                                    .font(.system(size: 16, weight: .semibold))
+                                Text("Tüm Kitapları Gör (\(filteredBooks.count) Kitap)")
+                                    .font(.system(.subheadline, design: .rounded).weight(.bold))
+                                Spacer()
+                                Image(systemName: "arrow.right.circle.fill")
+                                    .font(.system(size: 18))
+                            }
+                            .padding(.horizontal, 18)
+                            .padding(.vertical, 14)
+                            .background(AppColors.primary.opacity(0.12))
+                            .foregroundStyle(AppColors.primary)
+                            .clipShape(Capsule())
+                            .appCapsuleBorder(color: AppColors.primary.opacity(0.35))
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.horizontal, AppSpacing.md)
+                        .padding(.top, 4)
+                    }
+
+                    // 6. Customize Home / Library Button at the bottom
                     if viewModel.searchText.isEmpty {
                         Button {
                             showCustomizeSheet = true
@@ -220,7 +334,7 @@ struct LibraryView: View {
                             .padding(.vertical, 9)
                             .background(AppColors.card)
                             .clipShape(Capsule())
-                            .appSubtleBorder(radius: AppRadius.badge)
+                            .appCapsuleBorder()
                         }
                         .buttonStyle(.plain)
                         .padding(.top, AppSpacing.sm)
@@ -230,8 +344,67 @@ struct LibraryView: View {
             }
             .padding(.vertical, 8)
         }
+        .transparentNavigationBar()
     }
 
+    // MARK: - Persistent Connectivity Banner
+    private func persistentConnectivityBanner(issue: LibrarySyncService.ConnectionIssue) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            Image(systemName: issue == .wifiOff ? "wifi.slash" : "exclamationmark.icloud.fill")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(issue == .wifiOff ? .red : .orange)
+                .frame(width: 36, height: 36)
+                .background((issue == .wifiOff ? Color.red : Color.orange).opacity(0.14))
+                .clipShape(Circle())
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(issue.title)
+                    .font(.system(.subheadline, design: .rounded).weight(.bold))
+                    .foregroundStyle(AppColors.textPrimary)
+                Text(issue == .wifiOff ? "Lütfen Wi-Fi bağlantınızı açın • 10 sn'de bir kontrol ediliyor" : "Sunucu yanıt vermiyor • 10 sn'de bir kontrol ediliyor")
+                    .font(AppTypography.captionSmall)
+                    .foregroundStyle(AppColors.textSecondary)
+                    .lineLimit(2)
+            }
+
+            Spacer(minLength: 4)
+
+            if syncService.isCheckingConnection {
+                ProgressView()
+                    .controlSize(.small)
+            } else {
+                Button {
+                    if issue == .wifiOff, let url = URL(string: UIApplication.openSettingsURLString) {
+                        UIApplication.shared.open(url)
+                    } else {
+                        Task {
+                            if await syncService.checkConnectivityAndServer() == nil {
+                                await syncService.sync(books: books, context: modelContext)
+                            }
+                        }
+                    }
+                } label: {
+                    Text(issue == .wifiOff ? "Wi-Fi Aç" : "Yenile")
+                        .font(AppTypography.captionBold)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(AppColors.secondarySurface)
+                        .foregroundStyle(AppColors.primary)
+                        .clipShape(Capsule())
+                        .appCapsuleBorder()
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(12)
+        .background(AppColors.card)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous)
+                .stroke((issue == .wifiOff ? Color.red : Color.orange).opacity(0.45), lineWidth: 1)
+        )
+        .padding(.horizontal, AppSpacing.md)
+    }
     // MARK: - Active Filter & Grouping Indicator
     private var activeFiltersSection: some View {
         HStack(spacing: 8) {
@@ -256,7 +429,7 @@ struct LibraryView: View {
                     .background(AppColors.card)
                     .foregroundStyle(AppColors.textPrimary)
                     .clipShape(Capsule())
-                    .appSubtleBorder(radius: AppRadius.badge)
+                    .appCapsuleBorder()
                 }
                 .buttonStyle(.plain)
             }
@@ -283,7 +456,7 @@ struct LibraryView: View {
                     .background(AppColors.card)
                     .foregroundStyle(AppColors.textPrimary)
                     .clipShape(Capsule())
-                    .appSubtleBorder(radius: AppRadius.badge)
+                    .appCapsuleBorder()
                 }
                 .buttonStyle(.plain)
             }
@@ -340,8 +513,8 @@ struct LibraryView: View {
                 .padding(.horizontal, 24)
                 .padding(.vertical, 12)
                 .background(AppColors.primary)
-                .foregroundStyle(.white)
-                .clipShape(Capsule())
+                .foregroundStyle(AppColors.onPrimary)
+                .clipShape(RoundedRectangle(cornerRadius: AppRadius.button))
                 .appShadow(AppShadow.card)
             }
             .buttonStyle(.plain)
@@ -447,5 +620,120 @@ struct LibraryView: View {
             onAuthorized: { showScannerSheet = true },
             onDenied: { showCameraDeniedAlert = true }
         )
+    }
+}
+
+// MARK: - Full Catalog View (For Browsing Hundreds of Books)
+struct AllBooksLibraryView: View {
+    let books: [Book]
+    let onSelect: (Book) -> Void
+    let onEdit: (Book) -> Void
+    let onDelete: (Book) -> Void
+    let onStartSession: (Book) -> Void
+    let onIncrementProgress: (Book, Int) -> Void
+
+    @State private var viewModel = LibraryViewModel()
+
+    private var filteredBooks: [Book] {
+        viewModel.filteredBooks(books)
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: AppSpacing.md) {
+                // Quick Status Filter Pills
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        statusFilterPill(title: "Tümü (\(books.count))", icon: "books.vertical.fill", isSelected: viewModel.selectedStatus == nil) {
+                            viewModel.selectedStatus = nil
+                        }
+                        ForEach(ReadingStatus.allCases) { status in
+                            let count = books.filter { $0.status == status }.count
+                            statusFilterPill(
+                                title: "\(status.localizedTitle) (\(count))",
+                                icon: status.icon,
+                                isSelected: viewModel.selectedStatus == status
+                            ) {
+                                viewModel.selectedStatus = viewModel.selectedStatus == status ? nil : status
+                            }
+                        }
+                    }
+                    .padding(.horizontal, AppSpacing.md)
+                }
+
+                if filteredBooks.isEmpty {
+                    ContentUnavailableView.search(text: viewModel.searchText)
+                        .padding(.top, 40)
+                } else {
+                    LibraryContentView(
+                        books: books,
+                        filteredBooks: filteredBooks,
+                        searchText: viewModel.searchText,
+                        displayMode: viewModel.displayMode,
+                        groupingMode: viewModel.groupingMode,
+                        onSelect: onSelect,
+                        onEdit: onEdit,
+                        onDelete: onDelete,
+                        onStartSession: onStartSession,
+                        onIncrementProgress: onIncrementProgress
+                    )
+                }
+                Spacer(minLength: 24)
+            }
+            .padding(.vertical, 8)
+        }
+        .background(AppColors.background.ignoresSafeArea())
+        .searchable(text: $viewModel.searchText, prompt: "Tüm kitaplarda ara...")
+        .navigationTitle("Tüm Kitaplar (\(filteredBooks.count))")
+        .navigationBarTitleDisplayMode(.inline)
+        .transparentNavigationBar()
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Menu {
+                    Section("Görünüm") {
+                        Picker("Görünüm", selection: $viewModel.displayMode) {
+                            ForEach(LibraryViewModel.DisplayMode.allCases) { mode in
+                                Label(mode.rawValue, systemImage: mode.icon).tag(mode)
+                            }
+                        }
+                    }
+                    Section("Grupla") {
+                        Picker("Gruplama", selection: $viewModel.groupingMode) {
+                            ForEach(LibraryViewModel.GroupingMode.allCases) { mode in
+                                Text(mode.rawValue).tag(mode)
+                            }
+                        }
+                    }
+                    Section("Sırala") {
+                        Picker("Sıralama", selection: $viewModel.sortOption) {
+                            ForEach(LibraryViewModel.SortOption.allCases) { option in
+                                Text(option.title).tag(option)
+                            }
+                        }
+                    }
+                } label: {
+                    Image(systemName: "line.3.horizontal.decrease.circle")
+                        .foregroundStyle(AppColors.primary)
+                }
+            }
+        }
+    }
+
+    private func statusFilterPill(title: String, icon: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Image(systemName: icon)
+                    .font(.system(size: 11, weight: .bold))
+                Text(title)
+                    .font(AppTypography.captionBold)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(isSelected ? AppColors.primary : AppColors.card)
+            .foregroundStyle(isSelected ? AppColors.onPrimary : AppColors.textPrimary)
+            .clipShape(Capsule())
+            .appCapsuleBorder(color: isSelected ? .clear : AppColors.border)
+        }
+        .buttonStyle(.plain)
     }
 }

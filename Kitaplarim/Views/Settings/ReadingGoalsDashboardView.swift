@@ -78,11 +78,8 @@ struct ReadingGoalsDashboardView: View {
     }
 
     var body: some View {
-        ZStack {
-            AppColors.background.ignoresSafeArea()
-            ScrollView {
-                VStack(spacing: AppSpacing.lg) {
-
+        ScrollView {
+            VStack(spacing: AppSpacing.lg) {
                 // ─── Year Selector Picker ──────────────────────────────────────
                 HStack {
                     Text("Yıl Seçimi")
@@ -450,10 +447,11 @@ struct ReadingGoalsDashboardView: View {
 
             }
             .padding(AppSpacing.md)
-            }
         }
+        .background(AppColors.background.ignoresSafeArea())
         .navigationTitle("Okuma Analizi & Hedefler")
         .navigationBarTitleDisplayMode(.inline)
+        .transparentNavigationBar()
         .onAppear {
             statsVM.selectedYear = selectedYear
             statsVM.update(from: books)

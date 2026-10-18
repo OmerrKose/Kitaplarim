@@ -27,7 +27,6 @@ struct BookSearchView: View {
     @Query private var allBooks: [Book]
     @State private var libraryISBNIndex: [String: Book] = [:]
     @State private var toast: ToastMessage? = nil
-
     init(isSheet: Bool = false, viewModel: SearchViewModel? = nil) {
         self.isSheet = isSheet
         self._viewModel = State(initialValue: viewModel ?? SearchViewModel())
@@ -78,24 +77,28 @@ struct BookSearchView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            // ── Scope switcher (Apple Music pill style) ────────────────
-            scopeSwitcher
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 12)
+        ScrollView {
+            VStack(spacing: 0) {
+                // ── Scope switcher (scrolls seamlessly with content) ──────
+                scopeSwitcher
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .padding(.bottom, 12)
 
-            // ── Content ────────────────────────────────────────────────
-            if viewModel.isLoading && viewModel.searchScope == .online {
-                loadingView
-            } else if let error = viewModel.errorMessage, viewModel.searchScope == .online {
-                errorView(error)
-            } else if isWaitingForMoreCharacters {
-                waitingForInputView
-            } else if hasNoResults {
-                noResultsView(scope: viewModel.searchScope)
-            } else {
-                ScrollView {
+                // ── Content ──────────────────────────────────────────────
+                if viewModel.isLoading && viewModel.searchScope == .online {
+                    loadingView
+                        .padding(.top, 40)
+                } else if let error = viewModel.errorMessage, viewModel.searchScope == .online {
+                    errorView(error)
+                        .padding(.top, 40)
+                } else if isWaitingForMoreCharacters {
+                    waitingForInputView
+                        .padding(.top, 40)
+                } else if hasNoResults {
+                    noResultsView(scope: viewModel.searchScope)
+                        .padding(.top, 40)
+                } else {
                     LazyVStack(spacing: 12) {
                         if viewModel.searchText.isEmpty {
                             emptySearchContent
@@ -103,20 +106,20 @@ struct BookSearchView: View {
                             searchContent
                         }
                     }
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        dismissKeyboard()
-                    }
                     .padding(.vertical, 8)
                 }
-                .scrollDismissesKeyboard(.immediately)
-                .simultaneousGesture(
-                    DragGesture().onChanged { _ in
-                        dismissKeyboard()
-                    }
-                )
+            }
+            .contentShape(Rectangle())
+            .onTapGesture {
+                dismissKeyboard()
             }
         }
+        .scrollDismissesKeyboard(.immediately)
+        .simultaneousGesture(
+            DragGesture().onChanged { _ in
+                dismissKeyboard()
+            }
+        )
         .background(AppColors.background.ignoresSafeArea())
         .searchable(
             text: $viewModel.searchText,
@@ -161,6 +164,7 @@ struct BookSearchView: View {
         .toast($toast)
         .navigationTitle("Kitap Ara")
         .navigationBarTitleDisplayMode(.inline)
+        .transparentNavigationBar()
         .toolbar {
             if isSheet {
                 ToolbarItem(placement: .cancellationAction) {

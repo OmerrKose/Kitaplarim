@@ -100,19 +100,26 @@ struct BookDetailView: View {
             }
             .padding(.bottom, AppSpacing.md)
         }
+        .background(AppColors.background.ignoresSafeArea())
         .scrollDismissesKeyboard(.interactively)
         .dismissKeyboardOnTap()
         .navigationBarTitleDisplayMode(.inline)
+        .transparentNavigationBar()
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {
                     activeSheet = .bookShare
                 } label: {
                     Image(systemName: "square.and.arrow.up")
+                        .foregroundStyle(AppColors.primary)
                 }
 
-                Button("Düzenle") {
+                Button {
                     activeSheet = .edit
+                } label: {
+                    Text("Düzenle")
+                        .fontWeight(.semibold)
+                        .foregroundStyle(AppColors.primary)
                 }
 
                 Menu {
@@ -123,6 +130,7 @@ struct BookDetailView: View {
                     }
                 } label: {
                     Image(systemName: "ellipsis.circle")
+                        .foregroundStyle(AppColors.primary)
                 }
             }
         }
@@ -138,6 +146,7 @@ struct BookDetailView: View {
                     withAnimation {
                         if book.quotes == nil { book.quotes = [] }
                         book.quotes?.append(newQuote)
+                        book.updatedAt = Date()
                     }
                 }
             case .readingSession:
@@ -177,25 +186,39 @@ struct BookDetailView: View {
     // MARK: - Lists Section
     private var listsSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
-            Label(LocalizedStringKey("Lists"), systemImage: "list.bullet")
-                .font(.headline)
-                .foregroundStyle(AppColors.primaryText)
+            HStack {
+                Label("Listelerim", systemImage: "bookmark.square.fill")
+                    .font(.system(.headline, design: .rounded).weight(.bold))
+                    .foregroundStyle(AppColors.primaryText)
+                Spacer()
+                if let count = book.lists?.count, count > 0 {
+                    Text("\(count) listede")
+                        .font(AppTypography.captionBold)
+                        .foregroundStyle(AppColors.primary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(AppColors.primary.opacity(0.12))
+                        .clipShape(Capsule())
+                }
+            }
 
             if allLists.isEmpty {
-                Text(LocalizedStringKey("No lists yet."))
-                    .font(.caption)
+                Text("Henüz bir okuma listesi oluşturmadınız. Listeler sekmesinden yeni liste ekleyebilirsiniz.")
+                    .font(.subheadline)
                     .foregroundStyle(AppColors.secondaryText)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: AppSpacing.xs) {
+                    HStack(spacing: 8) {
                         ForEach(allLists) { list in
                             listToggle(for: list)
                         }
                     }
+                    .padding(.vertical, 2)
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .appCardStyle(cornerRadius: AppRadius.large)
+        .appShadow(AppShadow.subtle)
     }
 
     private func listToggle(for list: LibraryList) -> some View {
@@ -208,53 +231,65 @@ struct BookDetailView: View {
                     if book.lists == nil { book.lists = [] }
                     book.lists?.append(list)
                 }
+                book.updatedAt = Date()
             }
+            HapticManager.selection()
         } label: {
             HStack(spacing: 6) {
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                Image(systemName: isSelected ? "checkmark.circle.fill" : list.symbolName)
+                    .font(.system(size: 12, weight: .semibold))
                 Text(list.name)
             }
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(isSelected ? Color.white : AppColors.primaryText)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .background(isSelected ? AppColors.primary : AppColors.card)
+            .foregroundStyle(isSelected ? AppColors.onPrimary : AppColors.primaryText)
+            .padding(.horizontal, 13)
+            .padding(.vertical, 8)
+            .background(isSelected ? AppColors.primary : AppColors.secondarySurface)
             .clipShape(Capsule())
-            .overlay(
-                Capsule().stroke(isSelected ? Color.clear : AppColors.separator.opacity(0.35), lineWidth: 0.5)
-            )
+            .appCapsuleBorder(color: isSelected ? .clear : AppColors.border)
         }
         .buttonStyle(.plain)
     }
-
     // MARK: - Description Section
     private func descriptionSection(text: String) -> some View {
-        VStack(alignment: .leading, spacing: AppSpacing.xs) {
-            Label(LocalizedStringKey("Description"), systemImage: "text.alignleft")
-                .font(.headline)
-                .foregroundStyle(AppColors.primaryText)
+        VStack(alignment: .leading, spacing: AppSpacing.sm) {
+            HStack {
+                Label("Kitap Özeti", systemImage: "text.book.closed.fill")
+                    .font(.system(.headline, design: .rounded).weight(.bold))
+                    .foregroundStyle(AppColors.primaryText)
+                Spacer()
+            }
 
             Text(text)
-                .font(.subheadline)
-                .lineSpacing(5)
-                .foregroundStyle(AppColors.secondaryText)
-                .lineLimit(isDescriptionExpanded ? nil : 4)
+                .font(.body)
+                .lineSpacing(6)
+                .foregroundStyle(AppColors.textPrimary.opacity(0.9))
+                .lineLimit(isDescriptionExpanded ? nil : 5)
 
-            if text.count > 200 {
+            if text.count > 180 {
                 Button {
-                    withAnimation(.easeInOut(duration: 0.2)) {
+                    withAnimation(.easeInOut(duration: 0.25)) {
                         isDescriptionExpanded.toggle()
                     }
                 } label: {
-                    Text(isDescriptionExpanded ? "Daha Az" : "Daha Fazla...")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppColors.accent)
+                    HStack(spacing: 4) {
+                        Text(isDescriptionExpanded ? "Daha Az Göster" : "Devamını Oku")
+                        Image(systemName: isDescriptionExpanded ? "chevron.up" : "chevron.down")
+                            .font(.system(size: 10, weight: .bold))
+                    }
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(AppColors.primary)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(AppColors.primary.opacity(0.10))
+                    .clipShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 .padding(.top, 2)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .appCardStyle(cornerRadius: AppRadius.large)
+        .appShadow(AppShadow.subtle)
     }
 
     // MARK: - Delete Action & UI
@@ -358,7 +393,10 @@ struct BookCompletionCelebrationSheet: View {
 
                         StarRatingView(rating: Binding(
                             get: { book.rating ?? 0 },
-                            set: { book.rating = $0 }
+                            set: {
+                                book.rating = $0
+                                book.updatedAt = Date()
+                            }
                         ))
                     }
                     .padding(AppSpacing.cardPadding)
@@ -413,12 +451,12 @@ struct BookCompletionCelebrationSheet: View {
                             saveNotes()
                             dismiss()
                         } label: {
-                            Text("Kitaplığıma Kaydet")
+                            Text("Tamamla")
                                 .font(AppTypography.headline)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 48)
                                 .background(AppColors.primary)
-                                .foregroundStyle(.white)
+                                .foregroundStyle(AppColors.onPrimary)
                                 .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
                         }
                         .buttonStyle(.plain)
@@ -433,12 +471,20 @@ struct BookCompletionCelebrationSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Kapat") {
+                    Button {
                         saveNotes()
                         dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(AppColors.textSecondary)
+                            .frame(width: 32, height: 32)
+                            .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
                 }
             }
+            .presentationDragIndicator(.visible)
             .onAppear {
                 personalNotes = book.personalNotes ?? ""
                 HapticManager.notification(.success)
@@ -450,6 +496,7 @@ struct BookCompletionCelebrationSheet: View {
         let trimmed = personalNotes.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmed.isEmpty {
             book.personalNotes = trimmed
+            book.updatedAt = Date()
         }
     }
 }

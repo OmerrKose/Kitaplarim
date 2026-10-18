@@ -17,9 +17,19 @@ struct SettingsView: View {
     @AppStorage("profileIconColor") private var profileIconColorName: String = "indigo"
     @AppStorage("backend_host") private var backendHost: String = "192.168.1.23"
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
     @Query private var books: [Book]
     @State private var syncService = LibrarySyncService.shared
+    @AppStorage("developerModeUnlocked") private var developerModeUnlocked: Bool = false
+    @State private var developerTapCount: Int = 0
 
+    private var shouldShowDeveloperServerSection: Bool {
+        #if DEBUG
+        return true
+        #else
+        return developerModeUnlocked
+        #endif
+    }
     @State private var showingDeleteAlert = false
     @State private var toast: ToastMessage? = nil
     @State private var showIconPicker = false
@@ -162,27 +172,6 @@ struct SettingsView: View {
                 }
                 .listRowBackground(Color.clear)
 
-                // ─── Stats & Goals ────────────────────────────────
-                Section("Okuma Hedefleri & Analiz") {
-                    NavigationLink(destination: ReadingGoalsDashboardView()) {
-                        HStack(spacing: AppSpacing.sm) {
-                            Image(systemName: "chart.bar.xaxis")
-                                .foregroundStyle(AppColors.accent)
-                                .font(.title3)
-                                .frame(width: 28)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Hedefler ve İstatistikler")
-                                    .fontWeight(.medium)
-                                Text("Yıllık hedef, okuma grafikleri, tür dağılımı ve rozetler")
-                                    .font(.caption)
-                                    .foregroundStyle(AppColors.secondaryText)
-                            }
-                            Spacer()
-                        }
-                        .padding(.vertical, 2)
-                    }
-                }
-
                 // ─── Appearance ───────────────────────────────────
                 Section("Görünüm") {
                     VStack(alignment: .leading, spacing: 10) {
@@ -286,58 +275,59 @@ struct SettingsView: View {
                     .padding(.top, 4)
                 }
 
-                // ─── Backend Server ────────────────────────────────
-                Section {
-                    HStack(spacing: 12) {
-                        Image(systemName: "server.rack")
-                            .foregroundStyle(.indigo)
-                            .frame(width: 28)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Sunucu Adresi (IP)")
-                                .font(.subheadline)
-                                .fontWeight(.medium)
-                            TextField("192.168.1.23", text: $backendHost)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
-                                .keyboardType(.numbersAndPunctuation)
-                        }
-                    }
-
-                    // Senkronizasyon Durumu & Manuel Eşitleme
-                    HStack(spacing: 12) {
-                        Image(systemName: "arrow.triangle.2.circlepath")
-                            .foregroundStyle(.indigo)
-                            .frame(width: 28)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Senkronizasyon")
-                                .font(.subheadline)
-                                .fontWeight(.medium)
-                            Text(syncService.status.displayText)
-                                .font(.caption)
-                                .foregroundStyle(syncService.isOnline ? Color.secondary : Color.orange)
-                        }
-                        Spacer()
-                        if syncService.status == .syncing {
-                            ProgressView()
-                                .controlSize(.small)
-                        } else {
-                            Button("Şimdi Eşitle") {
-                                Task {
-                                    await syncService.sync(books: books, context: modelContext)
-                                }
+                // ─── Backend Server (Developer Only) ──────────────
+                if shouldShowDeveloperServerSection {
+                    Section {
+                        HStack(spacing: 12) {
+                            Image(systemName: "server.rack")
+                                .foregroundStyle(.indigo)
+                                .frame(width: 28)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Sunucu Adresi (IP)")
+                                    .font(.subheadline)
+                                    .fontWeight(.medium)
+                                TextField("192.168.1.23", text: $backendHost)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .textInputAutocapitalization(.never)
+                                    .autocorrectionDisabled()
+                                    .keyboardType(.numbersAndPunctuation)
                             }
-                            .font(.caption.bold())
-                            .buttonStyle(.bordered)
-                            .tint(.indigo)
-                            .disabled(!syncService.isOnline)
                         }
+
+                        HStack(spacing: 12) {
+                            Image(systemName: "arrow.triangle.2.circlepath")
+                                .foregroundStyle(.indigo)
+                                .frame(width: 28)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Senkronizasyon")
+                                    .font(.subheadline)
+                                    .fontWeight(.medium)
+                                Text(syncService.status.displayText)
+                                    .font(.caption)
+                                    .foregroundStyle(syncService.isOnline ? Color.secondary : Color.orange)
+                            }
+                            Spacer()
+                            if syncService.status == .syncing {
+                                ProgressView()
+                                    .controlSize(.small)
+                            } else {
+                                Button("Şimdi Eşitle") {
+                                    Task {
+                                        await syncService.sync(books: books, context: modelContext)
+                                    }
+                                }
+                                .font(.caption.bold())
+                                .buttonStyle(.bordered)
+                                .tint(.indigo)
+                                .disabled(!syncService.isOnline)
+                            }
+                        }
+                    } header: {
+                        Text("Katalog Sunucusu (Sadece Geliştirici)")
+                    } footer: {
+                        Text("Bu bölüm yalnızca geliştirici modunda görünür; son kullanıcılara gösterilmez.")
                     }
-                } header: {
-                    Text("Katalog Sunucusu (Geliştirici)")
-                } footer: {
-                    Text("Fiziksel iPhone'un Mac'teki backend'e bağlanabilmesi için Mac'inizin yerel Wi-Fi IP adresi gereklidir. Simülatörde otomatik olarak localhost kullanılır.")
                 }
 
                 // ─── About ────────────────────────────────────────
@@ -345,10 +335,36 @@ struct SettingsView: View {
                     infoRow("info.circle", .blue, "Sürüm",     appVersion)
                     infoRow("hammer",      .gray, "Build",      buildNumber)
                     infoRow("heart.fill",  .pink, "Geliştirici", "Ömer Köse")
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            developerTapCount += 1
+                            if developerTapCount >= 5 {
+                                developerModeUnlocked.toggle()
+                                developerTapCount = 0
+                                HapticManager.notification(.success)
+                            }
+                        }
                 }
             }
             .navigationTitle("Ayarlar")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(AppColors.textSecondary)
+                            .frame(width: 32, height: 32)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Kapat")
+                }
+            }
             .logViewAppearance("SettingsView")
+            .presentationDragIndicator(.visible)
             .alert("Tüm Kitaplar Silinsin mi?", isPresented: $showingDeleteAlert) {
                 Button("İptal", role: .cancel) { }
                 Button("Sil", role: .destructive) { 

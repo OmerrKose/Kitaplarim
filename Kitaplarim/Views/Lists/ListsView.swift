@@ -18,16 +18,13 @@ struct ListsView: View {
     @State private var targetedListID: UUID? = nil
 
     private let gridColumns = [
-        GridItem(.flexible(), spacing: 12),
-        GridItem(.flexible(), spacing: 12),
-        GridItem(.flexible(), spacing: 12)
+        GridItem(.flexible(), spacing: 14),
+        GridItem(.flexible(), spacing: 14)
     ]
 
     var body: some View {
         NavigationStack {
-            ZStack {
-                AppColors.background.ignoresSafeArea()
-
+            Group {
                 if lists.isEmpty {
                     ContentUnavailableView {
                         Label {
@@ -92,16 +89,20 @@ struct ListsView: View {
                     }
                     .scrollContentBackground(.hidden)
                     .background(Color.clear)
+                    .transparentNavigationBar()
                 }
             }
+            .background(AppColors.background.ignoresSafeArea())
             .searchable(text: $viewModel.searchText, prompt: "Liste veya kitap ara...")
             .navigationTitle("Listelerim")
+            .navigationBarTitleDisplayMode(.inline)
+            .transparentNavigationBar()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         viewModel.toggleGridMode()
                     } label: {
-                        Image(systemName: viewModel.isGridMode ? "list.bullet" : "square.grid.3x3")
+                        Image(systemName: viewModel.isGridMode ? "list.bullet" : "square.grid.2x2")
                             .font(.system(size: 17))
                             .foregroundStyle(AppColors.primary)
                     }
@@ -201,6 +202,7 @@ struct ListsView: View {
             .padding(.vertical, 12)
             .animation(.spring(response: 0.3), value: viewModel.filteredLists(lists).map(\.id))
         }
+        .transparentNavigationBar()
     }
 
     // Methods delegated to ViewModel

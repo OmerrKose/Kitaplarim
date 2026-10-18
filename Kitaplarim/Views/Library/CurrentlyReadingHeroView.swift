@@ -84,7 +84,7 @@ struct CurrentlyReadingCardView: View {
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text(book.title)
-                            .font(AppTypography.subheadlineBold)
+                            .font(.system(.headline, design: .rounded).weight(.bold))
                             .foregroundStyle(AppColors.textPrimary)
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
@@ -127,10 +127,10 @@ struct CurrentlyReadingCardView: View {
                             .font(AppTypography.subheadlineBold)
                     }
                     .frame(maxWidth: .infinity)
-                    .frame(height: 38)
+                    .frame(minHeight: 44)
                     .background(actionColor)
-                    .foregroundStyle(.white)
-                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+                    .foregroundStyle(AppColors.onPrimary)
+                    .clipShape(Capsule())
                 }
                 .buttonStyle(.plain)
 
@@ -138,9 +138,15 @@ struct CurrentlyReadingCardView: View {
                 Button {
                     let animation = reduceMotion ? Animation.easeInOut(duration: 0.15) : AppAnimation.springSnappy
                     withAnimation(animation) {
+                        WidgetDataSyncService.shared.clearPendingPage(for: book.id)
                         book.incrementProgress(by: 10)
                         try? modelContext.save()
                     }
+                    #if canImport(ActivityKit)
+                    if #available(iOS 16.1, *) {
+                        ReadingLiveActivityService.shared.syncCurrentPageIfMatching(bookId: book.id, currentPage: book.currentPage ?? 0)
+                    }
+                    #endif
                     HapticManager.impact(.light)
                 } label: {
                     HStack(spacing: 2) {
@@ -148,12 +154,14 @@ struct CurrentlyReadingCardView: View {
                             .font(AppTypography.captionSmall.bold())
                         Text("10 sf")
                             .font(AppTypography.captionBold)
+                            .monospacedDigit()
                     }
-                    .padding(.horizontal, 12)
-                    .frame(height: 38)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 44)
                     .background(AppColors.secondarySurface)
                     .foregroundStyle(AppColors.textSecondary)
-                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+                    .clipShape(Capsule())
+                    .appCapsuleBorder()
                 }
                 .buttonStyle(.plain)
             }

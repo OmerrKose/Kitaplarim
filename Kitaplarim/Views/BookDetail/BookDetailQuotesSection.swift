@@ -19,7 +19,7 @@ struct BookDetailQuotesSection: View {
                     book.safeQuotes.isEmpty ? "Alıntılar" : "Alıntılar (\(book.safeQuotes.count))",
                     systemImage: "quote.opening"
                 )
-                .font(.headline)
+                .font(.system(.headline, design: .rounded).weight(.bold))
                 .foregroundStyle(AppColors.primaryText)
 
                 Spacer(minLength: 8)
@@ -31,16 +31,15 @@ struct BookDetailQuotesSection: View {
                             Text("Alıntı Tara")
                                 .font(.caption.weight(.bold))
                         }
-                        .foregroundStyle(AppColors.textSecondary)
+                        .foregroundStyle(AppColors.primary)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
-                        .background(AppColors.secondarySurface)
+                        .background(AppColors.primary.opacity(0.12))
                         .clipShape(Capsule())
                     }
                     .buttonStyle(.plain)
                 }
             }
-
             if book.safeQuotes.isEmpty {
                 Button(action: onScanQuote) {
                     HStack(spacing: AppSpacing.sm) {

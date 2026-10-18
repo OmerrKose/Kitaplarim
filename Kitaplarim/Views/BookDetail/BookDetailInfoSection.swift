@@ -12,10 +12,9 @@ struct BookDetailInfoSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
-            Label(LocalizedStringKey("Details"), systemImage: "info.circle")
-                .font(.headline)
+            Label("Kitap Künyesi", systemImage: "info.circle.fill")
+                .font(.system(.headline, design: .rounded).weight(.bold))
                 .foregroundStyle(AppColors.primaryText)
-
             VStack(spacing: 0) {
                 // MARK: - Classification & People
                 if let translators = book.translators, !translators.isEmpty {
@@ -85,8 +84,9 @@ struct BookDetailInfoSection: View {
                 detailRow(icon: "clock", label: "Eklenme Tarihi", value: book.addedDate.appFormattedMedium)
             }
             .background(AppColors.card)
-            .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
-            .appSubtleBorder(radius: AppRadius.medium)
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous))
+            .appSubtleBorder(radius: AppRadius.large)
+            .appShadow(AppShadow.subtle)
         }
     }
 
@@ -96,25 +96,28 @@ struct BookDetailInfoSection: View {
     }
 
     private func detailRow(icon: String, label: String, value: String) -> some View {
-        HStack(alignment: .top, spacing: AppSpacing.sm) {
-            Image(systemName: icon)
-                .font(.subheadline)
-                .foregroundStyle(AppColors.textSecondary)
-                .frame(width: 22, alignment: .center)
+        HStack(alignment: .center, spacing: 12) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(AppColors.primary.opacity(0.10))
+                    .frame(width: 28, height: 28)
+                Image(systemName: icon)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(AppColors.primary)
+            }
 
             Text(label)
                 .font(.subheadline)
                 .foregroundStyle(AppColors.secondaryText)
-                .frame(width: 96, alignment: .leading)
+                .frame(width: 105, alignment: .leading)
 
             Text(value)
-                .font(.subheadline.weight(.medium))
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(AppColors.primaryText)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Spacer()
+                .multilineTextAlignment(.trailing)
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .padding(.horizontal, AppSpacing.cardPadding)
-        .padding(.vertical, 10)
+        .padding(.vertical, 11)
     }
 }

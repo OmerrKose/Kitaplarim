@@ -39,8 +39,45 @@ public final class LibrarySyncService {
         }
     }
 
+    public enum ConnectionIssue: Equatable {
+        case wifiOff
+        case serverUnreachable
+
+        public var title: String {
+            switch self {
+            case .wifiOff:
+                return "Wi-Fi / İnternet Bağlantısı Kapalı"
+            case .serverUnreachable:
+                return "Katalog Sunucusuna Ulaşılamıyor"
+            }
+        }
+
+        public var message: String {
+            switch self {
+            case .wifiOff:
+                return "Çevrimiçi katalog araması ve eşitleme için lütfen Wi-Fi bağlantınızı açın. (Her 10 saniyede bir kontrol ediliyor)"
+            case .serverUnreachable:
+                return "Wi-Fi bağlı ancak katalog sunucusu yanıt vermiyor. Çevrimdışı modda çalışmaya devam edebilirsiniz; bağlantı her 10 saniyede bir otomatik kontrol ediliyor."
+            }
+        }
+    }
+
     public var status: SyncStatus = .idle
     public var isOnline: Bool = true
+    public var isWiFiConnected: Bool = true
+    public var isServerReachable: Bool = true
+    public var isCheckingConnection: Bool = false
+
+    public var connectionIssue: ConnectionIssue? {
+        if !isOnline || !isWiFiConnected {
+            return .wifiOff
+        }
+        if !isServerReachable {
+            return .serverUnreachable
+        }
+        return nil
+    }
+
     public var lastSyncedAt: Date? {
         didSet {
             if let lastSyncedAt {
@@ -48,7 +85,6 @@ public final class LibrarySyncService {
             }
         }
     }
-
     private let monitor = NWPathMonitor()
     private let monitorQueue = DispatchQueue(label: "com.omerkose.kitaplarim.networkMonitor")
     private var isSyncInProgress = false
@@ -95,14 +131,18 @@ public final class LibrarySyncService {
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 let reachable = path.status == .satisfied
-                let becameOnline = !self.isOnline && reachable
+                #if targetEnvironment(simulator)
+                let wifiOn = reachable
+                #else
+                let wifiOn = reachable && (path.usesInterfaceType(.wifi) || path.usesInterfaceType(.wiredEthernet) || path.usesInterfaceType(.cellular))
+                #endif
+                let becameOnline = (!self.isOnline || !self.isWiFiConnected) && reachable && wifiOn
                 self.isOnline = reachable
+                self.isWiFiConnected = wifiOn
 
-                if reachable {
-                    if becameOnline && self.status == .offline {
-                        #if DEBUG
-                        print("🌐 [LibrarySyncService] Network restored. Ready for sync.")
-                        #endif
+                if reachable && wifiOn {
+                    if becameOnline {
+                        _ = await self.checkConnectivityAndServer()
                     }
                 } else {
                     self.status = .offline
@@ -112,6 +152,50 @@ public final class LibrarySyncService {
         monitor.start(queue: monitorQueue)
     }
 
+    /// Actively checks 1) if Wi-Fi/network is on, and 2) if the backend server responds to /health
+    @discardableResult
+    public func checkConnectivityAndServer() async -> ConnectionIssue? {
+        guard isOnline && isWiFiConnected else {
+            self.status = .offline
+            return .wifiOff
+        }
+
+        isCheckingConnection = true
+        defer { isCheckingConnection = false }
+
+        var healthURL = BackendBookAPI.defaultBaseURL
+        healthURL.deleteLastPathComponent() // removes /books
+        healthURL.deleteLastPathComponent() // removes /v1
+        healthURL.deleteLastPathComponent() // removes /api -> root
+        healthURL.appendPathComponent("health")
+
+        var request = URLRequest(url: healthURL)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 3.0
+
+        do {
+            let (_, response) = try await URLSession.shared.data(for: request)
+            if let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) {
+                self.isServerReachable = true
+                if case .error = self.status {
+                    if let last = self.lastSyncedAt {
+                        self.status = .synced(last)
+                    } else {
+                        self.status = .idle
+                    }
+                } else if self.status == .offline {
+                    self.status = .idle
+                }
+                return nil
+            } else {
+                self.isServerReachable = false
+                return .serverUnreachable
+            }
+        } catch {
+            self.isServerReachable = false
+            return .serverUnreachable
+        }
+    }
     /// Performs sync with the backend. Safe to call anytime; if offline, marks as pending.
     func sync(books: [Book], context: ModelContext? = nil) async {
         guard !isSyncInProgress else { return }
@@ -183,6 +267,7 @@ public final class LibrarySyncService {
             }
 
             clearPendingDeletions(tombstoneIds)
+            self.isServerReachable = true
             self.lastSyncedAt = result.serverTime
             self.status = .synced(Date())
             #if DEBUG
@@ -192,9 +277,9 @@ public final class LibrarySyncService {
             #if DEBUG
             print("⚠️ [LibrarySyncService] Sync failed: \(error.localizedDescription)")
             #endif
+            self.isServerReachable = false
             self.status = .error(error.localizedDescription)
         }
-
         isSyncInProgress = false
     }
 
@@ -210,7 +295,7 @@ public final class LibrarySyncService {
                     context.delete(localBook)
                 } else {
                     // Update local book properties if server is newer
-                    let localUpdated = localBook.lastReadDate ?? localBook.addedDate
+                    let localUpdated = localBook.updatedAt
                     if change.updatedAt > localUpdated {
                         localBook.title = change.title
                         localBook.authors = change.authors
@@ -224,6 +309,7 @@ public final class LibrarySyncService {
                             localBook.thumbnailURL = url
                         }
                         localBook.lastReadDate = change.lastReadDate
+                        localBook.updatedAt = change.updatedAt
                     }
                 }
             } else if !change.isDeleted {
@@ -241,6 +327,7 @@ public final class LibrarySyncService {
                     currentPage: change.currentPage
                 )
                 newBook.lastReadDate = change.lastReadDate
+                newBook.updatedAt = change.updatedAt
                 if let thumb = change.thumbnailURL, let url = URL(string: thumb) {
                     newBook.thumbnailURL = url
                 }

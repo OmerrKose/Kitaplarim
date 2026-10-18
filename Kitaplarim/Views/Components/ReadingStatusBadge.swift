@@ -16,12 +16,16 @@ struct ReadingStatusBadge: View {
             Image(systemName: status.icon)
                 .font(.system(size: isCompact ? 8 : 9, weight: .bold))
             Text(status.localizedKey)
-                .font(.system(size: isCompact ? 10 : 11, weight: .semibold))
+                .font(isCompact ? AppTypography.statusBadgeSmall : AppTypography.statusBadgeLarge)
         }
         .foregroundStyle(status.color)
-        .padding(.horizontal, isCompact ? 6 : 8)
-        .padding(.vertical, isCompact ? 2 : 3)
+        .padding(.horizontal, isCompact ? 8 : 10)
+        .padding(.vertical, isCompact ? 3 : 4)
         .background(status.color.opacity(0.12))
         .clipShape(Capsule())
+        .overlay(
+            Capsule()
+                .strokeBorder(status.color.opacity(0.32), lineWidth: 0.75)
+        )
     }
 }

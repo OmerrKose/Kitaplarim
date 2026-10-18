@@ -49,5 +49,6 @@ struct KitaplarimApp: App {
                     ThemeManager.applyTheme(newVal)
                 }
         }
+        .modelContainer(sharedModelContainer)
     }
 }

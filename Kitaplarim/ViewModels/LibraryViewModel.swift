@@ -133,8 +133,8 @@ final class LibraryViewModel {
         var groups = [String: [Book]]()
 
         for book in filtered {
-            let pub = book.publisher?.trimmingCharacters(in: .whitespaces)
-            let name = (pub?.isEmpty == false) ? pub! : "Belirtilmemiş Yayınevi"
+            let trimmed = book.publisher?.trimmingCharacters(in: .whitespaces) ?? ""
+            let name = trimmed.isEmpty ? "Belirtilmemiş Yayınevi" : trimmed
             groups[name, default: []].append(book)
         }
 
@@ -147,8 +147,8 @@ final class LibraryViewModel {
         var groups = [String: [Book]]()
 
         for book in filtered {
-            let cat = (book.genre ?? book.categories?.first)?.trimmingCharacters(in: .whitespaces)
-            let name = (cat?.isEmpty == false) ? cat! : "Kategorisiz"
+            let trimmed = (book.genre ?? book.categories?.first)?.trimmingCharacters(in: .whitespaces) ?? ""
+            let name = trimmed.isEmpty ? "Kategorisiz" : trimmed
             groups[name, default: []].append(book)
         }
 

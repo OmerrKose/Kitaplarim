@@ -55,20 +55,25 @@ struct ContentView: View {
             handleDeepLink(url)
         }
         .onAppear {
-            WidgetDataSyncService.shared.reconcileFromWidget(books: allBooks)
+            registerDarwinWidgetObserver()
+            WidgetDataSyncService.shared.reconcileFromWidget(books: allBooks, context: modelContext)
             WidgetDataSyncService.shared.sync(books: allBooks)
             Task {
                 await LibrarySyncService.shared.sync(books: allBooks, context: modelContext)
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: WidgetDataSyncService.localNotificationName)) { _ in
+            WidgetDataSyncService.shared.reconcileFromWidget(books: allBooks, context: modelContext)
+        }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
-                WidgetDataSyncService.shared.reconcileFromWidget(books: allBooks)
+                WidgetDataSyncService.shared.reconcileFromWidget(books: allBooks, context: modelContext)
                 WidgetDataSyncService.shared.sync(books: allBooks)
                 Task {
                     await LibrarySyncService.shared.sync(books: allBooks, context: modelContext)
                 }
-            } else if newPhase == .background || newPhase == .inactive {
+            } else if newPhase == .background {
+                WidgetDataSyncService.shared.reconcileFromWidget(books: allBooks, context: modelContext)
                 WidgetDataSyncService.shared.syncImmediately(books: allBooks)
             }
         }
@@ -79,6 +84,29 @@ struct ContentView: View {
             }
         }
         .logViewAppearance("ContentView")
+    }
+
+    private func registerDarwinWidgetObserver() {
+        struct DarwinRegistration {
+            nonisolated(unsafe) static var isRegistered = false
+        }
+        guard !DarwinRegistration.isRegistered else { return }
+        DarwinRegistration.isRegistered = true
+
+        let center = CFNotificationCenterGetDarwinNotifyCenter()
+        let callback: CFNotificationCallback = { _, _, _, _, _ in
+            Task { @MainActor in
+                NotificationCenter.default.post(name: WidgetDataSyncService.localNotificationName, object: nil)
+            }
+        }
+        CFNotificationCenterAddObserver(
+            center,
+            nil,
+            callback,
+            WidgetDataSyncService.darwinNotificationName as CFString,
+            nil,
+            .deliverImmediately
+        )
     }
 
     // MARK: - Deep Link Handler

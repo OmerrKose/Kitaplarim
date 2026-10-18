@@ -4,13 +4,14 @@ A modern, privacy-focused personal book library tracker for iOS, built with Swif
 
 ## Key Features
 
-- **Book Cataloging**: Add books via **barcode scanning**, **title/author/ISBN search** (Open Library with Google Books fallback), or **manual entry**.
+- **Book Cataloging**: Add books via **barcode scanning**, **title/author/ISBN search** (powered by `KitaplarimBackend` PostgreSQL trigram search), or **manual entry**.
 - **Reading Sessions & Live Activities**: Built-in reading timer with wall-clock background tracking, dynamic motivational feedback, and live Dynamic Island & Lock Screen Live Activities with interactive controls (Pause / Resume / Finish).
-- **Home Screen Widgets**: Quick-look widget showing your most recently read book, current page progress, and interactive page update buttons.
-- **Reading Analytics & Goals**: Set yearly reading goals, visualize reading pace over time (books & pages), and track reading habits.
-- **Customizable Library Views**: Switch between **List**, 2-column **Grid**, and realistic 3D **Bookshelf** cover views. Drag-to-reorder dashboard sections.
-- **Social & Story Sharing**: Export cinematic book posters, editorial quote cards, and Instagram story-ready graphics with custom themes.
-- **Lists & Organization**: Custom reading lists with custom icons, color tags, and notes.
+- **Home Screen Widgets**: Quick-look widgets showing your currently read book, daily quotes, yearly goal progress, and interactive page update buttons.
+- **Reading Analytics & Goals**: Dedicated **Okuma** tab with yearly reading goals, reading heatmap, streak tracking, ex-libris badges, and pace charts.
+- **Customizable Library Views**: Switch between **List** and **Grid** cover views with customizable dashboard sections.
+- **Social & Story Sharing**: Export editorial book posters, quote cards, and story-ready graphics with custom themes.
+- **Lists & Organization**: Dedicated **Listeler** tab with custom icons, color tags, and notes.
+- **Offline-First Sync & Backup**: Bi-directional delta sync (`/api/v1/sync`), automatic iCloud backup (`ReadingSession` & `Book` history), and CSV/JSON import/export.
 - **Data Portability**: Export and import your library via localized CSV documents.
 
 ## Architecture
@@ -47,9 +48,7 @@ KitaplarimTests/                          # Unit & integration test suites
 |-----|-------|-------------|
 | Local Backend API | Primary catalog search, fuzzy matching & ISBN lookup | No |
 | Local Backend Sync | Offline-first two-way cloud sync (/api/v1/sync) | No |
-
-**Fallback strategy:** Queries Open Library first. If no results are found, it queries Google Books automatically to maximize coverage for Turkish and indie releases.
-
+**Offline-First Architecture:** SwiftData is the primary local source of truth; `LibrarySyncService` synchronizes deltas and tombstone deletions with `KitaplarimBackend` when reachable.
 ## Requirements
 
 - **iOS 17+** (Live Activities & AppIntents require iOS 16.1+)

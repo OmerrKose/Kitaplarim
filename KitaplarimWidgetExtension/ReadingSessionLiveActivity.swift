@@ -13,88 +13,110 @@ import AppIntents
 
 @available(iOS 16.1, *)
 struct ReadingSessionLiveActivity: Widget {
+    private let accentBurgundy = Color(red: 0.788, green: 0.447, blue: 0.486) // #C9727C high-contrast on dark banner
+
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: ReadingSessionActivityAttributes.self) { context in
-            // ─── Lock Screen / Banner UI ─────────────────────────
-            VStack(spacing: 10) {
-                // Top Row: Book Info (Left) + Prominent Timer (Flush Right)
+            // ─── Lock Screen / Notification Banner UI ─────────────────
+            VStack(alignment: .leading, spacing: 10) {
+                // Top Row: Cover / Icon (Left) + Book Info (Center) + Live Timer (Right)
                 HStack(alignment: .center, spacing: 12) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(Color.indigo.opacity(0.22))
-                            .frame(width: 44, height: 44)
+                    coverOrBadgeView(context: context, width: 38, height: 54)
 
-                        Image(systemName: context.state.isPaused ? "pause.fill" : "book.pages.fill")
-                            .font(.system(size: 20, weight: .semibold))
-                            .foregroundStyle(Color.indigo)
-                    }
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 5) {
+                            Circle()
+                                .fill(context.state.isPaused ? Color.orange : Color.green)
+                                .frame(width: 6, height: 6)
+                            Text(context.state.isPaused ? "DURAKLATILDI" : "OKUMA SEANSI")
+                                .font(.system(size: 9, weight: .bold))
+                                .tracking(0.6)
+                                .foregroundStyle(context.state.isPaused ? Color.orange : accentBurgundy)
+                        }
 
-                    VStack(alignment: .leading, spacing: 2) {
                         Text(context.attributes.bookTitle)
-                            .font(.headline.bold())
+                            .font(.system(.subheadline, design: .serif).weight(.bold))
                             .lineLimit(1)
                             .foregroundStyle(.white)
 
-                        Text(context.attributes.bookAuthor)
-                            .font(.subheadline)
-                            .foregroundStyle(.white.opacity(0.75))
-                            .lineLimit(1)
+                        if !context.attributes.bookAuthor.isEmpty {
+                            Text(context.attributes.bookAuthor)
+                                .font(.caption)
+                                .foregroundStyle(.white.opacity(0.75))
+                                .lineLimit(1)
+                        }
                     }
-                    .layoutPriority(0)
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
-                    Spacer(minLength: 12)
-
-                    // Prominent Timer (Flush Right)
-                    timerView(context: context, fontSize: 24)
+                    timerView(context: context, fontSize: 21, width: 78)
                 }
-                .frame(maxWidth: .infinity)
 
                 // Progress Bar
                 if context.attributes.totalPages > 0 {
                     let ratio = min(1.0, max(0.0, Double(context.state.currentPage) / Double(context.attributes.totalPages)))
-                    VStack(spacing: 3) {
+                    VStack(spacing: 4) {
                         ProgressView(value: ratio)
                             .progressViewStyle(.linear)
-                            .tint(Color.indigo)
+                            .tint(accentBurgundy)
 
                         HStack {
-                            Text("s. \(context.state.currentPage) / \(context.attributes.totalPages)")
+                            Text("Sayfa \(context.state.currentPage) / \(context.attributes.totalPages)")
                                 .font(.system(size: 11, weight: .semibold, design: .rounded))
+                                .monospacedDigit()
                                 .foregroundStyle(.white.opacity(0.85))
                             Spacer()
                             Text("%\(Int(ratio * 100)) tamamlandı")
                                 .font(.system(size: 11, weight: .bold, design: .rounded))
-                                .foregroundStyle(Color.indigo)
+                                .monospacedDigit()
+                                .foregroundStyle(accentBurgundy)
                         }
                     }
                 }
 
-                // Interactive Pill Buttons
-                HStack(spacing: 12) {
+                // Interactive Action Buttons (Pause/Resume, +10 sf, Finish)
+                HStack(spacing: 8) {
                     Button(intent: ToggleReadingSessionLiveActivityIntent()) {
-                        HStack(spacing: 6) {
+                        HStack(spacing: 5) {
                             Image(systemName: context.state.isPaused ? "play.fill" : "pause.fill")
-                                .font(.system(size: 12, weight: .bold))
+                                .font(.system(size: 11, weight: .bold))
                             Text(context.state.isPaused ? "Devam Et" : "Duraklat")
-                                .font(.system(size: 13, weight: .bold))
+                                .font(.system(size: 12, weight: .bold))
+                                .lineLimit(1)
                         }
                         .frame(maxWidth: .infinity)
-                        .frame(height: 38)
-                        .background(Color.white.opacity(0.18))
+                        .frame(height: 36)
+                        .background(Color.white.opacity(0.16))
+                        .foregroundStyle(.white)
+                        .clipShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+
+                    Button(intent: IncrementLiveActivityPageIntent(delta: 10)) {
+                        HStack(spacing: 3) {
+                            Image(systemName: "plus")
+                                .font(.system(size: 10, weight: .bold))
+                            Text("10 sf")
+                                .font(.system(size: 12, weight: .bold, design: .rounded))
+                                .lineLimit(1)
+                        }
+                        .padding(.horizontal, 14)
+                        .frame(height: 36)
+                        .background(accentBurgundy.opacity(0.32))
                         .foregroundStyle(.white)
                         .clipShape(Capsule())
                     }
                     .buttonStyle(.plain)
 
                     Button(intent: EndReadingSessionLiveActivityIntent()) {
-                        HStack(spacing: 6) {
+                        HStack(spacing: 5) {
                             Image(systemName: "checkmark.circle.fill")
-                                .font(.system(size: 12, weight: .bold))
+                                .font(.system(size: 11, weight: .bold))
                             Text("Bitir")
-                                .font(.system(size: 13, weight: .bold))
+                                .font(.system(size: 12, weight: .bold))
+                                .lineLimit(1)
                         }
                         .frame(maxWidth: .infinity)
-                        .frame(height: 38)
+                        .frame(height: 36)
                         .background(Color.green.opacity(0.28))
                         .foregroundStyle(.white)
                         .clipShape(Capsule())
@@ -104,62 +126,51 @@ struct ReadingSessionLiveActivity: Widget {
             }
             .frame(maxWidth: .infinity)
             .padding(14)
-            .activityBackgroundTint(Color.black.opacity(0.88))
+            .activityBackgroundTint(Color(red: 0.10, green: 0.09, blue: 0.08).opacity(0.94))
             .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             DynamicIsland {
-                // ─── Expanded Island UI ─────────────────────────────
+                // ─── Expanded Island UI (Left/Right of camera cutout kept compact; Title & Controls in Bottom) ───
                 DynamicIslandExpandedRegion(.leading) {
-                    HStack(spacing: 8) {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(Color.indigo.opacity(0.22))
-                                .frame(width: 32, height: 32)
-
-                            Image(systemName: context.state.isPaused ? "pause.fill" : "book.pages.fill")
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(Color.indigo)
-                        }
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(context.attributes.bookTitle)
-                                .font(.subheadline.bold())
-                                .lineLimit(1)
-                                .foregroundStyle(.white)
-                            Text(context.attributes.bookAuthor)
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
+                    HStack(spacing: 6) {
+                        coverOrBadgeView(context: context, width: 24, height: 34)
+                        Text(context.state.isPaused ? "Duraklatıldı" : "Okunuyor")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(context.state.isPaused ? .orange : accentBurgundy)
+                            .lineLimit(1)
                     }
+                    .padding(.leading, 2)
                 }
 
                 DynamicIslandExpandedRegion(.trailing) {
-                    timerView(context: context, fontSize: 18)
+                    timerView(context: context, fontSize: 16, width: 66)
+                        .padding(.trailing, 2)
                 }
 
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(spacing: 6) {
-                        if context.attributes.totalPages > 0 {
-                            let ratio = min(1.0, max(0.0, Double(context.state.currentPage) / Double(context.attributes.totalPages)))
-                            VStack(spacing: 2) {
-                                ProgressView(value: ratio)
-                                    .progressViewStyle(.linear)
-                                    .tint(Color.indigo)
-
-                                HStack {
-                                    Text("s. \(context.state.currentPage)/\(context.attributes.totalPages)")
-                                        .font(.caption2.bold())
-                                        .foregroundStyle(.secondary)
-                                    Spacer()
-                                    Text("%\(Int(ratio * 100))")
-                                        .font(.caption2.bold())
-                                        .foregroundStyle(Color.indigo)
-                                }
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(context.attributes.bookTitle)
+                                .font(.system(.subheadline, design: .serif).weight(.bold))
+                                .lineLimit(1)
+                                .foregroundStyle(.white)
+                            Spacer(minLength: 8)
+                            if context.attributes.totalPages > 0 {
+                                Text("s. \(context.state.currentPage)/\(context.attributes.totalPages)")
+                                    .font(.caption2.weight(.bold))
+                                    .monospacedDigit()
+                                    .foregroundStyle(.white.opacity(0.8))
                             }
                         }
 
-                        HStack(spacing: 10) {
+                        if context.attributes.totalPages > 0 {
+                            let ratio = min(1.0, max(0.0, Double(context.state.currentPage) / Double(context.attributes.totalPages)))
+                            ProgressView(value: ratio)
+                                .progressViewStyle(.linear)
+                                .tint(accentBurgundy)
+                        }
+
+                        HStack(spacing: 8) {
                             Button(intent: ToggleReadingSessionLiveActivityIntent()) {
                                 HStack(spacing: 4) {
                                     Image(systemName: context.state.isPaused ? "play.fill" : "pause.fill")
@@ -167,10 +178,21 @@ struct ReadingSessionLiveActivity: Widget {
                                 }
                                 .font(.caption2.bold())
                                 .frame(maxWidth: .infinity)
-                                .frame(height: 28)
+                                .frame(height: 30)
                                 .background(Color.white.opacity(0.18))
                                 .foregroundStyle(.white)
                                 .clipShape(Capsule())
+                            }
+                            .buttonStyle(.plain)
+
+                            Button(intent: IncrementLiveActivityPageIntent(delta: 10)) {
+                                Text("+10 sf")
+                                    .font(.caption2.bold())
+                                    .padding(.horizontal, 12)
+                                    .frame(height: 30)
+                                    .background(accentBurgundy.opacity(0.35))
+                                    .foregroundStyle(.white)
+                                    .clipShape(Capsule())
                             }
                             .buttonStyle(.plain)
 
@@ -181,87 +203,105 @@ struct ReadingSessionLiveActivity: Widget {
                                 }
                                 .font(.caption2.bold())
                                 .frame(maxWidth: .infinity)
-                                .frame(height: 28)
-                                .background(Color.green.opacity(0.25))
+                                .frame(height: 30)
+                                .background(Color.green.opacity(0.28))
                                 .foregroundStyle(.white)
                                 .clipShape(Capsule())
                             }
                             .buttonStyle(.plain)
                         }
                     }
-                    .padding(.top, 2)
+                    .padding(.top, 4)
                 }
             } compactLeading: {
                 Image(systemName: context.state.isPaused ? "pause.fill" : "book.pages.fill")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Color.indigo)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(context.state.isPaused ? .orange : accentBurgundy)
             } compactTrailing: {
-                // Same opacity(0) overlay to prevent Text(timerInterval:) from
-                // inflating the Dynamic Island pill width
                 if context.state.isPaused {
                     Text(formatDuration(context.state.currentElapsedSeconds))
                         .font(.system(size: 11, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(.orange)
                 } else {
-                    let timerEnd = context.attributes.sessionStartDate.addingTimeInterval(86400)
-                    Text(formatDuration(context.state.currentElapsedSeconds))
+                    Text(context.state.timerReferenceDate, style: .timer)
                         .font(.system(size: 11, weight: .bold, design: .rounded))
                         .monospacedDigit()
-                        .opacity(0)
-                        .overlay(alignment: .trailing) {
-                            Text(timerInterval: context.attributes.sessionStartDate...timerEnd, countsDown: false)
-                                .font(.system(size: 11, weight: .bold, design: .rounded))
-                                .monospacedDigit()
-                                .multilineTextAlignment(.trailing)
-                                .foregroundStyle(.white)
-                        }
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 46, alignment: .trailing)
+                        .foregroundStyle(.white)
                 }
             } minimal: {
-                Image(systemName: "book.pages.fill")
+                Image(systemName: context.state.isPaused ? "pause.fill" : "book.pages.fill")
                     .font(.caption2)
-                    .foregroundStyle(Color.indigo)
+                    .foregroundStyle(context.state.isPaused ? .orange : accentBurgundy)
+            }
+        }
+    }
+
+    // MARK: - Cover or Fallback Badge
+    @ViewBuilder
+    private func coverOrBadgeView(
+        context: ActivityViewContext<ReadingSessionActivityAttributes>,
+        width: CGFloat,
+        height: CGFloat
+    ) -> some View {
+        let coverImage: UIImage? = {
+            guard let filename = context.attributes.coverFilename,
+                  let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.com.omerkose.Kitaplarim") else {
+                return nil
+            }
+            let url = container.appendingPathComponent("WidgetCovers", isDirectory: true).appendingPathComponent(filename)
+            return UIImage(contentsOfFile: url.path)
+        }()
+
+        if let uiImage = coverImage {
+            Image(uiImage: uiImage)
+                .resizable()
+                .aspectRatio(contentMode: .fill)
+                .frame(width: width, height: height)
+                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+        } else {
+            ZStack {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(accentBurgundy.opacity(0.24))
+                    .frame(width: height * 0.78, height: height * 0.78)
+
+                Image(systemName: context.state.isPaused ? "pause.fill" : "book.pages.fill")
+                    .font(.system(size: height * 0.36, weight: .semibold))
+                    .foregroundStyle(accentBurgundy)
             }
         }
     }
 
     // MARK: - Reusable Timer View (Lock Screen + Expanded Island)
-
     @ViewBuilder
     private func timerView(
         context: ActivityViewContext<ReadingSessionActivityAttributes>,
-        fontSize: CGFloat
+        fontSize: CGFloat,
+        width: CGFloat
     ) -> some View {
         if context.state.isPaused {
-            HStack(spacing: 4) {
-                Circle()
-                    .fill(Color.orange)
-                    .frame(width: fontSize > 20 ? 7 : 6, height: fontSize > 20 ? 7 : 6)
-                Text(formatDuration(context.state.currentElapsedSeconds))
-                    .font(.system(size: fontSize, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(.orange)
-            }
-        } else {
-            let timerEnd = context.attributes.sessionStartDate.addingTimeInterval(86400)
-            // Use opacity(0) instead of hidden() — WidgetKit strips hidden() views
-            // from the render tree entirely, but opacity(0) keeps layout intact
             Text(formatDuration(context.state.currentElapsedSeconds))
                 .font(.system(size: fontSize, weight: .bold, design: .rounded))
                 .monospacedDigit()
-                .opacity(0)
-                .overlay(alignment: .trailing) {
-                    Text(timerInterval: context.attributes.sessionStartDate...timerEnd, countsDown: false)
-                        .font(.system(size: fontSize, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .multilineTextAlignment(.trailing)
-                        .foregroundStyle(.white)
-                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .foregroundStyle(.orange)
+                .frame(minWidth: width, alignment: .trailing)
+        } else {
+            Text(context.state.timerReferenceDate, style: .timer)
+                .font(.system(size: fontSize, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .multilineTextAlignment(.trailing)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .foregroundStyle(.white)
+                .frame(width: width, alignment: .trailing)
         }
     }
 
     // MARK: - Duration Formatter
-
     private func formatDuration(_ duration: TimeInterval) -> String {
         let totalSeconds = Int(max(0, duration))
         let hours = totalSeconds / 3600
