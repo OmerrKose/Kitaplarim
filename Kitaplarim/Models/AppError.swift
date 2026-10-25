@@ -15,6 +15,7 @@ enum AppError: LocalizedError {
     case httpError(Int)
     case networkUnavailable
     case timedOut
+    case serverUnreachable
     case allProvidersFailed
     case bookNotFound
     case cameraPermissionDenied
@@ -33,10 +34,28 @@ enum AppError: LocalizedError {
             }
         case .networkUnavailable:   return "İnternet bağlantısı yok."
         case .timedOut:             return "Bağlantı zaman aşımına uğradı."
-        case .allProvidersFailed:   return "Hiçbir kitap kaynağına ulaşılamadı. Lütfen internet bağlantınızı kontrol edin."
+        case .serverUnreachable:    return "Sunucuya şu anda bağlanılamıyor. Lütfen daha sonra tekrar deneyin."
+        case .allProvidersFailed:   return "Sunucuya şu anda bağlanılamıyor. Lütfen daha sonra tekrar deneyin."
         case .bookNotFound:         return "Kitap bulunamadı."
         case .cameraPermissionDenied: return "Kamera erişimine izin verilmedi."
         }
+    }
+
+    static func from(_ error: Error) -> AppError {
+        if let appError = error as? AppError {
+            return appError
+        }
+        if let urlError = error as? URLError {
+            switch urlError.code {
+            case .notConnectedToInternet, .internationalRoamingOff, .dataNotAllowed:
+                return .networkUnavailable
+            case .cannotConnectToHost, .cannotFindHost, .timedOut, .networkConnectionLost:
+                return .serverUnreachable
+            default:
+                return .serverUnreachable
+            }
+        }
+        return .serverUnreachable
     }
 }
 

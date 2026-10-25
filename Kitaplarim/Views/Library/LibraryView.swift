@@ -86,7 +86,11 @@ struct LibraryView: View {
                 }
             }
             .background(AppColors.background.ignoresSafeArea())
-            .searchable(text: $viewModel.searchText, prompt: "Kitaplığımda ara...")
+            .searchable(
+                text: $viewModel.searchText,
+                placement: .navigationBarDrawer(displayMode: .automatic),
+                prompt: "Kitaplığımda ara..."
+            )
             .navigationTitle(profileName.isEmpty ? "Kitaplığım" : profileName)
             .navigationBarTitleDisplayMode(.inline)
             .transparentNavigationBar()
@@ -169,17 +173,6 @@ struct LibraryView: View {
             .onAppear {
                 statsVM.update(from: books)
             }
-            .task {
-                // Continuous 10-second connectivity & server health check while LibraryView is active
-                while !Task.isCancelled {
-                    let hadIssue = syncService.connectionIssue != nil
-                    let currentIssue = await syncService.checkConnectivityAndServer()
-                    if hadIssue && currentIssue == nil {
-                        await syncService.sync(books: books, context: modelContext)
-                    }
-                    try? await Task.sleep(for: .seconds(10))
-                }
-            }
             .onChange(of: books.widgetFingerprint) { _, _ in
                 statsVM.update(from: books)
             }
@@ -194,7 +187,13 @@ struct LibraryView: View {
             VStack(spacing: AppSpacing.md) {
                 // 0. Persistent Connectivity / Server Status Banner (stays until online; rechecked every 10s)
                 if let issue = syncService.connectionIssue {
-                    persistentConnectivityBanner(issue: issue)
+                    ConnectionStatusBanner(issue: issue) {
+                        BlockingLoadingCenter.shared.begin()
+                        defer { BlockingLoadingCenter.shared.end() }
+                        if await syncService.checkConnectivityAndServer() == nil {
+                            await syncService.sync(books: books, context: modelContext)
+                        }
+                    }
                 }
 
                 if filteredBooks.isEmpty {
@@ -347,64 +346,6 @@ struct LibraryView: View {
         .transparentNavigationBar()
     }
 
-    // MARK: - Persistent Connectivity Banner
-    private func persistentConnectivityBanner(issue: LibrarySyncService.ConnectionIssue) -> some View {
-        HStack(alignment: .center, spacing: 12) {
-            Image(systemName: issue == .wifiOff ? "wifi.slash" : "exclamationmark.icloud.fill")
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(issue == .wifiOff ? .red : .orange)
-                .frame(width: 36, height: 36)
-                .background((issue == .wifiOff ? Color.red : Color.orange).opacity(0.14))
-                .clipShape(Circle())
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(issue.title)
-                    .font(.system(.subheadline, design: .rounded).weight(.bold))
-                    .foregroundStyle(AppColors.textPrimary)
-                Text(issue == .wifiOff ? "Lütfen Wi-Fi bağlantınızı açın • 10 sn'de bir kontrol ediliyor" : "Sunucu yanıt vermiyor • 10 sn'de bir kontrol ediliyor")
-                    .font(AppTypography.captionSmall)
-                    .foregroundStyle(AppColors.textSecondary)
-                    .lineLimit(2)
-            }
-
-            Spacer(minLength: 4)
-
-            if syncService.isCheckingConnection {
-                ProgressView()
-                    .controlSize(.small)
-            } else {
-                Button {
-                    if issue == .wifiOff, let url = URL(string: UIApplication.openSettingsURLString) {
-                        UIApplication.shared.open(url)
-                    } else {
-                        Task {
-                            if await syncService.checkConnectivityAndServer() == nil {
-                                await syncService.sync(books: books, context: modelContext)
-                            }
-                        }
-                    }
-                } label: {
-                    Text(issue == .wifiOff ? "Wi-Fi Aç" : "Yenile")
-                        .font(AppTypography.captionBold)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(AppColors.secondarySurface)
-                        .foregroundStyle(AppColors.primary)
-                        .clipShape(Capsule())
-                        .appCapsuleBorder()
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(12)
-        .background(AppColors.card)
-        .clipShape(RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous)
-                .stroke((issue == .wifiOff ? Color.red : Color.orange).opacity(0.45), lineWidth: 1)
-        )
-        .padding(.horizontal, AppSpacing.md)
-    }
     // MARK: - Active Filter & Grouping Indicator
     private var activeFiltersSection: some View {
         HStack(spacing: 8) {

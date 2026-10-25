@@ -6,7 +6,7 @@
 //
 
 import SwiftUI
-
+import AVFoundation
 struct ScannerSheetView: View {
     let viewModel: ScannerViewModel
     @Binding var isScanning: Bool
@@ -20,6 +20,13 @@ struct ScannerSheetView: View {
     @State private var flyingBooks: [FlyingBook] = []
     @State private var badgeFrame: CGRect = .zero
     @State private var isCameraReady = false
+    @State private var isTorchOn = false
+
+    private var hasTorch: Bool {
+        guard let device = AVCaptureDevice.default(for: .video) else { return false }
+        return device.hasTorch
+    }
+
 
     // Viewfinder dimensions
     private let viewfinderWidth: CGFloat = 280
@@ -71,7 +78,10 @@ struct ScannerSheetView: View {
                 // UI Controls
                 VStack {
                     HStack {
-                        Button { onDismiss() } label: {
+                        Button {
+                            turnOffTorch()
+                            onDismiss()
+                        } label: {
                             Image(systemName: "xmark.circle.fill")
                                 .font(.title)
                                 .foregroundStyle(.white.opacity(0.9))
@@ -80,29 +90,19 @@ struct ScannerSheetView: View {
 
                         Spacer()
 
-                        // Continuous Bulk Scan Indicator
-                        HStack(spacing: 6) {
-                            if viewModel.pendingLookupsCount > 0 {
-                                ProgressView()
-                                    .tint(.white)
-                                    .scaleEffect(0.7)
-                                Text(viewModel.pendingLookupsCount == 1 ? "1 kitap aranıyor..." : "\(viewModel.pendingLookupsCount) kitap aranıyor...")
-                                    .font(AppTypography.captionBold)
-                                    .foregroundStyle(.white)
-                            } else {
-                                Image(systemName: "bolt.fill")
-                                    .font(.caption2)
-                                    .foregroundStyle(.yellow)
-                                Text("Seri Tarama Aktif")
-                                    .font(AppTypography.captionBold)
-                                    .foregroundStyle(.white)
+                        if hasTorch {
+                            Button {
+                                toggleTorch()
+                            } label: {
+                                Image(systemName: isTorchOn ? "flashlight.on.fill" : "flashlight.off.fill")
+                                    .font(.title2)
+                                    .foregroundStyle(isTorchOn ? .yellow : .white.opacity(0.9))
+                                    .padding(8)
+                                    .background(.ultraThinMaterial)
+                                    .clipShape(Circle())
+                                    .shadow(radius: 4)
                             }
                         }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(.ultraThinMaterial)
-                        .clipShape(Capsule())
-                        .shadow(radius: 4)
                     }
                     .padding(.horizontal)
                     .padding(.top, 50)
@@ -110,7 +110,10 @@ struct ScannerSheetView: View {
                     Spacer()
 
                     // Scanned Books badge — capture its frame for genie target
-                    Button { onShowScannedList() } label: {
+                    Button {
+                        turnOffTorch()
+                        onShowScannedList()
+                    } label: {
                         HStack(spacing: 8) {
                             Image(systemName: "books.vertical.fill")
                             Text("Taranan Kitaplar").fontWeight(.semibold)
@@ -138,17 +141,6 @@ struct ScannerSheetView: View {
                         }
                     )
                     .padding(.bottom, 40)
-
-                    if let error = viewModel.lastError {
-                        Text(error)
-                            .font(.caption.bold())
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 8)
-                            .background(.red.opacity(0.85))
-                            .clipShape(Capsule())
-                            .padding(.bottom, 8)
-                    }
                 }
 
                 // Genie flying book cards
@@ -179,6 +171,7 @@ struct ScannerSheetView: View {
             }
         }
         .onDisappear {
+            turnOffTorch()
             stopInactivityTimer()
         }
         .onChange(of: viewModel.scannedCount) { oldValue, newValue in
@@ -211,13 +204,50 @@ struct ScannerSheetView: View {
                 handleTimeoutClose()
             }
         } message: {
-            Text(viewModel.lastError ?? "Sunucuya bağlanılamadı. Lütfen sunucu bağlantısını kontrol edin.")
+            Text(viewModel.lastError ?? "Sunucuya şu anda bağlanılamıyor")
         }
         .logViewAppearance("ScannerSheetView")
+        .blockingLoading(viewModel.isLookingUp)
     }
 
     private func handleTimeoutClose() {
+        turnOffTorch()
         if viewModel.scannedCount > 0 { onShowScannedList() } else { onDismiss() }
+    }
+
+    private func toggleTorch() {
+        guard let device = AVCaptureDevice.default(for: .video), device.hasTorch else { return }
+        do {
+            try device.lockForConfiguration()
+            if device.torchMode == .on {
+                device.torchMode = .off
+                isTorchOn = false
+            } else {
+                try device.setTorchModeOn(level: 1.0)
+                isTorchOn = true
+            }
+            device.unlockForConfiguration()
+        } catch {
+            #if DEBUG
+            print("⚠️ [ScannerSheetView] Torch error: \(error)")
+            #endif
+        }
+    }
+
+    private func turnOffTorch() {
+        guard let device = AVCaptureDevice.default(for: .video), device.hasTorch else { return }
+        do {
+            try device.lockForConfiguration()
+            if device.torchMode == .on {
+                device.torchMode = .off
+                isTorchOn = false
+            }
+            device.unlockForConfiguration()
+        } catch {
+            #if DEBUG
+            print("⚠️ [ScannerSheetView] Torch off error: \(error)")
+            #endif
+        }
     }
 
     private func startInactivityTimer() {

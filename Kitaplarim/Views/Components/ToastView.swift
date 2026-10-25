@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Observation
 
 enum ToastType {
     case success, error, warning, info
@@ -99,5 +100,52 @@ struct ToastModifier: ViewModifier {
 extension View {
     func toast(_ toast: Binding<ToastMessage?>) -> some View {
         modifier(ToastModifier(toast: toast))
+    }
+}
+
+// MARK: - Blocking Loading Overlay
+
+@Observable @MainActor
+final class BlockingLoadingCenter {
+    static let shared = BlockingLoadingCenter()
+    private(set) var activeCount = 0
+    var isActive: Bool { activeCount > 0 }
+    func begin() { activeCount += 1 }
+    func end() { activeCount = max(0, activeCount - 1) }
+}
+
+struct BlockingLoadingModifier: ViewModifier {
+    let isPresented: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                if isPresented {
+                    ZStack {
+                        Color.black.opacity(0.25)
+                            .ignoresSafeArea()
+                            .contentShape(Rectangle())
+                            .onTapGesture { /* swallow touches */ }
+
+                        VStack(spacing: 12) {
+                            ProgressView()
+                                .controlSize(.regular)
+                        }
+                        .padding(20)
+                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel("Yükleniyor")
+                    }
+                    .transition(.opacity)
+                }
+            }
+            .animation(.easeInOut(duration: 0.2), value: isPresented)
+    }
+}
+
+extension View {
+    /// Dims the screen (Color.black.opacity(0.25)), shows a centered ProgressView card, and blocks all touches beneath while `isPresented` is true.
+    func blockingLoading(_ isPresented: Bool) -> some View {
+        modifier(BlockingLoadingModifier(isPresented: isPresented))
     }
 }

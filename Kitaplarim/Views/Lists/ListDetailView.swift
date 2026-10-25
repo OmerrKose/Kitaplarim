@@ -15,6 +15,7 @@ struct ListDetailView: View {
     @State private var isManaging = false
     @State private var showBookPicker = false
     @State private var searchText = ""
+    @State private var selectedBook: Book? = nil
 
     // Kitap çakışma uyarısı için
     @State private var showDuplicateBookAlert = false
@@ -81,11 +82,14 @@ struct ListDetailView: View {
             }
         }
         .searchable(text: $searchText,
-                    placement: .navigationBarDrawer(displayMode: .always),
+                    placement: .navigationBarDrawer(displayMode: .automatic),
                     prompt: "Başlık, yazar veya yayınevi ara...")
         .navigationTitle(list.name)
         .navigationBarTitleDisplayMode(.inline)
         .transparentNavigationBar()
+        .navigationDestination(item: $selectedBook) { book in
+            BookDetailView(book: book)
+        }
         .environment(\.editMode, .constant(isManaging ? .active : .inactive))
         .toolbar(content: { listToolbar })
         .sheet(isPresented: $showEditSheet) {
@@ -151,9 +155,9 @@ struct ListDetailView: View {
         if isManaging {
             LibraryBookRow(book: book, searchText: searchText)
         } else {
-            NavigationLink(destination: BookDetailView(book: book)) {
-                LibraryBookRow(book: book, searchText: searchText)
-            }
+            LibraryBookRow(book: book, searchText: searchText, onSelect: {
+                selectedBook = book
+            })
         }
     }
 

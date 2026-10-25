@@ -181,8 +181,12 @@ enum ThemeManager {
         for scene in UIApplication.shared.connectedScenes {
             guard let windowScene = scene as? UIWindowScene else { continue }
             for window in windowScene.windows {
-                window.overrideUserInterfaceStyle = style
-                window.backgroundColor = bgUIColor
+                if window.overrideUserInterfaceStyle != style {
+                    window.overrideUserInterfaceStyle = style
+                }
+                if window.backgroundColor != bgUIColor {
+                    window.backgroundColor = bgUIColor
+                }
             }
         }
     }

@@ -79,6 +79,12 @@ struct BookSearchView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
+                if let issue = LibrarySyncService.shared.connectionIssue {
+                    ConnectionStatusBanner(issue: issue)
+                        .padding(.top, 8)
+                        .padding(.bottom, 4)
+                }
+
                 // ── Scope switcher (scrolls seamlessly with content) ──────
                 scopeSwitcher
                     .padding(.horizontal, 16)
@@ -136,7 +142,7 @@ struct BookSearchView: View {
             dismissKeyboard()
             if viewModel.searchScope == .online {
                 viewModel.addToRecentSearches(viewModel.searchText)
-                viewModel.search(query: viewModel.searchText, force: true)
+                viewModel.search(query: viewModel.searchText, force: true, isBlocking: true)
             }
         }
         .task(id: viewModel.searchText) {
@@ -149,13 +155,13 @@ struct BookSearchView: View {
             }
             try? await Task.sleep(for: .milliseconds(400))
             guard !Task.isCancelled else { return }
-            viewModel.search(query: trimmed)
+            viewModel.search(query: trimmed, isBlocking: false)
         }
         .onAppear {
             viewModel.loadRecentSearches()
             rebuildISBNIndex()
             if !viewModel.searchText.isEmpty && viewModel.searchScope == .online && viewModel.searchResults.isEmpty && viewModel.errorMessage == nil {
-                viewModel.search(query: viewModel.searchText)
+                viewModel.search(query: viewModel.searchText, isBlocking: false)
             }
         }
         .onChange(of: allBooks.count) { _, _ in
@@ -271,7 +277,7 @@ struct BookSearchView: View {
                         ForEach(viewModel.recentSearches) { recent in
                             Button {
                                 viewModel.searchText = recent.displayText
-                                viewModel.search(query: recent.query, force: true)
+                                viewModel.search(query: recent.query, force: true, isBlocking: true)
                                 dismissKeyboard()
                             } label: {
                                 HStack(spacing: 6) {
@@ -439,13 +445,22 @@ struct BookSearchView: View {
     }
 
     private func errorView(_ message: String) -> some View {
-        VStack(spacing: 16) {
-            Image(systemName: "wifi.slash")
+        let isOffline: Bool = {
+            if case .networkUnavailable = viewModel.searchError {
+                return true
+            }
+            return false
+        }()
+        let title = isOffline ? "İnternet Bağlantısı Yok" : "Sunucuya Bağlanılamıyor"
+        let iconName = isOffline ? "wifi.slash" : "exclamationmark.icloud.fill"
+
+        return VStack(spacing: 16) {
+            Image(systemName: iconName)
                 .font(.system(size: 48, weight: .light))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(isOffline ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.orange))
 
             VStack(spacing: 6) {
-                Text("Kitap Kaynağına Ulaşılamadı")
+                Text(title)
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(.primary)
 
@@ -457,7 +472,7 @@ struct BookSearchView: View {
             }
 
             Button {
-                viewModel.retrySearch()
+                viewModel.retrySearch(isBlocking: true)
             } label: {
                 Label("Tekrar Dene", systemImage: "arrow.clockwise")
                     .font(.system(size: 15, weight: .medium))

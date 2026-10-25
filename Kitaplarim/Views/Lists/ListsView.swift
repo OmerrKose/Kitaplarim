@@ -13,6 +13,7 @@ struct ListsView: View {
     @Query(sort: \LibraryList.sortOrder) private var lists: [LibraryList]
     
     @State private var viewModel = ListsViewModel()
+    @State private var syncService = LibrarySyncService.shared
 
     // Drag-and-drop state (grid only) — artık sadece drop hedefi vurgulanıyor
     @State private var targetedListID: UUID? = nil
@@ -24,7 +25,14 @@ struct ListsView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
+            VStack(spacing: 0) {
+                if let issue = syncService.connectionIssue {
+                    ConnectionStatusBanner(issue: issue)
+                        .padding(.top, 8)
+                        .padding(.bottom, 8)
+                }
+
+                Group {
                 if lists.isEmpty {
                     ContentUnavailableView {
                         Label {
@@ -91,9 +99,14 @@ struct ListsView: View {
                     .background(Color.clear)
                     .transparentNavigationBar()
                 }
+                }
             }
             .background(AppColors.background.ignoresSafeArea())
-            .searchable(text: $viewModel.searchText, prompt: "Liste veya kitap ara...")
+            .searchable(
+                text: $viewModel.searchText,
+                placement: .navigationBarDrawer(displayMode: .automatic),
+                prompt: "Liste veya kitap ara..."
+            )
             .navigationTitle("Listelerim")
             .navigationBarTitleDisplayMode(.inline)
             .transparentNavigationBar()

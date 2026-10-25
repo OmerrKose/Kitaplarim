@@ -21,23 +21,11 @@ struct ImportExportView: View {
     @State private var skippedCount = 0
     @State private var showingResultAlert = false
 
-    private var csvExportText: String {
-        CSVImportExportService.exportToCSV(books: existingBooks)
-    }
-
-    private var csvExportFileURL: URL? {
-        let tempDir = FileManager.default.temporaryDirectory
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        let dateStr = formatter.string(from: Date())
-        let fileURL = tempDir.appendingPathComponent("Kitaplarim_Kutuphane_\(dateStr).csv")
-        do {
-            try csvExportText.write(to: fileURL, atomically: true, encoding: .utf8)
-            return fileURL
-        } catch {
-            return nil
-        }
-    }
+    @State private var exportFileURL: URL? = nil
+    @State private var isExporting = false
+    @State private var showShareSheet = false
+    @State private var exportErrorMessage: String? = nil
+    @State private var showExportErrorAlert = false
 
     var body: some View {
         ScrollView {
@@ -127,22 +115,26 @@ struct ImportExportView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
 
-                    if let fileURL = csvExportFileURL {
-                        ShareLink(
-                            item: fileURL,
-                            preview: SharePreview("Kitaplarim_Kutuphane.csv", image: Image(systemName: "tablecells.fill"))
-                        ) {
-                            HStack {
+                    Button {
+                        exportLibraryToCSV()
+                    } label: {
+                        HStack {
+                            if isExporting {
+                                ProgressView()
+                                    .tint(.purple)
+                                Text("Hazırlanıyor...")
+                            } else {
                                 Image(systemName: "arrow.up.doc")
                                 Text("Kütüphaneyi CSV Olarak Paylaş / Kaydet")
                             }
-                            .font(.subheadline.bold())
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
                         }
-                        .buttonStyle(.bordered)
-                        .tint(.purple)
+                        .font(.subheadline.bold())
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
                     }
+                    .buttonStyle(.bordered)
+                    .tint(.purple)
+                    .disabled(isExporting || isImporting)
                 }
                 .padding(AppSpacing.md)
                 .background(
@@ -185,7 +177,45 @@ struct ImportExportView: View {
         } message: {
             Text("\(importedCount) kitap kütüphanenize başarıyla eklendi.\(skippedCount > 0 ? " (\(skippedCount) zaten kütüphanede mevcut olduğu için atlandı)" : "")")
         }
+        .sheet(isPresented: $showShareSheet) {
+            if let fileURL = exportFileURL {
+                ShareActivityView(activityItems: [fileURL])
+            }
+        }
+        .alert("Dışa Aktarma Başarısız", isPresented: $showExportErrorAlert) {
+            Button("Tamam", role: .cancel) { }
+        } message: {
+            Text(exportErrorMessage ?? "Bilinmeyen bir hata oluştu.")
+        }
         .logViewAppearance("ImportExportView")
+    }
+
+    // MARK: - Export Logic
+    private func exportLibraryToCSV() {
+        guard !isExporting else { return }
+        isExporting = true
+        Task {
+            do {
+                let csvText = CSVImportExportService.exportToCSV(books: existingBooks)
+                let tempDir = FileManager.default.temporaryDirectory
+                let formatter = DateFormatter()
+                formatter.dateFormat = "yyyy-MM-dd"
+                let dateStr = formatter.string(from: Date())
+                let fileURL = tempDir.appendingPathComponent("Kitaplarim_Kutuphane_\(dateStr).csv")
+                try csvText.write(to: fileURL, atomically: true, encoding: .utf8)
+                await MainActor.run {
+                    self.exportFileURL = fileURL
+                    self.isExporting = false
+                    self.showShareSheet = true
+                }
+            } catch {
+                await MainActor.run {
+                    self.isExporting = false
+                    self.exportErrorMessage = "CSV dosyası oluşturulamadı: \(error.localizedDescription)"
+                    self.showExportErrorAlert = true
+                }
+            }
+        }
     }
 
     // MARK: - Import Logic

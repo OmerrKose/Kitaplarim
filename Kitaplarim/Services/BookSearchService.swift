@@ -53,16 +53,19 @@ actor BookSearchService: BookSearchServiceProtocol {
                 cache(results: backendResults, for: key)
                 return backendResults
             } catch {
+                if error is CancellationError || (error as? URLError)?.code == .cancelled {
+                    throw CancellationError()
+                }
                 await backendCircuit.recordFailure()
                 #if DEBUG
                 print("⚠️ [BookSearchService] Backend query failed for '\(query)': \(error)")
                 #endif
-                throw error
+                throw AppError.from(error)
             }
         }
-        throw AppError.allProvidersFailed
+        throw AppError.serverUnreachable
     }
-    
+
     func lookupISBN(_ isbn: String) async throws -> BookItem? {
         if await !backendCircuit.isOpen {
             do {
@@ -70,14 +73,17 @@ actor BookSearchService: BookSearchServiceProtocol {
                 await backendCircuit.recordSuccess()
                 return book
             } catch {
+                if error is CancellationError || (error as? URLError)?.code == .cancelled {
+                    throw CancellationError()
+                }
                 await backendCircuit.recordFailure()
                 #if DEBUG
                 print("⚠️ [BookSearchService] Backend ISBN lookup failed for '\(isbn)': \(error)")
                 #endif
-                throw error
+                throw AppError.from(error)
             }
         }
-        return nil
+        throw AppError.serverUnreachable
     }
 
     private func cache(results: [BookItem], for key: String) {

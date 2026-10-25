@@ -24,13 +24,14 @@ final class SearchViewModel {
     var searchScope: SearchScope = .online
     var isLoading = false
     var searchResults: [BookItem] = []
-    var errorMessage: String?
+    var searchError: AppError?
+    var errorMessage: String? { searchError?.errorDescription }
     var recentSearches: [RecentSearch] = []
     
     private let searchService: BookSearchServiceProtocol
     private var searchTask: Task<Void, Never>?
     private var lastSearchedQuery: String? = nil
-    
+    private var currentSearchID = UUID()
     init(searchService: BookSearchServiceProtocol? = nil) {
         self.searchService = searchService ?? BookSearchService()
         loadRecentSearches()
@@ -38,7 +39,7 @@ final class SearchViewModel {
     
     // MARK: - Search
     
-    func search(query: String, force: Bool = false) {
+    func search(query: String, force: Bool = false, isBlocking: Bool = false) {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, searchScope == .online else {
             if trimmed.isEmpty {
@@ -53,57 +54,81 @@ final class SearchViewModel {
         }
         
         // If results already exist for the same query and no error, retain them
-        if !force && trimmed == lastSearchedQuery && !searchResults.isEmpty && errorMessage == nil {
+        if !force && trimmed == lastSearchedQuery && !searchResults.isEmpty && searchError == nil {
             return
         }
 
         searchTask?.cancel()
         isLoading = true
-        errorMessage = nil
+        let didBegin = isBlocking
+        if didBegin {
+            BlockingLoadingCenter.shared.begin()
+        }
+        searchError = nil
         lastSearchedQuery = trimmed
         
+        let searchID = UUID()
+        currentSearchID = searchID
+
         searchTask = Task {
+            defer {
+                if didBegin {
+                    BlockingLoadingCenter.shared.end()
+                }
+                if self.currentSearchID == searchID {
+                    self.isLoading = false
+                }
+            }
+
             if force {
                 await searchService.resetCircuits()
+                _ = await LibrarySyncService.shared.checkConnectivityAndServer()
             }
+
+            // Check connectivity state: surface error immediately without hanging
+            if let issue = LibrarySyncService.shared.connectionIssue {
+                guard !Task.isCancelled else { return }
+                switch issue {
+                case .wifiOff:
+                    self.searchError = .networkUnavailable
+                case .serverUnreachable:
+                    self.searchError = .serverUnreachable
+                }
+                self.searchResults = []
+                return
+            }
+
             do {
                 let results = try await searchService.search(query: trimmed)
                 guard !Task.isCancelled else { return }
                 searchResults = results
-                errorMessage = nil
+                searchError = nil
             } catch is CancellationError {
                 // Ignore task cancellation
             } catch let appError as AppError {
                 guard !Task.isCancelled else { return }
-                errorMessage = appError.errorDescription
-                searchResults = []
-            } catch let urlError as URLError {
-                guard !Task.isCancelled else { return }
-                errorMessage = urlErrorMessage(urlError)
+                searchError = appError
                 searchResults = []
             } catch {
                 guard !Task.isCancelled else { return }
-                errorMessage = "Sonuç alınamadı. İnternet bağlantınızı kontrol edin."
+                searchError = .serverUnreachable
                 searchResults = []
-            }
-            if !Task.isCancelled {
-                isLoading = false
             }
         }
     }
     
     func clearResults() {
+        currentSearchID = UUID()
         searchTask?.cancel()
         searchResults = []
         lastSearchedQuery = nil
-        errorMessage = nil
+        searchError = nil
         isLoading = false
     }
-    
-    func retrySearch() {
-        errorMessage = nil
+    func retrySearch(isBlocking: Bool = true) {
+        searchError = nil
         lastSearchedQuery = nil
-        search(query: searchText, force: true)
+        search(query: searchText, force: true, isBlocking: isBlocking)
     }
     
     // MARK: - Add Book
@@ -152,15 +177,6 @@ final class SearchViewModel {
     private func saveRecentSearches() {
         if let data = try? JSONEncoder().encode(recentSearches) {
             UserDefaults.standard.set(data, forKey: "recentSearches")
-        }
-    }
-    
-    private func urlErrorMessage(_ error: URLError) -> String {
-        switch error.code {
-        case .notConnectedToInternet: return "İnternet bağlantısı yok."
-        case .timedOut:               return "Bağlantı zaman aşımına uğradı."
-        case .cannotFindHost, .cannotConnectToHost: return "Sunucuya bağlanılamadı."
-        default:                      return "Ağ hatası oluştu."
         }
     }
 }

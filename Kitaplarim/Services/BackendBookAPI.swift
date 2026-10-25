@@ -23,8 +23,8 @@ struct BackendBookAPI: Sendable {
         #if targetEnvironment(simulator)
         return URL(string: "http://localhost:5050/api/v1/books")!
         #else
-        // Physical device: Development Mac local network Wi-Fi IP
-        return URL(string: "http://192.168.1.23:5050/api/v1/books")!
+        // Physical device: Dedicated MacBook Air Server Wi-Fi IP
+        return URL(string: "http://192.168.1.200:5050/api/v1/books")!
         #endif
     }
 

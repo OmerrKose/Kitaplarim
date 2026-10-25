@@ -25,7 +25,9 @@ struct ScannerView: UIViewControllerRepresentable {
             qualityLevel: .balanced,
             recognizesMultipleItems: false,
             isHighFrameRateTrackingEnabled: false,
-            isHighlightingEnabled: false  // disables yellow corner overlays
+            isPinchToZoomEnabled: false,
+            isGuidanceEnabled: false,
+            isHighlightingEnabled: false
         )
         scannerViewController.delegate = context.coordinator
         return scannerViewController

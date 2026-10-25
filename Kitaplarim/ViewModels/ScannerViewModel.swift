@@ -50,30 +50,37 @@ final class ScannerViewModel {
         
         let task = Task {
             defer { 
-                Task { @MainActor in 
-                    self.activeTasks.removeValue(forKey: isbn)
-                    if self.activeTasks.isEmpty { self.isLookingUp = false }
+                self.activeTasks.removeValue(forKey: isbn)
+                if self.activeTasks.isEmpty {
+                    self.isLookingUp = false
                 }
             }
             do {
                 let book = try await searchService.lookupISBN(isbn)
-                if !Task.isCancelled {
-                    await MainActor.run {
-                        if let book { 
-                            self.scannedBooks.append(book) 
-                        } else {
-                            self.lastError = "ISBN \(isbn) için kitap bulunamadı"
-                            self.scannedISBNs.remove(isbn)
-                        }
-                    }
+                guard !Task.isCancelled else { return }
+                if let book { 
+                    self.scannedBooks.append(book) 
+                } else {
+                    self.lastError = "ISBN \(isbn) için kitap bulunamadı"
+                    self.scannedISBNs.remove(isbn)
+                }
+            } catch is CancellationError {
+                // Task cancelled; defer will clean up activeTasks and isLookingUp
+            } catch let appError as AppError {
+                guard !Task.isCancelled else { return }
+                self.scannedISBNs.remove(isbn)
+                switch appError {
+                case .serverUnreachable:
+                    self.lastError = "Sunucuya şu anda bağlanılamıyor"
+                case .networkUnavailable:
+                    self.lastError = "İnternet bağlantısı yok."
+                default:
+                    self.lastError = appError.errorDescription ?? "Sunucuya şu anda bağlanılamıyor"
                 }
             } catch {
-                if !Task.isCancelled {
-                    await MainActor.run {
-                        self.lastError = error.localizedDescription
-                        self.scannedISBNs.remove(isbn)
-                    }
-                }
+                guard !Task.isCancelled else { return }
+                self.scannedISBNs.remove(isbn)
+                self.lastError = "Sunucuya şu anda bağlanılamıyor"
             }
         }
         activeTasks[isbn] = task

@@ -23,6 +23,7 @@ struct ContentView: View {
     @Query private var allBooks: [Book]
     @State private var deepLinkedBook: Book?
     @State private var showAnalyticsSheet = false
+    @State private var connectivityRecoveredAt: Date?
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -43,6 +44,7 @@ struct ContentView: View {
                 }
             }
         }
+        .blockingLoading(BlockingLoadingCenter.shared.isActive)
         .sheet(item: $deepLinkedBook) { book in
             NavigationStack {
                 BookDetailView(book: book)
@@ -79,6 +81,23 @@ struct ContentView: View {
         }
         .onChange(of: allBooks.widgetFingerprint) { _, _ in
             WidgetDataSyncService.shared.sync(books: allBooks)
+            Task {
+                await LibrarySyncService.shared.sync(books: allBooks, context: modelContext)
+            }
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            // App-level 10-second connectivity & server health check loop (paused when not active)
+            while !Task.isCancelled {
+                let hadIssue = LibrarySyncService.shared.connectionIssue != nil
+                let currentIssue = await LibrarySyncService.shared.checkConnectivityAndServer()
+                if hadIssue && currentIssue == nil {
+                    connectivityRecoveredAt = Date()
+                }
+                try? await Task.sleep(for: .seconds(10))
+            }
+        }
+        .onChange(of: connectivityRecoveredAt) { _, _ in
             Task {
                 await LibrarySyncService.shared.sync(books: allBooks, context: modelContext)
             }

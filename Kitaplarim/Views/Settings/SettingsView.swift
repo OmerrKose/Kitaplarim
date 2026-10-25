@@ -15,10 +15,10 @@ struct SettingsView: View {
     @AppStorage("profileAvatarBase64") private var profileAvatarBase64: String = ""
     @AppStorage("profileIconName") private var profileIconName: String = "books.vertical.fill"
     @AppStorage("profileIconColor") private var profileIconColorName: String = "indigo"
-    @AppStorage("backend_host") private var backendHost: String = "192.168.1.23"
+    @AppStorage("backend_host") private var backendHost: String = "192.168.1.200"
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
-    @Query private var books: [Book]
+    @State private var isManualSyncing = false
     @State private var syncService = LibrarySyncService.shared
     @AppStorage("developerModeUnlocked") private var developerModeUnlocked: Bool = false
     @State private var developerTapCount: Int = 0
@@ -50,13 +50,7 @@ struct SettingsView: View {
         Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
     }
 
-    // Decode stored Base64 avatar image
-    private var profileImage: UIImage? {
-        guard !profileAvatarBase64.isEmpty,
-              let data = Data(base64Encoded: profileAvatarBase64)
-        else { return nil }
-        return UIImage(data: data)
-    }
+    @State private var profileImage: UIImage? = nil
 
     private var accentColor: Color {
         Color.named(profileIconColorName) ?? .indigo
@@ -68,6 +62,11 @@ struct SettingsView: View {
         case "dark":  return .dark
         default:      return nil
         }
+    }
+
+    private enum SettingsDestination: Hashable {
+        case cloudSync
+        case importExport
     }
     var body: some View {
         NavigationStack {
@@ -211,7 +210,7 @@ struct SettingsView: View {
 
                 // ─── Data Management ──────────────────────────────
                 Section {
-                    NavigationLink(destination: CloudSyncSettingsView()) {
+                    NavigationLink(value: SettingsDestination.cloudSync) {
                         HStack {
                             Image(systemName: "icloud.fill")
                                 .foregroundStyle(.blue)
@@ -227,7 +226,7 @@ struct SettingsView: View {
                         }
                     }
 
-                    NavigationLink(destination: ImportExportView()) {
+                    NavigationLink(value: SettingsDestination.importExport) {
                         HStack {
                             Image(systemName: "arrow.triangle.2.circlepath")
                                 .foregroundStyle(.indigo)
@@ -286,7 +285,7 @@ struct SettingsView: View {
                                 Text("Sunucu Adresi (IP)")
                                     .font(.subheadline)
                                     .fontWeight(.medium)
-                                TextField("192.168.1.23", text: $backendHost)
+                                TextField("192.168.1.200", text: $backendHost)
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                                     .textInputAutocapitalization(.never)
@@ -308,19 +307,17 @@ struct SettingsView: View {
                                     .foregroundStyle(syncService.isOnline ? Color.secondary : Color.orange)
                             }
                             Spacer()
-                            if syncService.status == .syncing {
+                            if syncService.status == .syncing || isManualSyncing {
                                 ProgressView()
                                     .controlSize(.small)
                             } else {
                                 Button("Şimdi Eşitle") {
-                                    Task {
-                                        await syncService.sync(books: books, context: modelContext)
-                                    }
+                                    performManualSync()
                                 }
                                 .font(.caption.bold())
                                 .buttonStyle(.bordered)
                                 .tint(.indigo)
-                                .disabled(!syncService.isOnline)
+                                .disabled(!syncService.isOnline || isManualSyncing)
                             }
                         }
                     } header: {
@@ -369,10 +366,17 @@ struct SettingsView: View {
                 Button("İptal", role: .cancel) { }
                 Button("Sil", role: .destructive) { 
                     deleteAllBooks() 
-                    toast = ToastMessage(message: "Tüm kitaplar silindi", type: .warning)
                 }
             } message: {
                 Text("Tüm kütüphanenizi silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.")
+            }
+            .navigationDestination(for: SettingsDestination.self) { destination in
+                switch destination {
+                case .cloudSync:
+                    CloudSyncSettingsView()
+                case .importExport:
+                    ImportExportView()
+                }
             }
             .sheet(isPresented: $showIconPicker) {
                 IconColorPickerSheet(iconName: $profileIconName, colorName: $profileIconColorName)
@@ -396,8 +400,12 @@ struct SettingsView: View {
             }
             .toast($toast)
         }
+        .blockingLoading(isManualSyncing)
         .onAppear {
-            ThemeManager.applyTheme(colorSchemeRaw)
+            updateProfileImage(from: profileAvatarBase64)
+        }
+        .onChange(of: profileAvatarBase64) { _, newBase64 in
+            updateProfileImage(from: newBase64)
         }
         .onChange(of: colorSchemeRaw) { _, newVal in
             ThemeManager.applyTheme(newVal)
@@ -447,11 +455,52 @@ struct SettingsView: View {
     // MARK: - Actions
 
     private func deleteAllBooks() {
-        for book in books {
-            LibrarySyncService.shared.recordDeletion(bookId: book.id)
-            modelContext.delete(book)
+        do {
+            let fetchedBooks = try modelContext.fetch(FetchDescriptor<Book>())
+            for book in fetchedBooks {
+                LibrarySyncService.shared.recordDeletion(bookId: book.id)
+                modelContext.delete(book)
+            }
+            try modelContext.save()
+            toast = ToastMessage(message: "Tüm kitaplar silindi", type: .warning)
+        } catch {
+            toast = ToastMessage(message: "Kitaplar silinirken hata oluştu: \(error.localizedDescription)", type: .error)
         }
-        try? modelContext.save()
+    }
+
+    private func performManualSync() {
+        guard !isManualSyncing else { return }
+        isManualSyncing = true
+        Task { @MainActor in
+            defer {
+                isManualSyncing = false
+            }
+            do {
+                let fetchedBooks = try modelContext.fetch(FetchDescriptor<Book>())
+                await syncService.sync(books: fetchedBooks, context: modelContext)
+                switch syncService.status {
+                case .synced:
+                    toast = ToastMessage(message: "Katalog ile senkronize edildi", type: .success)
+                case .error(let msg):
+                    toast = ToastMessage(message: "Senkronizasyon hatası: \(msg)", type: .error)
+                case .offline:
+                    toast = ToastMessage(message: "İnternet bağlantısı yok", type: .warning)
+                default:
+                    break
+                }
+            } catch {
+                toast = ToastMessage(message: "Kitaplar okunamadı: \(error.localizedDescription)", type: .error)
+            }
+        }
+    }
+
+    private func updateProfileImage(from base64: String) {
+        guard !base64.isEmpty,
+              let data = Data(base64Encoded: base64) else {
+            profileImage = nil
+            return
+        }
+        profileImage = UIImage(data: data)
     }
 
     // MARK: - Theme Option
@@ -462,7 +511,6 @@ struct SettingsView: View {
         Button {
             withAnimation(.easeInOut(duration: 0.2)) {
                 colorSchemeRaw = id
-                ThemeManager.applyTheme(id)
             }
         } label: {
             VStack(spacing: 6) {
