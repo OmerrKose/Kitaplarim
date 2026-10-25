@@ -8,8 +8,14 @@
 import SwiftUI
 
 struct ReadingStatusBadge: View {
+    enum Style {
+        case standard
+        case onCover
+    }
+
     let status: ReadingStatus
     var isCompact: Bool = false
+    var style: Style = .standard
 
     var body: some View {
         HStack(spacing: isCompact ? 3 : 4) {
@@ -18,14 +24,27 @@ struct ReadingStatusBadge: View {
             Text(status.localizedKey)
                 .font(isCompact ? AppTypography.statusBadgeSmall : AppTypography.statusBadgeLarge)
         }
-        .foregroundStyle(status.color)
+        .foregroundStyle(style == .onCover ? Color.white : status.color)
         .padding(.horizontal, isCompact ? 8 : 10)
         .padding(.vertical, isCompact ? 3 : 4)
-        .background(status.color.opacity(0.12))
+        .background {
+            if style == .onCover {
+                ZStack {
+                    Capsule().fill(.ultraThinMaterial)
+                    Capsule().fill(status.color.opacity(0.88))
+                }
+            } else {
+                status.color.opacity(0.12)
+            }
+        }
         .clipShape(Capsule())
         .overlay(
             Capsule()
-                .strokeBorder(status.color.opacity(0.32), lineWidth: 0.75)
+                .strokeBorder(
+                    style == .onCover ? Color.white.opacity(0.3) : status.color.opacity(0.32),
+                    lineWidth: 0.75
+                )
         )
+        .shadow(color: style == .onCover ? Color.black.opacity(0.2) : .clear, radius: 2, x: 0, y: 1)
     }
 }

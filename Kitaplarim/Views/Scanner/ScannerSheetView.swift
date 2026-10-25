@@ -22,9 +22,19 @@ struct ScannerSheetView: View {
     @State private var isCameraReady = false
     @State private var isTorchOn = false
 
-    private var hasTorch: Bool {
-        guard let device = AVCaptureDevice.default(for: .video) else { return false }
-        return device.hasTorch
+    @State private var hasTorch = false
+
+    private static var scannerCaptureDevice: AVCaptureDevice? {
+        AVCaptureDevice.DiscoverySession(
+            deviceTypes: [
+                .builtInTripleCamera,
+                .builtInDualWideCamera,
+                .builtInDualCamera,
+                .builtInWideAngleCamera
+            ],
+            mediaType: .video,
+            position: .back
+        ).devices.first
     }
 
 
@@ -161,6 +171,7 @@ struct ScannerSheetView: View {
         }
         .ignoresSafeArea()
         .onAppear {
+            hasTorch = Self.scannerCaptureDevice?.hasTorch ?? false
             viewModel.lastError = nil
             startInactivityTimer()
             Task { @MainActor in
@@ -216,37 +227,45 @@ struct ScannerSheetView: View {
     }
 
     private func toggleTorch() {
-        guard let device = AVCaptureDevice.default(for: .video), device.hasTorch else { return }
+        guard let device = Self.scannerCaptureDevice, device.hasTorch else { return }
         do {
             try device.lockForConfiguration()
+            defer { device.unlockForConfiguration() }
             if device.torchMode == .on {
                 device.torchMode = .off
-                isTorchOn = false
-            } else {
+            } else if device.isTorchAvailable {
                 try device.setTorchModeOn(level: 1.0)
-                isTorchOn = true
             }
-            device.unlockForConfiguration()
+            isTorchOn = device.torchMode == .on
         } catch {
             #if DEBUG
             print("⚠️ [ScannerSheetView] Torch error: \(error)")
             #endif
+            isTorchOn = device.torchMode == .on
         }
     }
 
     private func turnOffTorch() {
-        guard let device = AVCaptureDevice.default(for: .video), device.hasTorch else { return }
+        guard let device = Self.scannerCaptureDevice, device.hasTorch else {
+            isTorchOn = false
+            return
+        }
+        guard device.torchMode == .on else {
+            isTorchOn = false
+            return
+        }
         do {
             try device.lockForConfiguration()
+            defer { device.unlockForConfiguration() }
             if device.torchMode == .on {
                 device.torchMode = .off
-                isTorchOn = false
             }
-            device.unlockForConfiguration()
+            isTorchOn = device.torchMode == .on
         } catch {
             #if DEBUG
             print("⚠️ [ScannerSheetView] Torch off error: \(error)")
             #endif
+            isTorchOn = device.torchMode == .on
         }
     }
 

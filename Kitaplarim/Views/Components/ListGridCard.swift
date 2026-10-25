@@ -10,10 +10,9 @@ import SwiftUI
 /// A vertical book-cover proportioned grid card for a library list.
 struct ListGridCard: View {
     let list: LibraryList
-
+    @ScaledMetric(relativeTo: .largeTitle) private var emptySymbolSize: CGFloat = 40
     private let coverHeight: CGFloat = 216
     private let textHeight: CGFloat = 46
-
     private var bookCovers: [Book] {
         let books = list.books ?? []
         return Array(books.filter { $0.thumbnailURL != nil || $0.coverImageData != nil }.prefix(4))
@@ -45,9 +44,9 @@ struct ListGridCard: View {
                 let count = list.books?.count ?? 0
                 HStack(spacing: 4) {
                     Image(systemName: list.symbolName)
-                        .font(.system(size: 10, weight: .bold))
+                        .font(.caption2.bold())
                     Text("\(count) kitap")
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .font(.system(.caption2, design: .rounded).weight(.bold))
                 }
                 .foregroundStyle(.white)
                 .padding(.horizontal, 9)
@@ -111,8 +110,7 @@ struct ListGridCard: View {
                     .padding(14)
                 VStack(spacing: 10) {
                     Image(systemName: list.symbolName)
-                        .font(.system(size: 40, weight: .semibold))
-                        .foregroundStyle(listColor)
+                        .font(.system(size: emptySymbolSize, weight: .semibold))
                     Text(list.name)
                         .font(.system(.caption, design: .serif).weight(.semibold))
                         .foregroundStyle(listColor.opacity(0.85))

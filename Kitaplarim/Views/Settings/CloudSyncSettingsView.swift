@@ -61,7 +61,7 @@ struct CloudSyncSettingsView: View {
             }
             .padding(AppSpacing.md)
         }
-        .background(Color(.systemGroupedBackground))
+        .background(AppColors.groupedBackground)
         .navigationTitle("iCloud & Senkronizasyon")
         .navigationBarTitleDisplayMode(.inline)
         .toast($toast)

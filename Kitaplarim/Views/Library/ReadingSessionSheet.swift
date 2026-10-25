@@ -15,19 +15,13 @@ struct ReadingSessionSheet: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
 
-    @State private var elapsedTime: TimeInterval = 0
-    @State private var timerActive = true
+    @State private var engine = ReadingSessionEngine()
     @State private var startPage: Int = 0
     @State private var endPage: Int = 0
     @State private var showSummary = false
 
-    // Wall-clock tracking state
-    @State private var sessionStartDate: Date = Date()
-    @State private var accumulatedPausedDuration: TimeInterval = 0
-    @State private var lastPauseDate: Date? = nil
-    @State private var lastObservedLiveActivityUpdate: Date = .distantPast
-
     private let timer = Timer.publish(every: 1.0, on: .main, in: .common).autoconnect()
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -66,6 +60,7 @@ struct ReadingSessionSheet: View {
                     .background(AppColors.surface)
                     .clipShape(RoundedRectangle(cornerRadius: AppRadius.card))
                     .appSubtleBorder(radius: AppRadius.card)
+
                     // ─── Timer Display & Ring ──────────────────────────────────
                     VStack(spacing: 16) {
                         ZStack {
@@ -74,28 +69,28 @@ struct ReadingSessionSheet: View {
                                 .frame(width: 210, height: 210)
 
                             Circle()
-                                .trim(from: 0, to: min(1.0, CGFloat(elapsedTime.truncatingRemainder(dividingBy: 3600)) / 3600.0))
+                                .trim(from: 0, to: min(1.0, CGFloat(engine.elapsedTime.truncatingRemainder(dividingBy: 3600)) / 3600.0))
                                 .stroke(
                                     LinearGradient(colors: [AppColors.accent, AppColors.accent.opacity(0.7)], startPoint: .topLeading, endPoint: .bottomTrailing),
                                     style: StrokeStyle(lineWidth: 12, lineCap: .round)
                                 )
                                 .rotationEffect(.degrees(-90))
                                 .frame(width: 210, height: 210)
-                                .animation(.linear(duration: 1.0), value: elapsedTime)
+                                .animation(.linear(duration: 1.0), value: engine.elapsedTime)
 
                             VStack(spacing: 6) {
-                                Text(formatTimer(elapsedTime))
+                                Text(engine.formatTimer(engine.elapsedTime))
                                     .font(.system(size: 42, weight: .bold, design: .rounded))
                                     .monospacedDigit()
                                     .foregroundStyle(.primary)
 
                                 HStack(spacing: 6) {
                                     Circle()
-                                        .fill(timerActive ? Color.green : Color.orange)
+                                        .fill(engine.timerActive ? Color.green : Color.orange)
                                         .frame(width: 8, height: 8)
-                                    Text(timerActive ? "Okunuyor..." : "Duraklatıldı")
+                                    Text(engine.timerActive ? "Okunuyor..." : "Duraklatıldı")
                                         .font(.caption.bold())
-                                        .foregroundStyle(timerActive ? .primary : .secondary)
+                                        .foregroundStyle(engine.timerActive ? .primary : .secondary)
                                 }
                             }
                         }
@@ -104,12 +99,12 @@ struct ReadingSessionSheet: View {
                         // Ergonomic Primary Controls (54pt height)
                         HStack(spacing: 14) {
                             Button {
-                                toggleTimer()
+                                engine.toggleTimer(endPage: endPage)
                             } label: {
                                 HStack(spacing: 8) {
-                                    Image(systemName: timerActive ? "pause.fill" : "play.fill")
+                                    Image(systemName: engine.timerActive ? "pause.fill" : "play.fill")
                                         .font(.headline)
-                                    Text(timerActive ? "Duraklat" : "Devam Et")
+                                    Text(engine.timerActive ? "Duraklat" : "Devam Et")
                                         .font(.headline)
                                 }
                                 .frame(maxWidth: .infinity)
@@ -121,7 +116,7 @@ struct ReadingSessionSheet: View {
                             .buttonStyle(.plain)
 
                             Button {
-                                finishSession()
+                                handleFinishSession()
                             } label: {
                                 HStack(spacing: 8) {
                                     Image(systemName: "flag.checkered")
@@ -155,76 +150,53 @@ struct ReadingSessionSheet: View {
                 }
             }
             .onReceive(timer) { _ in
-                reconcileExternalLiveActivityState()
-                if timerActive {
-                    recalculateElapsedTime()
+                engine.reconcileExternalLiveActivityState(for: book, endPage: &endPage) {
+                    handleFinishSession()
+                }
+                if engine.timerActive {
+                    engine.recalculateElapsedTime()
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: WidgetDataSyncService.localNotificationName)) { _ in
-                reconcileExternalLiveActivityState()
+                engine.reconcileExternalLiveActivityState(for: book, endPage: &endPage) {
+                    handleFinishSession()
+                }
                 if let updatedBookPage = book.currentPage, updatedBookPage > endPage {
                     endPage = updatedBookPage
                 }
             }
             .onChange(of: scenePhase) { _, newPhase in
                 if newPhase == .active {
-                    reconcileExternalLiveActivityState()
-                    if timerActive {
-                        recalculateElapsedTime()
+                    engine.reconcileExternalLiveActivityState(for: book, endPage: &endPage) {
+                        handleFinishSession()
+                    }
+                    if engine.timerActive {
+                        engine.recalculateElapsedTime()
                     }
                 }
             }
             .onChange(of: endPage) { _, newPage in
-                if newPage > (book.currentPage ?? 0) {
-                    WidgetDataSyncService.shared.clearPendingPage(for: book.id)
-                    book.setProgress(to: newPage)
-                }
-                if #available(iOS 16.1, *) {
-                    ReadingLiveActivityService.shared.updateActivity(
-                        isPaused: !timerActive,
-                        currentElapsedSeconds: elapsedTime,
-                        currentPage: newPage
-                    )
-                }
+                engine.updatePage(newPage: newPage, for: book)
             }
             .onAppear {
                 startPage = book.currentPage ?? 0
                 endPage = startPage
-                sessionStartDate = Date()
-                accumulatedPausedDuration = 0
-                lastPauseDate = nil
-                lastObservedLiveActivityUpdate = Date()
-                recalculateElapsedTime()
-
-                if book.status != .reading {
-                    book.status = .reading
-                }
-                book.lastReadDate = Date()
-                book.updatedAt = Date()
-                WidgetDataSyncService.shared.markBookAsActiveRead(bookId: book.id)
-                let descriptor = FetchDescriptor<Book>()
-                let all = (try? modelContext.fetch(descriptor)) ?? [book]
-                WidgetDataSyncService.shared.syncImmediately(books: all)
-                if #available(iOS 16.1, *) {
-                    ReadingLiveActivityService.shared.startActivity(
-                        bookId: book.id,
-                        bookTitle: book.title,
-                        bookAuthor: book.authors.first ?? "",
-                        startPage: startPage,
-                        totalPages: book.pageCount ?? 0,
-                        sessionStartDate: sessionStartDate
-                    )
-                }
+                engine.startSession(for: book, startPage: startPage, modelContext: modelContext)
             }
             .onDisappear {
-                if #available(iOS 16.1, *) {
-                    if !timerActive {
-                        ReadingLiveActivityService.shared.endActivity()
-                    }
-                }
+                engine.endActivityOnDisappear()
             }
             .sheet(isPresented: $showSummary) {
-                sessionSummaryView
+                ReadingSessionSummaryView(
+                    book: book,
+                    startPage: startPage,
+                    endPage: endPage,
+                    elapsedTime: engine.elapsedTime,
+                    onDismiss: {
+                        showSummary = false
+                        dismiss()
+                    }
+                )
             }
             .logViewAppearance("ReadingSessionSheet")
         }
@@ -313,9 +285,9 @@ struct ReadingSessionSheet: View {
             }
 
             // Live Stats calculation
-            if endPage > startPage && elapsedTime >= 15 {
+            if endPage > startPage && engine.elapsedTime >= 15 {
                 let pagesRead = endPage - startPage
-                let minutes = elapsedTime / 60.0
+                let minutes = engine.elapsedTime / 60.0
                 let pace = minutes / Double(pagesRead)
                 HStack {
                     Image(systemName: "bolt.fill")
@@ -332,240 +304,14 @@ struct ReadingSessionSheet: View {
         .background(Color(.secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: 18))
     }
-    // MARK: - Timer Control & Recalculation
-    private func reconcileExternalLiveActivityState() {
-        guard let state = LiveActivitySyncState.load(),
-              state.bookIdString == book.id.uuidString,
-              state.updatedAt > lastObservedLiveActivityUpdate else {
-            return
-        }
-        lastObservedLiveActivityUpdate = state.updatedAt
 
-        if state.currentPage > endPage {
-            endPage = state.currentPage
-        }
-
-        if state.didRequestEnd {
-            elapsedTime = max(elapsedTime, state.currentElapsedSeconds)
-            LiveActivitySyncState.clear()
-            finishSession()
-            return
-        }
-
-        let shouldBeActive = !state.isPaused
-        if shouldBeActive != timerActive {
-            timerActive = shouldBeActive
-            if shouldBeActive {
-                if let pausedAt = lastPauseDate {
-                    accumulatedPausedDuration += Date().timeIntervalSince(pausedAt)
-                    lastPauseDate = nil
-                }
-            } else {
-                lastPauseDate = state.updatedAt
-                elapsedTime = state.currentElapsedSeconds
-            }
-        }
-    }
-
-    private func toggleTimer() {
-        withAnimation(.spring(response: 0.3)) {
-            timerActive.toggle()
-        }
-        HapticManager.impact(.medium)
-
-        if timerActive {
-            if let pausedAt = lastPauseDate {
-                accumulatedPausedDuration += Date().timeIntervalSince(pausedAt)
-                lastPauseDate = nil
-            }
-            recalculateElapsedTime()
-            lastObservedLiveActivityUpdate = Date()
-            if #available(iOS 16.1, *) {
-                ReadingLiveActivityService.shared.updateActivity(
-                    isPaused: false,
-                    currentElapsedSeconds: elapsedTime,
-                    currentPage: endPage
-                )
-            }
-        } else {
-            lastPauseDate = Date()
-            recalculateElapsedTime()
-            lastObservedLiveActivityUpdate = Date()
-            if #available(iOS 16.1, *) {
-                ReadingLiveActivityService.shared.updateActivity(
-                    isPaused: true,
-                    currentElapsedSeconds: elapsedTime,
-                    currentPage: endPage
-                )
-            }
-        }
-    }
-
-    private func recalculateElapsedTime() {
-        if timerActive {
-            let totalSeconds = Date().timeIntervalSince(sessionStartDate) - accumulatedPausedDuration
-            elapsedTime = max(0, totalSeconds)
-        }
-    }
-    // MARK: - Finish Action
-    private func finishSession() {
-        timerActive = false
-        recalculateElapsedTime()
-        if #available(iOS 16.1, *) {
-            ReadingLiveActivityService.shared.endActivity()
-        }
-
-        // If elapsed time is under 10 seconds and no pages were added, assume accidental start and dismiss silently
-        if elapsedTime < 10 && endPage == startPage {
+    private func handleFinishSession() {
+        let result = engine.finishSession(book: book, startPage: startPage, endPage: endPage, modelContext: modelContext)
+        switch result {
+        case .dismissedAccidental, .completed:
             dismiss()
-            return
-        }
-
-        HapticManager.notification(.success)
-        // Persist dedicated ReadingSession record if time was spent or pages were logged
-        if elapsedTime >= 10 || endPage > startPage {
-            let session = ReadingSession(
-                durationSeconds: elapsedTime,
-                startPage: startPage,
-                endPage: endPage,
-                book: book
-            )
-            modelContext.insert(session)
-        }
-
-        if endPage > (book.currentPage ?? 0) {
-            book.setProgress(to: endPage)
-        } else {
-            book.lastReadDate = Date()
-        }
-        try? modelContext.save()
-
-        WidgetDataSyncService.shared.markBookAsActiveRead(bookId: book.id)
-        let finishDescriptor = FetchDescriptor<Book>()
-        let allBooksAfterFinish = (try? modelContext.fetch(finishDescriptor)) ?? [book]
-        WidgetDataSyncService.shared.syncImmediately(books: allBooksAfterFinish)
-
-        let total = book.pageCount ?? 0
-        let isBookCompleted = total > 0 && endPage >= total
-
-        if isBookCompleted {
-            dismiss()
-        } else {
+        case .showSummary:
             showSummary = true
-        }
-    }
-
-    // MARK: - Dynamic Motivation Feedback Engine
-    private var motivationData: (title: String, subtitle: String, icon: String, color: Color) {
-        let pages = max(0, endPage - startPage)
-        let total = book.pageCount ?? 0
-
-        if total > 0 && endPage >= total {
-            return ("Kitabı Bitirdin! 🏆", "Tebrikler! Bu harika eseri tamamladın. Kütüphanene yeni bir başarı ekledin.", "sparkles", .yellow)
-        } else if pages == 0 {
-            return ("Kısa Bir Mola! ☕", "Okumaya zaman ayırmak bile güzel bir alışkanlıktır. Bir dahaki sefere daha odaklı devam edebilirsin!", "cup.and.saucer.fill", .orange)
-        } else if pages <= 10 {
-            return ("Güzel Bir Başlangıç! 🌱", "Her sayfa hedefine giden bir adımdır. Yarın hedefini biraz daha artırmayı deneyebilirsin!", "leaf.fill", .green)
-        } else if pages <= 30 {
-            return ("Verimli Bir Seans! 📚", "Harika bir odaklanma ve tempo yakaladın! Böyle devam et.", "book.closed.fill", .indigo)
-        } else {
-            return ("Efsanevi İlerleme! 🚀🔥", "Müthiş bir okuma yaptın! Bugünün okuma rekorlarına bir yenisini ekledin.", "flame.fill", .red)
-        }
-    }
-
-    // MARK: - Summary View
-    private var sessionSummaryView: some View {
-        NavigationStack {
-            VStack(spacing: 24) {
-                Spacer()
-
-                let feedback = motivationData
-
-                ZStack {
-                    Circle()
-                        .fill(feedback.color.opacity(0.14))
-                        .frame(width: 88, height: 88)
-                    Image(systemName: feedback.icon)
-                        .font(.system(size: 40, weight: .bold))
-                        .foregroundStyle(feedback.color)
-                }
-
-                VStack(spacing: 8) {
-                    Text(feedback.title)
-                        .font(.title2.bold())
-                        .multilineTextAlignment(.center)
-
-                    Text(feedback.subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 24)
-                }
-
-                let pagesRead = max(0, endPage - startPage)
-                let mins = Int(elapsedTime / 60)
-
-                VStack(spacing: 14) {
-                    HStack {
-                        Label("Toplam Süre", systemImage: "clock")
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        Text("\(mins) dk \(Int(elapsedTime) % 60) sn").bold()
-                    }
-                    Divider()
-                    HStack {
-                        Label("Okunan Sayfa", systemImage: "book.pages")
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        Text("\(pagesRead) sayfa").bold().foregroundStyle(AppColors.accent)
-                    }
-                    if pagesRead > 0 && mins > 0 {
-                        Divider()
-                        HStack {
-                            Label("Okuma Hızı", systemImage: "bolt.fill")
-                                .foregroundStyle(.secondary)
-                            Spacer()
-                            Text("\(String(format: "%.1f", Double(mins) / Double(pagesRead))) dk / sayfa").bold().foregroundStyle(.orange)
-                        }
-                    }
-                }
-                .padding(18)
-                .background(Color(.secondarySystemGroupedBackground))
-                .clipShape(RoundedRectangle(cornerRadius: 18))
-                .padding(.horizontal, 20)
-
-                Spacer()
-
-                Button {
-                    showSummary = false
-                    dismiss()
-                } label: {
-                    Text("Tamamla")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 54)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(AppColors.accent)
-                .padding(.horizontal, 20)
-                .padding(.bottom, 20)
-            }
-            .background(Color(.systemGroupedBackground))
-            .navigationTitle("Seans Özeti")
-            .navigationBarTitleDisplayMode(.inline)
-        }
-    }
-
-    // MARK: - Helper
-    private func formatTimer(_ time: TimeInterval) -> String {
-        let hours = Int(time) / 3600
-        let minutes = (Int(time) % 3600) / 60
-        let seconds = Int(time) % 60
-
-        if hours > 0 {
-            return String(format: "%02d:%02d:%02d", hours, minutes, seconds)
-        } else {
-            return String(format: "%02d:%02d", minutes, seconds)
         }
     }
 }

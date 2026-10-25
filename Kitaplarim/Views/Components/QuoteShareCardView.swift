@@ -76,16 +76,18 @@ struct QuoteShareSheet: View {
 
                 // Actions
                 ShareCardActionButtons(
-                    image: renderCardToImage(theme: selectedTheme),
                     previewTitle: "“\(quote.text)” - \(book.title)",
                     toast: $toast,
-                    showPhotoDeniedAlert: $showPhotoDeniedAlert
+                    showPhotoDeniedAlert: $showPhotoDeniedAlert,
+                    onRenderImage: {
+                        renderCardToImage(theme: selectedTheme)
+                    }
                 )
                 .padding(.horizontal, 20)
                 .padding(.bottom, 16)
 
             }
-            .background(Color(.systemGroupedBackground))
+            .background(AppColors.groupedBackground)
             .navigationTitle("Alıntıyı Paylaş")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

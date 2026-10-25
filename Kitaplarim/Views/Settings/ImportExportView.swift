@@ -161,7 +161,7 @@ struct ImportExportView: View {
             }
             .padding(AppSpacing.md)
         }
-        .background(Color(.systemGroupedBackground))
+        .background(AppColors.groupedBackground)
         .navigationTitle("Veri Aktarımı & Yedekleme")
         .navigationBarTitleDisplayMode(.inline)
         .toast($toastMessage)

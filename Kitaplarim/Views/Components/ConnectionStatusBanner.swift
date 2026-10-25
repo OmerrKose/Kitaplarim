@@ -12,11 +12,11 @@ struct ConnectionStatusBanner: View {
     var onRetry: (() async -> Void)? = nil
 
     @State private var syncService = LibrarySyncService.shared
-
+    @ScaledMetric(relativeTo: .title3) private var iconSize: CGFloat = 20
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             Image(systemName: issue == .wifiOff ? "wifi.slash" : "exclamationmark.icloud.fill")
-                .font(.system(size: 20, weight: .semibold))
+                .font(.system(size: iconSize, weight: .semibold))
                 .foregroundStyle(issue == .wifiOff ? .red : .orange)
                 .frame(width: 36, height: 36)
                 .background((issue == .wifiOff ? Color.red : Color.orange).opacity(0.14))
@@ -26,10 +26,10 @@ struct ConnectionStatusBanner: View {
                 Text(issue.title)
                     .font(.system(.subheadline, design: .rounded).weight(.bold))
                     .foregroundStyle(AppColors.textPrimary)
-                Text(issue == .wifiOff ? "Lütfen Wi-Fi bağlantınızı açın • 10 sn'de bir kontrol ediliyor" : "Sunucu yanıt vermiyor • 10 sn'de bir kontrol ediliyor")
+                Text(issue == .wifiOff ? "Wi-Fi'ı Denetim Merkezi veya Ayarlar > Wi-Fi üzerinden açabilirsiniz." : "Katalog sunucusu yanıt vermiyor")
                     .font(AppTypography.captionSmall)
                     .foregroundStyle(AppColors.textSecondary)
-                    .lineLimit(2)
+                    .lineLimit(3)
             }
 
             Spacer(minLength: 4)
@@ -46,12 +46,12 @@ struct ConnectionStatusBanner: View {
                             if let onRetry {
                                 await onRetry()
                             } else {
-                                _ = await syncService.checkConnectivityAndServer()
+                                _ = await syncService.manualRetry()
                             }
                         }
                     }
                 } label: {
-                    Text(issue == .wifiOff ? "Wi-Fi Aç" : "Yeniden Dene")
+                    Text(issue == .wifiOff ? "Uygulama Ayarları" : "Yeniden Dene")
                         .font(AppTypography.captionBold)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)

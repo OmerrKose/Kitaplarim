@@ -168,16 +168,16 @@ struct BookPreviewDetail: View {
                         .padding(.bottom, 2)
 
                     if let pub = item.publisher {
-                        detailRow(title: "Yayınevi", value: pub)
+                        BookDetailRow(title: "Yayınevi", value: pub)
                     }
                     if let date = item.publishedDate {
-                        detailRow(title: "Yayın Tarihi", value: date)
+                        BookDetailRow(title: "Yayın Tarihi", value: date)
                     }
                     if let pages = item.pageCount {
-                        detailRow(title: "Sayfa Sayısı", value: "\(pages)")
+                        BookDetailRow(title: "Sayfa Sayısı", value: "\(pages)")
                     }
                     if let isbn = item.isbn13 {
-                        detailRow(title: "ISBN-13", value: isbn)
+                        BookDetailRow(title: "ISBN-13", value: isbn)
                     }
                 }
                 .appCardStyle()
@@ -192,16 +192,4 @@ struct BookPreviewDetail: View {
         .logViewAppearance("BookPreviewDetail")
     }
 
-    private func detailRow(title: String, value: String) -> some View {
-        HStack {
-            Text(title)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            Spacer()
-            Text(value)
-                .font(.subheadline.bold())
-                .foregroundStyle(.primary)
-        }
-        .padding(.vertical, 2)
-    }
 }

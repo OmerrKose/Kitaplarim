@@ -102,17 +102,17 @@ struct BookDetailHeaderView: View {
                 VStack(spacing: 4) {
                     HStack(spacing: 4) {
                         Image(systemName: item.icon)
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.caption2.bold())
                             .foregroundStyle(AppColors.primary)
                         Text(item.label.uppercased())
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.caption2.bold())
                             .tracking(0.4)
                             .foregroundStyle(AppColors.textTertiary)
                             .lineLimit(1)
                     }
 
                     Text(item.value)
-                        .font(.system(size: 13.5, weight: .bold, design: .rounded))
+                        .font(.system(.subheadline, design: .rounded, weight: .bold))
                         .foregroundStyle(AppColors.textPrimary)
                         .lineLimit(1)
                         .truncationMode(.tail)

@@ -23,13 +23,20 @@ final class SearchViewModel {
     var searchText = ""
     var searchScope: SearchScope = .online
     var isLoading = false
+    var isLoadingNextPage = false
+    var canLoadMore = false
     var searchResults: [BookItem] = []
     var searchError: AppError?
     var errorMessage: String? { searchError?.errorDescription }
+    var nextPageError: AppError?
+    var nextPageErrorMessage: String? { nextPageError?.errorDescription }
     var recentSearches: [RecentSearch] = []
     
+    private let pageSize = 20
+    private var currentOffset = 0
     private let searchService: BookSearchServiceProtocol
     private var searchTask: Task<Void, Never>?
+    private var nextPageTask: Task<Void, Never>?
     private var lastSearchedQuery: String? = nil
     private var currentSearchID = UUID()
     init(searchService: BookSearchServiceProtocol? = nil) {
@@ -59,13 +66,18 @@ final class SearchViewModel {
         }
 
         searchTask?.cancel()
+        nextPageTask?.cancel()
         isLoading = true
+        isLoadingNextPage = false
+        canLoadMore = false
+        nextPageError = nil
         let didBegin = isBlocking
         if didBegin {
             BlockingLoadingCenter.shared.begin()
         }
         searchError = nil
         lastSearchedQuery = trimmed
+        currentOffset = 0
         
         let searchID = UUID()
         currentSearchID = searchID
@@ -82,12 +94,12 @@ final class SearchViewModel {
 
             if force {
                 await searchService.resetCircuits()
-                _ = await LibrarySyncService.shared.checkConnectivityAndServer()
+                _ = await LibrarySyncService.shared.manualRetry()
             }
 
             // Check connectivity state: surface error immediately without hanging
             if let issue = LibrarySyncService.shared.connectionIssue {
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, self.currentSearchID == searchID else { return }
                 switch issue {
                 case .wifiOff:
                     self.searchError = .networkUnavailable
@@ -95,39 +107,99 @@ final class SearchViewModel {
                     self.searchError = .serverUnreachable
                 }
                 self.searchResults = []
+                self.canLoadMore = false
                 return
             }
 
             do {
-                let results = try await searchService.search(query: trimmed)
-                guard !Task.isCancelled else { return }
-                searchResults = results
-                searchError = nil
+                let results = try await searchService.search(query: trimmed, limit: self.pageSize, offset: 0)
+                guard !Task.isCancelled, self.currentSearchID == searchID else { return }
+                
+                var seen = Set<String>()
+                let deduped = results.filter { seen.insert($0.id).inserted }
+                
+                self.searchResults = deduped
+                self.currentOffset = results.count
+                self.canLoadMore = results.count >= self.pageSize
+                self.searchError = nil
             } catch is CancellationError {
                 // Ignore task cancellation
             } catch let appError as AppError {
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, self.currentSearchID == searchID else { return }
                 searchError = appError
                 searchResults = []
+                canLoadMore = false
             } catch {
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, self.currentSearchID == searchID else { return }
                 searchError = .serverUnreachable
                 searchResults = []
+                canLoadMore = false
             }
         }
     }
-    
+
+    func loadNextPage() {
+        guard !isLoading, !isLoadingNextPage, canLoadMore, nextPageError == nil else { return }
+        guard let query = lastSearchedQuery, !query.isEmpty, searchScope == .online else { return }
+        
+        let offset = currentOffset
+        let searchID = currentSearchID
+        isLoadingNextPage = true
+        nextPageError = nil
+        
+        nextPageTask?.cancel()
+        nextPageTask = Task {
+            defer {
+                if self.currentSearchID == searchID {
+                    self.isLoadingNextPage = false
+                }
+            }
+            
+            do {
+                let results = try await searchService.search(query: query, limit: self.pageSize, offset: offset)
+                guard !Task.isCancelled, self.currentSearchID == searchID else { return }
+                
+                var existingIDs = Set(self.searchResults.map(\.id))
+                let newUnique = results.filter { existingIDs.insert($0.id).inserted }
+                
+                self.searchResults.append(contentsOf: newUnique)
+                self.currentOffset = offset + results.count
+                self.canLoadMore = results.count >= self.pageSize
+                self.nextPageError = nil
+            } catch is CancellationError {
+                // Ignore cancellation
+            } catch let appError as AppError {
+                guard !Task.isCancelled, self.currentSearchID == searchID else { return }
+                self.nextPageError = appError
+            } catch {
+                guard !Task.isCancelled, self.currentSearchID == searchID else { return }
+                self.nextPageError = .serverUnreachable
+            }
+        }
+    }
+
+    func retryNextPage() {
+        nextPageError = nil
+        loadNextPage()
+    }
     func clearResults() {
         currentSearchID = UUID()
         searchTask?.cancel()
+        nextPageTask?.cancel()
         searchResults = []
         lastSearchedQuery = nil
         searchError = nil
+        nextPageError = nil
         isLoading = false
+        isLoadingNextPage = false
+        canLoadMore = false
+        currentOffset = 0
     }
     func retrySearch(isBlocking: Bool = true) {
         searchError = nil
+        nextPageError = nil
         lastSearchedQuery = nil
+        currentOffset = 0
         search(query: searchText, force: true, isBlocking: isBlocking)
     }
     

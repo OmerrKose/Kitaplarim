@@ -11,7 +11,7 @@ struct StarRatingView: View {
     @Binding var rating: Int
     var maxRating: Int = 5
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
+    @ScaledMetric(relativeTo: .title3) private var starSize: CGFloat = 22
     var body: some View {
         HStack(spacing: 8) {
             ForEach(1...maxRating, id: \.self) { star in
@@ -24,7 +24,7 @@ struct StarRatingView: View {
                     HapticManager.impact(.light)
                 } label: {
                     Image(systemName: isFilled ? "star.fill" : "star")
-                        .font(.system(size: 22, weight: .semibold))
+                        .font(.system(size: starSize, weight: .semibold))
                         .foregroundStyle(isFilled ? Color.orange : Color(.systemGray3))
                         .frame(width: 36, height: 36)
                         .contentShape(Rectangle())
@@ -47,14 +47,29 @@ struct StarRatingView: View {
 struct StarRatingDisplayView: View {
     let rating: Int
     var maxRating: Int = 5
-    var size: CGFloat = 9
+    var font: Font = .caption2
+    var unselectedColor: Color = Color(.systemGray4)
+
+    init(rating: Int, maxRating: Int = 5, font: Font = .caption2, unselectedColor: Color = Color(.systemGray4)) {
+        self.rating = rating
+        self.maxRating = maxRating
+        self.font = font
+        self.unselectedColor = unselectedColor
+    }
+
+    init(rating: Int, maxRating: Int = 5, size: CGFloat, unselectedColor: Color = Color(.systemGray4)) {
+        self.rating = rating
+        self.maxRating = maxRating
+        self.font = .system(size: size)
+        self.unselectedColor = unselectedColor
+    }
 
     var body: some View {
         HStack(spacing: 2) {
             ForEach(1...maxRating, id: \.self) { star in
                 Image(systemName: star <= rating ? "star.fill" : "star")
-                    .font(.system(size: size))
-                    .foregroundStyle(star <= rating ? Color.orange : Color(.systemGray4))
+                    .font(font)
+                    .foregroundStyle(star <= rating ? Color.orange : unselectedColor)
             }
         }
         .accessibilityElement(children: .ignore)

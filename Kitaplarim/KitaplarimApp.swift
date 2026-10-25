@@ -12,6 +12,17 @@ import SwiftData
 struct KitaplarimApp: App {
     @AppStorage("appColorScheme") private var colorSchemeRaw: String = "system"
 
+    private var preferredColorScheme: ColorScheme? {
+        switch colorSchemeRaw {
+        case "light": return .light
+        case "dark": return .dark
+        default: return nil
+        }
+    }
+
+    init() {
+        ThemeManager.configureNavigationBarAppearance()
+    }
     var sharedModelContainer: ModelContainer = {
         // Ensure Application Support directory exists before CoreData/SwiftData initialization to eliminate stat errno 2 warnings
         let fileManager = FileManager.default
@@ -42,12 +53,7 @@ struct KitaplarimApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
-                .onAppear {
-                    ThemeManager.applyTheme(colorSchemeRaw)
-                }
-                .onChange(of: colorSchemeRaw) { _, newVal in
-                    ThemeManager.applyTheme(newVal)
-                }
+                .preferredColorScheme(preferredColorScheme)
         }
         .modelContainer(sharedModelContainer)
     }

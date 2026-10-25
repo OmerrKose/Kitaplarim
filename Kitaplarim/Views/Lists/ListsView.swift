@@ -119,6 +119,7 @@ struct ListsView: View {
                             .font(.system(size: 17))
                             .foregroundStyle(AppColors.primary)
                     }
+                    .accessibilityLabel(viewModel.isGridMode ? "Liste görünümüne geç" : "Izgara görünümüne geç")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -128,6 +129,7 @@ struct ListsView: View {
                             .font(.system(size: 17))
                             .foregroundStyle(AppColors.primary)
                     }
+                    .accessibilityLabel("Yeni liste oluştur")
                 }
             }
             // Yeni liste oluşturma alert

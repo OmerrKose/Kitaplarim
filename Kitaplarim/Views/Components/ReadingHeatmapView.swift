@@ -14,6 +14,12 @@ struct ReadingHeatmapView: View {
 
     @State private var selectedDay: HeatmapDay? = nil
 
+    private static let dayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter
+    }()
+
     private struct HeatmapDay: Identifiable {
         var id: String { dateString }
         let date: Date
@@ -30,8 +36,7 @@ struct ReadingHeatmapView: View {
 
         // Build a lookup map of day -> total pages
         var pagesPerDay: [String: Int] = [:]
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
+        let formatter = Self.dayFormatter
 
         for s in sessions {
             let key = formatter.string(from: s.date)
@@ -69,8 +74,7 @@ struct ReadingHeatmapView: View {
     private var currentStreak: Int {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
+        let formatter = Self.dayFormatter
 
         var activeDays = Set<String>()
         for s in sessions where s.pagesRead > 0 {

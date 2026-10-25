@@ -113,6 +113,7 @@ struct BookDetailView: View {
                     Image(systemName: "square.and.arrow.up")
                         .foregroundStyle(AppColors.primary)
                 }
+                .accessibilityLabel("Paylaş")
 
                 Button {
                     activeSheet = .edit
@@ -132,6 +133,7 @@ struct BookDetailView: View {
                     Image(systemName: "ellipsis.circle")
                         .foregroundStyle(AppColors.primary)
                 }
+                .accessibilityLabel("Daha fazla işlem")
             }
         }
         .sheet(item: $activeSheet) { sheet in

@@ -59,12 +59,15 @@ struct BackendBookAPI: Sendable {
 
     /// Searches your local PostgreSQL database catalog with trigram fuzzy matching.
     /// On cache miss, the backend fetches from Open Library, stores it, and returns it.
-    func searchBooks(query: String) async throws -> [BookItem] {
+    func searchBooks(query: String, limit: Int = 20, offset: Int = 0) async throws -> [BookItem] {
         guard var components = URLComponents(url: baseURL.appendingPathComponent("search"), resolvingAgainstBaseURL: true) else {
             throw APIError.invalidURL
         }
-        components.queryItems = [URLQueryItem(name: "q", value: query)]
-
+        components.queryItems = [
+            URLQueryItem(name: "q", value: query),
+            URLQueryItem(name: "limit", value: String(limit)),
+            URLQueryItem(name: "offset", value: String(offset))
+        ]
         guard let url = components.url else { throw APIError.invalidURL }
 
         #if DEBUG

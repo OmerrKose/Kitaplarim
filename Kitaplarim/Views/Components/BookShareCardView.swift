@@ -123,17 +123,19 @@ struct BookShareSheet: View {
                 .padding(.bottom, 2)
                 // Horizontal Action Buttons (Pinned cleanly to bottom)
                 ShareCardActionButtons(
-                    image: renderCardToImage(theme: selectedTheme),
                     previewTitle: book.title,
                     shareDeepLinkText: shareText,
                     toast: $toast,
-                    showPhotoDeniedAlert: $showPhotoDeniedAlert
+                    showPhotoDeniedAlert: $showPhotoDeniedAlert,
+                    onRenderImage: {
+                        renderCardToImage(theme: selectedTheme)
+                    }
                 )
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
                 .padding(.bottom, 20)
             }
-            .background(Color(.systemGroupedBackground).ignoresSafeArea())
+            .background(AppColors.groupedBackground.ignoresSafeArea())
             .navigationTitle("Kitabı Paylaş")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -252,13 +254,11 @@ struct BookShareSheet: View {
                     }
 
                     if let rating = book.rating, rating > 0 {
-                        HStack(spacing: 3) {
-                            ForEach(1...5, id: \.self) { star in
-                                Image(systemName: star <= rating ? "star.fill" : "star")
-                                    .font(.caption2)
-                                    .foregroundStyle(star <= rating ? Color.orange : Color.white.opacity(0.3))
-                            }
-                        }
+                        StarRatingDisplayView(
+                            rating: rating,
+                            font: .caption2,
+                            unselectedColor: .white.opacity(0.3)
+                        )
                         .padding(.top, 2)
                     }
 
@@ -363,13 +363,11 @@ struct BookShareSheet: View {
                         }
 
                         if let rating = book.rating, rating > 0 {
-                            HStack(spacing: 3) {
-                                ForEach(1...5, id: \.self) { star in
-                                    Image(systemName: star <= rating ? "star.fill" : "star")
-                                        .font(.caption2)
-                                        .foregroundStyle(star <= rating ? Color.orange : theme.secondaryTextColor.opacity(0.3))
-                                }
-                            }
+                            StarRatingDisplayView(
+                                rating: rating,
+                                font: .caption2,
+                                unselectedColor: theme.secondaryTextColor.opacity(0.3)
+                            )
                             .padding(.top, 2)
                         } else if let pages = book.pageCount, pages > 0 {
                             Text("\(pages) sayfa")

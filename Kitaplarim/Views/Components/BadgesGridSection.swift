@@ -45,11 +45,11 @@ struct BadgesGridSection: View {
         .padding(AppSpacing.md)
         .background(
             RoundedRectangle(cornerRadius: 16)
-                .fill(Color(.secondarySystemGroupedBackground))
+                .fill(AppColors.card)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 16)
-                .stroke(Color(.separator).opacity(0.5), lineWidth: 1)
+                .stroke(AppColors.border, lineWidth: 1)
         )
         .sheet(item: $selectedBadge) { badge in
             BadgeDetailSheet(badge: badge)
@@ -63,6 +63,8 @@ struct BadgeItemCell: View {
     let badge: Badge
     let onTap: () -> Void
 
+    @ScaledMetric(relativeTo: .title3) private var badgeIconSize: CGFloat = 22
+    @ScaledMetric(relativeTo: .caption2) private var lockIconSize: CGFloat = 9
     var body: some View {
         Button(action: onTap) {
             VStack(spacing: 8) {
@@ -76,12 +78,12 @@ struct BadgeItemCell: View {
                         )
 
                     Image(systemName: badge.iconName)
-                        .font(.system(size: 22, weight: .medium))
+                        .font(.system(size: badgeIconSize, weight: .medium))
                         .foregroundStyle(badge.isUnlocked ? AppColors.primary : AppColors.textTertiary)
 
                     if !badge.isUnlocked {
                         Image(systemName: "lock.fill")
-                            .font(.system(size: 9, weight: .bold))
+                            .font(.system(size: lockIconSize, weight: .bold))
                             .foregroundStyle(AppColors.textSecondary)
                             .padding(3)
                             .background(Circle().fill(AppColors.surface))
@@ -97,11 +99,11 @@ struct BadgeItemCell: View {
                     .minimumScaleFactor(0.85)
 
                 Text(badge.description)
-                    .font(.system(size: 9))
+                    .font(AppTypography.captionSmall)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
-                    .frame(height: 24, alignment: .top)
+                    .frame(minHeight: 24, alignment: .top)
 
                 if !badge.isUnlocked {
                     ProgressView(value: badge.progressFraction)
@@ -110,7 +112,7 @@ struct BadgeItemCell: View {
                         .padding(.horizontal, 4)
                 } else {
                     Text("Kazanıldı")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(AppTypography.statusBadgeSmall)
                         .foregroundStyle(.orange)
                 }
             }
@@ -126,7 +128,7 @@ struct BadgeItemCell: View {
 struct BadgeDetailSheet: View {
     let badge: Badge
     @Environment(\.dismiss) private var dismiss
-
+    @ScaledMetric(relativeTo: .largeTitle) private var detailIconSize: CGFloat = 44
     var body: some View {
         NavigationStack {
             VStack(spacing: AppSpacing.lg) {
@@ -143,7 +145,7 @@ struct BadgeDetailSheet: View {
                         .shadow(color: badge.isUnlocked ? .orange.opacity(0.4) : .clear, radius: 12, x: 0, y: 6)
 
                     Image(systemName: badge.iconName)
-                        .font(.system(size: 44, weight: .bold))
+                        .font(.system(size: detailIconSize, weight: .bold))
                         .foregroundStyle(badge.isUnlocked ? .white : Color(.systemGray))
                 }
 

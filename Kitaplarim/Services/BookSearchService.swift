@@ -10,9 +10,15 @@ import Foundation
 // MARK: - Protocol
 
 protocol BookSearchServiceProtocol: Sendable {
-    func search(query: String) async throws -> [BookItem]
+    func search(query: String, limit: Int, offset: Int) async throws -> [BookItem]
     func lookupISBN(_ isbn: String) async throws -> BookItem?
     func resetCircuits() async
+}
+
+extension BookSearchServiceProtocol {
+    func search(query: String) async throws -> [BookItem] {
+        try await search(query: query, limit: 20, offset: 0)
+    }
 }
 
 // MARK: - Implementation
@@ -22,8 +28,12 @@ actor BookSearchService: BookSearchServiceProtocol {
     private let requestTimeout: TimeInterval
     private let backendCircuit = CircuitBreaker(threshold: 3, cooldown: 15)
     
-    // In-memory query cache with 5-minute TTL
-    private var queryCache: [String: (results: [BookItem], timestamp: Date)] = [:]
+    // In-memory query cache with 5-minute TTL keyed by (query, offset)
+    private struct CacheKey: Hashable {
+        let query: String
+        let offset: Int
+    }
+    private var queryCache: [CacheKey: (results: [BookItem], timestamp: Date)] = [:]
     private let cacheTTL: TimeInterval = 300
     
     init(
@@ -40,17 +50,20 @@ actor BookSearchService: BookSearchServiceProtocol {
     }
     // MARK: - Search (Parallel with Robust Fallback & Fast Cache)
     
-    func search(query: String) async throws -> [BookItem] {
+    func search(query: String, limit: Int = 20, offset: Int = 0) async throws -> [BookItem] {
         let key = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        if let cached = queryCache[key], Date().timeIntervalSince(cached.timestamp) < cacheTTL {
+        let cacheKey = CacheKey(query: key, offset: offset)
+        if let cached = queryCache[cacheKey], Date().timeIntervalSince(cached.timestamp) < cacheTTL {
             return cached.results
         }
 
         if await !backendCircuit.isOpen {
             do {
-                let backendResults = try await withTimeout(4, operation: { try await self.backend.searchBooks(query: query) })
+                let backendResults = try await withTimeout(4, operation: {
+                    try await self.backend.searchBooks(query: query, limit: limit, offset: offset)
+                })
                 await backendCircuit.recordSuccess()
-                cache(results: backendResults, for: key)
+                cache(results: backendResults, for: cacheKey)
                 return backendResults
             } catch {
                 if error is CancellationError || (error as? URLError)?.code == .cancelled {
@@ -58,7 +71,7 @@ actor BookSearchService: BookSearchServiceProtocol {
                 }
                 await backendCircuit.recordFailure()
                 #if DEBUG
-                print("⚠️ [BookSearchService] Backend query failed for '\(query)': \(error)")
+                print("⚠️ [BookSearchService] Backend query failed for '\(query)' (offset: \(offset)): \(error)")
                 #endif
                 throw AppError.from(error)
             }
@@ -86,7 +99,7 @@ actor BookSearchService: BookSearchServiceProtocol {
         throw AppError.serverUnreachable
     }
 
-    private func cache(results: [BookItem], for key: String) {
+    private func cache(results: [BookItem], for key: CacheKey) {
         let now = Date()
         // First, clear expired entries
         for (k, v) in queryCache {

@@ -7,7 +7,38 @@
 
 import SwiftUI
 import SwiftData
-import VisionKit
+
+enum LibrarySheet: Identifiable {
+    case search
+    case scanner
+    case scannedList
+    case manualEntry
+    case customize
+    case analytics
+    case settings
+    case readingSession(Book)
+
+    var id: String {
+        switch self {
+        case .search:
+            return "search"
+        case .scanner:
+            return "scanner"
+        case .scannedList:
+            return "scannedList"
+        case .manualEntry:
+            return "manualEntry"
+        case .customize:
+            return "customize"
+        case .analytics:
+            return "analytics"
+        case .settings:
+            return "settings"
+        case .readingSession(let book):
+            return "readingSession_\(book.id)"
+        }
+    }
+}
 
 struct LibraryView: View {
     @Environment(\.modelContext) private var modelContext
@@ -25,24 +56,15 @@ struct LibraryView: View {
         default:      return nil
         }
     }
-    @State private var viewModel = LibraryViewModel()
+    @State var viewModel = LibraryViewModel()
     @State private var statsVM = StatisticsViewModel()
     @State private var scannerVM = ScannerViewModel()
     @State private var syncService = LibrarySyncService.shared
     @State private var toast: ToastMessage? = nil
 
-    // Sheet States
-    @State private var showSearchSheet = false
-    @State private var showScannerSheet = false
-    @State private var showManualEntry = false
-    @State private var showScannedList = false
+    // Sheet State
+    @State var activeSheet: LibrarySheet? = nil
     @State private var showCameraDeniedAlert = false
-    @State private var showCustomizeSheet = false
-    @State private var showDetailedAnalytics = false
-    @State private var showSettingsSheet = false
-    // Quick session sheet
-    @State private var activeReadingBookForSession: Book? = nil
-
     // Navigation Destinations
     @State private var selectedBookForDetail: Book? = nil
     @State private var selectedBookForEdit: Book? = nil
@@ -110,13 +132,7 @@ struct LibraryView: View {
                         modelContext.delete(book)
                     },
                     onStartSession: { book in
-                        if book.status != .reading {
-                            book.status = .reading
-                        }
-                        book.lastReadDate = Date()
-                        WidgetDataSyncService.shared.markBookAsActiveRead(bookId: book.id)
-                        WidgetDataSyncService.shared.syncImmediately(books: books)
-                        activeReadingBookForSession = book
+                        startReadingSession(for: book)
                     },
                     onIncrementProgress: { book, delta in
                         withAnimation {
@@ -132,7 +148,7 @@ struct LibraryView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
-                        showSettingsSheet = true
+                        activeSheet = .settings
                     } label: {
                         if let data = Data(base64Encoded: profileAvatarBase64), let img = UIImage(data: data) {
                             Image(uiImage: img)
@@ -151,23 +167,30 @@ struct LibraryView: View {
                 }
                 toolbarTrailingContent
             }
-            .sheet(isPresented: $showSearchSheet) {
-                NavigationStack { BookSearchView(isSheet: true) }
-            }
-            .sheet(isPresented: $showScannerSheet) { scannerSheet }
-            .sheet(isPresented: $showScannedList) {
-                ScannedBooksView(viewModel: scannerVM) {
-                    Task { @MainActor in try? await Task.sleep(for: .milliseconds(300)); showScannerSheet = true }
+            .sheet(item: $activeSheet) { sheet in
+                switch sheet {
+                case .search:
+                    NavigationStack { BookSearchView(isSheet: true) }
+                case .scanner:
+                    scannerSheet
+                case .scannedList:
+                    ScannedBooksView(viewModel: scannerVM) {
+                        Task { @MainActor in
+                            try? await Task.sleep(for: .milliseconds(300))
+                            activeSheet = .scanner
+                        }
+                    }
+                case .manualEntry:
+                    BookFormView()
+                case .customize:
+                    CustomizeDashboardSheetView()
+                case .analytics:
+                    DetailedAnalyticsSheet()
+                case .settings:
+                    SettingsView()
+                case .readingSession(let book):
+                    ReadingSessionSheet(book: book)
                 }
-            }
-            .sheet(isPresented: $showManualEntry) { BookFormView() }
-            .sheet(isPresented: $showCustomizeSheet) { CustomizeDashboardSheetView() }
-            .sheet(isPresented: $showDetailedAnalytics) { DetailedAnalyticsSheet() }
-            .sheet(isPresented: $showSettingsSheet) {
-                SettingsView()
-            }
-            .sheet(item: $activeReadingBookForSession) { book in
-                ReadingSessionSheet(book: book)
             }
             .cameraPermissionAlert(isPresented: $showCameraDeniedAlert)
             .onAppear {
@@ -185,12 +208,12 @@ struct LibraryView: View {
     private var mainScrollView: some View {
         ScrollView {
             VStack(spacing: AppSpacing.md) {
-                // 0. Persistent Connectivity / Server Status Banner (stays until online; rechecked every 10s)
+                // 0. Persistent Connectivity / Server Status Banner (stays until online; backoff retry)
                 if let issue = syncService.connectionIssue {
                     ConnectionStatusBanner(issue: issue) {
                         BlockingLoadingCenter.shared.begin()
                         defer { BlockingLoadingCenter.shared.end() }
-                        if await syncService.checkConnectivityAndServer() == nil {
+                        if await syncService.manualRetry() == nil {
                             await syncService.sync(books: books, context: modelContext)
                         }
                     }
@@ -209,15 +232,9 @@ struct LibraryView: View {
                             readingGoal: readingGoal,
                             onSelectBook: { selectedBookForDetail = $0 },
                             onStartSession: { book in
-                                if book.status != .reading {
-                                    book.status = .reading
-                                }
-                                book.lastReadDate = Date()
-                                WidgetDataSyncService.shared.markBookAsActiveRead(bookId: book.id)
-                                WidgetDataSyncService.shared.syncImmediately(books: books)
-                                activeReadingBookForSession = book
+                                startReadingSession(for: book)
                             },
-                            onOpenAnalytics: { showDetailedAnalytics = true }
+                            onOpenAnalytics: { activeSheet = .analytics }
                         )
                     }
 
@@ -272,13 +289,7 @@ struct LibraryView: View {
                             modelContext.delete(book)
                         },
                         onStartSession: { book in
-                            if book.status != .reading {
-                                book.status = .reading
-                            }
-                            book.lastReadDate = Date()
-                            WidgetDataSyncService.shared.markBookAsActiveRead(bookId: book.id)
-                            WidgetDataSyncService.shared.syncImmediately(books: books)
-                            activeReadingBookForSession = book
+                            startReadingSession(for: book)
                         },
                         onIncrementProgress: { book, delta in
                             withAnimation {
@@ -320,7 +331,7 @@ struct LibraryView: View {
                     // 6. Customize Home / Library Button at the bottom
                     if viewModel.searchText.isEmpty {
                         Button {
-                            showCustomizeSheet = true
+                            activeSheet = .customize
                         } label: {
                             HStack(spacing: 6) {
                                 Image(systemName: "slider.horizontal.3")
@@ -407,7 +418,7 @@ struct LibraryView: View {
         .padding(.horizontal, AppSpacing.md)
     }
 
-    private func modeIcon(for mode: LibraryViewModel.GroupingMode) -> String {
+    func modeIcon(for mode: LibraryViewModel.GroupingMode) -> String {
         switch mode {
         case .all: return "books.vertical.fill"
         case .byAuthor: return "person.2.fill"
@@ -435,13 +446,13 @@ struct LibraryView: View {
                 .padding(.horizontal, 32)
         } actions: {
             Menu {
-                Button { showSearchSheet = true } label: {
+                Button { activeSheet = .search } label: {
                     Label("Kitap Ara", systemImage: "magnifyingglass")
                 }
                 Button { requestCameraAndOpenScanner() } label: {
                     Label("Barkod Tara", systemImage: "barcode.viewfinder")
                 }
-                Button { showManualEntry = true } label: {
+                Button { activeSheet = .manualEntry } label: {
                     Label("Manuel Ekle", systemImage: "square.and.pencil")
                 }
             } label: {
@@ -464,217 +475,48 @@ struct LibraryView: View {
         .padding(.vertical, 40)
     }
 
-    // MARK: - Toolbar Items
-    @ToolbarContentBuilder
-    private var toolbarTrailingContent: some ToolbarContent {
-        ToolbarItemGroup(placement: .topBarTrailing) {
-            // Consolidated View, Group, Sort & Filter Menu
-            Menu {
-                Section("Görünüm") {
-                    Picker("Görünüm", selection: $viewModel.displayMode) {
-                        ForEach(LibraryViewModel.DisplayMode.allCases) { mode in
-                            Label(mode.rawValue, systemImage: mode.icon)
-                                .tag(mode)
-                        }
-                    }
-                }
-
-                Section("Grupla") {
-                    Picker("Gruplama", selection: $viewModel.groupingMode) {
-                        ForEach(LibraryViewModel.GroupingMode.allCases) { mode in
-                            Label(mode.rawValue, systemImage: modeIcon(for: mode))
-                                .tag(mode)
-                        }
-                    }
-                }
-
-                Section("Sırala") {
-                    Picker("Sıralama", selection: $viewModel.sortOption) {
-                        ForEach(LibraryViewModel.SortOption.allCases) { option in
-                            Text(option.title).tag(option)
-                        }
-                    }
-                }
-
-                Section("Filtrele") {
-                    Picker("Okuma Durumu", selection: $viewModel.selectedStatus) {
-                        Text("Tüm Durumlar").tag(nil as ReadingStatus?)
-                        ForEach(ReadingStatus.allCases) { status in
-                            Label(status.localizedKey, systemImage: status.icon)
-                                .tag(status as ReadingStatus?)
-                        }
-                    }
-                }
-
-                Section {
-                    Button {
-                        showCustomizeSheet = true
-                    } label: {
-                        Label("Ana Sayfayı Düzenle", systemImage: "slider.horizontal.3")
-                    }
-                }
-            } label: {
-                let isModified = viewModel.isFiltered || viewModel.groupingMode != .all
-                Image(systemName: isModified ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
-                    .foregroundStyle(AppColors.primary)
-                    .opacity(isModified ? 1.0 : 0.7)
-            }
-
-            // Add Book Menu
-            Menu {
-                Button { showSearchSheet = true } label: {
-                    Label("Kitap Ara", systemImage: "magnifyingglass")
-                }
-                Button { requestCameraAndOpenScanner() } label: {
-                    Label("Barkod Tara", systemImage: "barcode.viewfinder")
-                }
-                Button { showManualEntry = true } label: {
-                    Label("Manuel Ekle", systemImage: "square.and.pencil")
-                }
-            } label: {
-                Image(systemName: "plus")
-                    .foregroundStyle(AppColors.primary)
-            }
-        }
-    }
-
     // MARK: - Scanner Sheet
     @ViewBuilder
     private var scannerSheet: some View {
-        if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
-            ScannerSheetView(
-                viewModel: scannerVM,
-                isScanning: $showScannerSheet,
-                onShowScannedList: {
-                    showScannerSheet = false
-                    Task { @MainActor in try? await Task.sleep(for: .milliseconds(300)); showScannedList = true }
+        BarcodeScannerSheet(
+            viewModel: scannerVM,
+            isScanning: Binding(
+                get: {
+                    if case .scanner = activeSheet { return true }
+                    return false
                 },
-                onDismiss: { showScannerSheet = false }
-            )
-        } else {
-            Text("Kamera erişimi mevcut değil veya desteklenmiyor.")
-        }
+                set: { isScanning in
+                    if !isScanning, case .scanner = activeSheet {
+                        activeSheet = nil
+                    }
+                }
+            ),
+            onShowScannedList: {
+                activeSheet = nil
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(300))
+                    activeSheet = .scannedList
+                }
+            },
+            onDismiss: { activeSheet = nil }
+        )
     }
 
-    private func requestCameraAndOpenScanner() {
+    func startReadingSession(for book: Book) {
+        if book.status != .reading {
+            book.status = .reading
+        }
+        book.lastReadDate = Date()
+        WidgetDataSyncService.shared.markBookAsActiveRead(bookId: book.id)
+        WidgetDataSyncService.shared.syncImmediately(books: books)
+        activeSheet = .readingSession(book)
+    }
+
+    func requestCameraAndOpenScanner() {
         CameraPermissionHelper.requestCameraAccess(
-            onAuthorized: { showScannerSheet = true },
+            onAuthorized: { activeSheet = .scanner },
             onDenied: { showCameraDeniedAlert = true }
         )
     }
 }
 
-// MARK: - Full Catalog View (For Browsing Hundreds of Books)
-struct AllBooksLibraryView: View {
-    let books: [Book]
-    let onSelect: (Book) -> Void
-    let onEdit: (Book) -> Void
-    let onDelete: (Book) -> Void
-    let onStartSession: (Book) -> Void
-    let onIncrementProgress: (Book, Int) -> Void
-
-    @State private var viewModel = LibraryViewModel()
-
-    private var filteredBooks: [Book] {
-        viewModel.filteredBooks(books)
-    }
-
-    var body: some View {
-        ScrollView {
-            VStack(spacing: AppSpacing.md) {
-                // Quick Status Filter Pills
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        statusFilterPill(title: "Tümü (\(books.count))", icon: "books.vertical.fill", isSelected: viewModel.selectedStatus == nil) {
-                            viewModel.selectedStatus = nil
-                        }
-                        ForEach(ReadingStatus.allCases) { status in
-                            let count = books.filter { $0.status == status }.count
-                            statusFilterPill(
-                                title: "\(status.localizedTitle) (\(count))",
-                                icon: status.icon,
-                                isSelected: viewModel.selectedStatus == status
-                            ) {
-                                viewModel.selectedStatus = viewModel.selectedStatus == status ? nil : status
-                            }
-                        }
-                    }
-                    .padding(.horizontal, AppSpacing.md)
-                }
-
-                if filteredBooks.isEmpty {
-                    ContentUnavailableView.search(text: viewModel.searchText)
-                        .padding(.top, 40)
-                } else {
-                    LibraryContentView(
-                        books: books,
-                        filteredBooks: filteredBooks,
-                        searchText: viewModel.searchText,
-                        displayMode: viewModel.displayMode,
-                        groupingMode: viewModel.groupingMode,
-                        onSelect: onSelect,
-                        onEdit: onEdit,
-                        onDelete: onDelete,
-                        onStartSession: onStartSession,
-                        onIncrementProgress: onIncrementProgress
-                    )
-                }
-                Spacer(minLength: 24)
-            }
-            .padding(.vertical, 8)
-        }
-        .background(AppColors.background.ignoresSafeArea())
-        .searchable(text: $viewModel.searchText, prompt: "Tüm kitaplarda ara...")
-        .navigationTitle("Tüm Kitaplar (\(filteredBooks.count))")
-        .navigationBarTitleDisplayMode(.inline)
-        .transparentNavigationBar()
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                Menu {
-                    Section("Görünüm") {
-                        Picker("Görünüm", selection: $viewModel.displayMode) {
-                            ForEach(LibraryViewModel.DisplayMode.allCases) { mode in
-                                Label(mode.rawValue, systemImage: mode.icon).tag(mode)
-                            }
-                        }
-                    }
-                    Section("Grupla") {
-                        Picker("Gruplama", selection: $viewModel.groupingMode) {
-                            ForEach(LibraryViewModel.GroupingMode.allCases) { mode in
-                                Text(mode.rawValue).tag(mode)
-                            }
-                        }
-                    }
-                    Section("Sırala") {
-                        Picker("Sıralama", selection: $viewModel.sortOption) {
-                            ForEach(LibraryViewModel.SortOption.allCases) { option in
-                                Text(option.title).tag(option)
-                            }
-                        }
-                    }
-                } label: {
-                    Image(systemName: "line.3.horizontal.decrease.circle")
-                        .foregroundStyle(AppColors.primary)
-                }
-            }
-        }
-    }
-
-    private func statusFilterPill(title: String, icon: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 5) {
-                Image(systemName: icon)
-                    .font(.system(size: 11, weight: .bold))
-                Text(title)
-                    .font(AppTypography.captionBold)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .background(isSelected ? AppColors.primary : AppColors.card)
-            .foregroundStyle(isSelected ? AppColors.onPrimary : AppColors.textPrimary)
-            .clipShape(Capsule())
-            .appCapsuleBorder(color: isSelected ? .clear : AppColors.border)
-        }
-        .buttonStyle(.plain)
-    }
-}

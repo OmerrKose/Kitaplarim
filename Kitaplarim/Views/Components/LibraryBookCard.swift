@@ -27,7 +27,7 @@ struct LibraryBookCard: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: coverHeight)
 
-                ReadingStatusBadge(status: book.status, isCompact: true)
+                ReadingStatusBadge(status: book.status, isCompact: true, style: .onCover)
                     .padding(8)
             }
             .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))

@@ -156,19 +156,7 @@ extension View {
 // MARK: - ThemeManager
 enum ThemeManager {
     @MainActor
-    static func applyTheme(_ schemeRaw: String) {
-        let style: UIUserInterfaceStyle
-        switch schemeRaw {
-        case "light":
-            style = .light
-        case "dark":
-            style = .dark
-        default:
-            style = .unspecified
-        }
-
-        let bgUIColor = UIColor(AppColors.background)
-
+    static func configureNavigationBarAppearance() {
         let navAppearance = UINavigationBarAppearance()
         navAppearance.configureWithTransparentBackground()
         navAppearance.backgroundColor = .clear
@@ -177,17 +165,5 @@ enum ThemeManager {
         UINavigationBar.appearance().standardAppearance = navAppearance
         UINavigationBar.appearance().compactAppearance = navAppearance
         UINavigationBar.appearance().scrollEdgeAppearance = navAppearance
-
-        for scene in UIApplication.shared.connectedScenes {
-            guard let windowScene = scene as? UIWindowScene else { continue }
-            for window in windowScene.windows {
-                if window.overrideUserInterfaceStyle != style {
-                    window.overrideUserInterfaceStyle = style
-                }
-                if window.backgroundColor != bgUIColor {
-                    window.backgroundColor = bgUIColor
-                }
-            }
-        }
     }
 }

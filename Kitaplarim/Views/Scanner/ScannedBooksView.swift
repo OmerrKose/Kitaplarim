@@ -39,9 +39,9 @@ struct ScannedBooksView: View {
             List {
                 if viewModel.scannedBooks.isEmpty {
                     ContentUnavailableView(
-                        "No Books Scanned",
+                        "Henüz Kitap Taranmadı",
                         systemImage: "barcode.viewfinder",
-                        description: Text("Scan barcodes to add books here.")
+                        description: Text("Kitap eklemek için barkod tarayın.")
                     )
                     .listRowSeparator(.hidden)
                 } else {

@@ -23,7 +23,6 @@ struct ContentView: View {
     @Query private var allBooks: [Book]
     @State private var deepLinkedBook: Book?
     @State private var showAnalyticsSheet = false
-    @State private var connectivityRecoveredAt: Date?
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -61,7 +60,10 @@ struct ContentView: View {
             WidgetDataSyncService.shared.reconcileFromWidget(books: allBooks, context: modelContext)
             WidgetDataSyncService.shared.sync(books: allBooks)
             Task {
-                await LibrarySyncService.shared.sync(books: allBooks, context: modelContext)
+                let issue = await LibrarySyncService.shared.checkConnectivityAndServer()
+                if issue == nil {
+                    await LibrarySyncService.shared.sync(books: allBooks, context: modelContext)
+                }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: WidgetDataSyncService.localNotificationName)) { _ in
@@ -69,12 +71,17 @@ struct ContentView: View {
         }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
+                LibrarySyncService.shared.handleSceneActive()
                 WidgetDataSyncService.shared.reconcileFromWidget(books: allBooks, context: modelContext)
                 WidgetDataSyncService.shared.sync(books: allBooks)
                 Task {
-                    await LibrarySyncService.shared.sync(books: allBooks, context: modelContext)
+                    let issue = await LibrarySyncService.shared.checkConnectivityAndServer()
+                    if issue == nil {
+                        await LibrarySyncService.shared.sync(books: allBooks, context: modelContext)
+                    }
                 }
             } else if newPhase == .background {
+                LibrarySyncService.shared.handleSceneBackground()
                 WidgetDataSyncService.shared.reconcileFromWidget(books: allBooks, context: modelContext)
                 WidgetDataSyncService.shared.syncImmediately(books: allBooks)
             }
@@ -85,19 +92,7 @@ struct ContentView: View {
                 await LibrarySyncService.shared.sync(books: allBooks, context: modelContext)
             }
         }
-        .task(id: scenePhase) {
-            guard scenePhase == .active else { return }
-            // App-level 10-second connectivity & server health check loop (paused when not active)
-            while !Task.isCancelled {
-                let hadIssue = LibrarySyncService.shared.connectionIssue != nil
-                let currentIssue = await LibrarySyncService.shared.checkConnectivityAndServer()
-                if hadIssue && currentIssue == nil {
-                    connectivityRecoveredAt = Date()
-                }
-                try? await Task.sleep(for: .seconds(10))
-            }
-        }
-        .onChange(of: connectivityRecoveredAt) { _, _ in
+        .onReceive(NotificationCenter.default.publisher(for: LibrarySyncService.connectivityRestoredNotification)) { _ in
             Task {
                 await LibrarySyncService.shared.sync(books: allBooks, context: modelContext)
             }

@@ -1,0 +1,77 @@
+//
+//  SettingsThemePickerSection.swift
+//  Kitaplarim
+//
+
+import SwiftUI
+
+struct SettingsThemePickerSection: View {
+    @AppStorage("appColorScheme") private var colorSchemeRaw: String = "system"
+    @Binding var showCustomizeDashboard: Bool
+
+    var body: some View {
+        Section("Görünüm") {
+            VStack(alignment: .leading, spacing: 10) {
+                Label("Tema", systemImage: "paintbrush.fill").font(.body)
+                HStack(spacing: 10) {
+                    themeOption(id: "system", icon: "sparkles",    label: "Sistem")
+                    themeOption(id: "light",  icon: "sun.max",     label: "Açık")
+                    themeOption(id: "dark",   icon: "moon.stars",  label: "Koyu")
+                }
+            }
+            .padding(.vertical, 6)
+
+            Button {
+                showCustomizeDashboard = true
+            } label: {
+                HStack(spacing: AppSpacing.sm) {
+                    Image(systemName: "slider.horizontal.3")
+                        .foregroundStyle(AppColors.primary)
+                        .frame(width: 28)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Ana Sayfayı Düzenle")
+                            .fontWeight(.medium)
+                            .foregroundStyle(AppColors.textPrimary)
+                        Text("Bölüm sıralaması, görünürlük ve başlık")
+                            .font(.caption)
+                            .foregroundStyle(AppColors.textSecondary)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(AppTypography.captionSmall)
+                        .foregroundStyle(AppColors.textTertiary)
+                }
+                .padding(.vertical, 2)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    @ViewBuilder
+    private func themeOption(id: String, icon: String, label: String) -> some View {
+        let isSelected = colorSchemeRaw == id
+        Button {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                colorSchemeRaw = id
+            }
+        } label: {
+            VStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.title2)
+                    .foregroundStyle(isSelected ? Color.white : AppColors.primaryText)
+                Text(label)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(isSelected ? Color.white : AppColors.secondaryText)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+            .background(isSelected ? AppColors.accent : Color(.secondarySystemGroupedBackground))
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous)
+                    .stroke(isSelected ? Color.clear : AppColors.separator.opacity(0.35), lineWidth: 0.5)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+}

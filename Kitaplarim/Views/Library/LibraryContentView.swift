@@ -21,9 +21,10 @@ struct LibraryContentView: View {
     let onIncrementProgress: (Book, Int) -> Void
 
     private let gridColumns = [
-        GridItem(.flexible(), spacing: 14),
-        GridItem(.flexible(), spacing: 14)
+        GridItem(.adaptive(minimum: 150, maximum: 200), spacing: AppSpacing.md)
     ]
+
+    @State private var cachedGroups: [(title: String, books: [Book])] = []
 
     var body: some View {
         Group {
@@ -42,6 +43,15 @@ struct LibraryContentView: View {
         }
         .animation(AppAnimation.spring, value: displayMode)
         .animation(AppAnimation.spring, value: groupingMode)
+        .onAppear {
+            cachedGroups = computeGroupedData()
+        }
+        .onChange(of: filteredBooks) { _, _ in
+            cachedGroups = computeGroupedData()
+        }
+        .onChange(of: groupingMode) { _, _ in
+            cachedGroups = computeGroupedData()
+        }
     }
 
     // MARK: - List Mode
@@ -55,6 +65,9 @@ struct LibraryContentView: View {
                     onSelect: { onSelect(book) },
                     onQuickIncrement: book.status == .reading ? {
                         onIncrementProgress(book, 10)
+                    } : nil,
+                    onStartSession: book.status == .reading ? {
+                        onStartSession(book)
                     } : nil
                 )
                 .padding(.horizontal, AppSpacing.md)
@@ -80,7 +93,7 @@ struct LibraryContentView: View {
 
     // MARK: - Grid Mode
     private var scrollGridView: some View {
-        LazyVGrid(columns: gridColumns, alignment: .leading, spacing: 14) {
+        LazyVGrid(columns: gridColumns, alignment: .leading, spacing: AppSpacing.md) {
             ForEach(filteredBooks) { book in
                 Button {
                     onSelect(book)
@@ -119,7 +132,9 @@ struct LibraryContentView: View {
 
     // MARK: - Grouped View
     private var groupedSectionsView: some View {
-        let groups = computeGroupedData()
+        let groups = (cachedGroups.isEmpty && !filteredBooks.isEmpty && groupingMode != .all)
+            ? computeGroupedData()
+            : cachedGroups
         return LazyVStack(spacing: AppSpacing.md) {
             ForEach(groups, id: \.title) { group in
                 VStack(alignment: .leading, spacing: 0) {
@@ -144,6 +159,9 @@ struct LibraryContentView: View {
                             onSelect: { onSelect(book) },
                             onQuickIncrement: book.status == .reading ? {
                                 onIncrementProgress(book, 10)
+                            } : nil,
+                            onStartSession: book.status == .reading ? {
+                                onStartSession(book)
                             } : nil
                         )
                         .padding(.horizontal, AppSpacing.md)
@@ -206,7 +224,7 @@ struct LibraryContentView: View {
             Button {
                 onStartSession(book)
             } label: {
-                Label("Okuma Seansı Başlat", systemImage: "timer")
+                Label("Başlat", systemImage: "play.fill")
             }
             Button {
                 onIncrementProgress(book, 10)

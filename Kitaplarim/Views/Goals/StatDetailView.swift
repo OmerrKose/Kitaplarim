@@ -50,7 +50,7 @@ struct StatDetailView: View {
                 ContentUnavailableView {
                     Label(title, systemImage: icon)
                 } description: {
-                    Text("No books here yet.")
+                    Text("Burada henüz kitap yok.")
                 }
             } else {
                 List(books) { book in

@@ -13,6 +13,8 @@ import SwiftData
 @MainActor
 public final class LibrarySyncService {
     public static let shared = LibrarySyncService()
+    public static let connectivityRestoredNotification = Notification.Name("LibrarySyncService.connectivityRestored")
+
 
     public enum SyncStatus: Equatable {
         case idle
@@ -55,9 +57,9 @@ public final class LibrarySyncService {
         public var message: String {
             switch self {
             case .wifiOff:
-                return "Çevrimiçi katalog araması ve eşitleme için lütfen Wi-Fi bağlantınızı açın. (Her 10 saniyede bir kontrol ediliyor)"
+                return "Wi-Fi'ı Denetim Merkezi veya Ayarlar > Wi-Fi üzerinden açabilirsiniz."
             case .serverUnreachable:
-                return "Wi-Fi bağlı ancak katalog sunucusu yanıt vermiyor. Çevrimdışı modda çalışmaya devam edebilirsiniz; bağlantı her 10 saniyede bir otomatik kontrol ediliyor."
+                return "Wi-Fi bağlı ancak katalog sunucusu yanıt vermiyor. Çevrimdışı modda çalışmaya devam edebilirsiniz."
             }
         }
     }
@@ -67,6 +69,13 @@ public final class LibrarySyncService {
     public var isWiFiConnected: Bool = true
     public var isServerReachable: Bool = true
     public var isCheckingConnection: Bool = false
+
+    // MARK: - Exponential Backoff State
+    private static let baseRetryInterval: TimeInterval = 5.0
+    private static let maxRetryInterval: TimeInterval = 60.0
+    public private(set) var currentRetryInterval: TimeInterval = 5.0
+    private var backoffTask: Task<Void, Never>?
+    public private(set) var isAppActive: Bool = true
 
     public var connectionIssue: ConnectionIssue? {
         if !isOnline || !isWiFiConnected {
@@ -136,16 +145,28 @@ public final class LibrarySyncService {
                 #else
                 let wifiOn = reachable && (path.usesInterfaceType(.wifi) || path.usesInterfaceType(.wiredEthernet) || path.usesInterfaceType(.cellular))
                 #endif
+                let hadIssue = self.connectionIssue != nil
                 let becameOnline = (!self.isOnline || !self.isWiFiConnected) && reachable && wifiOn
                 self.isOnline = reachable
                 self.isWiFiConnected = wifiOn
 
+                self.resetBackoff()
+                self.stopBackoffPolling()
+
                 if reachable && wifiOn {
-                    if becameOnline {
-                        _ = await self.checkConnectivityAndServer()
+                    // Re-check whenever we came back online OR an issue is still pending;
+                    // otherwise the stopped backoff loop above would never restart.
+                    if (becameOnline || hadIssue) && self.isAppActive {
+                        let issue = await self.checkConnectivityAndServer()
+                        if hadIssue && issue == nil {
+                            NotificationCenter.default.post(name: Self.connectivityRestoredNotification, object: nil)
+                        }
                     }
                 } else {
                     self.status = .offline
+                    if self.isAppActive {
+                        self.startBackoffPollingIfNeeded()
+                    }
                 }
             }
         }
@@ -154,9 +175,12 @@ public final class LibrarySyncService {
 
     /// Actively checks 1) if Wi-Fi/network is on, and 2) if the backend server responds to /health
     @discardableResult
-    public func checkConnectivityAndServer() async -> ConnectionIssue? {
+    public func checkConnectivityAndServer(isFromPolling: Bool = false) async -> ConnectionIssue? {
         guard isOnline && isWiFiConnected else {
             self.status = .offline
+            if !isFromPolling {
+                startBackoffPollingIfNeeded()
+            }
             return .wifiOff
         }
 
@@ -186,15 +210,95 @@ public final class LibrarySyncService {
                 } else if self.status == .offline {
                     self.status = .idle
                 }
+                if !isFromPolling {
+                    resetBackoff()
+                    stopBackoffPolling()
+                }
                 return nil
             } else {
                 self.isServerReachable = false
+                if !isFromPolling {
+                    startBackoffPollingIfNeeded()
+                }
                 return .serverUnreachable
             }
         } catch {
             self.isServerReachable = false
+            if !isFromPolling {
+                startBackoffPollingIfNeeded()
+            }
             return .serverUnreachable
         }
+    }
+
+    // MARK: - Backoff & Polling Management
+    public func resetBackoff() {
+        currentRetryInterval = Self.baseRetryInterval
+    }
+
+    public func stopBackoffPolling() {
+        backoffTask?.cancel()
+        backoffTask = nil
+    }
+
+    public func handleSceneActive() {
+        isAppActive = true
+        resetBackoff()
+        stopBackoffPolling()
+    }
+
+    public func handleSceneBackground() {
+        isAppActive = false
+        stopBackoffPolling()
+    }
+
+    public func startBackoffPollingIfNeeded() {
+        guard isAppActive else { return }
+        guard connectionIssue != nil else { return }
+        guard backoffTask == nil else { return }
+
+        backoffTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                let interval = self.currentRetryInterval
+                do {
+                    try await Task.sleep(for: .seconds(interval))
+                } catch {
+                    return
+                }
+
+                guard !Task.isCancelled else { return }
+                guard self.isAppActive else { return }
+
+                let hadIssue = self.connectionIssue != nil
+                let issue = await self.checkConnectivityAndServer(isFromPolling: true)
+                guard !Task.isCancelled else { return }
+
+                if issue == nil {
+                    self.resetBackoff()
+                    self.stopBackoffPolling()
+                    if hadIssue {
+                        NotificationCenter.default.post(name: Self.connectivityRestoredNotification, object: nil)
+                    }
+                    return
+                } else {
+                    // Exponential backoff: 5s, 10s, 20s, 40s, capped at 60s
+                    self.currentRetryInterval = min(self.currentRetryInterval * 2, Self.maxRetryInterval)
+                }
+            }
+        }
+    }
+
+    @discardableResult
+    public func manualRetry() async -> ConnectionIssue? {
+        resetBackoff()
+        stopBackoffPolling()
+        let hadIssue = connectionIssue != nil
+        let issue = await checkConnectivityAndServer(isFromPolling: false)
+        if hadIssue && issue == nil {
+            NotificationCenter.default.post(name: Self.connectivityRestoredNotification, object: nil)
+        }
+        return issue
     }
     /// Performs sync with the backend. Safe to call anytime; if offline, marks as pending.
     func sync(books: [Book], context: ModelContext? = nil) async {
@@ -279,6 +383,7 @@ public final class LibrarySyncService {
             #endif
             self.isServerReachable = false
             self.status = .error(error.localizedDescription)
+            self.startBackoffPollingIfNeeded()
         }
         isSyncInProgress = false
     }

@@ -1,0 +1,56 @@
+//
+//  BookDetailRow.swift
+//  Kitaplarim
+//
+
+import SwiftUI
+
+struct BookDetailRow: View {
+    let icon: String?
+    let label: String
+    let value: String
+
+    init(icon: String? = nil, label: String, value: String) {
+        self.icon = icon
+        self.label = label
+        self.value = value
+    }
+
+    init(title: String, value: String) {
+        self.icon = nil
+        self.label = title
+        self.value = value
+    }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            if let icon {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .fill(AppColors.primary.opacity(0.10))
+                        .frame(width: 28, height: 28)
+                    Image(systemName: icon)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(AppColors.primary)
+                }
+            }
+
+            Text(label)
+                .font(.subheadline)
+                .foregroundStyle(icon != nil ? AppColors.secondaryText : .secondary)
+                .frame(width: icon != nil ? 105 : nil, alignment: .leading)
+
+            if icon == nil {
+                Spacer()
+            }
+
+            Text(value)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(icon != nil ? AppColors.primaryText : .primary)
+                .multilineTextAlignment(.trailing)
+                .frame(maxWidth: icon != nil ? .infinity : nil, alignment: .trailing)
+        }
+        .padding(.horizontal, icon != nil ? AppSpacing.cardPadding : 0)
+        .padding(.vertical, icon != nil ? 11 : 2)
+    }
+}

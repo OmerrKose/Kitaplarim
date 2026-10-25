@@ -1,0 +1,111 @@
+//
+//  AllBooksLibraryView.swift
+//  Kitaplarim
+//
+//  Created by Ömer Köse on 25.10.2026.
+//
+
+import SwiftUI
+
+// MARK: - Full Catalog View (For Browsing Hundreds of Books)
+struct AllBooksLibraryView: View {
+    let books: [Book]
+    let onSelect: (Book) -> Void
+    let onEdit: (Book) -> Void
+    let onDelete: (Book) -> Void
+    let onStartSession: (Book) -> Void
+    let onIncrementProgress: (Book, Int) -> Void
+
+    @State private var viewModel = LibraryViewModel()
+
+    private var filteredBooks: [Book] {
+        viewModel.filteredBooks(books)
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: AppSpacing.md) {
+                // Quick Status Filter Pills
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        FilterChip(
+                            title: "Tümü (\(books.count))",
+                            systemImage: "books.vertical.fill",
+                            isSelected: viewModel.selectedStatus == nil
+                        ) {
+                            viewModel.selectedStatus = nil
+                        }
+                        ForEach(ReadingStatus.allCases) { status in
+                            let count = books.filter { $0.status == status }.count
+                            FilterChip(
+                                title: "\(status.localizedTitle) (\(count))",
+                                systemImage: status.icon,
+                                isSelected: viewModel.selectedStatus == status
+                            ) {
+                                viewModel.selectedStatus = viewModel.selectedStatus == status ? nil : status
+                            }
+                        }
+                    }
+                    .padding(.horizontal, AppSpacing.md)
+                }
+
+                if filteredBooks.isEmpty {
+                    ContentUnavailableView.search(text: viewModel.searchText)
+                        .padding(.top, 40)
+                } else {
+                    LibraryContentView(
+                        books: books,
+                        filteredBooks: filteredBooks,
+                        searchText: viewModel.searchText,
+                        displayMode: viewModel.displayMode,
+                        groupingMode: viewModel.groupingMode,
+                        onSelect: onSelect,
+                        onEdit: onEdit,
+                        onDelete: onDelete,
+                        onStartSession: onStartSession,
+                        onIncrementProgress: onIncrementProgress
+                    )
+                }
+                Spacer(minLength: 24)
+            }
+            .padding(.vertical, 8)
+        }
+        .background(AppColors.background.ignoresSafeArea())
+        .searchable(text: $viewModel.searchText, prompt: "Tüm kitaplarda ara...")
+        .navigationTitle("Tüm Kitaplar (\(filteredBooks.count))")
+        .navigationBarTitleDisplayMode(.inline)
+        .transparentNavigationBar()
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Menu {
+                    Section("Görünüm") {
+                        Picker("Görünüm", selection: $viewModel.displayMode) {
+                            ForEach(LibraryViewModel.DisplayMode.allCases) { mode in
+                                Label(mode.rawValue, systemImage: mode.icon)
+                                    .tag(mode)
+                            }
+                        }
+                    }
+                    Section("Grupla") {
+                        Picker("Gruplama", selection: $viewModel.groupingMode) {
+                            ForEach(LibraryViewModel.GroupingMode.allCases) { mode in
+                                Text(mode.rawValue).tag(mode)
+                            }
+                        }
+                    }
+                    Section("Sırala") {
+                        Picker("Sıralama", selection: $viewModel.sortOption) {
+                            ForEach(LibraryViewModel.SortOption.allCases) { option in
+                                Text(option.title).tag(option)
+                            }
+                        }
+                    }
+                } label: {
+                    Image(systemName: "line.3.horizontal.decrease.circle")
+                        .foregroundStyle(AppColors.primary)
+                }
+                .accessibilityLabel("Filtrele ve Sırala")
+            }
+        }
+    }
+}
