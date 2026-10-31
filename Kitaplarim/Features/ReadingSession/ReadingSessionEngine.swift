@@ -162,6 +162,11 @@ final class ReadingSessionEngine {
                 book: book
             )
             modelContext.insert(session)
+            ReadingActivityRecorder.record(
+                pagesDelta: max(0, endPage - startPage),
+                minutes: Int(elapsedTime / 60),
+                context: modelContext
+            )
         }
 
         if endPage > (book.currentPage ?? 0) {

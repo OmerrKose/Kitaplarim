@@ -7,6 +7,7 @@
 
 import SwiftUI
 import AVFoundation
+import AudioToolbox
 
 /// Camera-based barcode scanner view for continuous batch scanning.
 /// Hosts an AVCaptureVideoPreviewLayer connected to BarcodeCaptureController.
@@ -15,6 +16,7 @@ struct ScannerView: UIViewRepresentable {
     let controller: BarcodeCaptureController
     let viewModel: ScannerViewModel
     @Binding var isScanning: Bool
+    @AppStorage("scannerBeepEnabled") private var scannerBeepEnabled: Bool = true
 
     init(
         controller: BarcodeCaptureController,
@@ -88,6 +90,9 @@ struct ScannerView: UIViewRepresentable {
 
             recentlyScanned.insert(isbn)
             HapticManager.impact(.light)
+            if parent.scannerBeepEnabled {
+                AudioServicesPlaySystemSound(1057)
+            }
             parent.viewModel.addScannedISBN(isbn)
 
             Task { @MainActor [weak self] in

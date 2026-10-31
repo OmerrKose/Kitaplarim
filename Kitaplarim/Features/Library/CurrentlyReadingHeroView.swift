@@ -68,6 +68,11 @@ struct CurrentlyReadingCardView: View {
     let onStartSession: () -> Void
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Query private var dailyLogs: [DailyReadingLog]
+
+    private var paceEstimate: ReadingPaceEstimate? {
+        ReadingPaceEstimator.estimate(book: book, dailyLogs: dailyLogs)
+    }
 
     var body: some View {
         let total = book.pageCount ?? 0
@@ -100,6 +105,18 @@ struct CurrentlyReadingCardView: View {
 
                         // Standardized Progress View
                         BookProgressView(currentPage: current, totalPages: total, isCompact: false, showPageCount: true)
+
+                        if let estimate = paceEstimate {
+                            HStack(spacing: 4) {
+                                Image(systemName: "calendar.badge.clock")
+                                    .font(.system(size: 10, weight: .semibold))
+                                Text(estimate.heroCardText)
+                                    .font(AppTypography.captionSmall.bold())
+                            }
+                            .foregroundStyle(AppColors.primary)
+                            .padding(.top, 1)
+                            .accessibilityLabel("Tahmini bitiş \(estimate.heroCardText)")
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }

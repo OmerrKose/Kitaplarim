@@ -67,6 +67,9 @@ actor LibraryBackgroundStore {
                 if let thumb = change.thumbnailURL, let url = URL(string: thumb) {
                     newBook.thumbnailURL = url
                 }
+                newBook.loanedTo = change.loanedTo
+                newBook.loanedAt = change.loanedAt
+                newBook.loanDueDate = change.loanDueDate
                 modelContext.insert(newBook)
                 inserted += 1
 
@@ -85,6 +88,9 @@ actor LibraryBackgroundStore {
                 }
                 localBook.lastReadDate = change.lastReadDate
                 localBook.updatedAt = change.updatedAt
+                localBook.loanedTo = change.loanedTo
+                localBook.loanedAt = change.loanedAt
+                localBook.loanDueDate = change.loanDueDate
                 updated += 1
 
             case .delete(let id):
@@ -366,26 +372,30 @@ actor LibraryBackgroundStore {
         let existingDescriptor = FetchDescriptor<Book>()
         let existingBooks = (try? modelContext.fetch(existingDescriptor)) ?? []
 
-        let existingTitles = Set(existingBooks.map { $0.title.lowercased().trimmingCharacters(in: .whitespaces) })
-        let existingISBNs = Set(existingBooks.compactMap { $0.isbn })
+        var existingISBNs = Set(existingBooks.compactMap { CSVImportExportService.normalizeISBN13($0.isbn) })
+        var existingTitleAuthors = Set(existingBooks.map {
+            "\(CSVImportExportService.normalizeText($0.title))|\(CSVImportExportService.normalizeText($0.authors.first ?? ""))"
+        })
 
         var added = 0
         var skipped = 0
 
         for record in records {
-            let normalizedTitle = record.title.lowercased().trimmingCharacters(in: .whitespaces)
-            if existingTitles.contains(normalizedTitle) {
+            let normISBN = CSVImportExportService.normalizeISBN13(record.isbn)
+            let titleAuthorKey = "\(CSVImportExportService.normalizeText(record.title))|\(CSVImportExportService.normalizeText(record.author))"
+
+            if let normISBN, existingISBNs.contains(normISBN) {
                 skipped += 1
                 continue
             }
-            if let isbn = record.isbn, existingISBNs.contains(isbn) {
+            if existingTitleAuthors.contains(titleAuthorKey) {
                 skipped += 1
                 continue
             }
 
             let newBook = Book(
                 title: record.title,
-                authors: [record.author],
+                authors: record.author.isEmpty ? [] : [record.author],
                 isbn: record.isbn,
                 pageCount: record.pageCount,
                 publisher: record.publisher,
@@ -395,8 +405,15 @@ actor LibraryBackgroundStore {
             )
             newBook.addedDate = record.dateAdded
             newBook.finishedDate = record.finishedDate
+            newBook.personalNotes = record.personalNotes
+
             modelContext.insert(newBook)
             added += 1
+
+            if let normISBN {
+                existingISBNs.insert(normISBN)
+            }
+            existingTitleAuthors.insert(titleAuthorKey)
         }
 
         if added > 0 {

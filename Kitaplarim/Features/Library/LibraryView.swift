@@ -412,6 +412,32 @@ struct LibraryView: View {
                 }
                 .buttonStyle(.plain)
             }
+            if viewModel.showOnlyLoaned {
+                Button {
+                    withAnimation(AppAnimation.springSnappy) {
+                        viewModel.showOnlyLoaned = false
+                    }
+                    HapticManager.selection()
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "arrow.right.circle.fill")
+                            .font(AppTypography.captionSmall)
+                            .foregroundStyle(AppColors.primary)
+                        Text("Ödünçte")
+                            .font(AppTypography.captionBold)
+                        Image(systemName: "xmark.circle.fill")
+                            .font(AppTypography.captionSmall)
+                            .foregroundStyle(AppColors.textTertiary)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(AppColors.card)
+                    .foregroundStyle(AppColors.textPrimary)
+                    .clipShape(Capsule())
+                    .appCapsuleBorder()
+                }
+                .buttonStyle(.plain)
+            }
 
             Spacer()
         }
@@ -424,6 +450,7 @@ struct LibraryView: View {
         case .byAuthor: return "person.2.fill"
         case .byPublisher: return "building.2.fill"
         case .byCategory: return "folder.fill"
+        case .bySeries: return "rectangle.stack.fill"
         }
     }
 

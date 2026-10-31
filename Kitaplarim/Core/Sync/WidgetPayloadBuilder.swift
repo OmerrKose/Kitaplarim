@@ -104,29 +104,8 @@ public struct WidgetPayloadBuilder: Sendable {
         )
     }
 
-    /// Calculates continuous reading streak across all finished books
+    /// Calculates continuous reading streak across all books using StreakCalculator
     static func calculateReadingStreak(books: [Book]) -> Int {
-        let readDates = books.compactMap { $0.finishedDate }
-        guard !readDates.isEmpty else { return 0 }
-
-        let sortedDates = Set(readDates.map { Calendar.current.startOfDay(for: $0) }).sorted(by: >)
-        var streak = 0
-        var checkDate = Calendar.current.startOfDay(for: Date())
-
-        if let first = sortedDates.first, Calendar.current.isDateInToday(first) || Calendar.current.isDateInYesterday(first) {
-            checkDate = first
-            streak = 1
-            for date in sortedDates.dropFirst() {
-                if let prevDay = Calendar.current.date(byAdding: .day, value: -1, to: checkDate),
-                   Calendar.current.isDate(date, inSameDayAs: prevDay) {
-                    streak += 1
-                    checkDate = date
-                } else {
-                    break
-                }
-            }
-        }
-
-        return streak
+        StreakCalculator.calculateCurrentStreak(activeDates: StreakCalculator.activeDates(books: books))
     }
 }

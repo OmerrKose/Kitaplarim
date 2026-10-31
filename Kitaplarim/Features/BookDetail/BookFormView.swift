@@ -266,9 +266,7 @@ struct BookFormView: View {
         Section {
             DisclosureGroup(isExpanded: $showAdvancedDetails) {
                 FormTextFieldRow(icon: "books.vertical", label: "Seri", text: $series, placeholder: "Seri adı")
-                if !series.isEmpty {
-                    FormTextFieldRow(icon: "number", label: "Numara", text: $seriesNumber, placeholder: "Cilt / numara")
-                }
+                FormTextFieldRow(icon: "number", label: "Cilt / Sıra", text: $seriesNumber, placeholder: "Cilt / numara (örn. 2 veya 2.5)")
                 TokenInputField(title: "Çevirmenler", placeholder: "Çevirmen ekle...",
                                 tokens: $translators, suggestions: allTranslators, icon: "person.2")
                 TokenInputField(title: "Diller", placeholder: "Dil ekle...",
@@ -418,6 +416,7 @@ struct BookFormView: View {
         // Auto-expand advanced details if any field has content
         let hasAdvanced = !translators.isEmpty ||
                           !series.isEmpty ||
+                          !seriesNumber.isEmpty ||
                           !languages.isEmpty ||
                           !tags.isEmpty ||
                           !publicationPlace.isEmpty ||

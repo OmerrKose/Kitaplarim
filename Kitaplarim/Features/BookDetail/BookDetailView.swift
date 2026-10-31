@@ -24,6 +24,7 @@ struct BookDetailView: View {
         case bookShare
         case quoteShare(BookQuote)
         case celebration
+        case loanBook
 
         var id: String {
             switch self {
@@ -33,6 +34,7 @@ struct BookDetailView: View {
             case .bookShare: return "bookShare"
             case .quoteShare(let q): return "quote_\(q.id)"
             case .celebration: return "celebration"
+            case .loanBook: return "loanBook"
             }
         }
     }
@@ -172,6 +174,10 @@ struct BookDetailView: View {
                     listsSection
                         .padding(.horizontal, AppSpacing.screenHorizontal)
 
+                    // 6.5. Loan Tracking Section (Compact Row)
+                    loanSection
+                        .padding(.horizontal, AppSpacing.screenHorizontal)
+
                     // 7. Book Metadata & Details (Plain Section)
                     BookDetailInfoSection(book: book)
                         .padding(.horizontal, AppSpacing.screenHorizontal)
@@ -306,6 +312,8 @@ struct BookDetailView: View {
                 BookCompletionCelebrationSheet(book: book, onShare: {
                     activeSheet = .bookShare
                 })
+            case .loanBook:
+                LoanBookSheet(book: book)
             }
         }
         .onChange(of: book.status) { oldStatus, newStatus in
@@ -444,6 +452,110 @@ struct BookDetailView: View {
         }
         try? modelContext.save()
         HapticManager.selection()
+    }
+
+    // MARK: - Loan Section
+    private var loanSection: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.xs) {
+            Text("Ödünç")
+                .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                .foregroundStyle(AppColors.secondaryText)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            HStack(alignment: .center, spacing: AppSpacing.sm) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
+                        .fill(book.isLoaned ? AppColors.warning.opacity(0.12) : AppColors.primary.opacity(0.10))
+                        .frame(width: 32, height: 32)
+                    Image(systemName: book.isLoaned ? "person.crop.circle.badge.clock" : "arrow.up.forward.square")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(book.isLoaned ? AppColors.warning : AppColors.primary)
+                }
+
+                if book.isLoaned {
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 6) {
+                            Text(book.loanBorrowerDisplayText ?? "\(book.loanedTo ?? "")'de")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(AppColors.primaryText)
+
+                            if let days = book.daysLoanedText {
+                                Text("·")
+                                    .foregroundStyle(AppColors.secondaryText)
+                                Text(days)
+                                    .font(.subheadline)
+                                    .foregroundStyle(AppColors.secondaryText)
+                            }
+
+                            if book.isLoanOverdue {
+                                Text("gecikti")
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(AppColors.warning)
+                                    .clipShape(Capsule())
+                            }
+                        }
+
+                        if let dueDate = book.loanDueDate {
+                            Text("Son teslim: \(dueDate.formatted(date: .abbreviated, time: .omitted))")
+                                .font(.caption)
+                                .foregroundStyle(book.isLoanOverdue ? AppColors.warning : AppColors.secondaryText)
+                        }
+                    }
+
+                    Spacer()
+
+                    Button {
+                        HapticManager.notification(.success)
+                        NotificationScheduler.cancelLoanReminder(bookId: book.id)
+                        withAnimation(AppAnimation.springSnappy) {
+                            book.returnFromLoan()
+                        }
+                    } label: {
+                        Text("Geri Alındı")
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(AppColors.primary)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(AppColors.primaryLight)
+                            .clipShape(Capsule())
+                    }
+                    .accessibilityLabel("Kitabı geri alındı olarak işaretle")
+                } else {
+                    Text("Kitaplığınızda")
+                        .font(.subheadline)
+                        .foregroundStyle(AppColors.secondaryText)
+
+                    Spacer()
+
+                    Button {
+                        HapticManager.impact(.light)
+                        activeSheet = .loanBook
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "hand.raised.fill")
+                                .font(.caption.weight(.semibold))
+                            Text("Ödünç Ver")
+                                .font(.subheadline.weight(.medium))
+                        }
+                        .foregroundStyle(AppColors.primary)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(AppColors.primaryLight)
+                        .clipShape(Capsule())
+                    }
+                    .accessibilityLabel("Kitabı ödünç ver")
+                }
+            }
+            .padding(.horizontal, AppSpacing.cardPadding)
+            .padding(.vertical, 10)
+            .background(AppColors.card)
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+            .appSubtleBorder(radius: AppRadius.medium)
+            .appShadow(AppShadow.subtle)
+        }
     }
     // MARK: - Description Section
     private func descriptionSection(text: String) -> some View {

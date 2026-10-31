@@ -16,7 +16,7 @@ struct ScannerSheetView: View {
     @State private var controller = BarcodeCaptureController()
     @State private var inactivityTimer: Timer?
     @State private var showInactivityAlert = false
-
+    @AppStorage("scannerBeepEnabled") private var scannerBeepEnabled: Bool = true
     // Genie animation state
     @State private var flyingBooks: [FlyingBook] = []
     @State private var badgeFrame: CGRect = .zero
@@ -74,7 +74,7 @@ struct ScannerSheetView: View {
 
                 // UI Controls
                 VStack {
-                    HStack {
+                    HStack(spacing: AppSpacing.sm) {
                         Button {
                             controller.stopSession()
                             onDismiss()
@@ -84,8 +84,23 @@ struct ScannerSheetView: View {
                                 .foregroundStyle(.white.opacity(0.9))
                                 .shadow(radius: 4)
                         }
+                        .accessibilityLabel("Kapat")
 
                         Spacer()
+
+                        Button {
+                            scannerBeepEnabled.toggle()
+                        } label: {
+                            Image(systemName: scannerBeepEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                                .font(.title2)
+                                .foregroundStyle(scannerBeepEnabled ? .white.opacity(0.9) : .white.opacity(0.6))
+                                .padding(8)
+                                .background(.ultraThinMaterial)
+                                .clipShape(Circle())
+                                .shadow(radius: 4)
+                        }
+                        .accessibilityLabel(scannerBeepEnabled ? "Bip sesini kapat" : "Bip sesini aç")
+                        .accessibilityValue(scannerBeepEnabled ? "Açık" : "Kapalı")
 
                         if controller.hasTorch {
                             Button {
@@ -100,6 +115,7 @@ struct ScannerSheetView: View {
                                     .shadow(radius: 4)
                             }
                             .disabled(!controller.isTorchAvailable)
+                            .accessibilityLabel(controller.isTorchOn ? "Flaş ışığını kapat" : "Flaş ışığını aç")
                         }
                     }
                     .padding(.horizontal)

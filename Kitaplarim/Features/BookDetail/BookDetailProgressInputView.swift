@@ -19,6 +19,7 @@ struct BookDetailProgressInputView: View {
     @State private var stepTimer: Timer?
     @State private var activeDirection: StepDirection? = nil
     @State private var syncDebounceTask: Task<Void, Never>? = nil
+    @State private var lastCommittedPage: Int? = nil
 
     private enum StepDirection {
         case minus, plus
@@ -162,7 +163,9 @@ struct BookDetailProgressInputView: View {
             }
         }
         .onAppear {
-            pageEditText = String(book.currentPage ?? 0)
+            let current = book.currentPage ?? 0
+            pageEditText = String(current)
+            lastCommittedPage = current
         }
         .onDisappear {
             stopRepeating()
@@ -327,6 +330,14 @@ struct BookDetailProgressInputView: View {
     }
 
     private func performSyncSideEffects(wasNotRead: Bool) {
+        let current = book.currentPage ?? 0
+        let base = lastCommittedPage ?? current
+        let delta = current - base
+        lastCommittedPage = current
+        if delta > 0 {
+            ReadingActivityRecorder.record(pagesDelta: delta, minutes: 0)
+        }
+
         WidgetDataSyncService.shared.clearPendingPage(for: book.id)
         WidgetDataSyncService.shared.markBookAsActiveRead(bookId: book.id)
         #if canImport(ActivityKit)

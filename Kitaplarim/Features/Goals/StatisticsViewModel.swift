@@ -66,6 +66,12 @@ final class StatisticsViewModel {
     private(set) var badges: [Badge] = []
     private(set) var topAuthors: [AuthorDistribution] = []
 
+    // Streak & Daily Goal
+    private(set) var todayPages: Int = 0
+    private(set) var streakResult: StreakResult = StreakResult(currentStreak: 0, longestStreak: 0, isStreakActiveToday: false)
+    private(set) var last7DaysBars: [DailyPageBarItem] = []
+    private(set) var dailyGoalProgress: DailyGoalProgress = DailyGoalCalculator.calculateProgress(todayPages: 0, goal: 0)
+
     // Selected year for analytics dashboard
     var selectedYear: Int = Calendar.current.component(.year, from: Date())
 
@@ -205,6 +211,33 @@ final class StatisticsViewModel {
 
         // Update Badges
         badges = Badge.allBadges(for: books)
+    }
+
+    func updateDailyAndStreak(
+        dailyLogs: [DailyReadingLog],
+        sessions: [ReadingSession],
+        books: [Book],
+        dailyGoal: Int
+    ) {
+        let activeDates = StreakCalculator.activeDates(
+            dailyLogs: dailyLogs,
+            sessions: sessions,
+            books: books
+        )
+        self.streakResult = StreakCalculator.calculate(activeDates: activeDates)
+        self.todayPages = DailyGoalCalculator.todayPagesRead(
+            dailyLogs: dailyLogs,
+            sessions: sessions
+        )
+        self.dailyGoalProgress = DailyGoalCalculator.calculateProgress(
+            todayPages: self.todayPages,
+            goal: dailyGoal
+        )
+        self.last7DaysBars = DailyGoalCalculator.last7DaysBars(
+            dailyLogs: dailyLogs,
+            sessions: sessions,
+            goal: dailyGoal
+        )
     }
 
     // Fraction helpers

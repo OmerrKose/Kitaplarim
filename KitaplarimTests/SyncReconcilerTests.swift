@@ -99,4 +99,97 @@ final class SyncReconcilerTests: XCTestCase {
         XCTAssertEqual(uploadChanges.count, 1)
         XCTAssertEqual(uploadChanges.first?.title, "New")
     }
+
+    func test_loanFields_roundTripInUserBookSyncDto() throws {
+        let bookId = UUID()
+        let loanedAt = Date(timeIntervalSince1970: 1700000000)
+        let dueDate = Date(timeIntervalSince1970: 1701209600)
+
+        let book = Book(
+            id: bookId,
+            title: "Kuyucaklı Yusuf",
+            authors: ["Sabahattin Ali"],
+            loanedTo: "Ali",
+            loanedAt: loanedAt,
+            loanDueDate: dueDate
+        )
+
+        let dto = UserBookSyncDto(from: book)
+        XCTAssertEqual(dto.id, bookId.uuidString)
+        XCTAssertEqual(dto.loanedTo, "Ali")
+        XCTAssertEqual(dto.loanedAt, loanedAt)
+        XCTAssertEqual(dto.loanDueDate, dueDate)
+
+        let encoded = try JSONEncoder().encode(dto)
+        let decoded = try JSONDecoder().decode(UserBookSyncDto.self, from: encoded)
+
+        XCTAssertEqual(decoded.id, bookId.uuidString)
+        XCTAssertEqual(decoded.loanedTo, "Ali")
+        XCTAssertEqual(decoded.loanedAt, loanedAt)
+        XCTAssertEqual(decoded.loanDueDate, dueDate)
+    }
+
+    func test_reconcile_updatesLoanFieldsWhenServerIsNewer() {
+        let id = UUID().uuidString
+        let localDate = Date(timeIntervalSince1970: 1000)
+        let serverDate = Date(timeIntervalSince1970: 2000)
+        let loanedAt = Date(timeIntervalSince1970: 1500)
+        let dueDate = Date(timeIntervalSince1970: 3000)
+
+        let local = UserBookSyncDto(
+            id: id,
+            title: "Local Title",
+            authors: ["Author A"],
+            updatedAt: localDate,
+            loanedTo: nil,
+            loanedAt: nil,
+            loanDueDate: nil
+        )
+
+        let server = UserBookSyncDto(
+            id: id,
+            title: "Local Title",
+            authors: ["Author A"],
+            updatedAt: serverDate,
+            loanedTo: "Mehmet",
+            loanedAt: loanedAt,
+            loanDueDate: dueDate
+        )
+
+        let actions = SyncReconciler.reconcile(
+            serverChanges: [server],
+            against: [local]
+        )
+
+        XCTAssertEqual(actions.count, 1)
+        if case .update(let updated) = actions.first {
+            XCTAssertEqual(updated.loanedTo, "Mehmet")
+            XCTAssertEqual(updated.loanedAt, loanedAt)
+            XCTAssertEqual(updated.loanDueDate, dueDate)
+        } else {
+            XCTFail("Expected .update but got \(String(describing: actions.first))")
+        }
+    }
+
+    func test_loanFields_backwardCompatibilityMissingFieldsDecodeAsNil() throws {
+        let legacyJSON = """
+        {
+            "id": "\(UUID().uuidString)",
+            "title": "Legacy Book",
+            "authors": ["Author"],
+            "currentPage": 0,
+            "status": "wantToRead",
+            "updatedAt": 1000.0,
+            "isDeleted": false
+        }
+        """.data(using: .utf8)!
+
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .secondsSince1970
+        let decoded = try decoder.decode(UserBookSyncDto.self, from: legacyJSON)
+
+        XCTAssertNil(decoded.loanedTo)
+        XCTAssertNil(decoded.loanedAt)
+        XCTAssertNil(decoded.loanDueDate)
+    }
 }

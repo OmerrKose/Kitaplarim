@@ -32,9 +32,20 @@ struct BookDetailInfoSection: View {
                     divider
                 }
 
-                if let series = book.series {
-                    let seriesVal = [series, book.seriesNumber].compactMap { $0 }.joined(separator: " #")
-                    BookDetailRow(icon: "books.vertical", label: "Seri", value: seriesVal)
+                if let series = book.series, !series.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    NavigationLink {
+                        SeriesBooksView(seriesName: series)
+                    } label: {
+                        BookDetailRow(
+                            icon: "books.vertical",
+                            label: "Seri",
+                            value: SeriesOrder.formatDisplay(series: series, seriesNumber: book.seriesNumber),
+                            hasNavigation: true
+                        )
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Serideki tüm kitapları görüntüle")
                     divider
                 }
 

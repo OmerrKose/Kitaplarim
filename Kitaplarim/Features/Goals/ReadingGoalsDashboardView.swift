@@ -12,7 +12,9 @@ import Charts
 struct ReadingGoalsDashboardView: View {
     var isSheet: Bool = false
     @Query private var books: [Book]
-
+    @Query private var dailyLogs: [DailyReadingLog]
+    @Query private var sessions: [ReadingSession]
+    @AppStorage("dailyPageGoal") private var dailyPageGoal: Int = 0
     enum DashboardChartMetric: String, CaseIterable, Identifiable {
         case books = "Kitap Sayısı"
         case pages = "Okunan Sayfa"
@@ -79,6 +81,14 @@ struct ReadingGoalsDashboardView: View {
                     .tint(AppColors.accent)
                 }
                 .padding(.horizontal, AppSpacing.sm)
+
+                // ─── Daily Reading Goal & Streak Card ──────────────────────────
+                DailyReadingGoalCard(
+                    todayPages: statsVM.todayPages,
+                    dailyGoal: $dailyPageGoal,
+                    streakResult: statsVM.streakResult,
+                    last7Days: statsVM.last7DaysBars
+                )
 
                 // ─── Reading Goal Card ─────────────────────────────────────────
                 ReadingGoalCard(
@@ -437,17 +447,35 @@ struct ReadingGoalsDashboardView: View {
         .navigationBarTitleDisplayMode(.inline)
         .transparentNavigationBar()
         .onAppear {
-            statsVM.selectedYear = selectedYear
-            statsVM.update(from: books)
+            updateStats()
         }
-        .onChange(of: selectedYear) { _, newYear in
-            statsVM.selectedYear = newYear
-            statsVM.update(from: books)
+        .onChange(of: selectedYear) { _, _ in
+            updateStats()
         }
-        .onChange(of: books) { _, newBooks in
-            statsVM.update(from: newBooks)
+        .onChange(of: books) { _, _ in
+            updateStats()
+        }
+        .onChange(of: dailyLogs) { _, _ in
+            updateStats()
+        }
+        .onChange(of: sessions) { _, _ in
+            updateStats()
+        }
+        .onChange(of: dailyPageGoal) { _, _ in
+            updateStats()
         }
         .logViewAppearance("ReadingGoalsDashboardView")
+    }
+
+    private func updateStats() {
+        statsVM.selectedYear = selectedYear
+        statsVM.update(from: books)
+        statsVM.updateDailyAndStreak(
+            dailyLogs: dailyLogs,
+            sessions: sessions,
+            books: books,
+            dailyGoal: dailyPageGoal
+        )
     }
 
     // MARK: - Metric Tile Helper

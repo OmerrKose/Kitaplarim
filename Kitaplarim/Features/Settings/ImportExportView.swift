@@ -17,9 +17,8 @@ struct ImportExportView: View {
     @State private var isImporting = false
     @State private var toastMessage: ToastMessage? = nil
 
-    @State private var importedCount = 0
-    @State private var skippedCount = 0
-    @State private var showingResultAlert = false
+    @State private var pendingAnalysis: CSVImportAnalysis? = nil
+    @State private var showPreviewSheet = false
 
     @State private var exportFileURL: URL? = nil
     @State private var isExporting = false
@@ -46,7 +45,7 @@ struct ImportExportView: View {
                         .font(.title2.bold())
                         .foregroundStyle(.primary)
 
-                    Text("Goodreads ve CSV kütüphane verilerinizi tek tıkla aktarın veya tüm kütüphanenizi dışa aktarıp yedekleyin.")
+                    Text("Goodreads, StoryGraph ve CSV kütüphane verilerinizi tek tıkla aktarın veya tüm kütüphanenizi dışa aktarıp yedekleyin.")
                         .font(.subheadline)
                         .multilineTextAlignment(.center)
                         .foregroundStyle(.secondary)
@@ -60,12 +59,12 @@ struct ImportExportView: View {
                         Image(systemName: "square.and.arrow.down.fill")
                             .font(.headline)
                             .foregroundStyle(.indigo)
-                        Text("İçe Aktar (Goodreads & CSV)")
+                        Text("İçe Aktar (Goodreads & StoryGraph)")
                             .font(.headline)
                         Spacer()
                     }
 
-                    Text("Goodreads hesabınızdan indirdiğiniz .csv uzantılı kütüphane dosyasını seçerek tüm kitaplarınızı, puanlarınızı ve okuma durumlarınızı otomatik olarak ekleyebilirsiniz.")
+                    Text("Goodreads veya StoryGraph hesabınızdan indirdiğiniz .csv uzantılı kütüphane dosyasını seçerek kitaplarınızı, puanlarınızı, okuma durumlarınızı ve notlarınızı önizleyip aktarabilirsiniz.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
 
@@ -76,10 +75,10 @@ struct ImportExportView: View {
                             if isImporting {
                                 ProgressView()
                                     .tint(.white)
-                                Text("Ayrıştırılıyor...")
+                                Text("İçe aktarılıyor...")
                             } else {
                                 Image(systemName: "doc.badge.plus")
-                                Text("Goodreads CSV Dosyası Seç")
+                                Text("CSV Dosyası Seç")
                             }
                         }
                         .font(.subheadline.bold())
@@ -111,7 +110,7 @@ struct ImportExportView: View {
                         Spacer()
                     }
 
-                    Text("Kitaplarım kütüphanenizdeki tüm verileri (\(existingBooks.count) kitap) standart CSV formatında dışa aktarın ve dilediğiniz yere kaydedin.")
+                    Text("Kitaplarım kütüphanenizdeki tüm verileri (\(existingBooks.count) kitap) standart Goodreads uyumlu CSV formatında dışa aktarın ve dilediğiniz yere kaydedin.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
 
@@ -151,7 +150,7 @@ struct ImportExportView: View {
                     Image(systemName: "info.circle.fill")
                         .foregroundStyle(.indigo)
                         .font(.subheadline)
-                    Text("SwiftData CloudKit senkronizasyonu etkindir. Aynı Apple ID ile giriş yapılmış tüm iOS ve macOS cihazlarınız kütüphane verilerinizi otomatik olarak eşitler.")
+                    Text("Dışa aktarılan CSV dosyaları Goodreads ve StoryGraph ile tam uyumludur ve Microsoft Excel'de Türkçe karakterlerin bozulmaması için UTF-8 BOM ile kaydedilir.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -172,10 +171,18 @@ struct ImportExportView: View {
         ) { result in
             handleImportResult(result)
         }
-        .alert("İçe Aktarım Tamamlandı", isPresented: $showingResultAlert) {
-            Button("Tamam", role: .cancel) { }
-        } message: {
-            Text("\(importedCount) kitap kütüphanenize başarıyla eklendi.\(skippedCount > 0 ? " (\(skippedCount) zaten kütüphanede mevcut olduğu için atlandı)" : "")")
+        .sheet(isPresented: $showPreviewSheet) {
+            if let analysis = pendingAnalysis {
+                CSVImportPreviewSheet(
+                    analysis: analysis,
+                    onConfirm: {
+                        performImport(records: analysis.newRecords)
+                    },
+                    onCancel: {
+                        showPreviewSheet = false
+                    }
+                )
+            }
         }
         .sheet(isPresented: $showShareSheet) {
             if let fileURL = exportFileURL {
@@ -191,6 +198,7 @@ struct ImportExportView: View {
     }
 
     // MARK: - Export Logic
+
     private func exportLibraryToCSV() {
         guard !isExporting else { return }
         isExporting = true
@@ -213,38 +221,185 @@ struct ImportExportView: View {
     }
 
     // MARK: - Import Logic
+
     private func handleImportResult(_ result: Result<[URL], Error>) {
         switch result {
         case .success(let urls):
             guard let selectedFileURL = urls.first else { return }
-            
-            // Security scoped resource access
-            guard selectedFileURL.startAccessingSecurityScopedResource() else {
-                toastMessage = ToastMessage(message: "Dosya erişim izni alınamadı.", type: .error)
-                return
-            }
-            defer { selectedFileURL.stopAccessingSecurityScopedResource() }
 
-            isImporting = true
-            Task {
-                do {
-                    let result = try await CSVImportExportService.importGoodreadsCSV(from: selectedFileURL, container: modelContext.container)
-                    await MainActor.run {
-                        importedCount = result.added
-                        skippedCount = result.skipped
-                        isImporting = false
-                        showingResultAlert = true
-                    }
-                } catch {
-                    await MainActor.run {
-                        isImporting = false
-                        toastMessage = ToastMessage(message: "CSV dosyası okunamadı: \(error.localizedDescription)", type: .error)
-                    }
+            let hasAccess = selectedFileURL.startAccessingSecurityScopedResource()
+            defer {
+                if hasAccess {
+                    selectedFileURL.stopAccessingSecurityScopedResource()
                 }
+            }
+
+            do {
+                let csvContent = try String(contentsOf: selectedFileURL, encoding: .utf8)
+                let analysis = CSVImportExportService.analyzeCSVContent(csvContent, existingBooks: existingBooks)
+                self.pendingAnalysis = analysis
+                self.showPreviewSheet = true
+            } catch {
+                toastMessage = ToastMessage(message: "CSV dosyası okunamadı: \(error.localizedDescription)", type: .error)
             }
 
         case .failure(let error):
             toastMessage = ToastMessage(message: "Dosya seçilemedi: \(error.localizedDescription)", type: .error)
         }
+    }
+
+    private func performImport(records: [GoodreadsBookRecord]) {
+        showPreviewSheet = false
+        guard !records.isEmpty else { return }
+
+        isImporting = true
+        Task {
+            do {
+                let targetContainer = modelContext.container
+                let store = LibraryBackgroundStore(modelContainer: targetContainer)
+                let result = try await store.importGoodreadsRecords(records)
+                await MainActor.run {
+                    self.isImporting = false
+                    self.toastMessage = ToastMessage(
+                        message: "\(result.added) kitap kütüphanenize başarıyla eklendi.",
+                        type: .success
+                    )
+                }
+            } catch {
+                await MainActor.run {
+                    self.isImporting = false
+                    self.toastMessage = ToastMessage(
+                        message: "İçe aktarım başarısız oldu: \(error.localizedDescription)",
+                        type: .error
+                    )
+                }
+            }
+        }
+    }
+}
+
+// MARK: - CSV Import Preview Sheet
+
+struct CSVImportPreviewSheet: View {
+    let analysis: CSVImportAnalysis
+    let onConfirm: () -> Void
+    let onCancel: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                // Summary stat cards
+                HStack(spacing: AppSpacing.sm) {
+                    statCard(
+                        count: analysis.newCount,
+                        label: "yeni",
+                        icon: "plus.circle.fill",
+                        color: AppColors.statusRead
+                    )
+                    statCard(
+                        count: analysis.existingCount,
+                        label: "zaten var",
+                        icon: "arrow.triangle.2.circlepath",
+                        color: AppColors.statusReading
+                    )
+                    statCard(
+                        count: analysis.invalidCount,
+                        label: "hatalı satır",
+                        icon: "exclamationmark.triangle.fill",
+                        color: AppColors.textSecondary
+                    )
+                }
+                .padding()
+
+                Divider()
+
+                if analysis.newRecords.isEmpty {
+                    VStack(spacing: AppSpacing.md) {
+                        Spacer()
+                        Image(systemName: "checkmark.seal.fill")
+                            .font(.system(size: 48))
+                            .foregroundStyle(AppColors.primary)
+                        Text("İçe aktarılacak yeni kitap bulunamadı.")
+                            .font(AppTypography.headline)
+                        Text(analysis.existingCount > 0 ? "Tüm kitaplar zaten kütüphanenizde mevcut." : "Dosyada aktarılabilir kitap bulunamadı.")
+                            .font(AppTypography.subheadline)
+                            .foregroundStyle(AppColors.textSecondary)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal)
+                        Spacer()
+                    }
+                } else {
+                    List {
+                        Section("Eklenecek Kitaplar (\(analysis.newCount))") {
+                            ForEach(analysis.newRecords) { record in
+                                HStack(spacing: AppSpacing.sm) {
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(record.title)
+                                            .font(AppTypography.headline)
+                                            .lineLimit(2)
+                                        if !record.author.isEmpty {
+                                            Text(record.author)
+                                                .font(AppTypography.caption)
+                                                .foregroundStyle(AppColors.textSecondary)
+                                                .lineLimit(1)
+                                        }
+                                    }
+                                    Spacer()
+                                    ReadingStatusBadge(status: record.status)
+                                }
+                                .padding(.vertical, 2)
+                            }
+                        }
+                    }
+                    .listStyle(.insetGrouped)
+                }
+
+                // Action Bar
+                VStack(spacing: AppSpacing.xs) {
+                    Button {
+                        onConfirm()
+                    } label: {
+                        Text(analysis.newCount > 0 ? "\(analysis.newCount) Kitabı İçe Aktar" : "Tamam")
+                            .font(AppTypography.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(AppColors.primary)
+                    .disabled(analysis.newCount == 0)
+                }
+                .padding()
+                .background(.ultraThinMaterial)
+            }
+            .navigationTitle("İçe Aktarım Önizlemesi")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Vazgeç") {
+                        onCancel()
+                    }
+                }
+            }
+        }
+    }
+
+    private func statCard(count: Int, label: String, icon: String, color: Color) -> some View {
+        VStack(spacing: 4) {
+            Image(systemName: icon)
+                .font(.title3)
+                .foregroundStyle(color)
+            Text("\(count)")
+                .font(AppTypography.title3)
+                .foregroundStyle(AppColors.textPrimary)
+            Text(label)
+                .font(AppTypography.caption)
+                .foregroundStyle(AppColors.textSecondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, AppSpacing.sm)
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.md)
+                .fill(color.opacity(0.1))
+        )
     }
 }

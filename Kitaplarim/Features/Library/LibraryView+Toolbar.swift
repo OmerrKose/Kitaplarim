@@ -48,6 +48,9 @@ extension LibraryView {
                                 .tag(status as ReadingStatus?)
                         }
                     }
+                    Toggle(isOn: $viewModel.showOnlyLoaned) {
+                        Label("Ödünçte", systemImage: "arrow.right.circle")
+                    }
                 }
 
                 Section {

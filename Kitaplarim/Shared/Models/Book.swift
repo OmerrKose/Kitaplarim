@@ -41,6 +41,7 @@ final class Book {
     var purchasePrice: Double?
     var purchaseCurrency: String?
     var addedDate: Date
+    var startedDate: Date?     // set when reading progress starts (page > 0)
     var finishedDate: Date?    // set automatically when status → .read
     var rating: Int?           // 1–5 stars
     var personalNotes: String?
@@ -49,6 +50,10 @@ final class Book {
     var manualSortOrder: Int?  // user-defined drag-and-drop order (nil = use addedDate)
     var lastReadDate: Date?    // tracks most recent reading activity timestamp
     var updatedAt: Date = Date() // tracks latest modification timestamp for sync
+    // Loan Tracking (Ödünç Takibi)
+    var loanedTo: String?
+    var loanedAt: Date?
+    var loanDueDate: Date?
     // Status
     var status: ReadingStatus
 
@@ -65,6 +70,65 @@ final class Book {
     var safeAuthors: [String] { authors.isEmpty ? [] : authors } // authors is non-optional already
     var safeQuotes: [BookQuote] { quotes ?? [] }
     var safeSessions: [ReadingSession] { sessions ?? [] }
+
+    /// Whether this book is currently loaned out to someone
+    var isLoaned: Bool { loanedTo != nil }
+
+    /// Whether this loan is past its due date
+    var isLoanOverdue: Bool {
+        guard isLoaned, let loanDueDate else { return false }
+        return Calendar.current.startOfDay(for: loanDueDate) < Calendar.current.startOfDay(for: Date())
+    }
+
+    /// Compact duration text representing how long the book has been loaned out (e.g. "12 gündür")
+    var daysLoanedText: String? {
+        guard let loanedAt else { return nil }
+        let calendar = Calendar.current
+        let start1 = calendar.startOfDay(for: loanedAt)
+        let start2 = calendar.startOfDay(for: Date())
+        let days = max(0, calendar.dateComponents([.day], from: start1, to: start2).day ?? 0)
+        return "\(days) gündür"
+    }
+
+    /// Formatted borrower name with Turkish locative apostrophe suffix (e.g. "Ali'de", "Ahmet'te")
+    var loanBorrowerDisplayText: String? {
+        guard let borrower = loanedTo?.trimmingCharacters(in: .whitespacesAndNewlines), !borrower.isEmpty else {
+            return nil
+        }
+        let vowels: [Character: Bool] = [
+            "e": true, "i": true, "ö": true, "ü": true, "E": true, "İ": true, "Ö": true, "Ü": true,
+            "a": false, "ı": false, "o": false, "u": false, "A": false, "I": false, "O": false, "U": false
+        ]
+        let hardConsonants: Set<Character> = ["f", "s", "t", "k", "ç", "ş", "h", "p", "F", "S", "T", "K", "Ç", "Ş", "H", "P"]
+        var isFront = true
+        for ch in borrower.reversed() {
+            if let front = vowels[ch] {
+                isFront = front
+                break
+            }
+        }
+        let lastChar = borrower.last ?? " "
+        let dOrT = hardConsonants.contains(lastChar) ? "t" : "d"
+        let eOrA = isFront ? "e" : "a"
+        return "\(borrower)'\(dOrT)\(eOrA)"
+    }
+
+    /// Marks the book as loaned to a specific borrower
+    func lend(to borrower: String, date: Date = Date(), dueDate: Date? = nil) {
+        let trimmed = borrower.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.loanedTo = trimmed.isEmpty ? nil : trimmed
+        self.loanedAt = date
+        self.loanDueDate = dueDate
+        self.updatedAt = Date()
+    }
+
+    /// Clears the loan status when the book is returned
+    func returnFromLoan() {
+        self.loanedTo = nil
+        self.loanedAt = nil
+        self.loanDueDate = nil
+        self.updatedAt = Date()
+    }
 
     /// Average reading speed in minutes per page based on past sessions
     var averageMinutesPerPage: Double? {
@@ -100,6 +164,9 @@ final class Book {
         self.currentPage = clamped
         self.lastReadDate = now
         self.updatedAt = now
+        if self.startedDate == nil && clamped > 0 {
+            self.startedDate = now
+        }
         if let total = pageCount, clamped >= total {
             if self.status != .read {
                 self.status = .read
@@ -138,6 +205,7 @@ final class Book {
         purchaseCurrency: String? = nil,
         status: ReadingStatus = .wantToRead,
         addedDate: Date = Date(),
+        startedDate: Date? = nil,
         finishedDate: Date? = nil,
         rating: Int? = nil,
         personalNotes: String? = nil,
@@ -145,7 +213,10 @@ final class Book {
         currentPage: Int? = nil,
         manualSortOrder: Int? = nil,
         lastReadDate: Date? = nil,
-        updatedAt: Date = Date()
+        updatedAt: Date = Date(),
+        loanedTo: String? = nil,
+        loanedAt: Date? = nil,
+        loanDueDate: Date? = nil,
     ) {
         self.id = id
         self.title = title
@@ -171,6 +242,7 @@ final class Book {
         self.status = status
         self.addedDate = addedDate
         self.finishedDate = finishedDate
+        self.startedDate = startedDate
         self.rating = rating
         self.personalNotes = personalNotes
         self.quotes = quotes
@@ -178,6 +250,9 @@ final class Book {
         self.manualSortOrder = manualSortOrder
         self.lastReadDate = lastReadDate
         self.updatedAt = updatedAt
+        self.loanedTo = loanedTo
+        self.loanedAt = loanedAt
+        self.loanDueDate = loanDueDate
     }
 }
 

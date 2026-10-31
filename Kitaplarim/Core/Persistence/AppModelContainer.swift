@@ -21,6 +21,7 @@ nonisolated public enum AppModelContainer {
             Book.self,
             LibraryList.self,
             ReadingSession.self,
+            DailyReadingLog.self,
         ])
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
 

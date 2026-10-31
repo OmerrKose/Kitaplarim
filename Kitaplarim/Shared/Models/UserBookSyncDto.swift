@@ -21,6 +21,9 @@ nonisolated public struct UserBookSyncDto: Codable, Sendable, Equatable {
     public let lastReadDate: Date?
     public let updatedAt: Date
     public let isDeleted: Bool
+    public let loanedTo: String?
+    public let loanedAt: Date?
+    public let loanDueDate: Date?
     public init(
         id: String,
         title: String,
@@ -34,7 +37,10 @@ nonisolated public struct UserBookSyncDto: Codable, Sendable, Equatable {
         thumbnailURL: String? = nil,
         lastReadDate: Date? = nil,
         updatedAt: Date = Date(),
-        isDeleted: Bool = false
+        isDeleted: Bool = false,
+        loanedTo: String? = nil,
+        loanedAt: Date? = nil,
+        loanDueDate: Date? = nil,
     ) {
         self.id = id
         self.title = title
@@ -49,6 +55,9 @@ nonisolated public struct UserBookSyncDto: Codable, Sendable, Equatable {
         self.lastReadDate = lastReadDate
         self.updatedAt = updatedAt
         self.isDeleted = isDeleted
+        self.loanedTo = loanedTo
+        self.loanedAt = loanedAt
+        self.loanDueDate = loanDueDate
     }
 
     nonisolated init(from book: Book, isDeleted: Bool = false) {
@@ -65,6 +74,9 @@ nonisolated public struct UserBookSyncDto: Codable, Sendable, Equatable {
         self.lastReadDate = book.lastReadDate
         self.updatedAt = book.updatedAt
         self.isDeleted = isDeleted
+        self.loanedTo = book.loanedTo
+        self.loanedAt = book.loanedAt
+        self.loanDueDate = book.loanDueDate
     }
 
     nonisolated public static func tombstone(id: UUID, updatedAt: Date = Date()) -> UserBookSyncDto {

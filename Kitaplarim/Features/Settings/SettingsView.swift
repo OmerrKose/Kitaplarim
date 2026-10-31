@@ -49,6 +49,9 @@ struct SettingsView: View {
                 // ─── Appearance / Theme ────────────────────────────
                 SettingsThemePickerSection(showCustomizeDashboard: $showCustomizeDashboard)
 
+                // ─── Reading Goals & Reminders ─────────────────────
+                SettingsReadingGoalsSection()
+
                 // ─── Data Management ──────────────────────────────
                 Section {
                     NavigationLink(value: SettingsDestination.cloudSync) {

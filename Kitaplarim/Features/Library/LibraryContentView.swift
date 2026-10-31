@@ -209,6 +209,30 @@ struct LibraryContentView: View {
                 let name = trimmed.isEmpty ? "Kategorisiz" : trimmed
                 groups[name, default: []].append(book)
             }
+        case .bySeries:
+            var seriesGroups = [String: [Book]]()
+            var nonSeriesBooks: [Book] = []
+
+            for book in filteredBooks {
+                let trimmed = book.series?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                if trimmed.isEmpty {
+                    nonSeriesBooks.append(book)
+                } else {
+                    seriesGroups[trimmed, default: []].append(book)
+                }
+            }
+
+            var result: [(title: String, books: [Book])] = seriesGroups.map { key, groupBooks in
+                let sortedBooks = groupBooks.sorted { SeriesOrder.areBooksOrderedBefore($0, $1) }
+                return (title: key, books: sortedBooks)
+            }.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+
+            if !nonSeriesBooks.isEmpty {
+                let sortedNonSeries = nonSeriesBooks.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+                result.append((title: "Serisiz", books: sortedNonSeries))
+            }
+
+            return result
         case .all:
             return []
         }

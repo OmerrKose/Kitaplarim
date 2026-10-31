@@ -10,12 +10,12 @@ import SwiftUI
 // MARK: - Full Catalog View (For Browsing Hundreds of Books)
 struct AllBooksLibraryView: View {
     let books: [Book]
+    var customTitle: String? = nil
     let onSelect: (Book) -> Void
     let onEdit: (Book) -> Void
     let onDelete: (Book) -> Void
     let onStartSession: (Book) -> Void
     let onIncrementProgress: (Book, Int) -> Void
-
     @State private var viewModel = LibraryViewModel()
 
     private var filteredBooks: [Book] {
@@ -31,18 +31,31 @@ struct AllBooksLibraryView: View {
                         FilterChip(
                             title: "Tümü (\(books.count))",
                             systemImage: "books.vertical.fill",
-                            isSelected: viewModel.selectedStatus == nil
+                            isSelected: viewModel.selectedStatus == nil && !viewModel.showOnlyLoaned
                         ) {
                             viewModel.selectedStatus = nil
+                            viewModel.showOnlyLoaned = false
                         }
                         ForEach(ReadingStatus.allCases) { status in
                             let count = books.filter { $0.status == status }.count
                             FilterChip(
                                 title: "\(status.localizedTitle) (\(count))",
                                 systemImage: status.icon,
-                                isSelected: viewModel.selectedStatus == status
+                                isSelected: viewModel.selectedStatus == status && !viewModel.showOnlyLoaned
                             ) {
+                                viewModel.showOnlyLoaned = false
                                 viewModel.selectedStatus = viewModel.selectedStatus == status ? nil : status
+                            }
+                        }
+                        let loanedCount = books.filter { $0.isLoaned }.count
+                        FilterChip(
+                            title: "Ödünçte (\(loanedCount))",
+                            systemImage: "arrow.right.circle.fill",
+                            isSelected: viewModel.showOnlyLoaned
+                        ) {
+                            viewModel.showOnlyLoaned.toggle()
+                            if viewModel.showOnlyLoaned {
+                                viewModel.selectedStatus = nil
                             }
                         }
                     }
@@ -72,7 +85,7 @@ struct AllBooksLibraryView: View {
         }
         .background(AppColors.background.ignoresSafeArea())
         .searchable(text: $viewModel.searchText, prompt: "Tüm kitaplarda ara...")
-        .navigationTitle("Tüm Kitaplar (\(filteredBooks.count))")
+        .navigationTitle(customTitle != nil ? "\(customTitle!) (\(filteredBooks.count))" : "Tüm Kitaplar (\(filteredBooks.count))")
         .navigationBarTitleDisplayMode(.inline)
         .transparentNavigationBar()
         .toolbar {
@@ -98,6 +111,18 @@ struct AllBooksLibraryView: View {
                             ForEach(LibraryViewModel.SortOption.allCases) { option in
                                 Text(option.title).tag(option)
                             }
+                        }
+                    }
+                    Section("Filtrele") {
+                        Picker("Okuma Durumu", selection: $viewModel.selectedStatus) {
+                            Text("Tüm Durumlar").tag(nil as ReadingStatus?)
+                            ForEach(ReadingStatus.allCases) { status in
+                                Label(status.localizedKey, systemImage: status.icon)
+                                    .tag(status as ReadingStatus?)
+                            }
+                        }
+                        Toggle(isOn: $viewModel.showOnlyLoaned) {
+                            Label("Ödünçte", systemImage: "arrow.right.circle")
                         }
                     }
                 } label: {

@@ -12,6 +12,7 @@ import Observation
 final class LibraryViewModel {
     // Filter & Sort State
     var selectedStatus: ReadingStatus? = nil
+    var showOnlyLoaned: Bool = false
     var searchText: String = ""
     var sortOption: SortOption = .dateAdded
 
@@ -45,6 +46,7 @@ final class LibraryViewModel {
         case byAuthor = "Yazarlar"
         case byPublisher = "Yayınevleri"
         case byCategory = "Kategoriler"
+        case bySeries = "Seri"
 
         var id: String { rawValue }
     }
@@ -54,6 +56,7 @@ final class LibraryViewModel {
         case name      = "name"
         case rating    = "rating"
         case status    = "status"
+        case series    = "series"
 
         var id: String { rawValue }
 
@@ -63,6 +66,7 @@ final class LibraryViewModel {
             case .name:      return "Başlık"
             case .rating:    return "Değerlendirme"
             case .status:    return "Okuma Durumu"
+            case .series:    return "Seri Sırası"
             }
         }
     }
@@ -78,14 +82,15 @@ final class LibraryViewModel {
     }
     
     var isFiltered: Bool {
-        selectedStatus != nil || sortOption != .dateAdded
+        selectedStatus != nil || showOnlyLoaned || sortOption != .dateAdded
     }
     
     func filteredBooks(_ books: [Book]) -> [Book] {
         let filtered = books.filter { book in
             let statusMatch = selectedStatus == nil || book.status == selectedStatus
             let searchMatch = book.matches(query: searchText)
-            return statusMatch && searchMatch
+            let loanMatch = !showOnlyLoaned || book.isLoaned
+            return statusMatch && searchMatch && loanMatch
         }
         switch sortOption {
         case .dateAdded:
@@ -96,6 +101,8 @@ final class LibraryViewModel {
             return filtered.sorted { ($0.rating ?? 0) > ($1.rating ?? 0) }
         case .status:
             return filtered.sorted { $0.status.sortPriority < $1.status.sortPriority }
+        case .series:
+            return filtered.sorted { SeriesOrder.areBooksOrderedBefore($0, $1) }
         }
     }
     
@@ -154,5 +161,32 @@ final class LibraryViewModel {
 
         return groups.map { (title: $0.key, books: $0.value) }
             .sorted { $0.title.localizedCompare($1.title) == .orderedAscending }
+    }
+
+    func groupedBySeries(_ books: [Book]) -> [(title: String, books: [Book])] {
+        let filtered = filteredBooks(books)
+        var seriesGroups = [String: [Book]]()
+        var nonSeriesBooks: [Book] = []
+
+        for book in filtered {
+            let trimmed = book.series?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if trimmed.isEmpty {
+                nonSeriesBooks.append(book)
+            } else {
+                seriesGroups[trimmed, default: []].append(book)
+            }
+        }
+
+        var result: [(title: String, books: [Book])] = seriesGroups.map { key, groupBooks in
+            let sortedBooks = groupBooks.sorted { SeriesOrder.areBooksOrderedBefore($0, $1) }
+            return (title: key, books: sortedBooks)
+        }.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+
+        if !nonSeriesBooks.isEmpty {
+            let sortedNonSeries = nonSeriesBooks.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+            result.append((title: "Serisiz", books: sortedNonSeries))
+        }
+
+        return result
     }
 }

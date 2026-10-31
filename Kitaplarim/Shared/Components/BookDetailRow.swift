@@ -9,11 +9,13 @@ struct BookDetailRow: View {
     let icon: String?
     let label: String
     let value: String
+    var hasNavigation: Bool = false
 
-    init(icon: String? = nil, label: String, value: String) {
+    init(icon: String? = nil, label: String, value: String, hasNavigation: Bool = false) {
         self.icon = icon
         self.label = label
         self.value = value
+        self.hasNavigation = hasNavigation
     }
 
     init(title: String, value: String) {
@@ -49,6 +51,12 @@ struct BookDetailRow: View {
                 .foregroundStyle(icon != nil ? AppColors.primaryText : .primary)
                 .multilineTextAlignment(.trailing)
                 .frame(maxWidth: icon != nil ? .infinity : nil, alignment: .trailing)
+
+            if hasNavigation {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(AppColors.textTertiary)
+            }
         }
         .padding(.horizontal, icon != nil ? AppSpacing.cardPadding : 0)
         .padding(.vertical, icon != nil ? 11 : 2)

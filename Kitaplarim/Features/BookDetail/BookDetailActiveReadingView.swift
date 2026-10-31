@@ -4,13 +4,18 @@
 //
 
 import SwiftUI
-
+import SwiftData
 struct BookDetailActiveReadingView: View {
     @Bindable var book: Book
     var onStartSession: (() -> Void)? = nil
     var onComplete: (() -> Void)? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Query private var dailyLogs: [DailyReadingLog]
+
+    private var paceEstimate: ReadingPaceEstimate? {
+        ReadingPaceEstimator.estimate(book: book, dailyLogs: dailyLogs)
+    }
 
     private var totalPages: Int? {
         guard let count = book.pageCount, count > 0 else { return nil }
@@ -56,7 +61,20 @@ struct BookDetailActiveReadingView: View {
             }
 
             // ─── Pace Line (if computed) ──────────────────────────────────
-            if let paceText = book.estimatedRemainingReadingTimeText {
+            if let paceEstimate {
+                HStack(spacing: 5) {
+                    Image(systemName: "calendar.badge.clock")
+                        .font(AppTypography.captionSmall)
+                        .foregroundStyle(AppColors.primary)
+                    Text(paceEstimate.readingCardText)
+                        .font(AppTypography.caption)
+                    Spacer()
+                }
+                .foregroundStyle(AppColors.textSecondary)
+                .padding(.top, -2)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(paceEstimate.readingCardText)
+            } else if let paceText = book.estimatedRemainingReadingTimeText {
                 HStack(spacing: 5) {
                     Image(systemName: "clock")
                         .font(AppTypography.captionSmall)

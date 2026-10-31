@@ -183,8 +183,8 @@ struct BookDetailHeaderView: View {
         if let date = book.publishedDate, !date.isEmpty {
             items.append(("calendar", "Yayın", String(date.prefix(4))))
         }
-        if let series = book.series, !series.isEmpty {
-            let seriesVal = [series, book.seriesNumber].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " #")
+        if let series = book.series?.trimmingCharacters(in: .whitespacesAndNewlines), !series.isEmpty {
+            let seriesVal = SeriesOrder.formatDisplay(series: series, seriesNumber: book.seriesNumber)
             items.append(("books.vertical.fill", "Seri", seriesVal))
         }
         if let translator = book.translators?.first, !translator.isEmpty {
