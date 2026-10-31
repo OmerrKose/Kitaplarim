@@ -20,21 +20,26 @@ Built with **MVVM** and modern Swift features (SwiftData `@Model`, `@Observable`
 
 ```
 Kitaplarim/
-├── Models/                     # SwiftData @Model entities (Book, ReadingSession, LibraryList)
-├── ViewModels/                 # Observable state handlers (ScannerViewModel, etc.)
-├── Views/
-│   ├── Library/                # Library view, ReadingSessionSheet, dashboard components
-│   ├── BookDetail/             # Modular book detail sections & status controls
-│   ├── Search/                 # Search, manual book entry, and barcode scanner
-│   ├── Lists/                  # Custom collections and list management
-│   ├── Analytics/              # Charts, goal progress, and statistics
-│   ├── Share/                  # Story and poster card sharing sheets
-│   └── Components/             # Reusable UI components & custom styling
-├── Services/
-│   ├── ReadingLiveActivityService.swift  # Live Activity lifecycle & state management
-│   ├── WidgetDataSyncService.swift       # Shared App Group payload & widget reload engine
-│   ├── BackendBookAPI.swift              # Dedicated catalog & sync REST client
-│   └── LibrarySyncService.swift          # Offline-first bi-directional sync engine
+├── App/                        # App entry point (KitaplarimApp, ContentView)
+├── Features/                   # Feature-driven UI and state handlers
+│   ├── Library/                # Library views, dashboard, and LibraryViewModel
+│   ├── BookDetail/             # Book detail sections, actions, and BookFormView
+│   ├── Search/                 # Search views, BookSearchService, and SearchViewModel
+│   ├── Scanner/                # Barcode/OCR scanners and ScannerViewModel
+│   ├── Lists/                  # Custom collections and ListsViewModel
+│   ├── Goals/                  # Reading goals, statistics, and DetailedAnalyticsSheet
+│   ├── ReadingSession/         # Reading timer, session engine, and Live Activity service
+│   └── Settings/               # Settings, theme picker, data purge, and sync controls
+├── Core/                       # Core infrastructure services
+│   ├── Networking/             # Dedicated catalog REST client (BackendBookAPI) & helpers
+│   ├── Sync/                   # Offline-first bi-directional sync & widget sync
+│   └── Persistence/            # iCloud backup and CSV import/export engines
+├── Shared/                     # Reusable cross-feature modules
+│   ├── Models/                 # SwiftData @Model entities and shared DTOs
+│   ├── Components/             # Reusable UI components & custom cards
+│   ├── Theme/                  # App theme colors and typography
+│   └── Helpers/                # Extensions, formatters, and utilities
+└── Resources/                  # Assets and localization strings
 KitaplarimWidgetExtension/
 ├── CurrentlyReadingWidget.swift          # Home Screen interactive widget
 ├── ReadingSessionLiveActivity.swift      # Dynamic Island & Lock Screen ActivityKit view
