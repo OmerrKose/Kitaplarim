@@ -248,10 +248,9 @@ struct ReadingSessionLiveActivity: Widget {
     ) -> some View {
         let coverImage: UIImage? = {
             guard let filename = context.attributes.coverFilename,
-                  let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.com.omerkose.Kitaplarim") else {
+                  let url = WidgetSharedKeys.coverFileURL(for: filename) else {
                 return nil
             }
-            let url = container.appendingPathComponent("WidgetCovers", isDirectory: true).appendingPathComponent(filename)
             return UIImage(contentsOfFile: url.path)
         }()
 

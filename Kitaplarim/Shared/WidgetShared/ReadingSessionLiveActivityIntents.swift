@@ -19,11 +19,11 @@ public struct LiveActivitySyncState: Codable, Sendable {
     public var didRequestEnd: Bool
     public var updatedAt: Date
 
-    public static let storageKey = "kitaplarim_live_activity_state"
-    public static let darwinNotificationName = "com.omerkose.Kitaplarim.liveActivityUpdated"
+    public static var storageKey: String { WidgetSharedKeys.liveActivityStateStorageKey }
+    public static var darwinNotificationName: String { WidgetSharedKeys.liveActivityUpdatedDarwinNotification }
 
     public static func save(_ state: LiveActivitySyncState) {
-        let defaults = UserDefaults(suiteName: "group.com.omerkose.Kitaplarim") ?? .standard
+        let defaults = WidgetSharedKeys.sharedUserDefaults
         if let data = try? JSONEncoder().encode(state) {
             defaults.set(data, forKey: storageKey)
             defaults.synchronize()
@@ -33,13 +33,13 @@ public struct LiveActivitySyncState: Codable, Sendable {
     }
 
     public static func load() -> LiveActivitySyncState? {
-        let defaults = UserDefaults(suiteName: "group.com.omerkose.Kitaplarim") ?? .standard
+        let defaults = WidgetSharedKeys.sharedUserDefaults
         guard let data = defaults.data(forKey: storageKey) else { return nil }
         return try? JSONDecoder().decode(LiveActivitySyncState.self, from: data)
     }
 
     public static func clear() {
-        let defaults = UserDefaults(suiteName: "group.com.omerkose.Kitaplarim") ?? .standard
+        let defaults = WidgetSharedKeys.sharedUserDefaults
         defaults.removeObject(forKey: storageKey)
     }
 }

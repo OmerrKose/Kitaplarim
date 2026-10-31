@@ -7,7 +7,7 @@
 
 import Foundation
 
-public struct UserBookSyncDto: Codable, Sendable {
+nonisolated public struct UserBookSyncDto: Codable, Sendable, Equatable {
     public let id: String
     public let title: String
     public let authors: [String]
@@ -51,7 +51,7 @@ public struct UserBookSyncDto: Codable, Sendable {
         self.isDeleted = isDeleted
     }
 
-    init(from book: Book, isDeleted: Bool = false) {
+    nonisolated init(from book: Book, isDeleted: Bool = false) {
         self.id = book.id.uuidString
         self.title = book.title
         self.authors = book.authors
@@ -67,7 +67,7 @@ public struct UserBookSyncDto: Codable, Sendable {
         self.isDeleted = isDeleted
     }
 
-    public static func tombstone(id: UUID, updatedAt: Date = Date()) -> UserBookSyncDto {
+    nonisolated public static func tombstone(id: UUID, updatedAt: Date = Date()) -> UserBookSyncDto {
         UserBookSyncDto(
             id: id.uuidString,
             title: "",
@@ -78,7 +78,7 @@ public struct UserBookSyncDto: Codable, Sendable {
     }
 }
 
-public struct SyncRequestPayload: Codable, Sendable {
+nonisolated public struct SyncRequestPayload: Codable, Sendable {
     public let deviceId: String
     public let since: Date?
     public let changes: [UserBookSyncDto]
@@ -90,7 +90,7 @@ public struct SyncRequestPayload: Codable, Sendable {
     }
 }
 
-public struct SyncResponsePayload: Codable, Sendable {
+nonisolated public struct SyncResponsePayload: Codable, Sendable {
     public let serverTime: Date
     public let processedCount: Int
     public let serverChanges: [UserBookSyncDto]

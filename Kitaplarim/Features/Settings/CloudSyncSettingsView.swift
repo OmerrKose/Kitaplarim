@@ -333,7 +333,7 @@ struct CloudSyncSettingsView: View {
         isCreatingBackup = true
         Task {
             do {
-                let backupURL = try CloudBackupService.shared.createBackup(books: books, lists: lists)
+                let backupURL = try await CloudBackupService.shared.createBackup(container: modelContext.container)
                 await MainActor.run {
                     self.isCreatingBackup = false
                     self.backupShareURL = backupURL
@@ -375,7 +375,7 @@ struct CloudSyncSettingsView: View {
         isRestoring = true
         Task {
             do {
-                let result = try CloudBackupService.shared.restoreBackup(from: url, modelContext: modelContext)
+                let result = try await CloudBackupService.shared.restoreBackup(from: url, container: modelContext.container)
                 await MainActor.run {
                     self.isRestoring = false
                     self.restoreResultAlertText = "\(result.booksAdded) yeni kitap ve \(result.listsAdded) liste kütüphanenize başarıyla eklendi."

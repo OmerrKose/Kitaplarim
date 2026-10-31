@@ -1,6 +1,6 @@
 //
 //  WidgetDataSyncService.swift
-//  KitaplarimWidgetExtension
+//  Kitaplarim
 //
 //  Created by Ömer Köse on 31.08.2026.
 //
@@ -11,39 +11,55 @@ import WidgetKit
 import ActivityKit
 #endif
 
-final class WidgetDataSyncService: @unchecked Sendable {
-    static let shared = WidgetDataSyncService()
+public final class WidgetDataSyncService: @unchecked Sendable {
+    public static let shared = WidgetDataSyncService()
 
-    static let appGroupIdentifier = "group.com.omerkose.Kitaplarim"
-    static let storageKey = "kitaplarim_widget_payload"
-    static let lastReadBookIdKey = "kitaplarim_last_read_book_id"
-    static let pendingWidgetPagesKey = "kitaplarim_pending_widget_pages"
-    static let darwinNotificationName = "com.omerkose.Kitaplarim.widgetPageUpdated"
+    public static var appGroupIdentifier: String { WidgetSharedKeys.appGroupIdentifier }
+    public static var storageKey: String { WidgetSharedKeys.payloadStorageKey }
+    public static var lastReadBookIdKey: String { WidgetSharedKeys.lastReadBookIdKey }
+    public static var pendingWidgetPagesKey: String { WidgetSharedKeys.pendingWidgetPagesKey }
+    public static var darwinNotificationName: String { WidgetSharedKeys.widgetPageUpdatedDarwinNotification }
+    public static var localNotificationName: Notification.Name { WidgetSharedKeys.widgetPageUpdatedNotification }
 
-    private var userDefaults: UserDefaults {
-        UserDefaults(suiteName: Self.appGroupIdentifier) ?? UserDefaults.standard
+    public static var sharedContainerURL: URL? { WidgetSharedKeys.sharedContainerURL }
+    public static var coversDirectoryURL: URL? { WidgetSharedKeys.coversDirectoryURL }
+
+    public var userDefaults: UserDefaults { WidgetSharedKeys.sharedUserDefaults }
+
+    public var debounceSyncTask: Task<Void, Never>?
+
+    public init() {}
+
+    public func markBookAsActiveRead(bookId: UUID) {
+        userDefaults.set(bookId.uuidString, forKey: WidgetSharedKeys.lastReadBookIdKey)
     }
 
-    private init() {}
+    public func clearPendingPage(for bookId: UUID) {
+        let defaults = userDefaults
+        if var pending = defaults.dictionary(forKey: WidgetSharedKeys.pendingWidgetPagesKey) as? [String: Int] {
+            pending.removeValue(forKey: bookId.uuidString)
+            defaults.set(pending, forKey: WidgetSharedKeys.pendingWidgetPagesKey)
+        }
+    }
 
     /// Saves payload to App Group UserDefaults and triggers widget reload
-    func savePayload(_ payload: WidgetSharedPayload) {
+    public func savePayload(_ payload: WidgetSharedPayload) {
         if let encoded = try? JSONEncoder().encode(payload) {
-            userDefaults.set(encoded, forKey: Self.storageKey)
+            userDefaults.set(encoded, forKey: WidgetSharedKeys.payloadStorageKey)
             userDefaults.synchronize()
             WidgetCenter.shared.reloadAllTimelines()
         }
     }
 
     /// Loads the stored payload (fallback to placeholder if nil)
-    func loadPayload() -> WidgetSharedPayload {
-        let defaults = UserDefaults(suiteName: Self.appGroupIdentifier) ?? UserDefaults.standard
-        guard let data = defaults.data(forKey: Self.storageKey),
+    public func loadPayload() -> WidgetSharedPayload {
+        let defaults = userDefaults
+        guard let data = defaults.data(forKey: WidgetSharedKeys.payloadStorageKey),
               let payload = try? JSONDecoder().decode(WidgetSharedPayload.self, from: data) else {
             return .placeholder
         }
 
-        let activeBookId = defaults.string(forKey: Self.lastReadBookIdKey)
+        let activeBookId = defaults.string(forKey: WidgetSharedKeys.lastReadBookIdKey)
         if let activeBookId, let index = payload.currentlyReading.firstIndex(where: { $0.id.uuidString == activeBookId }), index > 0 {
             var reordered = payload.currentlyReading
             let active = reordered.remove(at: index)
@@ -60,10 +76,10 @@ final class WidgetDataSyncService: @unchecked Sendable {
 
     /// Directly increments progress for interactive AppIntent
     @MainActor
-    func incrementPage(bookId: UUID, by delta: Int) {
-        let defaults = UserDefaults(suiteName: Self.appGroupIdentifier) ?? UserDefaults.standard
-        defaults.set(bookId.uuidString, forKey: Self.lastReadBookIdKey)
-        guard let data = defaults.data(forKey: Self.storageKey),
+    public func incrementPage(bookId: UUID, by delta: Int) {
+        let defaults = userDefaults
+        defaults.set(bookId.uuidString, forKey: WidgetSharedKeys.lastReadBookIdKey)
+        guard let data = defaults.data(forKey: WidgetSharedKeys.payloadStorageKey),
               let payload = try? JSONDecoder().decode(WidgetSharedPayload.self, from: data) else {
             return
         }
@@ -73,9 +89,9 @@ final class WidgetDataSyncService: @unchecked Sendable {
             let item = updatedReading[index]
             let newPage = min(max(item.currentPage + delta, 0), item.totalPages > 0 ? item.totalPages : Int.max)
 
-            var pending = (defaults.dictionary(forKey: Self.pendingWidgetPagesKey) as? [String: Int]) ?? [:]
+            var pending = (defaults.dictionary(forKey: WidgetSharedKeys.pendingWidgetPagesKey) as? [String: Int]) ?? [:]
             pending[bookId.uuidString] = newPage
-            defaults.set(pending, forKey: Self.pendingWidgetPagesKey)
+            defaults.set(pending, forKey: WidgetSharedKeys.pendingWidgetPagesKey)
 
             updatedReading[index] = CurrentlyReadingWidgetData(
                 id: item.id,
@@ -96,7 +112,7 @@ final class WidgetDataSyncService: @unchecked Sendable {
             )
 
             if let encoded = try? JSONEncoder().encode(newPayload) {
-                defaults.set(encoded, forKey: Self.storageKey)
+                defaults.set(encoded, forKey: WidgetSharedKeys.payloadStorageKey)
                 defaults.synchronize()
                 WidgetCenter.shared.reloadAllTimelines()
             }
@@ -123,7 +139,8 @@ final class WidgetDataSyncService: @unchecked Sendable {
             #endif
 
             let center = CFNotificationCenterGetDarwinNotifyCenter()
-            CFNotificationCenterPostNotification(center, CFNotificationName(Self.darwinNotificationName as CFString), nil, nil, true)
+            CFNotificationCenterPostNotification(center, CFNotificationName(WidgetSharedKeys.widgetPageUpdatedDarwinNotification as CFString), nil, nil, true)
+            NotificationCenter.default.post(name: WidgetSharedKeys.widgetPageUpdatedNotification, object: nil, userInfo: ["bookId": bookId, "newPage": newPage])
         }
     }
 }

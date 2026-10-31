@@ -16,7 +16,6 @@ struct BookDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(sort: \LibraryList.name) private var allLists: [LibraryList]
-    @Query private var allBooks: [Book]
 
     private enum ActiveSheet: Identifiable {
         case edit
@@ -510,12 +509,11 @@ struct BookDetailView: View {
     private func deleteBook() {
         HapticManager.notification(.warning)
         LibrarySyncService.shared.recordDeletion(bookId: book.id)
-        let remainingBooks = allBooks.filter { $0.id != book.id }
         modelContext.delete(book)
         try? modelContext.save()
-        WidgetDataSyncService.shared.syncImmediately(books: remainingBooks)
+        WidgetDataSyncService.shared.syncImmediately(context: modelContext)
         Task {
-            await LibrarySyncService.shared.sync(books: remainingBooks, context: modelContext)
+            await LibrarySyncService.shared.sync(context: modelContext)
         }
         dismiss()
     }

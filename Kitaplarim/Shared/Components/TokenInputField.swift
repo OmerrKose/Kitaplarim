@@ -13,14 +13,31 @@ struct TokenInputField: View {
     @Binding var tokens: [String]
     let suggestions: [String]
     var icon: String? = nil   // optional SF Symbol shown before the title
+    var maxSuggestions: Int = 10
 
     @State private var inputText = ""
+    @State private var filteredSuggestions: [String] = []
+    @State private var debounceTask: Task<Void, Never>? = nil
     @FocusState private var isFocused: Bool
 
-    var filteredSuggestions: [String] {
-        guard !inputText.isEmpty else { return [] }
-        let lowerInput = inputText.lowercased()
-        return suggestions.filter { $0.lowercased().contains(lowerInput) && !tokens.contains($0) }
+    private func updateFilteredSuggestions(for query: String) {
+        debounceTask?.cancel()
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            filteredSuggestions = []
+            return
+        }
+
+        debounceTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 150_000_000)
+            guard !Task.isCancelled else { return }
+            let lowerInput = trimmed.lowercased()
+            let tokenSet = Set(tokens)
+            let matched = suggestions.lazy
+                .filter { $0.lowercased().contains(lowerInput) && !tokenSet.contains($0) }
+                .prefix(maxSuggestions)
+            filteredSuggestions = Array(matched)
+        }
     }
 
     var body: some View {
@@ -56,6 +73,20 @@ struct TokenInputField: View {
                         if newValue.hasSuffix(",") {
                             let clean = String(newValue.dropLast())
                             addToken(clean)
+                            updateFilteredSuggestions(for: "")
+                            return
+                        }
+                        updateFilteredSuggestions(for: newValue)
+                    }
+                    .onChange(of: tokens) { _, _ in
+                        updateFilteredSuggestions(for: inputText)
+                    }
+                    .onChange(of: suggestions) { _, _ in
+                        updateFilteredSuggestions(for: inputText)
+                    }
+                    .onChange(of: isFocused) { _, focused in
+                        if focused {
+                            updateFilteredSuggestions(for: inputText)
                         }
                     }
 
@@ -121,6 +152,7 @@ struct TokenInputField: View {
             }
         }
         inputText = ""
+        filteredSuggestions = []
     }
 
     private func removeToken(_ token: String) {

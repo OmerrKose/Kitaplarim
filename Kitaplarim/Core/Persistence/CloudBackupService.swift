@@ -10,14 +10,14 @@ import CloudKit
 import SwiftData
 
 // MARK: - Portable Backup Model
-struct KitaplarimBackupData: Codable {
+nonisolated struct KitaplarimBackupData: Codable, Sendable {
     let version: String
     let backupDate: Date
     let deviceName: String
     let books: [BookBackupItem]
     let lists: [ListBackupItem]
 
-    struct BookBackupItem: Codable {
+    struct BookBackupItem: Codable, Sendable {
         let id: UUID
         let title: String
         let authors: [String]
@@ -51,7 +51,7 @@ struct KitaplarimBackupData: Codable {
         let coverImageBase64: String?
     }
 
-    struct QuoteBackupItem: Codable {
+    struct QuoteBackupItem: Codable, Sendable {
         let id: UUID
         let text: String
         let pageNumber: Int?
@@ -59,7 +59,7 @@ struct KitaplarimBackupData: Codable {
         let note: String?
     }
 
-    struct SessionBackupItem: Codable {
+    struct SessionBackupItem: Codable, Sendable {
         let id: UUID
         let date: Date
         let durationSeconds: Double
@@ -68,7 +68,7 @@ struct KitaplarimBackupData: Codable {
         let notes: String?
     }
 
-    struct ListBackupItem: Codable {
+    struct ListBackupItem: Codable, Sendable {
         let id: UUID
         let name: String
         let symbolName: String
@@ -127,6 +127,16 @@ final class CloudBackupService {
     }
 
     // MARK: - Create Backup
+    // MARK: - Create Backup (Background via @ModelActor)
+    func createBackup(container: ModelContainer? = nil) async throws -> URL {
+        let targetContainer = container ?? AppModelContainer.shared
+        let store = LibraryBackgroundStore(modelContainer: targetContainer)
+        return try await store.createBackup(
+            localFolderURL: localBackupFolderURL,
+            iCloudFolderURL: iCloudDriveFolderURL
+        )
+    }
+
     func createBackup(books: [Book], lists: [LibraryList]) throws -> URL {
         let bookItems: [KitaplarimBackupData.BookBackupItem] = books.map { book in
             let quoteItems: [KitaplarimBackupData.QuoteBackupItem]? = book.quotes?.map { q in
@@ -231,6 +241,20 @@ final class CloudBackupService {
     }
 
     // MARK: - Restore Backup
+    // MARK: - Restore Backup (Background via @ModelActor)
+    func restoreBackup(from fileURL: URL, container: ModelContainer? = nil) async throws -> (booksAdded: Int, listsAdded: Int) {
+        let hasAccess = fileURL.startAccessingSecurityScopedResource()
+        defer {
+            if hasAccess {
+                fileURL.stopAccessingSecurityScopedResource()
+            }
+        }
+        let data = try Data(contentsOf: fileURL)
+        let targetContainer = container ?? AppModelContainer.shared
+        let store = LibraryBackgroundStore(modelContainer: targetContainer)
+        return try await store.restoreBackup(from: data)
+    }
+
     func restoreBackup(from fileURL: URL, modelContext: ModelContext) throws -> (booksAdded: Int, listsAdded: Int) {
         guard fileURL.startAccessingSecurityScopedResource() else {
             // Might not be security scoped if local

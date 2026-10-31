@@ -20,8 +20,7 @@ public struct CurrentlyReadingWidgetData: Codable, Identifiable, Sendable {
 
     public var coverFileURL: URL? {
         guard let coverFilename else { return nil }
-        guard let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.com.omerkose.Kitaplarim") else { return nil }
-        return container.appendingPathComponent("WidgetCovers", isDirectory: true).appendingPathComponent(coverFilename)
+        return WidgetSharedKeys.coverFileURL(for: coverFilename)
     }
 
     public var progress: Double {

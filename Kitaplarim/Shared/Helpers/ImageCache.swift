@@ -76,9 +76,7 @@ actor ImageCache {
                     return image
                 }
             } catch {
-                #if DEBUG
-                print("[ImageCache] Download failed for \(url): \(error)")
-                #endif
+                AppLog.network.error("Download failed for \(url.absoluteString, privacy: .public): \(error.localizedDescription, privacy: .public)")
             }
             return nil
         }

@@ -7,50 +7,86 @@
 
 import Foundation
 
-struct BackendBookAPI: Sendable {
+public struct BackendBookAPI: Sendable {
     private let baseURL: URL
     private let session: URLSession
 
-    nonisolated static var defaultBaseURL: URL {
-        // 1. User override (Settings → Backend Host)
-        if let customHost = UserDefaults.standard.string(forKey: "backend_host"), !customHost.isEmpty {
-            return sanitizeBaseURL(from: customHost)
-        }
-        // 2. Info.plist / xcconfig value (set BACKEND_HOST in build settings per scheme)
-        if let plistHost = Bundle.main.object(forInfoDictionaryKey: "BACKEND_HOST") as? String, !plistHost.isEmpty {
-            return URL(string: "http://\(plistHost):5050/api/v1/books")!
-        }
-        // 3. Dedicated MacBook Air server (simulator and device alike)
-        return URL(string: "http://192.168.1.200:5050/api/v1/books")!
-    }
+    nonisolated public static let sharedSession: URLSession = {
+        let config = URLSessionConfiguration.default
+        config.timeoutIntervalForRequest = 15
+        config.timeoutIntervalForResource = 30
+        return URLSession(configuration: config)
+    }()
 
-    nonisolated private static func sanitizeBaseURL(from input: String) -> URL {
+    nonisolated private static var serverHostAndPort: (scheme: String, hostPort: String) {
+        let input: String
+        if let customHost = UserDefaults.standard.string(forKey: "backend_host"), !customHost.isEmpty {
+            input = customHost
+        } else if let plistHost = Bundle.main.object(forInfoDictionaryKey: "BACKEND_HOST") as? String, !plistHost.isEmpty {
+            input = plistHost
+        } else {
+            input = "192.168.1.200"
+        }
         var cleaned = input.trimmingCharacters(in: .whitespacesAndNewlines)
         var scheme = "http"
         if cleaned.hasPrefix("https://") {
             scheme = "https"
             cleaned = String(cleaned.dropFirst(8))
         } else if cleaned.hasPrefix("http://") {
+            scheme = "http"
             cleaned = String(cleaned.dropFirst(7))
         }
-        // Strip trailing slashes or subpaths
         cleaned = cleaned.components(separatedBy: "/").first ?? cleaned
-        // Strip port if already provided by user, otherwise append 5050
         let hostPort: String
         if cleaned.contains(":") {
             hostPort = cleaned
         } else {
             hostPort = "\(cleaned):5050"
         }
-        return URL(string: "\(scheme)://\(hostPort)/api/v1/books") ?? URL(string: "http://192.168.1.200:5050/api/v1/books")!
+        return (scheme, hostPort)
     }
 
-    nonisolated init(
+    nonisolated public static var serverRootURL: URL {
+        let (scheme, hostPort) = serverHostAndPort
+        return URL(string: "\(scheme)://\(hostPort)")!
+    }
+
+    nonisolated public static var apiBaseURL: URL {
+        serverRootURL.appendingPathComponent("api").appendingPathComponent("v1")
+    }
+
+    nonisolated public static var healthURL: URL {
+        serverRootURL.appendingPathComponent("health")
+    }
+
+    nonisolated public static var syncURL: URL {
+        apiBaseURL.appendingPathComponent("sync")
+    }
+
+    nonisolated public static var genresNormalizeURL: URL {
+        apiBaseURL.appendingPathComponent("genres").appendingPathComponent("normalize")
+    }
+
+    nonisolated public static var defaultBaseURL: URL {
+        apiBaseURL.appendingPathComponent("books")
+    }
+
+    nonisolated public init(
         baseURL: URL = BackendBookAPI.defaultBaseURL,
-        session: URLSession = URLSession.shared
+        session: URLSession = BackendBookAPI.sharedSession
     ) {
         self.baseURL = baseURL
         self.session = session
+    }
+
+    /// Actively checks whether the backend /health endpoint returns HTTP 200..299
+    public func checkHealth(timeout: TimeInterval = 3.0) async throws -> Bool {
+        var request = URLRequest(url: Self.healthURL)
+        request.httpMethod = "GET"
+        request.timeoutInterval = timeout
+        let (_, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse else { return false }
+        return (200...299).contains(http.statusCode)
     }
 
     /// Searches your local PostgreSQL database catalog with trigram fuzzy matching.
@@ -66,9 +102,7 @@ struct BackendBookAPI: Sendable {
         ]
         guard let url = components.url else { throw APIError.invalidURL }
 
-        #if DEBUG
-        print("🌐 [BackendBookAPI] Requesting: \(url.absoluteString)")
-        #endif
+        AppLog.network.debug("Requesting: \(url.absoluteString, privacy: .public)")
 
         let (data, response) = try await session.data(from: url)
         guard let httpResponse = response as? HTTPURLResponse else {
@@ -76,16 +110,12 @@ struct BackendBookAPI: Sendable {
         }
 
         guard httpResponse.statusCode == 200 else {
-            #if DEBUG
-            print("⚠️ [BackendBookAPI] HTTP Error: \(httpResponse.statusCode) for \(url)")
-            #endif
+            AppLog.network.error("HTTP Error: \(httpResponse.statusCode, privacy: .public) for \(url.absoluteString, privacy: .public)")
             throw APIError.httpError(httpResponse.statusCode)
         }
 
         let items = try JSONDecoder().decode([BookItem].self, from: data)
-        #if DEBUG
-        print("✅ [BackendBookAPI] Received \(items.count) books from backend")
-        #endif
+        AppLog.network.debug("Received \(items.count, privacy: .public) books from backend")
         return items
     }
 
@@ -97,9 +127,7 @@ struct BackendBookAPI: Sendable {
 
         let url = baseURL.appendingPathComponent("isbn").appendingPathComponent(cleanIsbn)
 
-        #if DEBUG
-        print("🌐 [BackendBookAPI] Looking up ISBN: \(url.absoluteString)")
-        #endif
+        AppLog.network.debug("Looking up ISBN: \(url.absoluteString, privacy: .public)")
 
         let (data, response) = try await session.data(from: url)
         guard let httpResponse = response as? HTTPURLResponse else {
@@ -107,23 +135,17 @@ struct BackendBookAPI: Sendable {
         }
 
         if httpResponse.statusCode == 404 {
-            #if DEBUG
-            print("ℹ️ [BackendBookAPI] ISBN \(cleanIsbn) not found (404)")
-            #endif
+            AppLog.network.info("ISBN \(cleanIsbn, privacy: .public) not found (404)")
             return nil
         }
 
         guard httpResponse.statusCode == 200 else {
-            #if DEBUG
-            print("⚠️ [BackendBookAPI] HTTP Error: \(httpResponse.statusCode) for ISBN \(cleanIsbn)")
-            #endif
+            AppLog.network.error("HTTP Error: \(httpResponse.statusCode, privacy: .public) for ISBN \(cleanIsbn, privacy: .public)")
             throw APIError.httpError(httpResponse.statusCode)
         }
 
         let item = try JSONDecoder().decode(BookItem.self, from: data)
-        #if DEBUG
-        print("✅ [BackendBookAPI] Found book for ISBN \(cleanIsbn): \(item.title)")
-        #endif
+        AppLog.network.debug("Found book for ISBN \(cleanIsbn, privacy: .public): \(item.title)")
         return item
     }
 
@@ -132,9 +154,7 @@ struct BackendBookAPI: Sendable {
     func normalizeGenres(_ genres: [String]) async throws -> [String: String?] {
         guard !genres.isEmpty else { return [:] }
 
-        var apiBase = baseURL
-        apiBase.deleteLastPathComponent() // removes /books -> /api/v1
-        let url = apiBase.appendingPathComponent("genres").appendingPathComponent("normalize")
+        let url = Self.genresNormalizeURL
 
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
@@ -144,9 +164,7 @@ struct BackendBookAPI: Sendable {
         let bodyPayload = ["genres": genres]
         request.httpBody = try JSONSerialization.data(withJSONObject: bodyPayload)
 
-        #if DEBUG
-        print("🌐 [BackendBookAPI] Normalizing \(genres.count) genres via \(url.absoluteString)")
-        #endif
+        AppLog.network.debug("Normalizing \(genres.count, privacy: .public) genres via \(url.absoluteString, privacy: .public)")
 
         let (data, response) = try await session.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse else {
@@ -154,16 +172,12 @@ struct BackendBookAPI: Sendable {
         }
 
         guard httpResponse.statusCode == 200 else {
-            #if DEBUG
-            print("⚠️ [BackendBookAPI] HTTP Error: \(httpResponse.statusCode) for normalize")
-            #endif
+            AppLog.network.error("HTTP Error: \(httpResponse.statusCode, privacy: .public) for normalize")
             throw APIError.httpError(httpResponse.statusCode)
         }
 
         let result = try JSONDecoder().decode([String: String?].self, from: data)
-        #if DEBUG
-        print("✅ [BackendBookAPI] Successfully normalized \(result.count) genres")
-        #endif
+        AppLog.network.debug("Successfully normalized \(result.count, privacy: .public) genres")
         return result
     }
 }

@@ -70,9 +70,7 @@ actor BookSearchService: BookSearchServiceProtocol {
                     throw CancellationError()
                 }
                 await backendCircuit.recordFailure()
-                #if DEBUG
-                print("⚠️ [BookSearchService] Backend query failed for '\(query)' (offset: \(offset)): \(error)")
-                #endif
+                AppLog.network.error("Backend query failed for '\(query)' (offset: \(offset, privacy: .public)): \(error.localizedDescription, privacy: .public)")
                 throw AppError.from(error)
             }
         }
@@ -90,9 +88,7 @@ actor BookSearchService: BookSearchServiceProtocol {
                     throw CancellationError()
                 }
                 await backendCircuit.recordFailure()
-                #if DEBUG
-                print("⚠️ [BookSearchService] Backend ISBN lookup failed for '\(isbn)': \(error)")
-                #endif
+                AppLog.network.error("Backend ISBN lookup failed for '\(isbn, privacy: .public)': \(error.localizedDescription, privacy: .public)")
                 throw AppError.from(error)
             }
         }

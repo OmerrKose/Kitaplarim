@@ -14,8 +14,8 @@ struct ScannedBooksView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
-    /// Query existing books for duplicate detection
-    @Query private var existingBooks: [Book]
+    /// Set of item IDs detected as existing duplicates in the library
+    @State private var duplicateItemIDs: Set<String> = []
 
     /// The scanner ViewModel containing the list of scanned books
     let viewModel: ScannerViewModel
@@ -144,6 +144,12 @@ struct ScannedBooksView: View {
             }
             .logViewAppearance("ScannedBooksView")
         }
+        .onAppear {
+            updateDuplicates()
+        }
+        .onChange(of: viewModel.scannedBooks.map(\.id)) { _, _ in
+            updateDuplicates()
+        }
     }
 
     // MARK: - Helpers
@@ -152,10 +158,45 @@ struct ScannedBooksView: View {
         viewModel.scannedBooks.isEmpty
     }
 
-    /// Returns true if a book with the same ISBN already exists in the library
+    /// Returns true if a book is already known to exist in the library
     private func isDuplicate(_ item: BookItem) -> Bool {
-        guard let isbn = item.isbn13 else { return false }
-        return existingBooks.contains { $0.isbn == isbn }
+        duplicateItemIDs.contains(item.id)
+    }
+
+    private func updateDuplicates() {
+        var duplicates = Set<String>()
+        for item in viewModel.scannedBooks {
+            if checkIsDuplicate(item) {
+                duplicates.insert(item.id)
+            }
+        }
+        duplicateItemIDs = duplicates
+    }
+
+    private func checkIsDuplicate(_ item: BookItem) -> Bool {
+        if let rawIsbn = item.isbn13?.trimmingCharacters(in: .whitespacesAndNewlines), !rawIsbn.isEmpty {
+            var descriptor = FetchDescriptor<Book>(
+                predicate: #Predicate<Book> { book in
+                    book.isbn == rawIsbn
+                }
+            )
+            descriptor.fetchLimit = 1
+            if let matches = try? modelContext.fetch(descriptor), !matches.isEmpty {
+                return true
+            }
+        }
+        let targetTitle = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !targetTitle.isEmpty else { return false }
+        var descriptor = FetchDescriptor<Book>(
+            predicate: #Predicate<Book> { book in
+                book.title == targetTitle
+            }
+        )
+        descriptor.fetchLimit = 1
+        if let matches = try? modelContext.fetch(descriptor), !matches.isEmpty {
+            return true
+        }
+        return false
     }
 
     /// Adds a book, checking for duplicates first (shows alert if found)

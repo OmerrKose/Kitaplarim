@@ -38,9 +38,6 @@ struct BookFormView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
-    // MARK: - Suggestions source
-
-    @Query private var allBooks: [Book]
 
     // MARK: - Photo picker
 
@@ -79,12 +76,50 @@ struct BookFormView: View {
 
     // MARK: - Suggestion lists
 
-    private var allAuthors:     [String] { Array(Set(allBooks.flatMap { $0.authors })).sorted() }
-    private var allTranslators: [String] { Array(Set(allBooks.compactMap { $0.translators }.flatMap { $0 })).sorted() }
-    private var allCategories:  [String] { Array(Set(allBooks.compactMap { $0.categories }.flatMap { $0 } + allBooks.compactMap { $0.genre })).sorted() }
-    private var allTags:        [String] { Array(Set(allBooks.compactMap { $0.tags }.flatMap { $0 })).sorted() }
-    private var allPublishers:  [String] { Array(Set(allBooks.compactMap { $0.publisher })).sorted() }
-    private var allLanguages:   [String] { Array(Set(allBooks.compactMap { $0.languages }.flatMap { $0 })).sorted() }
+    @State private var allAuthors:     [String] = []
+    @State private var allTranslators: [String] = []
+    @State private var allCategories:  [String] = []
+    @State private var allTags:        [String] = []
+    @State private var allPublishers:  [String] = []
+    @State private var allLanguages:   [String] = []
+
+    private func loadSuggestions() async {
+        var descriptor = FetchDescriptor<Book>()
+        descriptor.propertiesToFetch = [
+            \.authors,
+            \.translators,
+            \.categories,
+            \.genre,
+            \.tags,
+            \.publisher,
+            \.languages
+        ]
+        guard let books = try? modelContext.fetch(descriptor) else { return }
+
+        var authorsSet = Set<String>()
+        var translatorsSet = Set<String>()
+        var categoriesSet = Set<String>()
+        var tagsSet = Set<String>()
+        var publishersSet = Set<String>()
+        var languagesSet = Set<String>()
+
+        for book in books {
+            authorsSet.formUnion(book.authors)
+            if let translators = book.translators { translatorsSet.formUnion(translators) }
+            if let cats = book.categories { categoriesSet.formUnion(cats) }
+            if let genre = book.genre, !genre.isEmpty { categoriesSet.insert(genre) }
+            if let tags = book.tags { tagsSet.formUnion(tags) }
+            if let pub = book.publisher, !pub.isEmpty { publishersSet.insert(pub) }
+            if let langs = book.languages { languagesSet.formUnion(langs) }
+        }
+
+        allAuthors = authorsSet.sorted()
+        allTranslators = translatorsSet.sorted()
+        allCategories = categoriesSet.sorted()
+        allTags = tagsSet.sorted()
+        allPublishers = publishersSet.sorted()
+        allLanguages = languagesSet.sorted()
+    }
 
     // MARK: - Nav title
 
@@ -131,6 +166,9 @@ struct BookFormView: View {
                 }
             }
             .logViewAppearance("BookFormView")
+            .task {
+                await loadSuggestions()
+            }
         }
     }
 

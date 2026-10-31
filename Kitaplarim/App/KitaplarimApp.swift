@@ -23,32 +23,7 @@ struct KitaplarimApp: App {
     init() {
         ThemeManager.configureNavigationBarAppearance()
     }
-    var sharedModelContainer: ModelContainer = {
-        // Ensure Application Support directory exists before CoreData/SwiftData initialization to eliminate stat errno 2 warnings
-        let fileManager = FileManager.default
-        if let appSupportURL = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
-            if !fileManager.fileExists(atPath: appSupportURL.path) {
-                try? fileManager.createDirectory(at: appSupportURL, withIntermediateDirectories: true, attributes: nil)
-            }
-        }
-
-        let schema = Schema([
-            Book.self,
-            LibraryList.self,
-            ReadingSession.self,
-        ])
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
-
-        do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
-        } catch {
-            let inMemoryConfig = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
-            if let fallback = try? ModelContainer(for: schema, configurations: [inMemoryConfig]) {
-                return fallback
-            }
-            fatalError("Could not create ModelContainer: \(error)")
-        }
-    }()
+    var sharedModelContainer: ModelContainer = AppModelContainer.shared
 
     var body: some Scene {
         WindowGroup {

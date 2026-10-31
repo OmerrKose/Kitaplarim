@@ -9,7 +9,7 @@ import SwiftUI
 
 extension ReadingStatus {
     /// SF Symbol adı
-    var icon: String {
+    nonisolated var icon: String {
         switch self {
         case .wantToRead:   return "bookmark.fill"
         case .reading:      return "book.fill"
@@ -34,7 +34,7 @@ extension ReadingStatus {
     }
 
     /// Yerelleştirilmiş başlık metni (String)
-    var localizedTitle: String {
+    nonisolated var localizedTitle: String {
         switch self {
         case .wantToRead:   return String(localized: "Want to Read")
         case .reading:      return String(localized: "Reading")
@@ -44,7 +44,7 @@ extension ReadingStatus {
     }
 
     /// Sıralama önceliği (Şu An Okunan -> Okunacak -> Okundu -> Yarım Bırakıldı)
-    var sortPriority: Int {
+    nonisolated var sortPriority: Int {
         switch self {
         case .reading:      return 0
         case .wantToRead:   return 1

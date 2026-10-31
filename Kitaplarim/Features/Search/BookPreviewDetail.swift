@@ -13,16 +13,41 @@ struct BookPreviewDetail: View {
     let onAdd: (ReadingStatus) -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
-    @Query private var allBooks: [Book]
-
+    @State private var existingBook: Book? = nil
     @State private var selectedStatus: ReadingStatus = .wantToRead
 
-    private var existingBook: Book? {
-        if let isbn = item.isbn13, !isbn.isEmpty {
-            if let match = allBooks.first(where: { $0.isbn == isbn }) { return match }
+    private func checkExistingBook() {
+        if let rawIsbn = item.isbn13?.trimmingCharacters(in: .whitespacesAndNewlines), !rawIsbn.isEmpty {
+            var descriptor = FetchDescriptor<Book>(
+                predicate: #Predicate<Book> { book in
+                    book.isbn == rawIsbn
+                }
+            )
+            descriptor.fetchLimit = 1
+            if let match = try? modelContext.fetch(descriptor).first {
+                existingBook = match
+                return
+            }
         }
-        let normalized = item.title.lowercased().trimmingCharacters(in: .whitespaces)
-        return allBooks.first { $0.title.lowercased().trimmingCharacters(in: .whitespaces) == normalized }
+
+        let targetTitle = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !targetTitle.isEmpty else {
+            existingBook = nil
+            return
+        }
+
+        var descriptor = FetchDescriptor<Book>(
+            predicate: #Predicate<Book> { book in
+                book.title == targetTitle
+            }
+        )
+        descriptor.fetchLimit = 1
+        if let match = try? modelContext.fetch(descriptor).first {
+            existingBook = match
+            return
+        }
+
+        existingBook = nil
     }
 
     var body: some View {
@@ -101,6 +126,7 @@ struct BookPreviewDetail: View {
                         ForEach(ReadingStatus.allCases) { status in
                             Button {
                                 onAdd(status)
+                                checkExistingBook()
                                 dismiss()
                             } label: {
                                 Label(status.localizedKey, systemImage: status.icon)
@@ -193,6 +219,12 @@ struct BookPreviewDetail: View {
         .navigationBarTitleDisplayMode(.inline)
         .background(AppColors.groupedBackground)
         .logViewAppearance("BookPreviewDetail")
+        .onAppear {
+            checkExistingBook()
+        }
+        .onChange(of: item.id) { _, _ in
+            checkExistingBook()
+        }
     }
 
 }

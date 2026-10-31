@@ -30,9 +30,7 @@ final class ReadingLiveActivityService {
         LiveActivitySyncState.clear()
         let authInfo = ActivityAuthorizationInfo()
         guard authInfo.areActivitiesEnabled else {
-            #if DEBUG
-            print("[ReadingLiveActivityService] Live Activities disabled by user in Settings")
-            #endif
+            AppLog.widget.info("Live Activities disabled by user in Settings")
             return
         }
 
@@ -79,9 +77,7 @@ final class ReadingLiveActivityService {
             )
             self.currentActivity = activity
         } catch {
-            #if DEBUG
-            print("[ReadingLiveActivityService] Failed to start Live Activity: \(error)")
-            #endif
+            AppLog.widget.error("Failed to start Live Activity: \(error.localizedDescription, privacy: .public)")
         }
     }
 

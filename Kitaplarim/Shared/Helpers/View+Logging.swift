@@ -11,9 +11,7 @@ extension View {
     /// Logs view appearance to console for easy debugging
     func logViewAppearance(_ viewName: String) -> some View {
         self.onAppear {
-            #if DEBUG
-            print("📱 [View Appeared] \(viewName).swift")
-            #endif
+            AppLog.ui.debug("View appeared: \(viewName, privacy: .public)")
         }
     }
 }

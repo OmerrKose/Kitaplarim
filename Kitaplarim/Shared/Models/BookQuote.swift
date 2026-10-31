@@ -7,14 +7,14 @@
 
 import Foundation
 
-struct BookQuote: Codable, Identifiable, Hashable {
+nonisolated struct BookQuote: Codable, Identifiable, Hashable, Sendable {
     var id: UUID
     var text: String
     var pageNumber: Int?
     var dateAdded: Date
     var note: String?
 
-    init(
+    nonisolated init(
         id: UUID = UUID(),
         text: String,
         pageNumber: Int? = nil,

@@ -37,9 +37,7 @@ final class BookGenreMigrationService {
         // Check if server is reachable first. Retry on next launch if unreachable.
         let issue = await LibrarySyncService.shared.checkConnectivityAndServer()
         guard issue == nil else {
-            #if DEBUG
-            print("ℹ️ [BookGenreMigrationService] Server unreachable (\(String(describing: issue))). Will retry on next launch.")
-            #endif
+            AppLog.sync.info("Server unreachable (\(String(describing: issue), privacy: .public)). Will retry on next launch.")
             return
         }
 
@@ -59,17 +57,13 @@ final class BookGenreMigrationService {
         }
 
         guard !distinctRawGenres.isEmpty else {
-            #if DEBUG
-            print("ℹ️ [BookGenreMigrationService] No local genres found. Marking migration complete.")
-            #endif
+            AppLog.sync.info("No local genres found. Marking migration complete.")
             UserDefaults.standard.set(true, forKey: Self.migrationKey)
             return
         }
 
         do {
-            #if DEBUG
-            print("🚀 [BookGenreMigrationService] Normalizing \(distinctRawGenres.count) unique genres via backend...")
-            #endif
+            AppLog.sync.debug("Normalizing \(distinctRawGenres.count, privacy: .public) unique genres via backend...")
 
             let api = BackendBookAPI()
             let normalizedMap = try await api.normalizeGenres(Array(distinctRawGenres))
@@ -113,19 +107,13 @@ final class BookGenreMigrationService {
 
             if mutatedCount > 0 {
                 try context.save()
-                #if DEBUG
-                print("💾 [BookGenreMigrationService] Saved \(mutatedCount) migrated books in SwiftData.")
-                #endif
+                AppLog.persistence.debug("Saved \(mutatedCount, privacy: .public) migrated books in SwiftData.")
             }
 
             UserDefaults.standard.set(true, forKey: Self.migrationKey)
-            #if DEBUG
-            print("✅ [BookGenreMigrationService] Genre migration completed successfully.")
-            #endif
+            AppLog.sync.info("Genre migration completed successfully.")
         } catch {
-            #if DEBUG
-            print("⚠️ [BookGenreMigrationService] Migration failed: \(error.localizedDescription). Will retry on next launch.")
-            #endif
+            AppLog.sync.error("Migration failed: \(error.localizedDescription, privacy: .public). Will retry on next launch.")
         }
     }
 }

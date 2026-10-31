@@ -38,9 +38,7 @@ final class BookTitleRefreshService {
         // Check if server is reachable first. Retry on next launch if unreachable.
         let issue = await LibrarySyncService.shared.checkConnectivityAndServer()
         guard issue == nil else {
-            #if DEBUG
-            print("ℹ️ [BookTitleRefreshService] Server unreachable (\(String(describing: issue))). Will retry on next launch.")
-            #endif
+            AppLog.sync.info("Server unreachable (\(String(describing: issue), privacy: .public)). Will retry on next launch.")
             return
         }
 
@@ -55,16 +53,12 @@ final class BookTitleRefreshService {
         }
 
         guard !candidates.isEmpty else {
-            #if DEBUG
-            print("ℹ️ [BookTitleRefreshService] No candidate books with ASCII title and ISBN found. Marking refresh complete.")
-            #endif
+            AppLog.sync.info("No candidate books with ASCII title and ISBN found. Marking refresh complete.")
             UserDefaults.standard.set(true, forKey: Self.refreshKey)
             return
         }
 
-        #if DEBUG
-        print("🚀 [BookTitleRefreshService] Checking \(candidates.count) ASCII candidate books against catalog...")
-        #endif
+        AppLog.sync.debug("Checking \(candidates.count, privacy: .public) ASCII candidate books against catalog...")
 
         let api = BackendBookAPI()
         var mutatedCount = 0
@@ -85,9 +79,7 @@ final class BookTitleRefreshService {
                         // Replace ONLY if the Turkish-folded forms match
                         // (ensures user-edited titles are never overwritten)
                         if Self.foldTurkish(remoteTitle) == Self.foldTurkish(localTitle) {
-                            #if DEBUG
-                            print("📖 [BookTitleRefreshService] Updating title: '\(localTitle)' → '\(remoteTitle)'")
-                            #endif
+                            AppLog.sync.debug("Updating title: '\(localTitle)' → '\(remoteTitle)'")
                             // Do not touch updatedAt to avoid sync timestamp conflicts
                             book.title = remoteTitle
                             mutatedCount += 1
@@ -95,9 +87,7 @@ final class BookTitleRefreshService {
                     }
                 }
             } catch {
-                #if DEBUG
-                print("⚠️ [BookTitleRefreshService] Failed to lookup ISBN \(cleanIsbn): \(error.localizedDescription)")
-                #endif
+                AppLog.sync.error("Failed to lookup ISBN \(cleanIsbn, privacy: .public): \(error.localizedDescription, privacy: .public)")
                 hasError = true
             }
 
@@ -108,13 +98,9 @@ final class BookTitleRefreshService {
         if mutatedCount > 0 {
             do {
                 try context.save()
-                #if DEBUG
-                print("💾 [BookTitleRefreshService] Saved \(mutatedCount) refreshed book titles in SwiftData.")
-                #endif
+                AppLog.persistence.debug("Saved \(mutatedCount, privacy: .public) refreshed book titles in SwiftData.")
             } catch {
-                #if DEBUG
-                print("⚠️ [BookTitleRefreshService] Failed to save context: \(error.localizedDescription)")
-                #endif
+                AppLog.persistence.error("Failed to save context: \(error.localizedDescription, privacy: .public)")
                 hasError = true
             }
         }
@@ -122,13 +108,9 @@ final class BookTitleRefreshService {
         // Only mark migration complete if no requests failed, so failure triggers retry on next launch
         if !hasError {
             UserDefaults.standard.set(true, forKey: Self.refreshKey)
-            #if DEBUG
-            print("✅ [BookTitleRefreshService] Title refresh completed successfully.")
-            #endif
+            AppLog.sync.info("Title refresh completed successfully.")
         } else {
-            #if DEBUG
-            print("⚠️ [BookTitleRefreshService] One or more requests failed. Will retry on next launch.")
-            #endif
+            AppLog.sync.error("One or more requests failed. Will retry on next launch.")
         }
     }
 

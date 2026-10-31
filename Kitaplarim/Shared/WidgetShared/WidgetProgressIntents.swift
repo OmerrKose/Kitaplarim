@@ -1,5 +1,5 @@
 //
-//  BookAppIntents.swift
+//  WidgetProgressIntents.swift
 //  Kitaplarim
 //
 //  Created by Ömer Köse on 31.08.2026.
@@ -28,9 +28,10 @@ public struct IncrementReadingProgressIntent: AppIntent {
         self.pageDelta = delta
     }
 
+    @MainActor
     public func perform() async throws -> some IntentResult {
         if let uuid = UUID(uuidString: bookIdString) {
-            await WidgetDataSyncService.shared.incrementPage(bookId: uuid, by: pageDelta)
+            WidgetDataSyncService.shared.incrementPage(bookId: uuid, by: pageDelta)
         }
         return .result()
     }

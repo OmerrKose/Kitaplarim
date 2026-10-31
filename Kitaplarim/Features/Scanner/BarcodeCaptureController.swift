@@ -153,9 +153,7 @@ final class BarcodeCaptureController: NSObject, AVCaptureMetadataOutputObjectsDe
                     self.isTorchOn = actualTorchOn
                 }
             } catch {
-                #if DEBUG
-                print("⚠️ [BarcodeCaptureController] Torch error: \(error)")
-                #endif
+                AppLog.scanner.error("Torch error: \(error.localizedDescription, privacy: .public)")
                 let actualTorchOn = device.torchMode == .on
                 DispatchQueue.main.async {
                     self.isTorchOn = actualTorchOn
@@ -181,9 +179,7 @@ final class BarcodeCaptureController: NSObject, AVCaptureMetadataOutputObjectsDe
             device.torchMode = .off
             device.unlockForConfiguration()
         } catch {
-            #if DEBUG
-            print("⚠️ [BarcodeCaptureController] Torch off error: \(error)")
-            #endif
+            AppLog.scanner.error("Torch off error: \(error.localizedDescription, privacy: .public)")
         }
 
         DispatchQueue.main.async { [weak self] in
@@ -265,9 +261,7 @@ final class BarcodeCaptureController: NSObject, AVCaptureMetadataOutputObjectsDe
         )
 
         guard let device = discoverySession.devices.first ?? AVCaptureDevice.default(for: .video) else {
-            #if DEBUG
-            print("⚠️ [BarcodeCaptureController] No back camera available")
-            #endif
+            AppLog.scanner.error("No back camera available")
             return
         }
 
@@ -279,9 +273,7 @@ final class BarcodeCaptureController: NSObject, AVCaptureMetadataOutputObjectsDe
                 self.videoDevice = device
             }
         } catch {
-            #if DEBUG
-            print("⚠️ [BarcodeCaptureController] Failed to create video input: \(error)")
-            #endif
+            AppLog.scanner.error("Failed to create video input: \(error.localizedDescription, privacy: .public)")
             return
         }
 
@@ -313,9 +305,7 @@ final class BarcodeCaptureController: NSObject, AVCaptureMetadataOutputObjectsDe
 
             device.unlockForConfiguration()
         } catch {
-            #if DEBUG
-            print("⚠️ [BarcodeCaptureController] Failed to configure device optics: \(error)")
-            #endif
+            AppLog.scanner.error("Failed to configure device optics: \(error.localizedDescription, privacy: .public)")
         }
 
         // Setup metadata output for EAN-13 barcodes
@@ -411,9 +401,7 @@ final class BarcodeCaptureController: NSObject, AVCaptureMetadataOutputObjectsDe
 
     @objc private func sessionRuntimeError(notification: Notification) {
         guard let error = notification.userInfo?[AVCaptureSessionErrorKey] as? AVError else { return }
-        #if DEBUG
-        print("⚠️ [BarcodeCaptureController] Session runtime error: \(error)")
-        #endif
+        AppLog.scanner.error("Session runtime error: \(error.localizedDescription, privacy: .public)")
         sessionQueue.async { [weak self] in
             guard let self else { return }
             if self.isRunningRequested && !self.captureSession.isRunning {

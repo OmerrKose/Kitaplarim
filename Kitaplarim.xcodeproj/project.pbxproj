@@ -62,6 +62,18 @@
 			);
 			target = 0F8800052F43000000000005 /* KitaplarimWidgetExtension */;
 		};
+		0FA000012F45000000000001 /* Exceptions for "Kitaplarim" folder in "KitaplarimWidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Shared/WidgetShared/ReadingSessionActivityAttributes.swift,
+				Shared/WidgetShared/ReadingSessionLiveActivityIntents.swift,
+				Shared/WidgetShared/WidgetDataSyncService.swift,
+				Shared/WidgetShared/WidgetModels.swift,
+				Shared/WidgetShared/WidgetProgressIntents.swift,
+				Shared/WidgetShared/WidgetSharedKeys.swift,
+			);
+			target = 0F8800052F43000000000005 /* KitaplarimWidgetExtension */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -69,6 +81,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				0F41715A2F4382A100C03CE1 /* Exceptions for "Kitaplarim" folder in "Kitaplarim" target */,
+				0FA000012F45000000000001 /* Exceptions for "Kitaplarim" folder in "KitaplarimWidgetExtension" target */,
 			);
 			path = Kitaplarim;
 			sourceTree = "<group>";

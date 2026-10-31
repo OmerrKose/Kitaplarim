@@ -196,13 +196,7 @@ struct ImportExportView: View {
         isExporting = true
         Task {
             do {
-                let csvText = CSVImportExportService.exportToCSV(books: existingBooks)
-                let tempDir = FileManager.default.temporaryDirectory
-                let formatter = DateFormatter()
-                formatter.dateFormat = "yyyy-MM-dd"
-                let dateStr = formatter.string(from: Date())
-                let fileURL = tempDir.appendingPathComponent("Kitaplarim_Kutuphane_\(dateStr).csv")
-                try csvText.write(to: fileURL, atomically: true, encoding: .utf8)
+                let fileURL = try await CSVImportExportService.exportLibraryToCSVFile(container: modelContext.container)
                 await MainActor.run {
                     self.exportFileURL = fileURL
                     self.isExporting = false
@@ -234,35 +228,10 @@ struct ImportExportView: View {
             isImporting = true
             Task {
                 do {
-                    let csvData = try String(contentsOf: selectedFileURL, encoding: .utf8)
-                    let parsedBooks = CSVImportExportService.parseGoodreadsCSV(csvData)
-
-                    var added = 0
-                    var skipped = 0
-                    
-                    let existingTitles = Set(existingBooks.map { $0.title.lowercased().trimmingCharacters(in: .whitespaces) })
-                    let existingISBNs = Set(existingBooks.compactMap { $0.isbn })
-
-                    for newBook in parsedBooks {
-                        let normalizedTitle = newBook.title.lowercased().trimmingCharacters(in: .whitespaces)
-                        if existingTitles.contains(normalizedTitle) {
-                            skipped += 1
-                            continue
-                        }
-                        if let isbn = newBook.isbn, existingISBNs.contains(isbn) {
-                            skipped += 1
-                            continue
-                        }
-
-                        modelContext.insert(newBook)
-                        added += 1
-                    }
-
-                    try? modelContext.save()
-
+                    let result = try await CSVImportExportService.importGoodreadsCSV(from: selectedFileURL, container: modelContext.container)
                     await MainActor.run {
-                        importedCount = added
-                        skippedCount = skipped
+                        importedCount = result.added
+                        skippedCount = result.skipped
                         isImporting = false
                         showingResultAlert = true
                     }
