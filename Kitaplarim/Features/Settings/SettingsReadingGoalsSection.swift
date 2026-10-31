@@ -13,6 +13,9 @@ struct SettingsReadingGoalsSection: View {
     @AppStorage("dailyReminderHour") private var dailyReminderHour: Int = 20
     @AppStorage("dailyReminderMinute") private var dailyReminderMinute: Int = 0
 
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var showPermissionAlert: Bool = false
+    @State private var isPermissionDenied: Bool = false
     private var reminderDateBinding: Binding<Date> {
         Binding(
             get: {
@@ -41,19 +44,28 @@ struct SettingsReadingGoalsSection: View {
 
     private var reminderToggleBinding: Binding<Bool> {
         Binding(
-            get: { dailyReminderEnabled },
+            get: {
+                if isPermissionDenied {
+                    return false
+                }
+                return dailyReminderEnabled
+            },
             set: { enabled in
                 if enabled {
                     Task { @MainActor in
-                        let granted = await NotificationScheduler.shared.requestAuthorizationIfNeeded()
-                        if granted {
+                        let result = await NotificationScheduler.shared.checkAndRequestPermission()
+                        switch result {
+                        case .granted:
+                            isPermissionDenied = false
                             dailyReminderEnabled = true
                             await NotificationScheduler.shared.scheduleDailyReminder(
                                 hour: dailyReminderHour,
                                 minute: dailyReminderMinute
                             )
-                        } else {
+                        case .denied:
                             dailyReminderEnabled = false
+                            isPermissionDenied = true
+                            showPermissionAlert = true
                         }
                     }
                 } else {
@@ -155,12 +167,17 @@ struct SettingsReadingGoalsSection: View {
                         Text("Seriyi korumak için günlük bildirim")
                             .font(.caption)
                             .foregroundStyle(AppColors.textSecondary)
+                        if isPermissionDenied {
+                            Text("Bildirim izni kapalı — Ayarlar'dan aç")
+                                .font(.caption2)
+                                .foregroundStyle(.red)
+                        }
                     }
                 }
             }
             .accessibilityLabel("Günlük hatırlatıcı bildirimi")
 
-            if dailyReminderEnabled {
+            if dailyReminderEnabled && !isPermissionDenied {
                 DatePicker(
                     "Hatırlatma Saati",
                     selection: reminderDateBinding,
@@ -174,6 +191,44 @@ struct SettingsReadingGoalsSection: View {
             Text("Belirlediğiniz günlük sayfa hedefine göre ilerlemeniz takip edilir. Henüz okuma yapmadığınız günlerde serinizi korumanız için akşam saatinde nazik bir hatırlatma gönderilir.")
                 .font(.caption)
                 .foregroundStyle(AppColors.textSecondary)
+        }
+        .onAppear {
+            checkPermissionStatus()
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .active {
+                checkPermissionStatus()
+            }
+        }
+        .alert("Bildirimler kapalı", isPresented: $showPermissionAlert) {
+            Button("Ayarlar'ı Aç") {
+                if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+            }
+            Button("Vazgeç", role: .cancel) { }
+        } message: {
+            Text("Hatırlatma için Ayarlar > Kitaplarım > Bildirimler'den izin verebilirsin.")
+        }
+    }
+
+    private func checkPermissionStatus() {
+        Task { @MainActor in
+            let center = UNUserNotificationCenter.current()
+            let settings = await center.notificationSettings()
+            switch settings.authorizationStatus {
+            case .denied:
+                isPermissionDenied = true
+                if dailyReminderEnabled {
+                    dailyReminderEnabled = false
+                }
+            case .authorized, .provisional, .ephemeral:
+                isPermissionDenied = false
+            case .notDetermined:
+                isPermissionDenied = false
+            @unknown default:
+                break
+            }
         }
     }
 }

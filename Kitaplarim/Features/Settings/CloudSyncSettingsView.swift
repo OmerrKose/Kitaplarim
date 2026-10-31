@@ -62,7 +62,7 @@ struct CloudSyncSettingsView: View {
             .padding(AppSpacing.md)
         }
         .background(AppColors.groupedBackground)
-        .navigationTitle("iCloud & Senkronizasyon")
+        .navigationTitle("iCloud Yedekleme")
         .navigationBarTitleDisplayMode(.inline)
         .toast($toast)
         .onAppear {
@@ -173,11 +173,11 @@ struct CloudSyncSettingsView: View {
                 Spacer()
             }
 
-            Text("Tüm kitaplarınızı, alıntılarınızı, etiketlerinizi ve özel listelerinizi içeren taşınabilir bir .kitaplarim yedek dosyası oluşturun.")
+            Text("Kitaplığınızı iCloud'a yedekleyin; cihaz değiştirince kolayca geri yükleyebilirsiniz.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
-            Toggle("iCloud Drive Otomatik Yedekleme", isOn: $autoCloudBackupEnabled)
+            Toggle("Günlük otomatik yedek", isOn: $autoCloudBackupEnabled)
                 .font(.subheadline.bold())
                 .tint(.indigo)
 
@@ -190,7 +190,7 @@ struct CloudSyncSettingsView: View {
                         Text("Yedek Oluşturuluyor...")
                     } else {
                         Image(systemName: "icloud.and.arrow.down")
-                        Text("Şimdi Tam Yedek Oluştur (.kitaplarim)")
+                        Text("Şimdi Yedek Oluştur")
                     }
                 }
                 .font(.subheadline.bold())
@@ -214,7 +214,7 @@ struct CloudSyncSettingsView: View {
                 Spacer()
             }
 
-            Text("Daha önce aldığınız bir Kitaplarım (.kitaplarim veya .json) yedek dosyasını seçerek kütüphanenizi geri yükleyin.")
+            Text("Daha önce kaydettiğiniz bir yedek dosyasını seçerek kitaplığınızı geri yükleyin.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
@@ -306,10 +306,10 @@ struct CloudSyncSettingsView: View {
                     .foregroundStyle(.indigo)
                     .font(.title3)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("iCloud & Senkronizasyon Hakkında")
+                    Text("Yedekleme ve Senkronizasyon")
                         .font(.caption.bold())
                         .foregroundStyle(.primary)
-                    Text("1. **Otomatik Senkronizasyon**: SwiftData ve CloudKit altyapısı sayesinde eklediğiniz kitaplar aynı Apple ID'ye bağlı tüm cihazlarınızda arka planda otomatik eşitlenir.\n2. **Taşınabilir Yedek (.kitaplarim)**: Kütüphanenizin bağımsız bir arşivini oluşturur. Yedek oluşturulduğunda 'Dosyalara Kaydet' seçeneğiyle iCloud Drive veya cihazınıza doğrudan kaydedebilirsiniz.\n3. **Cihaz Ayarlarında Görünme**: Geliştirme (Development/Test) modundaki uygulamalar production CloudKit container'a bağlanana kadar iOS Ayarlar > iCloud listesinde yer almayabilir; ancak uygulama içi iCloud ve yerel yedekleme tam kapasite çalışır.")
+                    Text("Kitaplığın Kitaplarım sunucusuyla eşitlenir. Yedekler bu cihaza ve iCloud Drive'daki Kitaplarım klasörüne kaydedilir.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineSpacing(3)

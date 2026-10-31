@@ -67,6 +67,14 @@ public struct BackendBookAPI: Sendable {
         apiBaseURL.appendingPathComponent("genres").appendingPathComponent("normalize")
     }
 
+    nonisolated public static var csvImportPreviewURL: URL {
+        apiBaseURL.appendingPathComponent("imports").appendingPathComponent("csv").appendingPathComponent("preview")
+    }
+
+    nonisolated public static var titlesRefreshURL: URL {
+        defaultBaseURL.appendingPathComponent("titles").appendingPathComponent("refresh")
+    }
+
     nonisolated public static var defaultBaseURL: URL {
         apiBaseURL.appendingPathComponent("books")
     }
@@ -180,4 +188,136 @@ public struct BackendBookAPI: Sendable {
         AppLog.network.debug("Successfully normalized \(result.count, privacy: .public) genres")
         return result
     }
+
+    /// Sends CSV file content and compact existing book list to backend for preview and deduplication.
+    func previewCSVImport(csv: String, existing: [CSVImportExistingBookDto]) async throws -> CSVImportPreviewResponse {
+        var request = URLRequest(url: Self.csvImportPreviewURL)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.timeoutInterval = 30
+
+        struct Payload: Encodable {
+            let csv: String
+            let existing: [CSVImportExistingBookDto]
+        }
+        let encoder = JSONEncoder()
+        request.httpBody = try encoder.encode(Payload(csv: csv, existing: existing))
+
+        let (data, response) = try await session.data(for: request)
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw AppError.requestFailed
+        }
+        guard httpResponse.statusCode == 200 else {
+            throw APIError.httpError(httpResponse.statusCode)
+        }
+
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try decoder.decode(CSVImportPreviewResponse.self, from: data)
+    }
+
+    /// Batches title refresh lookups against the backend catalog in chunks of up to 500.
+    func batchRefreshTitles(items: [TitleRefreshItem]) async throws -> [TitleRefreshResult] {
+        guard !items.isEmpty else { return [] }
+
+        var request = URLRequest(url: Self.titlesRefreshURL)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.timeoutInterval = 15
+
+        struct Payload: Encodable {
+            let items: [TitleRefreshItem]
+        }
+        let encoder = JSONEncoder()
+        request.httpBody = try encoder.encode(Payload(items: items))
+
+        let (data, response) = try await session.data(for: request)
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw AppError.requestFailed
+        }
+        guard httpResponse.statusCode == 200 else {
+            throw APIError.httpError(httpResponse.statusCode)
+        }
+
+        let result = try JSONDecoder().decode(TitleRefreshResponse.self, from: data)
+        return result.updated
+    }
+}
+
+nonisolated struct CSVImportExistingBookDto: Codable, Sendable {
+    let isbn13: String?
+    let title: String
+    let authors: [String]
+
+    init(isbn13: String?, title: String, authors: [String]) {
+        self.isbn13 = isbn13
+        self.title = title
+        self.authors = authors
+    }
+}
+
+nonisolated struct CSVImportPreviewResponse: Codable, Sendable {
+    let newBooks: [CSVImportedBookDto]
+    let duplicateCount: Int
+    let invalidRows: [CSVImportInvalidRowDto]
+
+    var newCount: Int { newBooks.count }
+    var existingCount: Int { duplicateCount }
+    var invalidCount: Int { invalidRows.count }
+    var totalRows: Int { newBooks.count + duplicateCount + invalidRows.count }
+}
+
+nonisolated struct CSVImportedBookDto: Codable, Sendable, Identifiable {
+    nonisolated var id: String {
+        if let isbn = isbn13, !isbn.isEmpty { return isbn }
+        return "\(title)|\(authors.first ?? "")"
+    }
+    let title: String
+    let authors: [String]
+    let isbn13: String?
+    let pageCount: Int?
+    let publisher: String?
+    let publishedYear: String?
+    let status: ReadingStatus
+    let rating: Int?
+    let dateRead: Date?
+    let dateAdded: Date?
+    let notes: String?
+    let coverUrl: String?
+    let thumbnailURL: String?
+    let genre: String?
+
+    nonisolated var effectiveCoverURL: URL? {
+        if let urlStr = coverUrl ?? thumbnailURL, let url = URL(string: urlStr) {
+            return url
+        }
+        return nil
+    }
+}
+
+nonisolated struct CSVImportInvalidRowDto: Codable, Sendable, Identifiable {
+    nonisolated var id: Int { row }
+    let row: Int
+    let reason: String
+}
+
+nonisolated struct TitleRefreshItem: Codable, Sendable {
+    let id: String
+    let isbn13: String?
+    let title: String
+
+    init(id: String, isbn13: String?, title: String) {
+        self.id = id
+        self.isbn13 = isbn13
+        self.title = title
+    }
+}
+
+nonisolated struct TitleRefreshResult: Codable, Sendable {
+    let id: String
+    let title: String
+}
+
+nonisolated struct TitleRefreshResponse: Codable, Sendable {
+    let updated: [TitleRefreshResult]
 }

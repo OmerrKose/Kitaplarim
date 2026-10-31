@@ -47,6 +47,7 @@ struct ContentView: View {
             NavigationStack {
                 BookDetailView(book: book)
             }
+            .appColorScheme()
         }
         .onOpenURL { url in
             handleDeepLink(url)
@@ -63,6 +64,7 @@ struct ContentView: View {
                     await LibrarySyncService.shared.sync(books: allBooks, context: modelContext)
                 }
             }
+            Task { await CloudBackupService.shared.performAutoBackupIfNeeded() }
         }
         .onReceive(NotificationCenter.default.publisher(for: WidgetDataSyncService.localNotificationName)) { _ in
             WidgetDataSyncService.shared.reconcileFromWidget(books: allBooks, context: modelContext)

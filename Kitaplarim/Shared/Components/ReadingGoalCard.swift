@@ -124,6 +124,7 @@ struct ReadingGoalCard: View {
         .appShadow(AppShadow.subtle)
         .sheet(isPresented: $showingEditSheet) {
             EditGoalSheet(yearlyGoal: $yearlyGoal, year: currentYear)
+                .appColorScheme()
         }
     }
 }
@@ -368,6 +369,7 @@ public struct DailyReadingGoalCard: View {
         .appShadow(AppShadow.subtle)
         .sheet(isPresented: $showingEditSheet) {
             EditDailyGoalSheet(dailyGoal: $dailyGoal)
+                .appColorScheme()
         }
     }
 
@@ -490,25 +492,30 @@ struct EditDailyGoalSheet: View {
                             .frame(minWidth: 120)
                             .padding(.vertical, 8)
                         }
-
                         // Presets
-                        HStack(spacing: 8) {
-                            ForEach(presets, id: \.self) { preset in
-                                Button {
-                                    tempGoal = preset
-                                    HapticManager.selection()
-                                } label: {
-                                    Text(preset == 0 ? "Kapalı" : "\(preset)")
-                                        .font(AppTypography.captionSmall)
-                                        .padding(.horizontal, 10)
-                                        .padding(.vertical, 6)
-                                        .background(tempGoal == preset ? AppColors.primary : AppColors.surface)
-                                        .foregroundStyle(tempGoal == preset ? .white : AppColors.textSecondary)
-                                        .clipShape(Capsule())
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 8) {
+                                ForEach(presets, id: \.self) { preset in
+                                    presetButton(preset)
                                 }
-                                .buttonStyle(.plain)
                             }
+                            .frame(maxWidth: .infinity, alignment: .center)
+
+                            VStack(spacing: 8) {
+                                HStack(spacing: 8) {
+                                    ForEach(presets.prefix(3), id: \.self) { preset in
+                                        presetButton(preset)
+                                    }
+                                }
+                                HStack(spacing: 8) {
+                                    ForEach(presets.suffix(from: 3), id: \.self) { preset in
+                                        presetButton(preset)
+                                    }
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .center)
                         }
+                        .frame(maxWidth: .infinity, alignment: .center)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
@@ -532,6 +539,24 @@ struct EditDailyGoalSheet: View {
                 tempGoal = dailyGoal
             }
         }
+    }
+
+    private func presetButton(_ preset: Int) -> some View {
+        Button {
+            tempGoal = preset
+            HapticManager.selection()
+        } label: {
+            Text(preset == 0 ? "Kapalı" : "\(preset)")
+                .font(AppTypography.caption)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .frame(minHeight: 44)
+                .background(tempGoal == preset ? AppColors.primary : AppColors.surface)
+                .foregroundStyle(tempGoal == preset ? .white : AppColors.textSecondary)
+                .clipShape(Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
     }
 }
 

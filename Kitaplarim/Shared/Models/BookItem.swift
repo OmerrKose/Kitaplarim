@@ -26,12 +26,14 @@ struct BookItem: Identifiable, Hashable, Sendable, Codable {
     let seriesNumber: String?
     let categories: [String]?
     let language: String?
+    let languageName: String?
 
     enum CodingKeys: String, CodingKey {
         case id, title, authors, description, publisher, publishedDate
         case pageCount, genre, isbn13, originalTitle, translators
-        case series, seriesNumber, categories, language
+        case series, seriesNumber, categories, language, languageName
         case thumbnailURL = "thumbnailURL"
+        case coverUrl = "coverUrl"
     }
 
     init(from decoder: Decoder) throws {
@@ -51,14 +53,36 @@ struct BookItem: Identifiable, Hashable, Sendable, Codable {
         seriesNumber = try container.decodeIfPresent(String.self, forKey: .seriesNumber)
         categories = try container.decodeIfPresent([String].self, forKey: .categories)
         language = try container.decodeIfPresent(String.self, forKey: .language)
+        languageName = try container.decodeIfPresent(String.self, forKey: .languageName)
 
-        // Backend sends "ThumbnailURL", Google/OL may send "thumbnailURL"
-        if let urlString = try container.decodeIfPresent(String.self, forKey: .thumbnailURL) {
-            thumbnailURL = URL(string: urlString)
+        if let urlString = try (container.decodeIfPresent(String.self, forKey: .coverUrl) ?? container.decodeIfPresent(String.self, forKey: .thumbnailURL)),
+           let url = URL(string: urlString) {
+            thumbnailURL = url
         } else {
             thumbnailURL = nil
         }
     }
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(title, forKey: .title)
+        try container.encode(authors, forKey: .authors)
+        try container.encodeIfPresent(description, forKey: .description)
+        try container.encodeIfPresent(publisher, forKey: .publisher)
+        try container.encodeIfPresent(publishedDate, forKey: .publishedDate)
+        try container.encodeIfPresent(pageCount, forKey: .pageCount)
+        try container.encodeIfPresent(genre, forKey: .genre)
+        try container.encodeIfPresent(thumbnailURL?.absoluteString, forKey: .thumbnailURL)
+        try container.encodeIfPresent(isbn13, forKey: .isbn13)
+        try container.encodeIfPresent(originalTitle, forKey: .originalTitle)
+        try container.encodeIfPresent(translators, forKey: .translators)
+        try container.encodeIfPresent(series, forKey: .series)
+        try container.encodeIfPresent(seriesNumber, forKey: .seriesNumber)
+        try container.encodeIfPresent(categories, forKey: .categories)
+        try container.encodeIfPresent(language, forKey: .language)
+        try container.encodeIfPresent(languageName, forKey: .languageName)
+    }
+
 
     // Direct initializer for Google/OL API clients that construct BookItem manually
     init(
@@ -67,7 +91,7 @@ struct BookItem: Identifiable, Hashable, Sendable, Codable {
         genre: String? = nil, thumbnailURL: URL? = nil, isbn13: String? = nil,
         originalTitle: String? = nil, translators: [String]? = nil,
         series: String? = nil, seriesNumber: String? = nil,
-        categories: [String]? = nil, language: String? = nil
+        categories: [String]? = nil, language: String? = nil, languageName: String? = nil
     ) {
         self.id = id; self.title = title; self.authors = authors
         self.description = description; self.publisher = publisher
@@ -75,7 +99,7 @@ struct BookItem: Identifiable, Hashable, Sendable, Codable {
         self.genre = genre; self.thumbnailURL = thumbnailURL; self.isbn13 = isbn13
         self.originalTitle = originalTitle; self.translators = translators
         self.series = series; self.seriesNumber = seriesNumber
-        self.categories = categories; self.language = language
+        self.categories = categories; self.language = language; self.languageName = languageName
     }
 }
 

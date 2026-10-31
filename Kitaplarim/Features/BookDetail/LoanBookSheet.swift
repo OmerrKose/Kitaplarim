@@ -17,7 +17,8 @@ struct LoanBookSheet: View {
     @State private var loanDate: Date = Date()
     @State private var hasDueDate: Bool = false
     @State private var dueDate: Date = Calendar.current.date(byAdding: .day, value: 14, to: Date()) ?? Date()
-    @State private var enableReminder: Bool = true
+    @State private var enableReminder: Bool = false
+    @State private var showPermissionAlert: Bool = false
     @State private var previousBorrowers: [String] = []
 
     private var filteredSuggestions: [String] {
@@ -28,6 +29,28 @@ struct LoanBookSheet: View {
         return previousBorrowers.filter {
             $0.localizedCaseInsensitiveContains(trimmed) && $0.caseInsensitiveCompare(trimmed) != .orderedSame
         }
+    }
+
+    private var reminderToggleBinding: Binding<Bool> {
+        Binding(
+            get: { enableReminder },
+            set: { enabled in
+                if enabled {
+                    Task { @MainActor in
+                        let result = await NotificationScheduler.shared.checkAndRequestPermission()
+                        switch result {
+                        case .granted:
+                            enableReminder = true
+                        case .denied:
+                            enableReminder = false
+                            showPermissionAlert = true
+                        }
+                    }
+                } else {
+                    enableReminder = false
+                }
+            }
+        )
     }
 
     var body: some View {
@@ -120,7 +143,7 @@ struct LoanBookSheet: View {
                             displayedComponents: [.date]
                         )
 
-                        Toggle("Teslim Günü Hatırlatıcı Kur", isOn: $enableReminder)
+                        Toggle("Teslim Günü Hatırlatıcı Kur", isOn: reminderToggleBinding)
                             .accessibilityHint("Teslim gününde yerel bildirim gönderir")
                     }
                 }
@@ -145,6 +168,16 @@ struct LoanBookSheet: View {
                 fetchPreviousBorrowers()
             }
             .logViewAppearance("LoanBookSheet")
+        }
+        .alert("Bildirimler kapalı", isPresented: $showPermissionAlert) {
+            Button("Ayarlar'ı Aç") {
+                if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+            }
+            Button("Vazgeç", role: .cancel) { }
+        } message: {
+            Text("Hatırlatma için Ayarlar > Kitaplarım > Bildirimler'den izin verebilirsin.")
         }
         .presentationDetents([.medium, .large])
     }

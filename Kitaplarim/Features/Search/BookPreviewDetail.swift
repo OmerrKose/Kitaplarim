@@ -205,8 +205,8 @@ struct BookPreviewDetail: View {
                     if let isbn = item.isbn13 {
                         BookDetailRow(title: "ISBN-13", value: isbn)
                     }
-                    if let lang = item.language, !lang.isEmpty {
-                        BookDetailRow(title: "Dil", value: LanguageDisplayName.name(for: lang))
+                    if let langName = item.languageName ?? item.language.map({ LanguageDisplayName.name(for: $0) }), !langName.isEmpty {
+                        BookDetailRow(title: "Dil", value: langName)
                     }
                 }
                 .appCardStyle()

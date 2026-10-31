@@ -44,17 +44,9 @@ struct LibraryView: View {
     @AppStorage("profileAvatarBase64") private var profileAvatarBase64: String = ""
     @AppStorage("profileIconName") private var profileIconName: String = "books.vertical.fill"
     @AppStorage("readingGoal2026") private var readingGoal: Int = 20
-    @AppStorage("appColorScheme") private var colorSchemeRaw: String = "system"
     @AppStorage("selectedTab") private var selectedTab: AppTab = .library
     @AppStorage("showHomeReadingHero") private var showHomeReadingHero: Bool = true
 
-    private var preferredColorScheme: ColorScheme? {
-        switch colorSchemeRaw {
-        case "light": return .light
-        case "dark":  return .dark
-        default:      return nil
-        }
-    }
     @State var viewModel = LibraryViewModel()
     @State private var statsVM = StatisticsViewModel()
     @State private var scannerVM = ScannerViewModel()
@@ -177,31 +169,30 @@ struct LibraryView: View {
                 toolbarTrailingContent
             }
             .sheet(item: $activeSheet) { sheet in
-                switch sheet {
-                case .search:
-                    NavigationStack { BookSearchView(isSheet: true) }
-                case .scanner:
-                    scannerSheet
-                case .scannedList:
-                    ScannedBooksView(viewModel: scannerVM) {
-                        Task { @MainActor in
-                            try? await Task.sleep(for: .milliseconds(300))
-                            activeSheet = .scanner
+                Group {
+                    switch sheet {
+                    case .search:
+                        NavigationStack { BookSearchView(isSheet: true) }
+                    case .scanner:
+                        scannerSheet
+                    case .scannedList:
+                        ScannedBooksView(viewModel: scannerVM) {
+                            Task { @MainActor in
+                                try? await Task.sleep(for: .milliseconds(300))
+                                activeSheet = .scanner
+                            }
                         }
+                    case .manualEntry:
+                        BookFormView()
+                    case .customize:
+                        CustomizeDashboardSheetView()
+                    case .settings:
+                        SettingsView()
+                    case .readingSession(let book):
+                        ReadingSessionSheet(book: book)
                     }
-                case .manualEntry:
-                    BookFormView()
-                case .customize:
-                    CustomizeDashboardSheetView()
-                case .settings:
-                    SettingsView()
-                case .readingSession(let book):
-                    ReadingSessionSheet(book: book)
                 }
-            }
-            .cameraPermissionAlert(isPresented: $showCameraDeniedAlert)
-            .onAppear {
-                statsVM.update(from: books)
+                .appColorScheme()
             }
             .onChange(of: books.widgetFingerprint) { _, _ in
                 statsVM.update(from: books)

@@ -158,6 +158,7 @@ struct ListsView: View {
             }
             .sheet(item: $viewModel.listToEdit) { list in
                 EditListView(list: list)
+                    .appColorScheme()
             }
             .logViewAppearance("ListsView")
         }

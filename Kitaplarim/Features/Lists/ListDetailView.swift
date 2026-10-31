@@ -98,9 +98,11 @@ struct ListDetailView: View {
         .toolbar(content: { listToolbar })
         .sheet(isPresented: $showEditSheet) {
             EditListView(list: list)
+                .appColorScheme()
         }
         .sheet(isPresented: $showBookPicker) {
             BookSelectionView(list: list)
+                .appColorScheme()
         }
         .logViewAppearance("ListDetailView")
     }

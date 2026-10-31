@@ -12,10 +12,8 @@ import SwiftData
 
 struct BookDetailView: View {
     @Bindable var book: Book
-    var isSheet: Bool = false
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.isPresented) private var isPresented
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(sort: \LibraryList.name) private var allLists: [LibraryList]
 
@@ -49,9 +47,7 @@ struct BookDetailView: View {
     @State private var showNewListAlert = false
     @State private var newListName = ""
 
-    private var showsCloseButton: Bool {
-        isSheet || isPresented
-    }
+
 
     private var navTitleProgress: CGFloat {
         let startOffset: CGFloat = 140.0
@@ -62,22 +58,22 @@ struct BookDetailView: View {
     }
 
     private var progressiveNavBarBackground: some View {
-        VStack(spacing: 0) {
-            Color.clear
-                .frame(height: 44)
-        }
-        .frame(maxWidth: .infinity)
-        .background {
+        GeometryReader { proxy in
+            let topInset = proxy.safeAreaInsets.top
+            let navBarHeight: CGFloat = 44
+            let totalHeight = topInset + navBarHeight
+
             ZStack {
                 Rectangle()
                     .fill(.ultraThinMaterial)
                 AppColors.background
                     .opacity(0.85)
             }
+            .frame(height: totalHeight)
             .ignoresSafeArea(edges: .top)
+            .opacity(navTitleProgress)
+            .allowsHitTesting(false)
         }
-        .opacity(navTitleProgress)
-        .allowsHitTesting(false)
     }
 
     private var containingLists: [LibraryList] {
@@ -235,30 +231,15 @@ struct BookDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {
-            if showsCloseButton {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(AppColors.primaryText)
-                            .frame(width: 32, height: 32)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Kapat")
-                }
-            }
             ToolbarItem(placement: .principal) {
                 if navTitleProgress > 0 {
                     HStack(spacing: 8) {
                         BookCoverView(
                             book: book,
-                            width: 26,
-                            height: 38,
-                            cornerRadius: 4,
-                            shadowRadius: 2,
+                            width: 16,
+                            height: 24,
+                            cornerRadius: 3,
+                            shadowRadius: 1,
                             shadowY: 1
                         )
 
@@ -331,34 +312,37 @@ struct BookDetailView: View {
             .disabled(newListName.trimmingCharacters(in: .whitespaces).isEmpty)
         }
         .sheet(item: $activeSheet) { sheet in
-            switch sheet {
-            case .edit:
-                BookFormView(book: book)
-            case .ocrScanner:
-                OCRScannerView(
-                    bookTitle: book.title,
-                    defaultPage: book.currentPage
-                ) { newQuote in
-                    withAnimation {
-                        if book.quotes == nil { book.quotes = [] }
-                        book.quotes?.append(newQuote)
-                        book.updatedAt = Date()
+                Group {
+                    switch sheet {
+                    case .edit:
+                        BookFormView(book: book)
+                    case .ocrScanner:
+                        OCRScannerView(
+                            bookTitle: book.title,
+                            defaultPage: book.currentPage
+                        ) { newQuote in
+                            withAnimation {
+                                if book.quotes == nil { book.quotes = [] }
+                                book.quotes?.append(newQuote)
+                                book.updatedAt = Date()
+                            }
+                        }
+                    case .readingSession:
+                        ReadingSessionSheet(book: book)
+                    case .bookShare:
+                        BookShareSheet(book: book)
+                    case .quoteShare(let quote):
+                        QuoteShareSheet(quote: quote, book: book)
+                    case .celebration:
+                        BookCompletionCelebrationSheet(book: book, onShare: {
+                            activeSheet = .bookShare
+                        })
+                    case .loanBook:
+                        LoanBookSheet(book: book)
                     }
                 }
-            case .readingSession:
-                ReadingSessionSheet(book: book)
-            case .bookShare:
-                BookShareSheet(book: book)
-            case .quoteShare(let quote):
-                QuoteShareSheet(quote: quote, book: book)
-            case .celebration:
-                BookCompletionCelebrationSheet(book: book, onShare: {
-                    activeSheet = .bookShare
-                })
-            case .loanBook:
-                LoanBookSheet(book: book)
+                .appColorScheme()
             }
-        }
         .onChange(of: book.status) { oldStatus, newStatus in
             if newStatus == .read && oldStatus != .read {
                 Task { @MainActor in

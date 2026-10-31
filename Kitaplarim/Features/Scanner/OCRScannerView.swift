@@ -291,6 +291,7 @@ struct OCRScannerView: View {
                         await processImage(image)
                     }
                 }
+                .appColorScheme()
             }
             .onAppear {
                 if let p = defaultPage, p > 0 {

@@ -367,59 +367,34 @@ actor LibraryBackgroundStore {
         return CSVImportExportService.exportToCSV(books: books, locale: locale)
     }
 
-    /// Imports Goodreads records into SwiftData in the background.
-    func importGoodreadsRecords(_ records: [GoodreadsBookRecord]) throws -> (added: Int, skipped: Int) {
-        let existingDescriptor = FetchDescriptor<Book>()
-        let existingBooks = (try? modelContext.fetch(existingDescriptor)) ?? []
-
-        var existingISBNs = Set(existingBooks.compactMap { CSVImportExportService.normalizeISBN13($0.isbn) })
-        var existingTitleAuthors = Set(existingBooks.map {
-            "\(CSVImportExportService.normalizeText($0.title))|\(CSVImportExportService.normalizeText($0.authors.first ?? ""))"
-        })
-
+    /// Imports previewed books from server response into SwiftData in the background.
+    func importBooks(_ books: [CSVImportedBookDto]) throws -> Int {
         var added = 0
-        var skipped = 0
-
-        for record in records {
-            let normISBN = CSVImportExportService.normalizeISBN13(record.isbn)
-            let titleAuthorKey = "\(CSVImportExportService.normalizeText(record.title))|\(CSVImportExportService.normalizeText(record.author))"
-
-            if let normISBN, existingISBNs.contains(normISBN) {
-                skipped += 1
-                continue
-            }
-            if existingTitleAuthors.contains(titleAuthorKey) {
-                skipped += 1
-                continue
-            }
-
+        for dto in books {
             let newBook = Book(
-                title: record.title,
-                authors: record.author.isEmpty ? [] : [record.author],
-                isbn: record.isbn,
-                pageCount: record.pageCount,
-                publisher: record.publisher,
-                publishedDate: record.publishedYear,
-                status: record.status,
-                rating: record.rating
+                title: dto.title,
+                authors: dto.authors,
+                isbn: dto.isbn13,
+                pageCount: dto.pageCount,
+                publisher: dto.publisher,
+                publishedDate: dto.publishedYear,
+                thumbnailURL: dto.effectiveCoverURL,
+                genre: dto.genre,
+                status: dto.status,
+                rating: dto.rating
             )
-            newBook.addedDate = record.dateAdded
-            newBook.finishedDate = record.finishedDate
-            newBook.personalNotes = record.personalNotes
+            newBook.addedDate = dto.dateAdded ?? Date()
+            newBook.finishedDate = dto.dateRead
+            newBook.personalNotes = dto.notes
 
             modelContext.insert(newBook)
             added += 1
-
-            if let normISBN {
-                existingISBNs.insert(normISBN)
-            }
-            existingTitleAuthors.insert(titleAuthorKey)
         }
 
         if added > 0 {
             try modelContext.save()
         }
 
-        return (added, skipped)
+        return added
     }
 }

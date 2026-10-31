@@ -197,6 +197,7 @@ struct ReadingSessionSheet: View {
                         dismiss()
                     }
                 )
+                .appColorScheme()
             }
             .logViewAppearance("ReadingSessionSheet")
         }

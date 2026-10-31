@@ -228,8 +228,12 @@ struct BookSearchView: View {
             ScannedBooksView(viewModel: scannerVM) {
                 Task { @MainActor in try? await Task.sleep(for: .milliseconds(300)); showScanner = true }
             }
+            .appColorScheme()
         }
-        .sheet(isPresented: $showManualEntry) { BookFormView() }
+        .sheet(isPresented: $showManualEntry) {
+            BookFormView()
+                .appColorScheme()
+        }
     }
 
     private func dismissKeyboard() {

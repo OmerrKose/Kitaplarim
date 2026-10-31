@@ -60,9 +60,9 @@ struct SettingsView: View {
                                 .foregroundStyle(.blue)
                                 .frame(width: 28)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("iCloud & Senkronizasyon")
+                                Text("iCloud Yedekleme")
                                     .fontWeight(.medium)
-                                Text("Bulut durumu, tam yedekleme & geri yükleme")
+                                Text("Yedek al, geri yükle")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -76,9 +76,9 @@ struct SettingsView: View {
                                 .foregroundStyle(.indigo)
                                 .frame(width: 28)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Yedekleme & İçe Aktarma")
+                                Text("İçe & Dışa Aktarma")
                                     .fontWeight(.medium)
-                                Text("Goodreads CSV & Kütüphane Yedeği")
+                                Text("Goodreads ve Excel dosyaları")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -94,8 +94,7 @@ struct SettingsView: View {
                         Image(systemName: "lock.shield.fill")
                             .foregroundStyle(.indigo)
                             .font(.caption)
-                        Text("Tüm kitaplarınız, listeleriniz ve okuma ilerlemeniz cihazınızda yerel ve CloudKit ile iCloud hesabınızda güvenle saklanır.")
-                            .font(.caption)
+                        Text("Kitaplığın bu cihazda saklanır ve Kitaplarım sunucusuyla eşitlenir; yedeklerin iCloud Drive'da durur.")
                             .foregroundStyle(.secondary)
                     }
                     .padding(.top, 4)
@@ -154,12 +153,15 @@ struct SettingsView: View {
             }
             .sheet(isPresented: $showIconPicker) {
                 IconColorPickerSheet(iconName: $profileIconName, colorName: $profileIconColorName)
+                    .appColorScheme()
             }
             .sheet(isPresented: $showCustomizeDashboard) {
                 CustomizeDashboardSheetView()
+                    .appColorScheme()
             }
             .toast($toast)
         }
+        .appColorScheme()
         .blockingLoading(isManualSyncing)
     }
 

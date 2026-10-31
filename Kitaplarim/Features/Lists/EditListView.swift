@@ -243,6 +243,7 @@ struct EditListView: View {
             }
             .sheet(isPresented: $showBookSelection) {
                 BookSelectionView(list: list)
+                    .appColorScheme()
             }
             .onChange(of: selectedPhoto) { _, newValue in
                 Task {

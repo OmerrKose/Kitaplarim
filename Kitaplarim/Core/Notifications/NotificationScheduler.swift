@@ -19,27 +19,50 @@ public final class NotificationScheduler {
 
     // MARK: - Authorization
 
-    /// Requests UNUserNotificationCenter authorization only when the user enables a reminder.
-    @discardableResult
-    public func requestAuthorizationIfNeeded() async -> Bool {
+    public enum PermissionResult: Equatable {
+        case granted
+        case denied
+    }
+
+    /// Checks current authorization status.
+    /// If `.notDetermined`, prompts the system permission dialog.
+    /// If `.denied`, returns `.denied` immediately without re-prompting.
+    public func checkAndRequestPermission() async -> PermissionResult {
         let center = UNUserNotificationCenter.current()
         let settings = await center.notificationSettings()
         switch settings.authorizationStatus {
         case .authorized, .provisional, .ephemeral:
-            return true
+            return .granted
         case .denied:
-            AppLog.general.warning("Bildirim izni kullanıcı tarafından reddedilmiş.")
-            return false
+            AppLog.general.warning("Bildirim izni kapalı.")
+            return .denied
         case .notDetermined:
             do {
                 let granted = try await center.requestAuthorization(options: [.alert, .sound, .badge])
                 AppLog.general.info("Bildirim izni sonucu: \(granted)")
-                return granted
+                return granted ? .granted : .denied
             } catch {
                 AppLog.general.error("Bildirim izni istenirken hata oluştu: \(error.localizedDescription)")
-                return false
+                return .denied
             }
         @unknown default:
+            return .denied
+        }
+    }
+
+    /// Requests UNUserNotificationCenter authorization only when the user enables a reminder.
+    @discardableResult
+    public func requestAuthorizationIfNeeded() async -> Bool {
+        await checkAndRequestPermission() == .granted
+    }
+
+    /// Checks whether notifications are currently authorized without prompting.
+    public func isAuthorized() async -> Bool {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        switch settings.authorizationStatus {
+        case .authorized, .provisional, .ephemeral:
+            return true
+        default:
             return false
         }
     }

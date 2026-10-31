@@ -53,6 +53,7 @@ struct BadgesGridSection: View {
         )
         .sheet(item: $selectedBadge) { badge in
             BadgeDetailSheet(badge: badge)
+                .appColorScheme()
         }
     }
 }

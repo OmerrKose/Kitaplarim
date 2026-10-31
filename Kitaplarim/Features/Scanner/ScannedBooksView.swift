@@ -213,18 +213,7 @@ struct ScannedBooksView: View {
     }
 
     private func addBook(_ item: BookItem, status: ReadingStatus) {
-        let newBook = Book(
-            title: item.title,
-            authors: item.authors,
-            isbn: item.isbn13,
-            pageCount: item.pageCount,
-            publisher: item.publisher,
-            publishedDate: item.publishedDate,
-            descriptionText: item.description,
-            thumbnailURL: item.thumbnailURL,
-            genre: item.genre,
-            status: status
-        )
+        let newBook = item.toBook(status: status)
         modelContext.insert(newBook)
         // Remove from scanned list after a short delay so the checkmark flashes briefly
         Task { @MainActor in
@@ -239,12 +228,7 @@ struct ScannedBooksView: View {
     private func addAllBooks() {
         let toAdd = viewModel.scannedBooks.filter { !isDuplicate($0) }
         for item in toAdd {
-            let newBook = Book(
-                title: item.title, authors: item.authors, isbn: item.isbn13,
-                pageCount: item.pageCount, publisher: item.publisher,
-                publishedDate: item.publishedDate, descriptionText: item.description,
-                thumbnailURL: item.thumbnailURL, genre: item.genre, status: .wantToRead
-            )
+            let newBook = item.toBook(status: .wantToRead)
             modelContext.insert(newBook)
         }
         // Clear scanner list immediately

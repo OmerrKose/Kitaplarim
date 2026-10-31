@@ -114,130 +114,35 @@ final class CloudBackupService {
         return folder
     }
 
-    var iCloudDriveFolderURL: URL? {
-        guard let containerURL = fileManager.url(forUbiquityContainerIdentifier: nil) else {
-            return nil
-        }
-        let documentsURL = containerURL.appendingPathComponent("Documents", isDirectory: true)
-        let backupsURL = documentsURL.appendingPathComponent("Backups", isDirectory: true)
-        if !fileManager.fileExists(atPath: backupsURL.path) {
-            try? fileManager.createDirectory(at: backupsURL, withIntermediateDirectories: true)
-        }
-        return backupsURL
+    /// iCloud Drive container declared in the entitlements and Info.plist (NSUbiquitousContainers).
+    nonisolated static let iCloudContainerIdentifier = "iCloud.com.omerkose.Kitaplarim"
+
+    /// Resolves `iCloud Drive/Kitaplarım/Backups`. `url(forUbiquityContainerIdentifier:)` can block,
+    /// so it is resolved off the main actor; returns nil when iCloud Drive is unavailable.
+    nonisolated static func resolveICloudDriveFolderURL() async -> URL? {
+        await Task.detached(priority: .utility) { () -> URL? in
+            let fm = FileManager.default
+            guard let containerURL = fm.url(forUbiquityContainerIdentifier: iCloudContainerIdentifier) else {
+                return nil
+            }
+            let backupsURL = containerURL
+                .appendingPathComponent("Documents", isDirectory: true)
+                .appendingPathComponent("Backups", isDirectory: true)
+            if !fm.fileExists(atPath: backupsURL.path) {
+                try? fm.createDirectory(at: backupsURL, withIntermediateDirectories: true)
+            }
+            return backupsURL
+        }.value
     }
 
-    // MARK: - Create Backup
     // MARK: - Create Backup (Background via @ModelActor)
     func createBackup(container: ModelContainer? = nil) async throws -> URL {
         let targetContainer = container ?? AppModelContainer.shared
         let store = LibraryBackgroundStore(modelContainer: targetContainer)
         return try await store.createBackup(
             localFolderURL: localBackupFolderURL,
-            iCloudFolderURL: iCloudDriveFolderURL
+            iCloudFolderURL: await Self.resolveICloudDriveFolderURL()
         )
-    }
-
-    func createBackup(books: [Book], lists: [LibraryList]) throws -> URL {
-        let bookItems: [KitaplarimBackupData.BookBackupItem] = books.map { book in
-            let quoteItems: [KitaplarimBackupData.QuoteBackupItem]? = book.quotes?.map { q in
-                KitaplarimBackupData.QuoteBackupItem(
-                    id: q.id,
-                    text: q.text,
-                    pageNumber: q.pageNumber,
-                    dateAdded: q.dateAdded,
-                    note: q.note
-                )
-            }
-
-            let sessionItems: [KitaplarimBackupData.SessionBackupItem]? = book.sessions?.map { s in
-                KitaplarimBackupData.SessionBackupItem(
-                    id: s.id,
-                    date: s.date,
-                    durationSeconds: s.durationSeconds,
-                    startPage: s.startPage,
-                    endPage: s.endPage,
-                    notes: s.notes
-                )
-            }
-
-            let listNames = book.lists?.map { $0.name }
-
-            return KitaplarimBackupData.BookBackupItem(
-                id: book.id,
-                title: book.title,
-                authors: book.authors,
-                isbn: book.isbn,
-                pageCount: book.pageCount,
-                publisher: book.publisher,
-                publishedDate: book.publishedDate,
-                descriptionText: book.descriptionText,
-                genre: book.genre,
-                categories: book.categories,
-                tags: book.tags,
-                translators: book.translators,
-                series: book.series,
-                seriesNumber: book.seriesNumber,
-                languages: book.languages,
-                publicationPlace: book.publicationPlace,
-                originalPublishedDate: book.originalPublishedDate,
-                purchaseDate: book.purchaseDate,
-                purchasePrice: book.purchasePrice,
-                purchaseCurrency: book.purchaseCurrency,
-                statusRaw: book.status.rawValue,
-                addedDate: book.addedDate,
-                finishedDate: book.finishedDate,
-                rating: book.rating,
-                personalNotes: book.personalNotes,
-                currentPage: book.currentPage,
-                quotes: quoteItems,
-                sessions: sessionItems,
-                listNames: listNames,
-                thumbnailURL: book.thumbnailURL?.absoluteString,
-                coverImageBase64: book.coverImageData?.base64EncodedString()
-            )
-        }
-
-        let listItems: [KitaplarimBackupData.ListBackupItem] = lists.map { list in
-            KitaplarimBackupData.ListBackupItem(
-                id: list.id,
-                name: list.name,
-                symbolName: list.symbolName,
-                hexColor: list.hexColor,
-                createdDate: list.createdDate
-            )
-        }
-
-        let backupData = KitaplarimBackupData(
-            version: "1.2.0",
-            backupDate: Date(),
-            deviceName: "iPhone",
-            books: bookItems,
-            lists: listItems
-        )
-
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        encoder.dateEncodingStrategy = .iso8601
-        let data = try encoder.encode(backupData)
-
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd_HHmmss"
-        let timestamp = formatter.string(from: Date())
-        let filename = "Kitaplarim_Yedek_\(timestamp).kitaplarim"
-
-        // Write to local folder
-        let localURL = localBackupFolderURL.appendingPathComponent(filename)
-        try data.write(to: localURL)
-
-        // Also write to iCloud Drive if available
-        if let iCloudURL = iCloudDriveFolderURL?.appendingPathComponent(filename) {
-            try? data.write(to: iCloudURL)
-        }
-
-        // Save last backup date
-        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "lastSuccessfulBackupTimestamp")
-
-        return localURL
     }
 
     // MARK: - Restore Backup
@@ -409,9 +314,14 @@ final class CloudBackupService {
         if fileManager.fileExists(atPath: url.path) {
             try fileManager.removeItem(at: url)
         }
-        if let iCloudURL = iCloudDriveFolderURL?.appendingPathComponent(url.lastPathComponent),
-           fileManager.fileExists(atPath: iCloudURL.path) {
-            try? fileManager.removeItem(at: iCloudURL)
+        // Remove the iCloud Drive copy off the main actor (container lookup can block).
+        let filename = url.lastPathComponent
+        Task.detached(priority: .utility) {
+            guard let folder = await Self.resolveICloudDriveFolderURL() else { return }
+            let iCloudURL = folder.appendingPathComponent(filename)
+            if FileManager.default.fileExists(atPath: iCloudURL.path) {
+                try? FileManager.default.removeItem(at: iCloudURL)
+            }
         }
     }
 
@@ -420,4 +330,28 @@ final class CloudBackupService {
             try deleteBackup(at: url)
         }
     }
+
+    // MARK: - Automatic Backup
+    /// Backs up at most once a day when "Otomatik Yedekleme" is on (default on) and keeps the 10 newest backups.
+    func performAutoBackupIfNeeded() async {
+        let defaults = UserDefaults.standard
+        let enabled = defaults.object(forKey: "autoCloudBackupEnabled") as? Bool ?? true
+        guard enabled, !isAutoBackupRunning else { return }
+        let last = defaults.double(forKey: "lastSuccessfulBackupTimestamp")
+        guard Date().timeIntervalSince1970 - last > 24 * 60 * 60 else { return }
+
+        isAutoBackupRunning = true
+        defer { isAutoBackupRunning = false }
+        do {
+            _ = try await createBackup()
+            for old in listLocalBackups().dropFirst(Self.maxKeptBackups) {
+                try? deleteBackup(at: old)
+            }
+        } catch {
+            AppLog.persistence.error("Automatic backup failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    private static let maxKeptBackups = 10
+    private var isAutoBackupRunning = false
 }

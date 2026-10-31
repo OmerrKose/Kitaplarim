@@ -58,41 +58,33 @@ final class BookTitleRefreshService {
             return
         }
 
-        AppLog.sync.debug("Checking \(candidates.count, privacy: .public) ASCII candidate books against catalog...")
+        AppLog.sync.debug("Checking \(candidates.count, privacy: .public) ASCII candidate books against catalog via batch API...")
 
         let api = BackendBookAPI()
         var mutatedCount = 0
         var hasError = false
+        let chunkSize = 500
 
-        for book in candidates {
-            guard let rawIsbn = book.isbn else { continue }
-            let cleanIsbn = rawIsbn.trimmingCharacters(in: .whitespacesAndNewlines)
-                .replacingOccurrences(of: "-", with: "")
-            guard !cleanIsbn.isEmpty else { continue }
+        for i in stride(from: 0, to: candidates.count, by: chunkSize) {
+            let chunk = Array(candidates[i..<min(i + chunkSize, candidates.count)])
+            let items = chunk.map { TitleRefreshItem(id: $0.id.uuidString, isbn13: $0.isbn, title: $0.title) }
 
             do {
-                if let remote = try await api.searchByISBN(isbn: cleanIsbn) {
-                    let remoteTitle = remote.title.trimmingCharacters(in: .whitespacesAndNewlines)
-                    let localTitle = book.title.trimmingCharacters(in: .whitespacesAndNewlines)
+                let results = try await api.batchRefreshTitles(items: items)
+                let bookMap = Dictionary(uniqueKeysWithValues: chunk.map { ($0.id.uuidString, $0) })
 
-                    if !remoteTitle.isEmpty && remoteTitle != localTitle {
-                        // Replace ONLY if the Turkish-folded forms match
-                        // (ensures user-edited titles are never overwritten)
-                        if Self.foldTurkish(remoteTitle) == Self.foldTurkish(localTitle) {
-                            AppLog.sync.debug("Updating title: '\(localTitle)' → '\(remoteTitle)'")
-                            // Do not touch updatedAt to avoid sync timestamp conflicts
-                            book.title = remoteTitle
-                            mutatedCount += 1
-                        }
+                for res in results {
+                    if let book = bookMap[res.id], book.title != res.title {
+                        AppLog.sync.debug("Updating title: '\(book.title)' → '\(res.title)'")
+                        // Do not touch updatedAt to avoid sync timestamp conflicts
+                        book.title = res.title
+                        mutatedCount += 1
                     }
                 }
             } catch {
-                AppLog.sync.error("Failed to lookup ISBN \(cleanIsbn, privacy: .public): \(error.localizedDescription, privacy: .public)")
+                AppLog.sync.error("Batch title refresh failed for chunk: \(error.localizedDescription, privacy: .public)")
                 hasError = true
             }
-
-            // Small sequential throttle delay between network requests (50ms)
-            try? await Task.sleep(nanoseconds: 50_000_000)
         }
 
         if mutatedCount > 0 {
@@ -112,32 +104,5 @@ final class BookTitleRefreshService {
         } else {
             AppLog.sync.error("One or more requests failed. Will retry on next launch.")
         }
-    }
-
-    /// Folds Turkish characters (ç→c, ğ→g, ı/i/İ/I→i, ö→o, ş→s, ü→u) and lowercases the string.
-    static func foldTurkish(_ string: String) -> String {
-        var result = ""
-        result.reserveCapacity(string.count)
-        for char in string {
-            switch char {
-            case "ç", "Ç":
-                result.append("c")
-            case "ğ", "Ğ":
-                result.append("g")
-            case "ı", "I", "i", "İ":
-                result.append("i")
-            case "ö", "Ö":
-                result.append("o")
-            case "ş", "Ş":
-                result.append("s")
-            case "ü", "Ü":
-                result.append("u")
-            default:
-                for lower in char.lowercased() {
-                    result.append(lower)
-                }
-            }
-        }
-        return result
     }
 }

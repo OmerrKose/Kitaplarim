@@ -17,9 +17,8 @@ struct ImportExportView: View {
     @State private var isImporting = false
     @State private var toastMessage: ToastMessage? = nil
 
-    @State private var pendingAnalysis: CSVImportAnalysis? = nil
+    @State private var pendingPreview: CSVImportPreviewResponse? = nil
     @State private var showPreviewSheet = false
-
     @State private var exportFileURL: URL? = nil
     @State private var isExporting = false
     @State private var showShareSheet = false
@@ -45,7 +44,7 @@ struct ImportExportView: View {
                         .font(.title2.bold())
                         .foregroundStyle(.primary)
 
-                    Text("Goodreads, StoryGraph ve CSV kütüphane verilerinizi tek tıkla aktarın veya tüm kütüphanenizi dışa aktarıp yedekleyin.")
+                    Text("Goodreads kitaplarınızı içeri aktarın veya kitaplığınızı Excel ile uyumlu bir dosya olarak dışa aktarın.")
                         .font(.subheadline)
                         .multilineTextAlignment(.center)
                         .foregroundStyle(.secondary)
@@ -64,7 +63,7 @@ struct ImportExportView: View {
                         Spacer()
                     }
 
-                    Text("Goodreads veya StoryGraph hesabınızdan indirdiğiniz .csv uzantılı kütüphane dosyasını seçerek kitaplarınızı, puanlarınızı, okuma durumlarınızı ve notlarınızı önizleyip aktarabilirsiniz.")
+                    Text("Goodreads veya StoryGraph'tan indirdiğiniz dosyayı seçerek kitaplarınızı ve okuma durumlarınızı ekleyin.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
 
@@ -78,7 +77,7 @@ struct ImportExportView: View {
                                 Text("İçe aktarılıyor...")
                             } else {
                                 Image(systemName: "doc.badge.plus")
-                                Text("CSV Dosyası Seç")
+                                Text("Kitaplık Dosyası Seç")
                             }
                         }
                         .font(.subheadline.bold())
@@ -110,7 +109,7 @@ struct ImportExportView: View {
                         Spacer()
                     }
 
-                    Text("Kitaplarım kütüphanenizdeki tüm verileri (\(existingBooks.count) kitap) standart Goodreads uyumlu CSV formatında dışa aktarın ve dilediğiniz yere kaydedin.")
+                    Text("Tüm kitaplığınızı (\(existingBooks.count) kitap) Excel ve Goodreads ile uyumlu bir dosya olarak dışa aktarın.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
 
@@ -124,7 +123,7 @@ struct ImportExportView: View {
                                 Text("Hazırlanıyor...")
                             } else {
                                 Image(systemName: "arrow.up.doc")
-                                Text("Kütüphaneyi CSV Olarak Paylaş / Kaydet")
+                                Text("Kitaplığı Paylaş veya Kaydet")
                             }
                         }
                         .font(.subheadline.bold())
@@ -150,7 +149,7 @@ struct ImportExportView: View {
                     Image(systemName: "info.circle.fill")
                         .foregroundStyle(.indigo)
                         .font(.subheadline)
-                    Text("Dışa aktarılan CSV dosyaları Goodreads ve StoryGraph ile tam uyumludur ve Microsoft Excel'de Türkçe karakterlerin bozulmaması için UTF-8 BOM ile kaydedilir.")
+                    Text("Dışa aktarılan dosya Goodreads ile tam uyumludur ve Excel'de Türkçe karakterler bozulmadan açılır.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -172,16 +171,17 @@ struct ImportExportView: View {
             handleImportResult(result)
         }
         .sheet(isPresented: $showPreviewSheet) {
-            if let analysis = pendingAnalysis {
+            if let preview = pendingPreview {
                 CSVImportPreviewSheet(
-                    analysis: analysis,
+                    preview: preview,
                     onConfirm: {
-                        performImport(records: analysis.newRecords)
+                        performImport(books: preview.newBooks)
                     },
                     onCancel: {
                         showPreviewSheet = false
                     }
                 )
+                .appColorScheme()
             }
         }
         .sheet(isPresented: $showShareSheet) {
@@ -227,6 +227,11 @@ struct ImportExportView: View {
         case .success(let urls):
             guard let selectedFileURL = urls.first else { return }
 
+            guard ConnectivityMonitor.shared.isOnline && ConnectivityMonitor.shared.isServerReachable else {
+                toastMessage = ToastMessage(message: "İçe aktarma için sunucu bağlantısı gerekli", type: .warning)
+                return
+            }
+
             let hasAccess = selectedFileURL.startAccessingSecurityScopedResource()
             defer {
                 if hasAccess {
@@ -236,9 +241,24 @@ struct ImportExportView: View {
 
             do {
                 let csvContent = try String(contentsOf: selectedFileURL, encoding: .utf8)
-                let analysis = CSVImportExportService.analyzeCSVContent(csvContent, existingBooks: existingBooks)
-                self.pendingAnalysis = analysis
-                self.showPreviewSheet = true
+                let compactExisting = existingBooks.map {
+                    CSVImportExistingBookDto(isbn13: $0.isbn, title: $0.title, authors: $0.authors)
+                }
+
+                Task {
+                    do {
+                        let api = BackendBookAPI()
+                        let preview = try await api.previewCSVImport(csv: csvContent, existing: compactExisting)
+                        await MainActor.run {
+                            self.pendingPreview = preview
+                            self.showPreviewSheet = true
+                        }
+                    } catch {
+                        await MainActor.run {
+                            self.toastMessage = ToastMessage(message: "İçe aktarma için sunucu bağlantısı gerekli", type: .error)
+                        }
+                    }
+                }
             } catch {
                 toastMessage = ToastMessage(message: "CSV dosyası okunamadı: \(error.localizedDescription)", type: .error)
             }
@@ -248,20 +268,20 @@ struct ImportExportView: View {
         }
     }
 
-    private func performImport(records: [GoodreadsBookRecord]) {
+    private func performImport(books: [CSVImportedBookDto]) {
         showPreviewSheet = false
-        guard !records.isEmpty else { return }
+        guard !books.isEmpty else { return }
 
         isImporting = true
         Task {
             do {
                 let targetContainer = modelContext.container
                 let store = LibraryBackgroundStore(modelContainer: targetContainer)
-                let result = try await store.importGoodreadsRecords(records)
+                let added = try await store.importBooks(books)
                 await MainActor.run {
                     self.isImporting = false
                     self.toastMessage = ToastMessage(
-                        message: "\(result.added) kitap kütüphanenize başarıyla eklendi.",
+                        message: "\(added) kitap kütüphanenize başarıyla eklendi.",
                         type: .success
                     )
                 }
@@ -281,7 +301,7 @@ struct ImportExportView: View {
 // MARK: - CSV Import Preview Sheet
 
 struct CSVImportPreviewSheet: View {
-    let analysis: CSVImportAnalysis
+    let preview: CSVImportPreviewResponse
     let onConfirm: () -> Void
     let onCancel: () -> Void
 
@@ -291,19 +311,19 @@ struct CSVImportPreviewSheet: View {
                 // Summary stat cards
                 HStack(spacing: AppSpacing.sm) {
                     statCard(
-                        count: analysis.newCount,
+                        count: preview.newCount,
                         label: "yeni",
                         icon: "plus.circle.fill",
                         color: AppColors.statusRead
                     )
                     statCard(
-                        count: analysis.existingCount,
+                        count: preview.existingCount,
                         label: "zaten var",
                         icon: "arrow.triangle.2.circlepath",
                         color: AppColors.statusReading
                     )
                     statCard(
-                        count: analysis.invalidCount,
+                        count: preview.invalidCount,
                         label: "hatalı satır",
                         icon: "exclamationmark.triangle.fill",
                         color: AppColors.textSecondary
@@ -313,7 +333,7 @@ struct CSVImportPreviewSheet: View {
 
                 Divider()
 
-                if analysis.newRecords.isEmpty {
+                if preview.newBooks.isEmpty {
                     VStack(spacing: AppSpacing.md) {
                         Spacer()
                         Image(systemName: "checkmark.seal.fill")
@@ -321,7 +341,7 @@ struct CSVImportPreviewSheet: View {
                             .foregroundStyle(AppColors.primary)
                         Text("İçe aktarılacak yeni kitap bulunamadı.")
                             .font(AppTypography.headline)
-                        Text(analysis.existingCount > 0 ? "Tüm kitaplar zaten kütüphanenizde mevcut." : "Dosyada aktarılabilir kitap bulunamadı.")
+                        Text(preview.existingCount > 0 ? "Tüm kitaplar zaten kütüphanenizde mevcut." : "Dosyada aktarılabilir kitap bulunamadı.")
                             .font(AppTypography.subheadline)
                             .foregroundStyle(AppColors.textSecondary)
                             .multilineTextAlignment(.center)
@@ -330,15 +350,15 @@ struct CSVImportPreviewSheet: View {
                     }
                 } else {
                     List {
-                        Section("Eklenecek Kitaplar (\(analysis.newCount))") {
-                            ForEach(analysis.newRecords) { record in
+                        Section("Eklenecek Kitaplar (\(preview.newCount))") {
+                            ForEach(preview.newBooks) { record in
                                 HStack(spacing: AppSpacing.sm) {
                                     VStack(alignment: .leading, spacing: 3) {
                                         Text(record.title)
                                             .font(AppTypography.headline)
                                             .lineLimit(2)
-                                        if !record.author.isEmpty {
-                                            Text(record.author)
+                                        if !record.authors.isEmpty {
+                                            Text(record.authors.joined(separator: ", "))
                                                 .font(AppTypography.caption)
                                                 .foregroundStyle(AppColors.textSecondary)
                                                 .lineLimit(1)
@@ -359,14 +379,14 @@ struct CSVImportPreviewSheet: View {
                     Button {
                         onConfirm()
                     } label: {
-                        Text(analysis.newCount > 0 ? "\(analysis.newCount) Kitabı İçe Aktar" : "Tamam")
+                        Text(preview.newCount > 0 ? "\(preview.newCount) Kitabı İçe Aktar" : "Tamam")
                             .font(AppTypography.headline)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(AppColors.primary)
-                    .disabled(analysis.newCount == 0)
+                    .disabled(preview.newCount == 0)
                 }
                 .padding()
                 .background(.ultraThinMaterial)

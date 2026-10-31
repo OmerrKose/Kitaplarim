@@ -151,6 +151,28 @@ extension View {
     func appShadow(_ config: AppShadow.Config) -> some View {
         shadow(color: config.color, radius: config.radius, x: config.x, y: config.y)
     }
+
+    /// Applies the user's selected app color scheme (system, light, or dark).
+    func appColorScheme() -> some View {
+        modifier(AppColorSchemeModifier())
+    }
+}
+
+private struct AppColorSchemeModifier: ViewModifier {
+    @AppStorage("appColorScheme") private var colorSchemeRaw: String = "system"
+
+    private var preferredColorScheme: ColorScheme? {
+        switch colorSchemeRaw {
+        case "light": return .light
+        case "dark":  return .dark
+        default:      return nil
+        }
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .preferredColorScheme(preferredColorScheme)
+    }
 }
 
 // MARK: - ThemeManager
