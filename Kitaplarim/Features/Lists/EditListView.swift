@@ -11,6 +11,7 @@ import PhotosUI
 
 struct EditListView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
     @Bindable var list: LibraryList
 
     @State private var name: String
@@ -345,9 +346,8 @@ struct EditListView: View {
     }
 
     private func deleteBooks(at offsets: IndexSet) {
-        if var books = list.books {
-            books.remove(atOffsets: offsets)
-            list.books = books
-        }
+        guard let books = list.books else { return }
+        let toRemove = offsets.map { books[$0] }
+        ListMembership.remove(books: toRemove, from: list, in: modelContext)
     }
 }

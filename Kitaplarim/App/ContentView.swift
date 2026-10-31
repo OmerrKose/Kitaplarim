@@ -22,7 +22,6 @@ struct ContentView: View {
     @AppStorage("appColorScheme") private var colorSchemeRaw: String = "system"
     @Query private var allBooks: [Book]
     @State private var deepLinkedBook: Book?
-    @State private var showAnalyticsSheet = false
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -37,7 +36,7 @@ struct ContentView: View {
                     ReadingGoalsDashboardView()
                 }
             }
-            Tab("Ara", systemImage: "magnifyingglass", value: AppTab.search, role: .search) {
+            Tab("Ara", systemImage: "magnifyingglass", value: AppTab.search) {
                 NavigationStack {
                     BookSearchView()
                 }
@@ -48,9 +47,6 @@ struct ContentView: View {
             NavigationStack {
                 BookDetailView(book: book)
             }
-        }
-        .sheet(isPresented: $showAnalyticsSheet) {
-            DetailedAnalyticsSheet()
         }
         .onOpenURL { url in
             handleDeepLink(url)
@@ -137,7 +133,7 @@ struct ContentView: View {
                 deepLinkedBook = matched
             }
         case "stats":
-            showAnalyticsSheet = true
+            selectedTab = .reading
         case "library", "quotes":
             selectedTab = .library
         case "search", "scanner":

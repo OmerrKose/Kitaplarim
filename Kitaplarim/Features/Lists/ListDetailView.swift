@@ -17,10 +17,6 @@ struct ListDetailView: View {
     @State private var searchText = ""
     @State private var selectedBook: Book? = nil
 
-    // Kitap çakışma uyarısı için
-    @State private var showDuplicateBookAlert = false
-    @State private var pendingBooks: [Book] = []
-
     private var books: [Book] { list.books ?? [] }
 
     private var filteredBooks: [Book] {
@@ -62,6 +58,7 @@ struct ListDetailView: View {
                     Label("Kitap Ekle", systemImage: "plus.circle")
                         .foregroundStyle(AppColors.accent)
                 }
+                .accessibilityLabel("Kitap Ekle")
             }
         }
         .scrollContentBackground(.hidden)
@@ -73,17 +70,24 @@ struct ListDetailView: View {
                 } description: {
                     Text("Başlamak için kitap ekle.")
                 } actions: {
-                    Button { showBookPicker = true } label: { Text("Kitap Ekle") }
-                        .buttonStyle(.borderedProminent)
-                        .tint(AppColors.accent)
+                    Button {
+                        showBookPicker = true
+                    } label: {
+                        Text("Kitap Ekle")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(AppColors.accent)
+                    .accessibilityLabel("Kitap Ekle")
                 }
             } else if !searchText.isEmpty && filteredBooks.isEmpty {
                 ContentUnavailableView.search(text: searchText)
             }
         }
-        .searchable(text: $searchText,
-                    placement: .navigationBarDrawer(displayMode: .automatic),
-                    prompt: "Başlık, yazar veya yayınevi ara...")
+        .searchable(
+            text: $searchText,
+            placement: .navigationBarDrawer(displayMode: .automatic),
+            prompt: "Başlık, yazar veya yayınevi ara..."
+        )
         .navigationTitle(list.name)
         .navigationBarTitleDisplayMode(.inline)
         .transparentNavigationBar()
@@ -96,15 +100,7 @@ struct ListDetailView: View {
             EditListView(list: list)
         }
         .sheet(isPresented: $showBookPicker) {
-            BookSelectionView(list: list, onSave: handleBookSelection)
-        }
-        // Çakışma uyarısı
-        .alert("Kitaplar Zaten Listede", isPresented: $showDuplicateBookAlert) {
-            Button("İptal", role: .cancel) { pendingBooks = [] }
-            Button("Yine de Ekle") { confirmAddBooks() }
-        } message: {
-            let duplicateCount = pendingBooks.filter { books.contains($0) }.count
-            Text("\(duplicateCount) kitap zaten bu listede mevcut. Yine de eklemek ister misiniz?")
+            BookSelectionView(list: list)
         }
         .logViewAppearance("ListDetailView")
     }
@@ -113,37 +109,40 @@ struct ListDetailView: View {
 
     @ToolbarContentBuilder
     private var listToolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItemGroup(placement: .topBarTrailing) {
             if isManaging {
                 Button {
                     withAnimation { isManaging.toggle() }
                 } label: {
                     Text("Bitti").fontWeight(.bold)
                 }
+                .accessibilityLabel("Düzenlemeyi Bitir")
             } else {
-                Menu {
-                    Button {
-                        showBookPicker = true
-                    } label: {
-                        Label("Kitap Ekle", systemImage: "plus")
-                    }
+                Button {
+                    showBookPicker = true
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel("Kitap Ekle")
 
+                Menu {
                     if !books.isEmpty {
                         Button {
                             withAnimation { isManaging.toggle() }
                         } label: {
                             Label("Listeyi Düzenle", systemImage: "list.bullet")
                         }
+                    }
 
-                        Button {
-                            showEditSheet = true
-                        } label: {
-                            Label("Liste Ayarları", systemImage: "slider.horizontal.3")
-                        }
+                    Button {
+                        showEditSheet = true
+                    } label: {
+                        Label("Liste Ayarları", systemImage: "slider.horizontal.3")
                     }
                 } label: {
                     Image(systemName: "ellipsis.circle")
                 }
+                .accessibilityLabel("Daha Fazla Seçenek")
             }
         }
     }
@@ -161,56 +160,29 @@ struct ListDetailView: View {
         }
     }
 
-    // MARK: - Book Selection Handler (with duplicate check)
-
-    private func handleBookSelection(_ selectedBooks: [Book]) {
-        let duplicates = selectedBooks.filter { selected in
-            books.contains(where: { $0.id == selected.id })
-        }
-
-        if duplicates.isEmpty {
-            list.books = selectedBooks
-            try? modelContext.save()
-        } else {
-            // Çakışma var — uyarı göster
-            pendingBooks = selectedBooks
-            showDuplicateBookAlert = true
-        }
-    }
-
-    private func confirmAddBooks() {
-        list.books = pendingBooks
-        pendingBooks = []
-        try? modelContext.save()
-    }
-
     // MARK: - Helpers
 
     private func removeBook(_ book: Book) {
         withAnimation {
-            list.books?.removeAll(where: { $0.id == book.id })
-            book.lists?.removeAll(where: { $0.id == list.id })
-            try? modelContext.save()
+            ListMembership.remove(book: book, from: list, in: modelContext)
         }
-        HapticManager.impact(.medium)
     }
 
     private func removeBooks(at offsets: IndexSet) {
         let toRemove = offsets.map { filteredBooks[$0] }
         withAnimation {
-            for book in toRemove {
-                list.books?.removeAll(where: { $0.id == book.id })
-                book.lists?.removeAll(where: { $0.id == list.id })
-            }
-            try? modelContext.save()
+            ListMembership.remove(books: toRemove, from: list, in: modelContext)
         }
-        HapticManager.impact(.medium)
     }
 
     private func moveBooks(from source: IndexSet, to destination: Int) {
         guard var arr = list.books else { return }
         arr.move(fromOffsets: source, toOffset: destination)
         list.books = arr
-        try? modelContext.save()
+        do {
+            try modelContext.save()
+        } catch {
+            AppLog.persistence.error("Failed to save reordered list books: \(error.localizedDescription)")
+        }
     }
 }

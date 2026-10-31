@@ -98,21 +98,35 @@ struct BookShareSheet: View {
                                 }
                                 HapticManager.selection()
                             } label: {
-                                HStack(spacing: 6) {
-                                    Circle()
-                                        .fill(theme.gradientColors.first ?? .black)
-                                        .frame(width: 10, height: 10)
-                                        .overlay(Circle().stroke(Color.primary.opacity(0.2), lineWidth: 0.5))
+                                HStack(spacing: 7) {
+                                    ZStack {
+                                        Circle()
+                                            .fill(theme.swatchColor)
+                                            .frame(width: 12, height: 12)
+                                            .overlay(
+                                                Circle()
+                                                    .strokeBorder(Color.white.opacity(0.35), lineWidth: 1)
+                                            )
+
+                                        if isSelected {
+                                            Circle()
+                                                .strokeBorder(Color.white, lineWidth: 1.5)
+                                                .frame(width: 17, height: 17)
+                                        }
+                                    }
+                                    .frame(width: 18, height: 18)
+
                                     Text(theme.rawValue)
                                         .font(AppTypography.captionSmall.bold())
                                 }
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 6)
                                 .background(isSelected ? AppColors.primary : AppColors.card)
-                                .foregroundStyle(isSelected ? .white : AppColors.textPrimary)
+                                .foregroundStyle(isSelected ? AppColors.onPrimary : AppColors.textPrimary)
                                 .clipShape(Capsule())
                                 .overlay(
-                                    Capsule().stroke(isSelected ? Color.clear : AppColors.separator.opacity(0.4), lineWidth: 0.5)
+                                    Capsule()
+                                        .strokeBorder(isSelected ? Color.white.opacity(0.3) : AppColors.border, lineWidth: 1)
                                 )
                             }
                             .buttonStyle(.plain)

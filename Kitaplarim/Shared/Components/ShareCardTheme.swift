@@ -38,6 +38,10 @@ enum ShareCardTheme: String, CaseIterable, Identifiable {
             return [Color(hex: "141416") ?? .black, Color(hex: "1C1C20") ?? .gray]
         }
     }
+    var swatchColor: Color {
+        gradientColors.first ?? .black
+    }
+
 
     var textColor: Color {
         isLight ? (Color(hex: "1C1917") ?? .black) : .white

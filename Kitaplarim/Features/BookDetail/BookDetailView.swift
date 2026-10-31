@@ -12,8 +12,10 @@ import SwiftData
 
 struct BookDetailView: View {
     @Bindable var book: Book
+    var isSheet: Bool = false
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isPresented) private var isPresented
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(sort: \LibraryList.name) private var allLists: [LibraryList]
 
@@ -47,12 +49,35 @@ struct BookDetailView: View {
     @State private var showNewListAlert = false
     @State private var newListName = ""
 
+    private var showsCloseButton: Bool {
+        isSheet || isPresented
+    }
+
     private var navTitleProgress: CGFloat {
-        let startOffset: CGFloat = 120.0
-        let endOffset: CGFloat = 195.0
+        let startOffset: CGFloat = 140.0
+        let endOffset: CGFloat = 180.0
         if scrollOffset <= startOffset { return 0.0 }
         if scrollOffset >= endOffset { return 1.0 }
         return (scrollOffset - startOffset) / (endOffset - startOffset)
+    }
+
+    private var progressiveNavBarBackground: some View {
+        VStack(spacing: 0) {
+            Color.clear
+                .frame(height: 44)
+        }
+        .frame(maxWidth: .infinity)
+        .background {
+            ZStack {
+                Rectangle()
+                    .fill(.ultraThinMaterial)
+                AppColors.background
+                    .opacity(0.85)
+            }
+            .ignoresSafeArea(edges: .top)
+        }
+        .opacity(navTitleProgress)
+        .allowsHitTesting(false)
     }
 
     private var containingLists: [LibraryList] {
@@ -201,12 +226,30 @@ struct BookDetailView: View {
             } action: { _, newValue in
                 scrollOffset = newValue
             }
+
+            // Progressive background behind toolbar, under status bar
+            progressiveNavBarBackground
         }
         .scrollDismissesKeyboard(.interactively)
         .dismissKeyboardOnTap()
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {
+            if showsCloseButton {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(AppColors.primaryText)
+                            .frame(width: 32, height: 32)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Kapat")
+                }
+            }
             ToolbarItem(placement: .principal) {
                 if navTitleProgress > 0 {
                     HStack(spacing: 8) {
@@ -436,22 +479,7 @@ struct BookDetailView: View {
     }
 
     private func toggleList(_ list: LibraryList) {
-        withAnimation(.easeInOut(duration: 0.2)) {
-            if let index = book.lists?.firstIndex(where: { $0.id == list.id }) {
-                book.lists?.remove(at: index)
-                list.books?.removeAll(where: { $0.id == book.id })
-            } else {
-                if book.lists == nil { book.lists = [] }
-                book.lists?.append(list)
-                if list.books == nil { list.books = [] }
-                if !(list.books?.contains(where: { $0.id == book.id }) ?? false) {
-                    list.books?.append(book)
-                }
-            }
-            book.updatedAt = Date()
-        }
-        try? modelContext.save()
-        HapticManager.selection()
+        ListMembership.toggle(book: book, in: list, in: modelContext)
     }
 
     // MARK: - Loan Section
@@ -478,14 +506,7 @@ struct BookDetailView: View {
                             Text(book.loanBorrowerDisplayText ?? "\(book.loanedTo ?? "")'de")
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(AppColors.primaryText)
-
-                            if let days = book.daysLoanedText {
-                                Text("·")
-                                    .foregroundStyle(AppColors.secondaryText)
-                                Text(days)
-                                    .font(.subheadline)
-                                    .foregroundStyle(AppColors.secondaryText)
-                            }
+                                .lineLimit(1)
 
                             if book.isLoanOverdue {
                                 Text("gecikti")
@@ -495,11 +516,17 @@ struct BookDetailView: View {
                                     .padding(.vertical, 2)
                                     .background(AppColors.warning)
                                     .clipShape(Capsule())
+                                    .fixedSize()
                             }
                         }
 
-                        if let dueDate = book.loanDueDate {
-                            Text("Son teslim: \(dueDate.formatted(date: .abbreviated, time: .omitted))")
+                        // Duration and due date share the second line so the first line never wraps.
+                        let detailParts = [
+                            book.daysLoanedText,
+                            book.loanDueDate.map { "Son teslim: \($0.formatted(date: .abbreviated, time: .omitted))" }
+                        ].compactMap { $0 }
+                        if !detailParts.isEmpty {
+                            Text(detailParts.joined(separator: " · "))
                                 .font(.caption)
                                 .foregroundStyle(book.isLoanOverdue ? AppColors.warning : AppColors.secondaryText)
                         }

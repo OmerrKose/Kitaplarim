@@ -14,7 +14,6 @@ enum LibrarySheet: Identifiable {
     case scannedList
     case manualEntry
     case customize
-    case analytics
     case settings
     case readingSession(Book)
 
@@ -30,8 +29,6 @@ enum LibrarySheet: Identifiable {
             return "manualEntry"
         case .customize:
             return "customize"
-        case .analytics:
-            return "analytics"
         case .settings:
             return "settings"
         case .readingSession(let book):
@@ -48,6 +45,8 @@ struct LibraryView: View {
     @AppStorage("profileIconName") private var profileIconName: String = "books.vertical.fill"
     @AppStorage("readingGoal2026") private var readingGoal: Int = 20
     @AppStorage("appColorScheme") private var colorSchemeRaw: String = "system"
+    @AppStorage("selectedTab") private var selectedTab: AppTab = .library
+    @AppStorage("showHomeReadingHero") private var showHomeReadingHero: Bool = true
 
     private var preferredColorScheme: ColorScheme? {
         switch colorSchemeRaw {
@@ -92,9 +91,19 @@ struct LibraryView: View {
             && viewModel.groupingMode == .all
     }
 
+    private var isCurrentlyReadingSectionVisible: Bool {
+        showHomeReadingHero && !currentlyReadingBooks.isEmpty
+    }
+
+    private var homeRecentCandidateBooks: [Book] {
+        isCurrentlyReadingSectionVisible
+            ? filteredBooks.filter { $0.status != .reading }
+            : filteredBooks
+    }
+
     private var homeDisplayedBooks: [Book] {
         if isDefaultHomeMode {
-            return Array(filteredBooks.prefix(homeRecentBooksLimit))
+            return Array(homeRecentCandidateBooks.prefix(homeRecentBooksLimit))
         }
         return filteredBooks
     }
@@ -184,8 +193,6 @@ struct LibraryView: View {
                     BookFormView()
                 case .customize:
                     CustomizeDashboardSheetView()
-                case .analytics:
-                    DetailedAnalyticsSheet()
                 case .settings:
                     SettingsView()
                 case .readingSession(let book):
@@ -234,7 +241,7 @@ struct LibraryView: View {
                             onStartSession: { book in
                                 startReadingSession(for: book)
                             },
-                            onOpenAnalytics: { activeSheet = .analytics }
+                            onOpenAnalytics: { selectedTab = .reading }
                         )
                     }
 
@@ -244,15 +251,15 @@ struct LibraryView: View {
                     }
 
                     // 3. Section Header for Recent Books on Main Page
-                    if isDefaultHomeMode && !filteredBooks.isEmpty {
+                    if isDefaultHomeMode && !homeRecentCandidateBooks.isEmpty {
                         HStack(alignment: .firstTextBaseline) {
-                            Text(filteredBooks.count > homeRecentBooksLimit ? "Son Eklenenler" : "Kitaplarım")
+                            Text(homeRecentCandidateBooks.count > homeRecentBooksLimit ? "Son Eklenenler" : "Kitaplarım")
                                 .font(.system(.headline, design: .rounded).weight(.bold))
                                 .foregroundStyle(AppColors.textPrimary)
 
                             Spacer()
 
-                            if filteredBooks.count > homeRecentBooksLimit {
+                            if homeRecentCandidateBooks.count > homeRecentBooksLimit {
                                 Button {
                                     showAllBooksCatalog = true
                                 } label: {
@@ -266,7 +273,7 @@ struct LibraryView: View {
                                 }
                                 .buttonStyle(.plain)
                             } else {
-                                Text("\(filteredBooks.count) kitap")
+                                Text("\(homeRecentCandidateBooks.count) kitap")
                                     .font(AppTypography.caption)
                                     .foregroundStyle(AppColors.textSecondary)
                             }

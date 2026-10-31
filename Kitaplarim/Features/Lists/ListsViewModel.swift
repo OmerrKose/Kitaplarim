@@ -55,18 +55,42 @@ final class ListsViewModel {
         list.sortOrder = (existingLists.map(\.sortOrder).max() ?? -1) + 1
         context.insert(list)
         newListName = ""
+        do {
+            try context.save()
+        } catch {
+            AppLog.persistence.error("Failed to save context when creating list: \(error.localizedDescription)")
+        }
+        Task {
+            await LibrarySyncService.shared.sync(context: context)
+        }
         HapticManager.notification(.success)
     }
     
     func deleteList(_ list: LibraryList, context: ModelContext) {
+        if let books = list.books {
+            for book in books {
+                book.lists?.removeAll(where: { $0.id == list.id })
+                book.updatedAt = Date()
+            }
+        }
         withAnimation { context.delete(list) }
+        do {
+            try context.save()
+        } catch {
+            AppLog.persistence.error("Failed to save context when deleting list: \(error.localizedDescription)")
+        }
+        WidgetDataSyncService.shared.sync(context: context)
+        Task {
+            await LibrarySyncService.shared.sync(context: context)
+        }
         HapticManager.notification(.warning)
     }
     
-    func moveLists(_ lists: [LibraryList], from source: IndexSet, to destination: Int) {
+    func moveLists(_ lists: [LibraryList], from source: IndexSet, to destination: Int, context: ModelContext? = nil) {
         var reordered = lists
         reordered.move(fromOffsets: source, toOffset: destination)
         for (index, list) in reordered.enumerated() { list.sortOrder = index }
+        try? context?.save()
     }
     
     func swapSortOrder(source: LibraryList, target: LibraryList, in allLists: [LibraryList]) {

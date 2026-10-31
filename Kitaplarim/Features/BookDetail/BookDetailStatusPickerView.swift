@@ -52,6 +52,8 @@ struct BookDetailStatusPickerView: View {
                             Text(book.status.localizedKey)
                                 .font(AppTypography.subheadlineBold)
                                 .foregroundStyle(AppColors.textPrimary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
                             Image(systemName: "chevron.down")
                                 .font(AppTypography.captionSmall)
                                 .foregroundStyle(AppColors.textTertiary)

@@ -12,25 +12,40 @@ struct ConnectionStatusBanner: View {
     var onRetry: (() async -> Void)? = nil
 
     @State private var syncService = LibrarySyncService.shared
-    @ScaledMetric(relativeTo: .title3) private var iconSize: CGFloat = 20
+    @State private var isCollapsed = false
+
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
+        Group {
+            if isCollapsed {
+                collapsedPill
+            } else {
+                compactStrip
+            }
+        }
+        .task(id: issue) {
+            try? await Task.sleep(for: .seconds(5))
+            if !Task.isCancelled {
+                withAnimation(AppAnimation.spring) {
+                    isCollapsed = true
+                }
+            }
+        }
+    }
+
+    // MARK: - Compact Single-Line Strip (~40-44pt)
+    private var compactStrip: some View {
+        HStack(spacing: 8) {
             Image(systemName: issue == .wifiOff ? "wifi.slash" : "exclamationmark.icloud.fill")
-                .font(.system(size: iconSize, weight: .semibold))
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(issue == .wifiOff ? .red : .orange)
-                .frame(width: 36, height: 36)
+                .frame(width: 24, height: 24)
                 .background((issue == .wifiOff ? Color.red : Color.orange).opacity(0.14))
                 .clipShape(Circle())
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(issue.title)
-                    .font(.system(.subheadline, design: .rounded).weight(.bold))
-                    .foregroundStyle(AppColors.textPrimary)
-                Text(issue == .wifiOff ? "Wi-Fi'ı Denetim Merkezi veya Ayarlar > Wi-Fi üzerinden açabilirsiniz." : "Katalog sunucusu yanıt vermiyor")
-                    .font(AppTypography.captionSmall)
-                    .foregroundStyle(AppColors.textSecondary)
-                    .lineLimit(3)
-            }
+            Text(issue == .wifiOff ? "İnternet bağlantısı yok" : "Sunucu yanıt vermiyor")
+                .font(AppTypography.captionBold)
+                .foregroundStyle(AppColors.textPrimary)
+                .lineLimit(1)
 
             Spacer(minLength: 4)
 
@@ -39,22 +54,13 @@ struct ConnectionStatusBanner: View {
                     .controlSize(.small)
             } else {
                 Button {
-                    if issue == .wifiOff, let url = URL(string: UIApplication.openSettingsURLString) {
-                        UIApplication.shared.open(url)
-                    } else {
-                        Task {
-                            if let onRetry {
-                                await onRetry()
-                            } else {
-                                _ = await syncService.manualRetry()
-                            }
-                        }
-                    }
+                    triggerRetry()
                 } label: {
-                    Text(issue == .wifiOff ? "Uygulama Ayarları" : "Yeniden Dene")
-                        .font(AppTypography.captionBold)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
+                    Text(issue == .wifiOff ? "Ayarlar" : "Yeniden Dene")
+                        .font(AppTypography.captionSmall)
+                        .fontWeight(.semibold)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
                         .background(AppColors.secondarySurface)
                         .foregroundStyle(AppColors.primary)
                         .clipShape(Capsule())
@@ -62,14 +68,78 @@ struct ConnectionStatusBanner: View {
                 }
                 .buttonStyle(.plain)
             }
+
+            Button {
+                withAnimation(AppAnimation.spring) {
+                    isCollapsed = true
+                }
+            } label: {
+                Image(systemName: "chevron.up")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(AppColors.textTertiary)
+                    .frame(width: 20, height: 20)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Daralt")
         }
-        .padding(12)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .frame(minHeight: 40)
         .background(AppColors.card)
-        .clipShape(RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous)
-                .stroke((issue == .wifiOff ? Color.red : Color.orange).opacity(0.45), lineWidth: 1)
+            RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous)
+                .stroke((issue == .wifiOff ? Color.red : Color.orange).opacity(0.35), lineWidth: 1)
         )
+        .appShadow(AppShadow.subtle)
         .padding(.horizontal, AppSpacing.md)
+    }
+
+    // MARK: - Collapsed Pill (~28pt)
+    private var collapsedPill: some View {
+        HStack(spacing: 6) {
+            Image(systemName: issue == .wifiOff ? "wifi.slash" : "exclamationmark.icloud.fill")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(issue == .wifiOff ? .red : .orange)
+
+            Text(issue == .wifiOff ? "Çevrimdışı" : "Bağlantı Hatası")
+                .font(AppTypography.captionSmall)
+                .foregroundStyle(AppColors.textSecondary)
+
+            Image(systemName: "chevron.down")
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(AppColors.textTertiary)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(AppColors.card)
+        .clipShape(Capsule())
+        .overlay(
+            Capsule()
+                .stroke((issue == .wifiOff ? Color.red : Color.orange).opacity(0.35), lineWidth: 1)
+        )
+        .appShadow(AppShadow.subtle)
+        .contentShape(Capsule())
+        .onTapGesture {
+            withAnimation(AppAnimation.spring) {
+                isCollapsed = false
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(issue == .wifiOff ? "Çevrimdışı mod, genişletmek için dokunun" : "Bağlantı hatası, genişletmek için dokunun")
+    }
+
+    private func triggerRetry() {
+        if issue == .wifiOff, let url = URL(string: UIApplication.openSettingsURLString) {
+            UIApplication.shared.open(url)
+        } else {
+            Task {
+                if let onRetry {
+                    await onRetry()
+                } else {
+                    _ = await syncService.manualRetry()
+                }
+            }
+        }
     }
 }

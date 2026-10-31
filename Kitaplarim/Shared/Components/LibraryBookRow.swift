@@ -91,33 +91,7 @@ struct LibraryBookRow: View {
                     }
 
                     // Metadata Chips: Genre, Page Count & Publisher
-                    HStack(spacing: 6) {
-                        if let genre = book.genre ?? book.categories?.first, !genre.isEmpty {
-                            Text(genre)
-                                .font(AppTypography.captionSmall)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                                .foregroundStyle(AppColors.textSecondary)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 3)
-                                .background(AppColors.secondarySurface)
-                                .clipShape(Capsule())
-                        }
-
-                        if let pages = book.pageCount, pages > 0 {
-                            Text("\(pages) sf")
-                                .font(AppTypography.captionSmall)
-                                .monospacedDigit()
-                                .foregroundStyle(AppColors.textSecondary)
-                        }
-
-                        if let publisher = book.publisher, !publisher.isEmpty {
-                            Text("• \(publisher)")
-                                .font(AppTypography.captionSmall)
-                                .foregroundStyle(AppColors.textTertiary)
-                                .lineLimit(1)
-                        }
-                    }
+                    metadataChips
 
                     if book.status == .reading, let pageCount = book.pageCount, let currentPage = book.currentPage, pageCount > 0 {
                         BookProgressView(currentPage: currentPage, totalPages: pageCount, isCompact: true)
@@ -142,5 +116,82 @@ struct LibraryBookRow: View {
         } else {
             baseButton
         }
+    }
+
+    // MARK: - Metadata Chips
+    @ViewBuilder
+    private var metadataChips: some View {
+        let rawGenre = book.genre ?? book.categories?.first
+        let genre = rawGenre?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let hasGenre = genre != nil && !genre!.isEmpty
+        let hasPages = (book.pageCount ?? 0) > 0
+        let rawPublisher = book.publisher?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let hasPublisher = rawPublisher != nil && !rawPublisher!.isEmpty
+
+        if hasGenre || hasPages || hasPublisher {
+            ViewThatFits(in: .horizontal) {
+                // Tier 1: All metadata fits (Genre + Pages + Publisher)
+                HStack(spacing: 6) {
+                    if hasGenre, let genre {
+                        genrePill(genre)
+                    }
+                    if hasPages, let pages = book.pageCount {
+                        pagesText(pages)
+                    }
+                    if hasPublisher, let publisher = rawPublisher {
+                        publisherText(publisher)
+                    }
+                }
+
+                // Tier 2: Space tight - drop publisher first (lowest priority metadata)
+                HStack(spacing: 6) {
+                    if hasGenre, let genre {
+                        genrePill(genre)
+                    }
+                    if hasPages, let pages = book.pageCount {
+                        pagesText(pages)
+                    }
+                }
+
+                // Tier 3: Critical space - preserve genre pill at intrinsic width
+                HStack(spacing: 6) {
+                    if hasGenre, let genre {
+                        genrePill(genre)
+                    } else if hasPages, let pages = book.pageCount {
+                        pagesText(pages)
+                    }
+                }
+            }
+        }
+    }
+
+    private func genrePill(_ genre: String) -> some View {
+        Text(genre)
+            .font(AppTypography.captionSmall)
+            .lineLimit(1)
+            .foregroundStyle(AppColors.textSecondary)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(AppColors.secondarySurface)
+            .clipShape(Capsule())
+            .fixedSize()
+            .layoutPriority(2)
+    }
+
+    private func pagesText(_ pages: Int) -> some View {
+        Text("\(pages) sf")
+            .font(AppTypography.captionSmall)
+            .monospacedDigit()
+            .foregroundStyle(AppColors.textSecondary)
+            .fixedSize()
+            .layoutPriority(1)
+    }
+
+    private func publisherText(_ publisher: String) -> some View {
+        Text("• \(publisher)")
+            .font(AppTypography.captionSmall)
+            .foregroundStyle(AppColors.textTertiary)
+            .lineLimit(1)
+            .layoutPriority(0)
     }
 }

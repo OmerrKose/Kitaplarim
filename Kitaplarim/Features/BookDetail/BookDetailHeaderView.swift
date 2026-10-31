@@ -132,15 +132,16 @@ struct BookDetailHeaderView: View {
         HStack(spacing: 0) {
             ForEach(Array(summaryItems.enumerated()), id: \.offset) { index, item in
                 VStack(spacing: 4) {
-                    HStack(spacing: 4) {
+                    HStack(spacing: 3) {
                         Image(systemName: item.icon)
                             .font(.caption2.bold())
                             .foregroundStyle(AppColors.primary)
                         Text(item.label.uppercased())
                             .font(.caption2.bold())
-                            .tracking(0.4)
+                            .tracking(0.3)
                             .foregroundStyle(AppColors.textTertiary)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                     }
 
                     Text(item.value)
@@ -148,6 +149,7 @@ struct BookDetailHeaderView: View {
                         .foregroundStyle(AppColors.textPrimary)
                         .lineLimit(1)
                         .truncationMode(.tail)
+                        .minimumScaleFactor(0.85)
                         .frame(maxWidth: isScrollable ? 135 : 150)
                 }
                 .padding(.vertical, 10)

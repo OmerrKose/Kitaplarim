@@ -92,7 +92,7 @@ struct ListsView: View {
                             }
                         }
                         .onMove { source, destination in
-                            viewModel.moveLists(lists, from: source, to: destination)
+                            viewModel.moveLists(lists, from: source, to: destination, context: modelContext)
                         }
                     }
                     .scrollContentBackground(.hidden)
