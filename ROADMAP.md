@@ -66,7 +66,7 @@ Bu kurallar, projenin 6 ay sonra da temiz, anlaşılır ve yüksek performanslı
 
 ---
 
-## 📌 3. Gelecek Geliştirme Yol Haritası (Roadmap — 2026-11-01 güncel)
+## 📌 3. Gelecek Geliştirme Yol Haritası (Roadmap — 2026-11-02 güncel)
 
 Sıra önceliği gösterir. Her faz kendi commit'i ve (gerekiyorsa) sunucu dağıtımıyla kapanır.
 
@@ -74,32 +74,19 @@ Sıra önceliği gösterir. Her faz kendi commit'i ve (gerekiyorsa) sunucu dağ�
 * Gerçek iPhone'da test turu: barkod + flaş + bip, aksansız arama ve sayfalama, detay sayfası (küçülen kapak, satır içi ilerleme), ödünç + hatırlatma, seri, seans → seri/günlük hedef, listeye çoklu ekleme, CSV dışa/içe aktarma, ekran kapalıyken bağlantının geri gelmesi.
 * Sunucuda `deploy/server-setup.sh` bir kez `sudo` ile çalıştırılır (günlük log döndürme LaunchDaemon'ı kurulur).
 * Sunucu Wi-Fi'ı zayıf (−75 dBm): USB-C Ethernet veya 5 GHz.
-* Otomatik veritabanı yedeği: günlük `pg_dump -Fc` → `~/KitaplarimData/backups/` (14 gün), haftalık geliştirme Mac'ine `rsync`, ayda bir `pg_restore` provası.
 
-### Faz B: Katalog Veri Kalitesi (backend)
-* Kurallı temizlik (`backfill-metadata` adımları + ingest kuralları): Türkçe baskıda Kiril yazar adını eleme/Türkçe karşılığına eşleme, yazar ↔ yayınevi yer değiştirmesini düzeltme ("Yayınları/Yayınevi" sezgisi), ISBN kontrol hanesi doğrulama, aynı eserin mükerrer baskılarını tek eserde gruplama, yalnızca onaylı Türkçe tür listesi.
+### Faz B: Katalog Veri Kalitesi (backend — yalnızca ücretsiz kaynaklar)
+* Kurallı temizlik (`backfill-metadata` adımları + ingest kuralları): Türkçe baskıda Kiril yazar adlarını Türkçe/Latin karşılığına çevirme (Wikidata Türkçe etiketi, yoksa harf çevirisi), yazar ↔ yayınevi yer değiştirmesini düzeltme ("Yayınları/Yayınevi" sezgisi), ISBN kontrol hanesi doğrulama, aynı eserin mükerrer baskılarını aramada tek eserde gruplama, yalnızca onaylı Türkçe tür listesi.
 * Boş `language` alanlarını Türkçe harf/yayınevi/ISBN öneki sinyalleriyle doldurma (%44 boş).
-* İkinci veri kaynağı kararı: ISBNdb (ücretli) veya anahtarlı Google Books; alan bazlı birleştirme (açıklama/kapak/tür ikinci kaynaktan).
-* Kapak görsellerini sunucuda saklama (Open Library'ye bağımlılığı azaltma).
+* Ücretsiz ikinci kaynaklar: Google Books API (anahtarsız düşük kota; isteğe bağlı ücretsiz API anahtarı, faturalandırma gerekmez) eksik açıklama/kapak/tür için; Wikidata (CC0) yazar adları için. Alan bazlı birleştirme; Open Library ana kaynak olarak kalır. Ücretli kaynaklar (ISBNdb vb.) kullanılmaz.
 
 ### Faz C: Kalan Teknik Borç (iOS)
 * `BookDetailView.swift` (~830 satır) bölümlere ayrılır (ödünç, listeler, araç çubuğu, başlık).
 * `Localizable.xcstrings` kaynak dili `tr` yapılır; anahtar şeması düzenlenir.
 * `ListRow` içindeki `AsyncImage` → `CachedAsyncImage`.
-* Çökme raporlama (Sentry vb.) — yayın öncesi.
+* Çökme/performans tanılama: Apple MetricKit (ücretsiz, hesap gerektirmez); üçüncü taraf servis kullanılmaz.
 
-### Faz D: Sesli Okuma — "Kitaplarım Okuyucu"
-Hedef: Apple Books benzeri okuma + Storytel benzeri dinleme, ama **yalnızca hukuken okunabilir metinlerle**.
-* **D1 — Kullanıcının kendi DRM'siz dosyaları:** EPUB/PDF/TXT "Dosyalar"dan içe aktarılır, cihazda (uygulama Documents) saklanır → çevrimdışı çalışır, sunucuya gönderilmez (telifli dosyayı başkası adına barındırmamak için). Okuyucu: Readium Swift Toolkit (BSD-3; EPUB/PDF görüntüleme, konum, vurgulama, yerleşik TTS). Ses: `AVSpeechSynthesizer` Türkçe sesleri (ücretsiz, cihaz içi, gelişmiş ses indirilebilir); hız, uyku zamanlayıcı, okunan cümle vurgusu, kilit ekranı/Now Playing kontrolleri (Background Modes: Audio). Dinlenen/okunan sayfa kitabın ilerlemesine, seanslara ve günlük okuma kaydına yazılır.
-* **D2 — Kamu malı Türkçe eserler kitaplığı:** FSEK'e göre koruma, eser sahibinin ölümünü izleyen yıldan başlayarak 70 yıl sürer; bu sürenin dolduğu yazarların özgün Türkçe metinleri (ör. Vikikaynak, Project Gutenberg kaynaklı) sunucuda haklar meta verisiyle (`rights_status`, kaynak, lisans, doğrulama tarihi) küratörlü tutulur; EPUB indirilir ve cihazda önbelleğe alınır. **Çeviriler çevirmenin ömrü + 70 yıl ayrıca korunur** — yabancı klasiklerin Türkçe çevirileri çoğunlukla dahil edilemez. Her eser yayından önce elle doğrulanır.
-* **D3 — Daha doğal ses (opsiyonel):** Sunucuda açık kaynak Piper TTS ile yalnızca kamu malı metinler için önceden ses dosyası üretimi; ses modeli lisansları ayrı kontrol edilir. Ticari bulut TTS (Azure/Google) kitap başına maliyetlidir.
-* **Kapsam dışı (hukuki risk):** Telifli kitapların dijital kopyalarını internetten bulma, sunucuda barındırma veya dağıtma; DRM'li dosyaları açma; Internet Archive/Open Library "ödünç" kopyaları (ABD'de Hachette v. Internet Archive davası yayıncılar lehine sonuçlandı).
-
-### Faz E: Ticarileşme (karar noktası — hukuki danışmanlık gerekir)
-* Telifli e-kitap/sesli kitap **satışı**, yayınevleriyle lisans/dağıtım sözleşmesi, DRM (ör. Readium LCP), ödeme altyapısı, şirket/vergi ve KVKK uyumu gerektirir; bu, kütüphane uygulamasından ayrı bir iş modelidir (Storytel, Apple Books ile rekabet).
-* Önerilen sıra: (1) uygulama içi premium özellikler (okuyucu, gelişmiş istatistik, tema) için abonelik/tek seferlik ödeme — App Store In-App Purchase; (2) kitap satın alma için yayınevi/kitapçı yönlendirme (affiliate) bağlantıları; (3) ancak kullanıcı tabanı oluşursa yayınevleriyle lisans görüşmesi.
-
-### Faz F: Hesap ve Topluluk
+### Faz D: Hesap ve Topluluk
 * **Kimlik doğrulama:** `users` tablosu (`id`, `email`, `apple_user_id`, `display_name`, `created_at`); `user_books.user_id` (nullable), `device_id` korunur. Claim pattern: girişte `UPDATE user_books SET user_id = @UserId WHERE device_id = @DeviceId AND user_id IS NULL`. Çoklu cihaz eşitlemesi.
 * **Topluluk destekli katalog düzeltme:** `book_edit_proposals` (alan, eski/yeni değer, öneren, durum); detayda "Hatalı Bilgi Bildir"; 3 bağımsız aynı düzeltme → otomatik onay.
 * **Barındırma:** Kullanıcı sayısı artarsa Mac'ten bağımsız sunucuya geçiş (bkz. Bölüm 4).
@@ -107,8 +94,13 @@ Hedef: Apple Books benzeri okuma + Storytel benzeri dinleme, ama **yalnızca huk
 ### 🏁 Son Adım: Apple Developer Program Hesabı Gerektirenler
 Ücretsiz Apple hesabıyla çalışmayan yetenekler; hesap açıldığında bu sırayla eklenir:
 1. **iCloud Drive yedekleme:** Entitlement (`com.apple.developer.icloud-container-identifiers`, `icloud-services: CloudDocuments`, `ubiquity-container-identifiers` → `iCloud.com.omerkose.Kitaplarim`) + Info.plist `NSUbiquitousContainers` (public, ad "Kitaplarım"). Uygulama kodu iOS `4fb054b` commit'inde hazırdı (`CloudBackupService.resolveICloudDriveFolderURL`, ana thread dışında çözümleme). `AppModelContainer` içindeki `cloudKitDatabase: .none` **korunmalı**: iCloud yetkisi eklendiğinde SwiftData CloudKit eşitlemesini kendiliğinden açmaya çalışır ve uygulama açılışta çöker.
-2. **Push bildirimleri (APNs, `aps-environment`):** Yalnızca sunucudan tetiklenen bildirim gerekirse (ör. topluluk düzeltmesi onaylandı). Günlük okuma ve ödünç hatırlatmaları **yerel bildirim** olduğu için hesap gerektirmez ve şu an çalışır.
-3. **TestFlight / App Store dağıtımı**, **Sign in with Apple** (Faz F), **In-App Purchase** (Faz E).
+2. **Push bildirimleri (APNs, `aps-environment`):** Yalnızca sunucudan tetiklenen bildirim gerekirse. Günlük okuma ve ödünç hatırlatmaları **yerel bildirim** olduğu için hesap gerektirmez ve şu an çalışır.
+3. **TestFlight / App Store dağıtımı**, **Sign in with Apple** (Faz D).
+
+### 🗂 Gelecek Sürümler İçin Notlar (şimdilik kapsam dışı)
+* **Otomatik veritabanı yedeği:** Günlük `pg_dump` + ikinci kopya; şu an maliyet/kaynak nedeniyle ertelendi (elle alınan yedekler `deploy/SERVER.md`'de).
+* **Sesli okuma ("Kitaplarım Okuyucu"):** Kullanıcının kendi DRM'siz EPUB/PDF/TXT dosyaları cihazda (Readium Swift Toolkit, BSD-3 + `AVSpeechSynthesizer` Türkçe sesi); kamu malı özgün Türkçe eserler (FSEK: ölümü izleyen yıldan itibaren 70 yıl; çeviriler ayrıca korunur). Telifli kopyaları bulma/barındırma/dağıtma kapsam dışı.
+* **Ticarileşme:** Telifli içerik satışı yayınevi lisansı, DRM, ödeme, şirket ve KVKK gerektirir; olası sıra: uygulama içi premium özellikler → kitapçı yönlendirme bağlantıları → lisans görüşmeleri. Hukuki danışmanlık gerekir.
 
 ---
 
