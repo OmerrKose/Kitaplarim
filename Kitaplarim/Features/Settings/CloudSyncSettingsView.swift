@@ -7,7 +7,6 @@
 
 import SwiftUI
 import SwiftData
-import CloudKit
 import UniformTypeIdentifiers
 
 struct CloudSyncSettingsView: View {
@@ -15,8 +14,6 @@ struct CloudSyncSettingsView: View {
     @Query private var books: [Book]
     @Query private var lists: [LibraryList]
 
-    @State private var accountStatus: ICloudAccountStatus = .couldNotDetermine
-    @State private var isCheckingStatus = true
     @State private var isCreatingBackup = false
     @State private var isRestoring = false
     @State private var showingFileImporter = false
@@ -62,7 +59,7 @@ struct CloudSyncSettingsView: View {
             .padding(AppSpacing.md)
         }
         .background(AppColors.groupedBackground)
-        .navigationTitle("iCloud Yedekleme")
+        .navigationTitle("Yedekleme")
         .navigationBarTitleDisplayMode(.inline)
         .toast($toast)
         .onAppear {
@@ -111,53 +108,32 @@ struct CloudSyncSettingsView: View {
 
     // MARK: - Status Header Card
     private var statusHeaderCard: some View {
-        VStack(spacing: AppSpacing.md) {
-            HStack(spacing: 14) {
-                ZStack {
-                    Circle()
-                        .fill(statusColor.opacity(0.12))
-                        .frame(width: 54, height: 54)
-                    Image(systemName: statusIcon)
-                        .font(.title2.bold())
-                        .foregroundStyle(statusColor)
-                }
-
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        Text("iCloud Durumu")
-                            .font(.headline)
-                        if isCheckingStatus {
-                            ProgressView().scaleEffect(0.7)
-                        }
-                    }
-
-                    Text(statusDescription)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
+        HStack(spacing: 14) {
+            ZStack {
+                Circle()
+                    .fill(Color.indigo.opacity(0.12))
+                    .frame(width: 48, height: 48)
+                Image(systemName: "externaldrive.fill")
+                    .font(.title3.bold())
+                    .foregroundStyle(.indigo)
             }
 
-            Divider()
-
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Kütüphane Verisi")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                    Text("\(books.count) Kitap • \(lists.count) Liste")
-                        .font(.caption.bold())
-                        .foregroundStyle(.primary)
-                }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text("Son Manuel Yedek")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                    Text(lastBackupDateString)
-                        .font(.caption.bold())
-                        .foregroundStyle(.indigo)
-                }
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Kütüphane Verisi")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                Text("\(books.count) Kitap • \(lists.count) Liste")
+                    .font(.caption.bold())
+                    .foregroundStyle(.primary)
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 2) {
+                Text("Son Yedek")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                Text(lastBackupDateString)
+                    .font(.caption.bold())
+                    .foregroundStyle(.indigo)
             }
         }
         .appCardStyle()
@@ -173,7 +149,7 @@ struct CloudSyncSettingsView: View {
                 Spacer()
             }
 
-            Text("Kitaplığınızı iCloud'a yedekleyin; cihaz değiştirince kolayca geri yükleyebilirsiniz.")
+            Text("Kitaplığınızı bu cihaza yedekleyin; cihaz değiştirince kolayca geri yükleyebilirsiniz.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
@@ -189,7 +165,7 @@ struct CloudSyncSettingsView: View {
                         ProgressView().tint(.white)
                         Text("Yedek Oluşturuluyor...")
                     } else {
-                        Image(systemName: "icloud.and.arrow.down")
+                        Image(systemName: "arrow.down.doc")
                         Text("Şimdi Yedek Oluştur")
                     }
                 }
@@ -309,7 +285,7 @@ struct CloudSyncSettingsView: View {
                     Text("Yedekleme ve Senkronizasyon")
                         .font(.caption.bold())
                         .foregroundStyle(.primary)
-                    Text("Kitaplığın Kitaplarım sunucusuyla eşitlenir. Yedekler bu cihaza ve iCloud Drive'daki Kitaplarım klasörüne kaydedilir.")
+                    Text("Kitaplığın Kitaplarım sunucusuyla eşitlenir. Yedekler bu cihaza kaydedilir; Dosyalar > iPhone'umda > Kitaplarım klasöründen ulaşabilir veya paylaşabilirsin.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineSpacing(3)
@@ -322,10 +298,6 @@ struct CloudSyncSettingsView: View {
 
     // MARK: - Logic & Handlers
     private func refreshState() {
-        isCheckingStatus = true
-        let status = CloudBackupService.shared.checkAccountStatus()
-        self.accountStatus = status
-        self.isCheckingStatus = false
         self.availableBackups = CloudBackupService.shared.listLocalBackups()
     }
 
@@ -389,32 +361,6 @@ struct CloudSyncSettingsView: View {
         }
     }
 
-    // MARK: - Computed Helpers
-    private var statusIcon: String {
-        switch accountStatus {
-        case .available: return "checkmark.icloud.fill"
-        case .noAccount: return "xmark.icloud.fill"
-        case .restricted: return "lock.icloud.fill"
-        case .couldNotDetermine: return "exclamationmark.icloud.fill"
-        }
-    }
-
-    private var statusColor: Color {
-        switch accountStatus {
-        case .available: return .green
-        case .noAccount, .restricted: return .red
-        case .couldNotDetermine: return .orange
-        }
-    }
-
-    private var statusDescription: String {
-        switch accountStatus {
-        case .available: return "iCloud Hesabı Aktif ve Bağlı"
-        case .noAccount: return "iCloud Girişi Bulunamadı (Cihaz Ayarlarını Kontrol Edin)"
-        case .restricted: return "iCloud Erişimi Kısıtlı"
-        case .couldNotDetermine: return "iCloud Durumu Kontrol Edilemiyor"
-        }
-    }
 }
 
 // MARK: - Share Sheet Helper (UIActivityViewController)

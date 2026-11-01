@@ -66,48 +66,64 @@ Bu kurallar, projenin 6 ay sonra da temiz, anlaşılır ve yüksek performanslı
 
 ---
 
-## 📌 3. Gelecek Geliştirme Yol Haritası (Roadmap)
+## 📌 3. Gelecek Geliştirme Yol Haritası (Roadmap — 2026-11-01 güncel)
 
-### Faz 1: Gerçek Kullanıcı Profili ve Kimlik Doğrulama (Auth & Users Tablosu)
-* **`users` Tablosu:** `id` (UUID), `email`, `apple_user_id`, `password_hash`, `display_name`, `avatar_url`, `created_at`.
-* **`user_books` Genişletmesi:** `user_id UUID REFERENCES users(id)` kolonu eklenir (nullable). `device_id` korunur.
-* **Claim Pattern (Veri Kaybetmeme):** Kullanıcı uygulamayı oturumsuz kullanırken `device_id` ile senkronize olur. Giriş yaptığı an `UPDATE user_books SET user_id = @UserId WHERE device_id = @DeviceId AND user_id IS NULL;` sorgusuyla anonim veriler hesabına bağlanır.
-* **Çoklu Cihaz:** iPhone ve iPad aynı hesapla oturum açtığında kütüphane anlık eşitlenir.
+Sıra önceliği gösterir. Her faz kendi commit'i ve (gerekiyorsa) sunucu dağıtımıyla kapanır.
 
-### Faz 2: Topluluk Destekli Katalog Düzeltme (Vikipedi Mantığı)
-* **`book_edit_proposals` Tablosu:** Kitap ID, önerilen alan adı, eski değer, yeni değer, öneren kullanıcı, onay durumu (`pending`, `approved`, `rejected`).
-* **iOS Arayüzü:** Kitap detayından "Hatalı Bilgi Bildir / Düzelt" butonu.
-* **Otomatik Konsensüs:** Aynı düzeltmeyi 3 bağımsız kullanıcı yaparsa admin beklemeden ana `books` tablosu güncellenir.
+### Faz A: Cihaz Testi ve Operasyon (şimdi)
+* Gerçek iPhone'da test turu: barkod + flaş + bip, aksansız arama ve sayfalama, detay sayfası (küçülen kapak, satır içi ilerleme), ödünç + hatırlatma, seri, seans → seri/günlük hedef, listeye çoklu ekleme, CSV dışa/içe aktarma, ekran kapalıyken bağlantının geri gelmesi.
+* Sunucuda `deploy/server-setup.sh` bir kez `sudo` ile çalıştırılır (günlük log döndürme LaunchDaemon'ı kurulur).
+* Sunucu Wi-Fi'ı zayıf (−75 dBm): USB-C Ethernet veya 5 GHz.
+* Otomatik veritabanı yedeği: günlük `pg_dump -Fc` → `~/KitaplarimData/backups/` (14 gün), haftalık geliştirme Mac'ine `rsync`, ayda bir `pg_restore` provası.
 
-### Faz 3: Kurumsal Loglama ve Gözlemlenebilirlik
-* **Backend:** Serilog entegrasyonu; günlük dönen txt dosyaları (`logs/app-YYYY-MM-DD.log`).
-* **iOS:** Apple OSLog ve canlı sürümde Crashlytics / Sentry entegrasyonu.
+### Faz B: Katalog Veri Kalitesi (backend)
+* Kurallı temizlik (`backfill-metadata` adımları + ingest kuralları): Türkçe baskıda Kiril yazar adını eleme/Türkçe karşılığına eşleme, yazar ↔ yayınevi yer değiştirmesini düzeltme ("Yayınları/Yayınevi" sezgisi), ISBN kontrol hanesi doğrulama, aynı eserin mükerrer baskılarını tek eserde gruplama, yalnızca onaylı Türkçe tür listesi.
+* Boş `language` alanlarını Türkçe harf/yayınevi/ISBN öneki sinyalleriyle doldurma (%44 boş).
+* İkinci veri kaynağı kararı: ISBNdb (ücretli) veya anahtarlı Google Books; alan bazlı birleştirme (açıklama/kapak/tür ikinci kaynaktan).
+* Kapak görsellerini sunucuda saklama (Open Library'ye bağımlılığı azaltma).
 
-### Faz 4: Zenginleştirilmiş Veri Kaynakları & CDN
-* Türkçe kitaplar için ISBN bazlı ek veri kazıyıcıları.
-* Kapak resimleri için yerel/S3 statik dosya depolama (dış Open Library sunucularına bağımlılığı sıfırlama).
+### Faz C: Kalan Teknik Borç (iOS)
+* `BookDetailView.swift` (~830 satır) bölümlere ayrılır (ödünç, listeler, araç çubuğu, başlık).
+* `Localizable.xcstrings` kaynak dili `tr` yapılır; anahtar şeması düzenlenir.
+* `ListRow` içindeki `AsyncImage` → `CachedAsyncImage`.
+* Çökme raporlama (Sentry vb.) — yayın öncesi.
 
-### Faz 5: Barındırma ve Dağıtım (Deployment)
-* Mac bağımlılığını sonlandırıp 7/24 kesintisiz hizmet veren bağımsız bir sunucuya geçiş (Raspberry Pi veya Linux VPS).
+### Faz D: Sesli Okuma — "Kitaplarım Okuyucu"
+Hedef: Apple Books benzeri okuma + Storytel benzeri dinleme, ama **yalnızca hukuken okunabilir metinlerle**.
+* **D1 — Kullanıcının kendi DRM'siz dosyaları:** EPUB/PDF/TXT "Dosyalar"dan içe aktarılır, cihazda (uygulama Documents) saklanır → çevrimdışı çalışır, sunucuya gönderilmez (telifli dosyayı başkası adına barındırmamak için). Okuyucu: Readium Swift Toolkit (BSD-3; EPUB/PDF görüntüleme, konum, vurgulama, yerleşik TTS). Ses: `AVSpeechSynthesizer` Türkçe sesleri (ücretsiz, cihaz içi, gelişmiş ses indirilebilir); hız, uyku zamanlayıcı, okunan cümle vurgusu, kilit ekranı/Now Playing kontrolleri (Background Modes: Audio). Dinlenen/okunan sayfa kitabın ilerlemesine, seanslara ve günlük okuma kaydına yazılır.
+* **D2 — Kamu malı Türkçe eserler kitaplığı:** FSEK'e göre koruma, eser sahibinin ölümünü izleyen yıldan başlayarak 70 yıl sürer; bu sürenin dolduğu yazarların özgün Türkçe metinleri (ör. Vikikaynak, Project Gutenberg kaynaklı) sunucuda haklar meta verisiyle (`rights_status`, kaynak, lisans, doğrulama tarihi) küratörlü tutulur; EPUB indirilir ve cihazda önbelleğe alınır. **Çeviriler çevirmenin ömrü + 70 yıl ayrıca korunur** — yabancı klasiklerin Türkçe çevirileri çoğunlukla dahil edilemez. Her eser yayından önce elle doğrulanır.
+* **D3 — Daha doğal ses (opsiyonel):** Sunucuda açık kaynak Piper TTS ile yalnızca kamu malı metinler için önceden ses dosyası üretimi; ses modeli lisansları ayrı kontrol edilir. Ticari bulut TTS (Azure/Google) kitap başına maliyetlidir.
+* **Kapsam dışı (hukuki risk):** Telifli kitapların dijital kopyalarını internetten bulma, sunucuda barındırma veya dağıtma; DRM'li dosyaları açma; Internet Archive/Open Library "ödünç" kopyaları (ABD'de Hachette v. Internet Archive davası yayıncılar lehine sonuçlandı).
+
+### Faz E: Ticarileşme (karar noktası — hukuki danışmanlık gerekir)
+* Telifli e-kitap/sesli kitap **satışı**, yayınevleriyle lisans/dağıtım sözleşmesi, DRM (ör. Readium LCP), ödeme altyapısı, şirket/vergi ve KVKK uyumu gerektirir; bu, kütüphane uygulamasından ayrı bir iş modelidir (Storytel, Apple Books ile rekabet).
+* Önerilen sıra: (1) uygulama içi premium özellikler (okuyucu, gelişmiş istatistik, tema) için abonelik/tek seferlik ödeme — App Store In-App Purchase; (2) kitap satın alma için yayınevi/kitapçı yönlendirme (affiliate) bağlantıları; (3) ancak kullanıcı tabanı oluşursa yayınevleriyle lisans görüşmesi.
+
+### Faz F: Hesap ve Topluluk
+* **Kimlik doğrulama:** `users` tablosu (`id`, `email`, `apple_user_id`, `display_name`, `created_at`); `user_books.user_id` (nullable), `device_id` korunur. Claim pattern: girişte `UPDATE user_books SET user_id = @UserId WHERE device_id = @DeviceId AND user_id IS NULL`. Çoklu cihaz eşitlemesi.
+* **Topluluk destekli katalog düzeltme:** `book_edit_proposals` (alan, eski/yeni değer, öneren, durum); detayda "Hatalı Bilgi Bildir"; 3 bağımsız aynı düzeltme → otomatik onay.
+* **Barındırma:** Kullanıcı sayısı artarsa Mac'ten bağımsız sunucuya geçiş (bkz. Bölüm 4).
+
+### 🏁 Son Adım: Apple Developer Program Hesabı Gerektirenler
+Ücretsiz Apple hesabıyla çalışmayan yetenekler; hesap açıldığında bu sırayla eklenir:
+1. **iCloud Drive yedekleme:** Entitlement (`com.apple.developer.icloud-container-identifiers`, `icloud-services: CloudDocuments`, `ubiquity-container-identifiers` → `iCloud.com.omerkose.Kitaplarim`) + Info.plist `NSUbiquitousContainers` (public, ad "Kitaplarım"). Uygulama kodu iOS `4fb054b` commit'inde hazırdı (`CloudBackupService.resolveICloudDriveFolderURL`, ana thread dışında çözümleme). `AppModelContainer` içindeki `cloudKitDatabase: .none` **korunmalı**: iCloud yetkisi eklendiğinde SwiftData CloudKit eşitlemesini kendiliğinden açmaya çalışır ve uygulama açılışta çöker.
+2. **Push bildirimleri (APNs, `aps-environment`):** Yalnızca sunucudan tetiklenen bildirim gerekirse (ör. topluluk düzeltmesi onaylandı). Günlük okuma ve ödünç hatırlatmaları **yerel bildirim** olduğu için hesap gerektirmez ve şu an çalışır.
+3. **TestFlight / App Store dağıtımı**, **Sign in with Apple** (Faz F), **In-App Purchase** (Faz E).
 
 ---
 
 ## 📌 4. Barındırma (Self-Hosting) ve Çoklu Kullanıcı Ölçekleme Stratejisi
 
-### 🍓 A. Raspberry Pi ile Evde Barındırma (Home Server)
-* **Mevcut Durum:** Donanım henüz temin edilmedi. Satın alım aşamasında aşağıdaki özellikler referans alınmalıdır.
-* **Önerilen Donanım Modelleri:**
-  1. **En İdeal Tercih: Raspberry Pi 5 (4GB veya 8GB RAM)**
-     - 2.4 GHz 4 çekirdekli 64-bit ARM Cortex-A76 işlemci (Pi 4'ten 2-3 kat daha hızlı).
-     - PCIe 2.0 desteği: NVMe M.2 SSD takılabilir. PostgreSQL veri yazma ve trigram arama hızını zirveye taşır.
-  2. **Bütçe Dostu Alternatif: Raspberry Pi 4 Model B (4GB RAM)**
-     - 1.5 GHz 4 çekirdekli Cortex-A72 işlemci; kişisel kullanım ve küçük çaplı eşitlemeler için yeterlidir.
-* **Kritik Donanım Tavsiyesi (Çok Önemli):**
-  - **MicroSD kart KULLANILMAMALIDIR.** PostgreSQL sürekli yazma-okuma yaptığı için microSD kartlar 3-6 ay içinde yavaşlar veya bozulur.
-  - **USB 3.0 SSD** veya Pi 5 için **NVMe SSD HAT + M.2 NVMe SSD (128GB - 256GB)** tercih edilmelidir.
-  - Orijinal Raspberry Pi güç adaptörü (Pi 5 için 27W USB-C, Pi 4 için 15W USB-C) voltaj dalgalanmalarını önlemek için şarttır.
+### 🍏 A. MacBook Air ile Evde Barındırma (Home Server) — Devreye Alındı ✅
+* **Mevcut Durum:** macOS 12.7.6 (Monterey) x86_64 MacBook Air dedicated ev sunucusu olarak devreye alındı (`192.168.1.200:5050`).
+* **Mimari:**
+  - **Veritabanı:** Postgres.app 16 binary'leri, veri dizini `~/KitaplarimData/pg16` (`pg_trgm` GIN indeksleri, `kitaplarim_catalog`). RAM: ~16 MB.
+  - **Backend Servisi:** .NET 10 Minimal API self-contained `osx-x64` derlemesi (`~/KitaplarimBackend`). RAM: ~102 MB.
+  - **Servis Yönetimi:** `/Library/LaunchDaemons` (`com.omerkose.postgres16`, `com.omerkose.kitaplarimbackend`, `UserName omer`): oturum açılmadan açılışta başlar, KeepAlive ile çökünce yeniden kalkar. Kurulum: `KitaplarimBackend/deploy/server-setup.sh`, dağıtım: `deploy/deploy.sh`.
+  - **Donanım Avantajı:** Dahili batarya kesintisiz güç kaynağı (UPS) görevi görür.
+  - **Güç Ayarları:** `pmset disablesleep 1`, `sleep 0` (kapak kapalıyken çalışma) ve `autorestart 1` (elektrik gelince otomatik açılış).
+  - **Güvenlik:** macOS uygulama güvenlik duvarı açık, SSH yalnızca `omer` + anahtar ile. PostgreSQL logları `logging_collector` ile 7 günlük döner; backend logu Serilog'a (Faz 3) kadar dönmez.
 * **Uzaktan Erişim:** Modemde port açmadan **Cloudflare Tunnel (`cloudflared`)** veya **Tailscale** ile ücretsiz, güvenli ve CGNAT engeline takılmayan erişim sağlanır.
-
 ---
 
 ### 🚀 B. İleride Çok Sayıda Kullanıcı Olursa Ne Olur? (Ölçekleme Kılavuzu)
@@ -152,3 +168,7 @@ Uygulamanın mimarisi **Offline-First** (Çevrimdışı-Öncelikli) tasarlandı�
 - [x] **Widget & Live Activity Yenilemesi:** `CurrentlyReadingWidget`, `ReadingGoalWidget` ve `DailyQuoteWidget` (`Small/Medium/Large`) sıcak kağıt gradyanı, özel kapsül ilerleme çubukları ve kapak önbelleklemesi ile yeniden tasarlandı; `ReadingSessionLiveActivity` Dynamic Island yerleşimi, `timerReferenceDate` sayacı ve çift yönlü seans senkronizasyonu düzeltildi.
 - [x] **Kitap Detay & Ana Sayfa UX İyileştirmeleri:** Kitap detay sayfasına yatay kaydırılabilir özet şeridi, interaktif sayfa `Slider` + adım kontrolleri ve kart tabanlı not/liste bölümleri eklendi; ana sayfada son 10 kitap gösterimi + **"Tüm Kitapları Gör"** tam katalog ekranı ve 10 saniyede bir otomatik kontrol yapan kalıcı bağlantı durumu bandı devreye alındı.
 - [x] **Backend & Veritabanı Sertleştirme:** `user_books` `(device_id, id)` bileşik anahtar migration'ı (`HardenSchemaAndCompositeKey`), `authors_text` GIN trigram indeksi, `enrichment_attempts` sınırı (maks. 3), `/health` veritabanı kontrolü, `RateLimiter` ve `Dockerfile` / `docker-compose.yml` eklendi.
+- [x] **Arama & Katalog (2026-10):** Sayfalama (`limit`/`offset`), Türkçe öncelikli ve aksansız arama (`search_text` + GIN trigram), tür/dil normalizasyonu sunucuda, Türkçe başlık düzeltici (Deniz Yüret deasciifier, MIT), single-flight Open Library istekleri, `migrate` komutu, çıktı önbelleği, log döndürme.
+- [x] **iOS Mimari (2026-10):** Özellik bazlı klasör düzeni, arka plan `@ModelActor` deposu, senkronizasyon servisinin bölünmesi, uygulama/widget ortak kaynakları, `os.Logger`, AVFoundation barkod tarayıcı (flaş donması çözüldü).
+- [x] **Yeni Özellikler (2026-10):** Ödünç takibi, okuma serisi ve günlük sayfa hedefi, yerel hatırlatmalar, tahmini bitiş tarihi, seri/cilt sırası, tarama bip sesi, Goodreads uyumlu CSV dışa aktarma, sunucu tarafında CSV içe aktarma önizlemesi, listeye çoklu kitap ekleme.
+- [x] **UX (2026-10/11):** Küçülerek üst çubuğa yerleşen kapak, satır içi ilerleme düzenleme, sade ayarlar metinleri, tema değişiminin açık sayfalara anında yansıması, kompakt bağlantı şeridi, sadeleştirilmiş akışlar.

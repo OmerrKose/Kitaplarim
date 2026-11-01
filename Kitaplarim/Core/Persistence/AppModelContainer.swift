@@ -23,8 +23,7 @@ nonisolated public enum AppModelContainer {
             ReadingSession.self,
             DailyReadingLog.self,
         ])
-        // The iCloud entitlement exists only for iCloud Drive backups. Without `.none`, SwiftData would
-        // turn on CloudKit mirroring automatically (and fail: unique/non-optional attributes).
+        // CloudKit mirroring stays off; iCloud Drive backups are planned for when a paid developer account exists (see ROADMAP 'Son Adım').
         // Library sync goes through the Kitaplarım server instead.
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false, cloudKitDatabase: .none)
 

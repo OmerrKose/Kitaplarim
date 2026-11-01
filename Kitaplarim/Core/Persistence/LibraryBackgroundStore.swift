@@ -112,10 +112,9 @@ actor LibraryBackgroundStore {
 
     // MARK: - Backup Support
 
-    /// Creates a complete JSON backup file in the local and iCloud folders off the main actor.
+    /// Creates a complete JSON backup file in the local folder off the main actor.
     func createBackup(
-        localFolderURL: URL,
-        iCloudFolderURL: URL?
+        localFolderURL: URL
     ) throws -> URL {
         let booksDescriptor = FetchDescriptor<Book>()
         let books = try modelContext.fetch(booksDescriptor)
@@ -217,13 +216,6 @@ actor LibraryBackgroundStore {
         let localURL = localFolderURL.appendingPathComponent(filename)
         try data.write(to: localURL)
 
-        if let iCloudFolderURL {
-            if !FileManager.default.fileExists(atPath: iCloudFolderURL.path) {
-                try? FileManager.default.createDirectory(at: iCloudFolderURL, withIntermediateDirectories: true)
-            }
-            let iCloudURL = iCloudFolderURL.appendingPathComponent(filename)
-            try? data.write(to: iCloudURL)
-        }
 
         UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "lastSuccessfulBackupTimestamp")
         return localURL

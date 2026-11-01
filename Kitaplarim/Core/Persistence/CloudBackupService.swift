@@ -6,7 +6,6 @@
 //
 
 import Foundation
-import CloudKit
 import SwiftData
 
 // MARK: - Portable Backup Model
@@ -77,13 +76,6 @@ nonisolated struct KitaplarimBackupData: Codable, Sendable {
     }
 }
 
-// MARK: - iCloud Account Status Enum
-enum ICloudAccountStatus {
-    case available
-    case noAccount
-    case restricted
-    case couldNotDetermine
-}
 
 // MARK: - Cloud Backup Service
 @MainActor
@@ -95,16 +87,8 @@ final class CloudBackupService {
 
     private init() {}
 
-    // MARK: - Safe iCloud Status Check
-    func checkAccountStatus() -> ICloudAccountStatus {
-        if fileManager.ubiquityIdentityToken != nil {
-            return .available
-        } else {
-            return .noAccount
-        }
-    }
 
-    // MARK: - Local & iCloud Backup Directory
+// MARK: - Local Backup Directory
     var localBackupFolderURL: URL {
         let documents = fileManager.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let folder = documents.appendingPathComponent(backupDirectoryName, isDirectory: true)
@@ -114,35 +98,11 @@ final class CloudBackupService {
         return folder
     }
 
-    /// iCloud Drive container declared in the entitlements and Info.plist (NSUbiquitousContainers).
-    nonisolated static let iCloudContainerIdentifier = "iCloud.com.omerkose.Kitaplarim"
-
-    /// Resolves `iCloud Drive/Kitaplarım/Backups`. `url(forUbiquityContainerIdentifier:)` can block,
-    /// so it is resolved off the main actor; returns nil when iCloud Drive is unavailable.
-    nonisolated static func resolveICloudDriveFolderURL() async -> URL? {
-        await Task.detached(priority: .utility) { () -> URL? in
-            let fm = FileManager.default
-            guard let containerURL = fm.url(forUbiquityContainerIdentifier: iCloudContainerIdentifier) else {
-                return nil
-            }
-            let backupsURL = containerURL
-                .appendingPathComponent("Documents", isDirectory: true)
-                .appendingPathComponent("Backups", isDirectory: true)
-            if !fm.fileExists(atPath: backupsURL.path) {
-                try? fm.createDirectory(at: backupsURL, withIntermediateDirectories: true)
-            }
-            return backupsURL
-        }.value
-    }
-
     // MARK: - Create Backup (Background via @ModelActor)
     func createBackup(container: ModelContainer? = nil) async throws -> URL {
         let targetContainer = container ?? AppModelContainer.shared
         let store = LibraryBackgroundStore(modelContainer: targetContainer)
-        return try await store.createBackup(
-            localFolderURL: localBackupFolderURL,
-            iCloudFolderURL: await Self.resolveICloudDriveFolderURL()
-        )
+        return try await store.createBackup(localFolderURL: localBackupFolderURL)
     }
 
     // MARK: - Restore Backup
@@ -313,15 +273,6 @@ final class CloudBackupService {
     func deleteBackup(at url: URL) throws {
         if fileManager.fileExists(atPath: url.path) {
             try fileManager.removeItem(at: url)
-        }
-        // Remove the iCloud Drive copy off the main actor (container lookup can block).
-        let filename = url.lastPathComponent
-        Task.detached(priority: .utility) {
-            guard let folder = await Self.resolveICloudDriveFolderURL() else { return }
-            let iCloudURL = folder.appendingPathComponent(filename)
-            if FileManager.default.fileExists(atPath: iCloudURL.path) {
-                try? FileManager.default.removeItem(at: iCloudURL)
-            }
         }
     }
 

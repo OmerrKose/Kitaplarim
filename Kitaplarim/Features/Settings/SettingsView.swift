@@ -56,11 +56,11 @@ struct SettingsView: View {
                 Section {
                     NavigationLink(value: SettingsDestination.cloudSync) {
                         HStack {
-                            Image(systemName: "icloud.fill")
+                            Image(systemName: "externaldrive.fill")
                                 .foregroundStyle(.blue)
                                 .frame(width: 28)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("iCloud Yedekleme")
+                                Text("Yedekleme")
                                     .fontWeight(.medium)
                                 Text("Yedek al, geri yükle")
                                     .font(.caption)
@@ -94,7 +94,7 @@ struct SettingsView: View {
                         Image(systemName: "lock.shield.fill")
                             .foregroundStyle(.indigo)
                             .font(.caption)
-                        Text("Kitaplığın bu cihazda saklanır ve Kitaplarım sunucusuyla eşitlenir; yedeklerin iCloud Drive'da durur.")
+                        Text("Kitaplığın bu cihazda saklanır ve Kitaplarım sunucusuyla eşitlenir.")
                             .foregroundStyle(.secondary)
                     }
                     .padding(.top, 4)

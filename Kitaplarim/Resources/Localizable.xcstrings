@@ -232,9 +232,6 @@
     "+%@ Sayfa" : {
 
     },
-    "1. **Otomatik Senkronizasyon**: SwiftData ve CloudKit altyapısı sayesinde eklediğiniz kitaplar aynı Apple ID'ye bağlı tüm cihazlarınızda arka planda otomatik eşitlenir.\n2. **Taşınabilir Yedek (.kitaplarim)**: Kütüphanenizin bağımsız bir arşivini oluşturur. Yedek oluşturulduğunda 'Dosyalara Kaydet' seçeneğiyle iCloud Drive veya cihazınıza doğrudan kaydedebilirsiniz.\n3. **Cihaz Ayarlarında Görünme**: Geliştirme (Development/Test) modundaki uygulamalar production CloudKit container'a bağlanana kadar iOS Ayarlar > iCloud listesinde yer almayabilir; ancak uygulama içi iCloud ve yerel yedekleme tam kapasite çalışır." : {
-
-    },
     "10 sf" : {
 
     },
@@ -1034,15 +1031,6 @@
 
     },
     "İçe aktarılıyor..." : {
-
-    },
-    "iCloud & Senkronizasyon" : {
-
-    },
-    "iCloud & Senkronizasyon Hakkında" : {
-
-    },
-    "iCloud Durumu" : {
 
     },
     "Icon" : {
@@ -2116,9 +2104,6 @@
 
     },
     "Tüm Kitapları Sil" : {
-
-    },
-    "Tüm kitaplarınız, listeleriniz ve okuma ilerlemeniz cihazınızda yerel ve CloudKit ile iCloud hesabınızda güvenle saklanır." : {
 
     },
     "Tüm kitaplarınızı, alıntılarınızı, etiketlerinizi ve özel listelerinizi içeren taşınabilir bir .kitaplarim yedek dosyası oluşturun." : {

@@ -35,7 +35,7 @@ struct ConnectionStatusBanner: View {
     // MARK: - Compact Single-Line Strip (~40-44pt)
     private var compactStrip: some View {
         HStack(spacing: 8) {
-            Image(systemName: issue == .wifiOff ? "wifi.slash" : "exclamationmark.icloud.fill")
+            Image(systemName: issue == .wifiOff ? "wifi.slash" : "exclamationmark.triangle.fill")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(issue == .wifiOff ? .red : .orange)
                 .frame(width: 24, height: 24)
@@ -98,7 +98,7 @@ struct ConnectionStatusBanner: View {
     // MARK: - Collapsed Pill (~28pt)
     private var collapsedPill: some View {
         HStack(spacing: 6) {
-            Image(systemName: issue == .wifiOff ? "wifi.slash" : "exclamationmark.icloud.fill")
+            Image(systemName: issue == .wifiOff ? "wifi.slash" : "exclamationmark.triangle.fill")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(issue == .wifiOff ? .red : .orange)
 

@@ -44,7 +44,7 @@ struct SearchErrorView: View {
 
     var body: some View {
         let title = isOffline ? "İnternet Bağlantısı Yok" : "Sunucuya Bağlanılamıyor"
-        let iconName = isOffline ? "wifi.slash" : "exclamationmark.icloud.fill"
+        let iconName = isOffline ? "wifi.slash" : "exclamationmark.triangle.fill"
 
         VStack(spacing: 16) {
             Image(systemName: iconName)
