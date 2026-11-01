@@ -234,7 +234,7 @@
 				};
 			};
 			buildConfigurationList = 0F49CA7D2F4253CD00CE825F /* Build configuration list for PBXProject "Kitaplarim" */;
-			developmentRegion = en;
+			developmentRegion = tr;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
@@ -455,6 +455,7 @@
 				INFOPLIST_FILE = Kitaplarim/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Kitaplarım";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
+				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Kitap barkodlarını taramak ve sayfalardan metin/alıntı ayıklamak için kamera erişimi gereklidir.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Yerel kitap kataloğu sunucusuna bağlanmak için yerel ağ izni gereklidir.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Kitap kapaklarını ve alıntı görsellerini galerinize kaydetmek için izin gereklidir.";
@@ -499,6 +500,7 @@
 				INFOPLIST_FILE = Kitaplarim/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Kitaplarım";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
+				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Kitap barkodlarını taramak ve sayfalardan metin/alıntı ayıklamak için kamera erişimi gereklidir.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Yerel kitap kataloğu sunucusuna bağlanmak için yerel ağ izni gereklidir.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Kitap kapaklarını ve alıntı görsellerini galerinize kaydetmek için izin gereklidir.";

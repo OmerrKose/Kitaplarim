@@ -14,6 +14,7 @@ struct KitaplarimApp: App {
 
     init() {
         ThemeManager.configureNavigationBarAppearance()
+        DiagnosticsService.shared.start()
     }
     var sharedModelContainer: ModelContainer = AppModelContainer.shared
 

@@ -90,11 +90,10 @@ struct ListRow: View {
         if let data = book.coverImageData, let img = UIImage(data: data) {
             Image(uiImage: img).resizable().aspectRatio(contentMode: .fill)
         } else if let url = book.thumbnailURL {
-            AsyncImage(url: url) { phase in
-                switch phase {
-                case .success(let img): img.resizable().aspectRatio(contentMode: .fill)
-                default: Rectangle().foregroundStyle(.gray.opacity(0.3))
-                }
+            CachedAsyncImage(url: url) { img in
+                img.resizable().aspectRatio(contentMode: .fill)
+            } placeholder: {
+                Rectangle().foregroundStyle(.gray.opacity(0.3))
             }
         } else {
             Rectangle().foregroundStyle(.gray.opacity(0.3))

@@ -4,7 +4,7 @@
 <dict>
 	<key>CFBundleLocalizations</key>
 	<array>
-		<string>Turkish</string>
+		<string>tr</string>
 		<string>en</string>
 	</array>
 	<key>CFBundleURLTypes</key>
@@ -26,8 +26,6 @@
 		<true/>
 	</dict>
 	<key>UIFileSharingEnabled</key>
-	<true/>
-	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
 </dict>
 </plist>

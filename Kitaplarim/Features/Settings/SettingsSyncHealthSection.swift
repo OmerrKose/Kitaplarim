@@ -59,9 +59,24 @@ struct SettingsSyncHealthSection: View {
                     .disabled(!syncService.isOnline || isManualSyncing)
                 }
             }
+
+            NavigationLink(destination: DiagnosticsListView()) {
+                HStack(spacing: 12) {
+                    Image(systemName: "waveform.path.ecg")
+                        .foregroundStyle(.indigo)
+                        .frame(width: 28)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Tanılama Raporları")
+                            .font(.subheadline)
+                            .fontWeight(.medium)
+                        Text("MetricKit çökme ve performans kayıtları")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
         } header: {
-            Text("Katalog Sunucusu (Sadece Geliştirici)")
-        } footer: {
+            Text("Geliştirici Araçları")
             Text("Bu bölüm yalnızca geliştirici modunda görünür; son kullanıcılara gösterilmez.")
         }
     }

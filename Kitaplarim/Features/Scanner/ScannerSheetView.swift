@@ -262,7 +262,7 @@ private struct GenieBookCard: View {
         HStack(spacing: 8) {
             Group {
                 if let url = item.thumbnailURL {
-                    AsyncImage(url: url) { img in
+                    CachedAsyncImage(url: url) { img in
                         img.resizable().aspectRatio(contentMode: .fill)
                     } placeholder: {
                         Color.gray.opacity(0.4)
