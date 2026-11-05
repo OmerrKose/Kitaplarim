@@ -195,7 +195,7 @@ struct BookDetailView: View {
                 .padding(.top, 2)
             }
         }
-        .appCardStyle(cornerRadius: AppRadius.large)
+        .appCardStyle(cornerRadius: AppRadius.card)
         .appShadow(AppShadow.subtle)
     }
 

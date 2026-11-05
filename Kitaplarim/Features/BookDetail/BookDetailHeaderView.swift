@@ -163,8 +163,8 @@ struct BookDetailHeaderView: View {
             }
         }
         .background(AppColors.card)
-        .clipShape(RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous))
-        .appSubtleBorder(radius: AppRadius.large)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+        .appSubtleBorder(radius: AppRadius.card)
         .appShadow(AppShadow.subtle)
     }
 

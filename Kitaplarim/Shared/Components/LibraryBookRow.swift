@@ -73,32 +73,32 @@ struct LibraryBookRow: View {
         } label: {
             HStack(spacing: 14) {
                 // Cover
-                BookCoverView(book: book, width: 54, height: 78, cornerRadius: AppRadius.sm)
+                BookCoverView(book: book, width: 54, height: 78, cornerRadius: 2, statusRibbon: book.status)
 
                 // Info & In-Row Progress
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(book.title)
-                        .font(.system(.headline, design: .rounded).weight(.bold))
+                        .font(AppTypography.bookTitle)
                         .foregroundStyle(AppColors.textPrimary)
                         .lineLimit(2)
                         .lineSpacing(1.5)
 
                     if let author = book.authors.first {
                         Text(author)
-                            .font(AppTypography.subheadline)
+                            .font(AppTypography.bookAuthor)
                             .foregroundStyle(AppColors.textSecondary)
                             .lineLimit(1)
                     }
 
-                    // Metadata Chips: Genre, Page Count & Publisher
-                    metadataChips
+                    infoLine
 
                     if book.status == .reading, let pageCount = book.pageCount, let currentPage = book.currentPage, pageCount > 0 {
-                        BookProgressView(currentPage: currentPage, totalPages: pageCount, isCompact: true)
-                            .padding(.top, 2)
-                    } else {
-                        ReadingStatusBadge(status: book.status, isCompact: true)
-                            .padding(.top, 2)
+                        BookmarkProgressBar(
+                            progress: Double(currentPage) / Double(pageCount),
+                            height: 2,
+                            ribbonSize: CGSize(width: 5, height: 8)
+                        )
+                        .padding(.top, 2)
                     }
                 }
                 Spacer(minLength: 0)
@@ -118,80 +118,62 @@ struct LibraryBookRow: View {
         }
     }
 
-    // MARK: - Metadata Chips
-    @ViewBuilder
-    private var metadataChips: some View {
+    // MARK: - Info Line (Genre · Pages · Status)
+    private var infoLine: some View {
         let rawGenre = book.genre ?? book.categories?.first
         let genre = rawGenre?.trimmingCharacters(in: .whitespacesAndNewlines)
         let hasGenre = genre != nil && !genre!.isEmpty
         let hasPages = (book.pageCount ?? 0) > 0
-        let rawPublisher = book.publisher?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let hasPublisher = rawPublisher != nil && !rawPublisher!.isEmpty
 
-        if hasGenre || hasPages || hasPublisher {
-            ViewThatFits(in: .horizontal) {
-                // Tier 1: All metadata fits (Genre + Pages + Publisher)
-                HStack(spacing: 6) {
-                    if hasGenre, let genre {
-                        genrePill(genre)
-                    }
-                    if hasPages, let pages = book.pageCount {
-                        pagesText(pages)
-                    }
-                    if hasPublisher, let publisher = rawPublisher {
-                        publisherText(publisher)
-                    }
+        return ViewThatFits(in: .horizontal) {
+            // Tier 1: All metadata fits (Genre · Pages · Status)
+            HStack(spacing: 5) {
+                if hasGenre, let genre {
+                    Text(genre)
+                        .lineLimit(1)
+                    Text("·")
                 }
-
-                // Tier 2: Space tight - drop publisher first (lowest priority metadata)
-                HStack(spacing: 6) {
-                    if hasGenre, let genre {
-                        genrePill(genre)
-                    }
-                    if hasPages, let pages = book.pageCount {
-                        pagesText(pages)
-                    }
+                if hasPages, let pages = book.pageCount {
+                    Text("\(pages) sf")
+                        .monospacedDigit()
+                        .lineLimit(1)
+                    Text("·")
                 }
-
-                // Tier 3: Critical space - preserve genre pill at intrinsic width
-                HStack(spacing: 6) {
-                    if hasGenre, let genre {
-                        genrePill(genre)
-                    } else if hasPages, let pages = book.pageCount {
-                        pagesText(pages)
-                    }
-                }
+                statusSegment
             }
+            .font(AppTypography.caption)
+            .foregroundStyle(AppColors.textSecondary)
+
+            // Tier 2: Space tight - drop pages first (Genre · Status)
+            HStack(spacing: 5) {
+                if hasGenre, let genre {
+                    Text(genre)
+                        .lineLimit(1)
+                    Text("·")
+                }
+                statusSegment
+            }
+            .font(AppTypography.caption)
+            .foregroundStyle(AppColors.textSecondary)
+
+            // Tier 3: Critical space - drop genre next (Status only)
+            HStack(spacing: 5) {
+                statusSegment
+            }
+            .font(AppTypography.caption)
+            .foregroundStyle(AppColors.textSecondary)
         }
     }
 
-    private func genrePill(_ genre: String) -> some View {
-        Text(genre)
-            .font(AppTypography.captionSmall)
-            .lineLimit(1)
-            .foregroundStyle(AppColors.textSecondary)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(AppColors.secondarySurface)
-            .clipShape(Capsule())
-            .fixedSize()
-            .layoutPriority(2)
-    }
-
-    private func pagesText(_ pages: Int) -> some View {
-        Text("\(pages) sf")
-            .font(AppTypography.captionSmall)
-            .monospacedDigit()
-            .foregroundStyle(AppColors.textSecondary)
-            .fixedSize()
-            .layoutPriority(1)
-    }
-
-    private func publisherText(_ publisher: String) -> some View {
-        Text("• \(publisher)")
-            .font(AppTypography.captionSmall)
-            .foregroundStyle(AppColors.textTertiary)
-            .lineLimit(1)
-            .layoutPriority(0)
+    private var statusSegment: some View {
+        HStack(spacing: 3) {
+            Image(systemName: book.status.icon)
+                .font(.system(size: 9, weight: .semibold))
+            Text(book.status.localizedTitle)
+                .font(AppTypography.caption.weight(.semibold))
+        }
+        .foregroundStyle(book.status.color)
+        .lineLimit(1)
+        .fixedSize()
     }
 }

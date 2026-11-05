@@ -121,8 +121,8 @@ struct BookShareSheet: View {
                                 }
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 6)
-                                .background(isSelected ? AppColors.primary : AppColors.card)
-                                .foregroundStyle(isSelected ? AppColors.onPrimary : AppColors.textPrimary)
+                                .background(isSelected ? AppColors.primaryFill : AppColors.card)
+                                .foregroundStyle(isSelected ? AppColors.onPrimaryFill : AppColors.textPrimary)
                                 .clipShape(Capsule())
                                 .overlay(
                                     Capsule()

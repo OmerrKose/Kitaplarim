@@ -143,8 +143,8 @@ struct SettingsReadingGoalsSection: View {
                                     .font(AppTypography.captionSmall)
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 4)
-                                    .background(dailyPageGoal == preset ? AppColors.primary : AppColors.surface)
-                                    .foregroundStyle(dailyPageGoal == preset ? .white : AppColors.textSecondary)
+                                    .background(dailyPageGoal == preset ? AppColors.primaryFill : AppColors.surface)
+                                    .foregroundStyle(dailyPageGoal == preset ? AppColors.onPrimaryFill : AppColors.textSecondary)
                                     .clipShape(Capsule())
                             }
                             .buttonStyle(.plain)

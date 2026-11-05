@@ -126,8 +126,8 @@ struct ReadingSessionSheet: View {
                                 }
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 52)
-                                .background(AppColors.primary)
-                                .foregroundStyle(AppColors.onPrimary)
+                                .background(AppColors.primaryFill)
+                                .foregroundStyle(AppColors.onPrimaryFill)
                                 .clipShape(RoundedRectangle(cornerRadius: AppRadius.button))
                             }
                             .buttonStyle(.plain)

@@ -40,8 +40,8 @@ struct BookDetailNotesSection: View {
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
-                    .background(isEditingNotes ? AppColors.primary : AppColors.secondarySurface)
-                    .foregroundStyle(isEditingNotes ? AppColors.onPrimary : AppColors.primary)
+                    .background(isEditingNotes ? AppColors.primaryFill : AppColors.secondarySurface)
+                    .foregroundStyle(isEditingNotes ? AppColors.onPrimaryFill : AppColors.primary)
                     .clipShape(Capsule())
                 }
                 .buttonStyle(.plain)
@@ -106,7 +106,7 @@ struct BookDetailNotesSection: View {
                 .buttonStyle(.plain)
             }
         }
-        .appCardStyle(cornerRadius: AppRadius.large)
+        .appCardStyle(cornerRadius: AppRadius.card)
         .appShadow(AppShadow.subtle)
         .onAppear {
             notesText = book.personalNotes ?? ""

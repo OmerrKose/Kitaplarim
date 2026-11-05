@@ -39,8 +39,8 @@ struct BookDetailStatusSection: View {
         }
         .padding(AppSpacing.cardPadding)
         .background(AppColors.card)
-        .clipShape(RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous))
-        .appSubtleBorder(radius: AppRadius.large)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+        .appSubtleBorder(radius: AppRadius.card)
         .appShadow(AppShadow.subtle)
     }
 
@@ -66,8 +66,8 @@ struct BookDetailStatusSection: View {
             }
             .frame(maxWidth: .infinity)
             .frame(height: 46)
-            .background(AppColors.primary)
-            .foregroundStyle(AppColors.onPrimary)
+            .background(AppColors.primaryFill)
+            .foregroundStyle(AppColors.onPrimaryFill)
             .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -160,8 +160,8 @@ struct BookDetailStatusSection: View {
                 }
                 .frame(maxWidth: .infinity)
                 .frame(height: 46)
-                .background(AppColors.primary)
-                .foregroundStyle(AppColors.onPrimary)
+                .background(AppColors.primaryFill)
+                .foregroundStyle(AppColors.onPrimaryFill)
                 .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
             }
             .buttonStyle(.plain)

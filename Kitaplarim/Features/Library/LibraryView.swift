@@ -108,7 +108,7 @@ struct LibraryView: View {
                     mainScrollView
                 }
             }
-            .background(AppColors.background.ignoresSafeArea())
+            .paperBackground()
             .searchable(
                 text: $viewModel.searchText,
                 placement: .navigationBarDrawer(displayMode: .automatic),
@@ -243,32 +243,11 @@ struct LibraryView: View {
 
                     // 3. Section Header for Recent Books on Main Page
                     if isDefaultHomeMode && !homeRecentCandidateBooks.isEmpty {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(homeRecentCandidateBooks.count > homeRecentBooksLimit ? "Son Eklenenler" : "Kitaplarım")
-                                .font(.system(.headline, design: .rounded).weight(.bold))
-                                .foregroundStyle(AppColors.textPrimary)
-
-                            Spacer()
-
-                            if homeRecentCandidateBooks.count > homeRecentBooksLimit {
-                                Button {
-                                    showAllBooksCatalog = true
-                                } label: {
-                                    HStack(spacing: 4) {
-                                        Text("Tümünü Gör (\(filteredBooks.count))")
-                                        Image(systemName: "chevron.right")
-                                            .font(.system(size: 11, weight: .bold))
-                                    }
-                                    .font(AppTypography.captionBold)
-                                    .foregroundStyle(AppColors.primary)
-                                }
-                                .buttonStyle(.plain)
-                            } else {
-                                Text("\(homeRecentCandidateBooks.count) kitap")
-                                    .font(AppTypography.caption)
-                                    .foregroundStyle(AppColors.textSecondary)
-                            }
-                        }
+                        SectionHeader(
+                            title: "Kitaplarım",
+                            count: filteredBooks.count,
+                            action: homeRecentCandidateBooks.count > homeRecentBooksLimit ? { showAllBooksCatalog = true } : nil
+                        )
                         .padding(.horizontal, AppSpacing.md)
                         .padding(.top, 4)
                     }
@@ -489,8 +468,8 @@ struct LibraryView: View {
                 }
                 .padding(.horizontal, 24)
                 .padding(.vertical, 12)
-                .background(AppColors.primary)
-                .foregroundStyle(AppColors.onPrimary)
+                .background(AppColors.primaryFill)
+                .foregroundStyle(AppColors.onPrimaryFill)
                 .clipShape(RoundedRectangle(cornerRadius: AppRadius.button))
                 .appShadow(AppShadow.card)
             }

@@ -119,8 +119,8 @@ struct ReadingGoalCard: View {
         }
         .padding(AppSpacing.md)
         .background(AppColors.card)
-        .clipShape(RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous))
-        .appSubtleBorder(radius: AppRadius.large)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+        .appSubtleBorder(radius: AppRadius.card)
         .appShadow(AppShadow.subtle)
         .sheet(isPresented: $showingEditSheet) {
             EditGoalSheet(yearlyGoal: $yearlyGoal, year: currentYear)
@@ -364,8 +364,8 @@ public struct DailyReadingGoalCard: View {
         }
         .padding(AppSpacing.md)
         .background(AppColors.card)
-        .clipShape(RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous))
-        .appSubtleBorder(radius: AppRadius.large)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+        .appSubtleBorder(radius: AppRadius.card)
         .appShadow(AppShadow.subtle)
         .sheet(isPresented: $showingEditSheet) {
             EditDailyGoalSheet(dailyGoal: $dailyGoal)
@@ -551,8 +551,8 @@ struct EditDailyGoalSheet: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .frame(minHeight: 44)
-                .background(tempGoal == preset ? AppColors.primary : AppColors.surface)
-                .foregroundStyle(tempGoal == preset ? .white : AppColors.textSecondary)
+                .background(tempGoal == preset ? AppColors.primaryFill : AppColors.surface)
+                .foregroundStyle(tempGoal == preset ? AppColors.onPrimaryFill : AppColors.textSecondary)
                 .clipShape(Capsule())
                 .contentShape(Capsule())
         }

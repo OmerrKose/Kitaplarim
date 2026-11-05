@@ -62,8 +62,8 @@ struct BookCompletionCelebrationSheet: View {
                     }
                     .padding(AppSpacing.cardPadding)
                     .background(AppColors.card)
-                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous))
-                    .appSubtleBorder(radius: AppRadius.large)
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+                    .appSubtleBorder(radius: AppRadius.card)
                     .padding(.horizontal, AppSpacing.screenHorizontal)
 
                     // Rating Section
@@ -83,8 +83,8 @@ struct BookCompletionCelebrationSheet: View {
                     .padding(AppSpacing.cardPadding)
                     .frame(maxWidth: .infinity)
                     .background(AppColors.card)
-                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous))
-                    .appSubtleBorder(radius: AppRadius.large)
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+                    .appSubtleBorder(radius: AppRadius.card)
                     .padding(.horizontal, AppSpacing.screenHorizontal)
 
                     // Notes Section
@@ -101,8 +101,8 @@ struct BookCompletionCelebrationSheet: View {
                     }
                     .padding(AppSpacing.cardPadding)
                     .background(AppColors.card)
-                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous))
-                    .appSubtleBorder(radius: AppRadius.large)
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+                    .appSubtleBorder(radius: AppRadius.card)
                     .padding(.horizontal, AppSpacing.screenHorizontal)
 
                     // Action Buttons
@@ -136,8 +136,8 @@ struct BookCompletionCelebrationSheet: View {
                                 .font(AppTypography.headline)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 48)
-                                .background(AppColors.primary)
-                                .foregroundStyle(AppColors.onPrimary)
+                                .background(AppColors.primaryFill)
+                                .foregroundStyle(AppColors.onPrimaryFill)
                                 .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
                         }
                         .buttonStyle(.plain)

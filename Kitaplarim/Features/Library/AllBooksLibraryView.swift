@@ -83,7 +83,7 @@ struct AllBooksLibraryView: View {
             }
             .padding(.vertical, 8)
         }
-        .background(AppColors.background.ignoresSafeArea())
+        .paperBackground()
         .searchable(text: $viewModel.searchText, prompt: "Tüm kitaplarda ara...")
         .navigationTitle(customTitle != nil ? "\(customTitle!) (\(filteredBooks.count))" : "Tüm Kitaplar (\(filteredBooks.count))")
         .navigationBarTitleDisplayMode(.inline)

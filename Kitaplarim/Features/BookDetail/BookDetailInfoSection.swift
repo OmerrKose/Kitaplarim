@@ -95,8 +95,8 @@ struct BookDetailInfoSection: View {
                 BookDetailRow(icon: "clock", label: "Eklenme Tarihi", value: book.addedDate.appFormattedMedium)
             }
             .background(AppColors.card)
-            .clipShape(RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous))
-            .appSubtleBorder(radius: AppRadius.large)
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+            .appSubtleBorder(radius: AppRadius.card)
             .appShadow(AppShadow.subtle)
         }
     }

@@ -15,16 +15,8 @@ struct CurrentlyReadingHeroView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Şu An Okunanlar")
-                    .font(AppTypography.headline)
-                    .foregroundStyle(AppColors.textPrimary)
-                Spacer()
-                Text("\(readingBooks.count) Kitap")
-                    .font(AppTypography.captionBold)
-                    .foregroundStyle(AppColors.textSecondary)
-            }
-            .padding(.horizontal, 20)
+            SectionHeader(title: "Şu An Okunanlar", count: readingBooks.count)
+                .padding(.horizontal, 20)
 
             if readingBooks.count == 1, let singleBook = readingBooks.first {
                 CurrentlyReadingCardView(
@@ -78,33 +70,51 @@ struct CurrentlyReadingCardView: View {
         let total = book.pageCount ?? 0
         let current = book.currentPage ?? 0
         let isNotStarted = current == 0 || total == 0
-        let actionColor = AppColors.primary
+        let actionColor = AppColors.primaryFill
         VStack(spacing: 0) {
             // Tappable upper area for opening book detail (covers entire top half of card)
             Button {
                 onSelect()
             } label: {
                 HStack(spacing: 14) {
-                    BookCoverView(book: book, width: 64, height: 96, cornerRadius: AppRadius.small, shadowRadius: 3)
+                    BookCoverView(book: book, width: 64, height: 96, cornerRadius: 2)
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text(book.title)
-                            .font(.system(.headline, design: .rounded).weight(.bold))
+                            .font(AppTypography.bookTitle)
                             .foregroundStyle(AppColors.textPrimary)
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
 
                         if let author = book.authors.first {
                             Text(author)
-                                .font(AppTypography.caption)
+                                .font(AppTypography.bookAuthor)
                                 .foregroundStyle(AppColors.textSecondary)
                                 .lineLimit(1)
                         }
 
                         Spacer(minLength: 4)
 
-                        // Standardized Progress View
-                        BookProgressView(currentPage: current, totalPages: total, isCompact: false, showPageCount: true)
+                        // Bookmark Progress Bar
+                        let ratio = total > 0 ? min(max(Double(current) / Double(total), 0.0), 1.0) : 0.0
+                        let percent = Int(ratio * 100)
+
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: 8) {
+                                BookmarkProgressBar(progress: ratio)
+                                Text("%\(percent)")
+                                    .font(AppTypography.captionBold)
+                                    .foregroundStyle(AppColors.primary)
+                            }
+                            if total > 0 {
+                                Text("\(current) / \(total) sayfa")
+                                    .font(AppTypography.captionSmall)
+                                    .foregroundStyle(AppColors.textSecondary)
+                            }
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Okuma ilerlemesi")
+                        .accessibilityValue("%\(percent), \(current) / \(total) sayfa")
 
                         if let estimate = paceEstimate {
                             HStack(spacing: 4) {
@@ -146,7 +156,7 @@ struct CurrentlyReadingCardView: View {
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: 44)
                     .background(actionColor)
-                    .foregroundStyle(AppColors.onPrimary)
+                    .foregroundStyle(AppColors.onPrimaryFill)
                     .clipShape(Capsule())
                 }
                 .buttonStyle(.plain)
@@ -189,8 +199,8 @@ struct CurrentlyReadingCardView: View {
         .frame(width: isCarousel ? 320 : nil)
         .frame(maxWidth: isCarousel ? nil : .infinity)
         .background(AppColors.card)
-        .clipShape(RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous))
-        .appSubtleBorder(radius: AppRadius.large)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+        .appSubtleBorder(radius: AppRadius.card)
         .appShadow(AppShadow.subtle)
     }
 }

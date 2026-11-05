@@ -38,8 +38,8 @@ struct SearchLibraryResultsView: View {
                 }
             }
             .background(Color(.secondarySystemGroupedBackground))
-            .clipShape(RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous))
-            .appSubtleBorder(radius: AppRadius.large)
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+            .appSubtleBorder(radius: AppRadius.card)
             .padding(.horizontal, 16)
         }
     }

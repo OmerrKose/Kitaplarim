@@ -85,8 +85,8 @@ struct LibraryContentView: View {
         }
         .padding(.vertical, 6)
         .background(AppColors.card)
-        .clipShape(RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous))
-        .appSubtleBorder(radius: AppRadius.large)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+        .appSubtleBorder(radius: AppRadius.card)
         .appShadow(AppShadow.subtle)
         .padding(.horizontal, AppSpacing.md)
     }
@@ -177,7 +177,7 @@ struct LibraryContentView: View {
                     }
                 }
                 .background(AppColors.card)
-                .clipShape(RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
                 .appShadow(AppShadow.subtle)
                 .padding(.horizontal, AppSpacing.md)
             }

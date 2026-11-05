@@ -37,8 +37,8 @@ struct FilterChip: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .background(isSelected ? AppColors.primary : AppColors.card)
-            .foregroundStyle(isSelected ? AppColors.onPrimary : AppColors.textPrimary)
+            .background(isSelected ? AppColors.primaryFill : AppColors.card)
+            .foregroundStyle(isSelected ? AppColors.onPrimaryFill : AppColors.textPrimary)
             .clipShape(Capsule())
             .appCapsuleBorder(color: isSelected ? .clear : AppColors.border)
         }

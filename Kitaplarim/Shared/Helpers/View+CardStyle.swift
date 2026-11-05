@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct AppCardModifier: ViewModifier {
-    var cornerRadius: CGFloat = AppRadius.large
+    var cornerRadius: CGFloat = AppRadius.card
     var padding: CGFloat = AppSpacing.cardPadding
     var strokeColor: Color = AppColors.border
     var backgroundColor: Color = AppColors.card
@@ -31,7 +31,7 @@ struct AppCardModifier: ViewModifier {
 extension View {
     /// Applies the standard modern rounded card container style with subtle border and padding
     func appCardStyle(
-        cornerRadius: CGFloat = AppRadius.large,
+        cornerRadius: CGFloat = AppRadius.card,
         padding: CGFloat = AppSpacing.cardPadding,
         backgroundColor: Color = AppColors.card,
         strokeColor: Color = AppColors.border
@@ -46,7 +46,7 @@ extension View {
 
     /// Adds a subtle native border to any continuous rounded rectangle shape
     func appSubtleBorder(
-        radius: CGFloat = AppRadius.large,
+        radius: CGFloat = AppRadius.card,
         color: Color = AppColors.border,
         lineWidth: CGFloat = 0.75
     ) -> some View {

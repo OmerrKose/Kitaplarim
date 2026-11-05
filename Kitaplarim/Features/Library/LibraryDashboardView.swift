@@ -106,8 +106,8 @@ struct LibraryDashboardView: View {
             .padding(.horizontal, AppSpacing.cardPadding)
             .padding(.vertical, 10)
             .background(AppColors.card)
-            .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
-            .appSubtleBorder(radius: AppRadius.medium)
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+            .appSubtleBorder(radius: AppRadius.card)
             .appShadow(AppShadow.subtle)
             .padding(.horizontal, AppSpacing.md)
         }
@@ -144,8 +144,8 @@ struct LibraryDashboardView: View {
                 .padding(.horizontal, AppSpacing.cardPadding)
                 .padding(.vertical, 10)
                 .background(AppColors.card)
-                .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
-                .appSubtleBorder(radius: AppRadius.medium)
+                .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+                .appSubtleBorder(radius: AppRadius.card)
                 .appShadow(AppShadow.subtle)
                 .padding(.horizontal, AppSpacing.md)
             }

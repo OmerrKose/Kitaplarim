@@ -59,8 +59,8 @@ struct ListsView: View {
                             .font(.system(size: 15, weight: .semibold))
                             .padding(.horizontal, 20)
                             .padding(.vertical, 10)
-                            .background(AppColors.primary)
-                            .foregroundStyle(AppColors.onPrimary)
+                            .background(AppColors.primaryFill)
+                            .foregroundStyle(AppColors.onPrimaryFill)
                             .clipShape(RoundedRectangle(cornerRadius: AppRadius.button))
                         }
                         .buttonStyle(.plain)

@@ -14,18 +14,20 @@ struct BookCoverView: View {
     var author: String? = nil
     var width: CGFloat? = 52
     var height: CGFloat? = 76
-    var cornerRadius: CGFloat = AppRadius.small
-    var shadowRadius: CGFloat = 3
-    var shadowY: CGFloat = 2
+    var cornerRadius: CGFloat = 2
+    var shadowRadius: CGFloat = AppShadow.card.radius
+    var shadowY: CGFloat = AppShadow.card.y
+    var statusRibbon: ReadingStatus? = nil
 
     // Convenience Initializer for SwiftData Book model
     init(
         book: Book,
         width: CGFloat? = 52,
         height: CGFloat? = 76,
-        cornerRadius: CGFloat = AppRadius.small,
-        shadowRadius: CGFloat = 3,
-        shadowY: CGFloat = 2
+        cornerRadius: CGFloat = 2,
+        shadowRadius: CGFloat = AppShadow.card.radius,
+        shadowY: CGFloat = AppShadow.card.y,
+        statusRibbon: ReadingStatus? = nil
     ) {
         self.imageData = book.coverImageData
         self.thumbnailURL = book.thumbnailURL
@@ -36,6 +38,7 @@ struct BookCoverView: View {
         self.cornerRadius = cornerRadius
         self.shadowRadius = shadowRadius
         self.shadowY = shadowY
+        self.statusRibbon = statusRibbon
     }
 
     // Convenience Initializer for Search / Scanned BookItem
@@ -43,9 +46,10 @@ struct BookCoverView: View {
         item: BookItem,
         width: CGFloat? = 52,
         height: CGFloat? = 76,
-        cornerRadius: CGFloat = 8,
-        shadowRadius: CGFloat = 3,
-        shadowY: CGFloat = 2
+        cornerRadius: CGFloat = 2,
+        shadowRadius: CGFloat = AppShadow.card.radius,
+        shadowY: CGFloat = AppShadow.card.y,
+        statusRibbon: ReadingStatus? = nil
     ) {
         self.imageData = nil
         self.thumbnailURL = item.thumbnailURL
@@ -56,6 +60,7 @@ struct BookCoverView: View {
         self.cornerRadius = cornerRadius
         self.shadowRadius = shadowRadius
         self.shadowY = shadowY
+        self.statusRibbon = statusRibbon
     }
 
     // Generic direct initializer
@@ -66,9 +71,10 @@ struct BookCoverView: View {
         author: String? = nil,
         width: CGFloat? = 52,
         height: CGFloat? = 76,
-        cornerRadius: CGFloat = 8,
-        shadowRadius: CGFloat = 3,
-        shadowY: CGFloat = 2
+        cornerRadius: CGFloat = 2,
+        shadowRadius: CGFloat = AppShadow.card.radius,
+        shadowY: CGFloat = AppShadow.card.y,
+        statusRibbon: ReadingStatus? = nil
     ) {
         self.imageData = imageData
         self.thumbnailURL = thumbnailURL
@@ -79,33 +85,83 @@ struct BookCoverView: View {
         self.cornerRadius = cornerRadius
         self.shadowRadius = shadowRadius
         self.shadowY = shadowY
+        self.statusRibbon = statusRibbon
     }
     var body: some View {
-        Group {
-            if let data = imageData, let uiImage = UIImage(data: data) {
-                Image(uiImage: uiImage)
+        coverContent
+            .overlay(spineOverlay)
+            .overlay(ribbonOverlay)
+            .frame(width: width, height: height)
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .shadow(
+                color: shadowRadius > 0 ? AppShadow.card.color : .clear,
+                radius: shadowRadius,
+                x: 0,
+                y: shadowY
+            )
+    }
+
+    @ViewBuilder
+    private var coverContent: some View {
+        if let data = imageData, let uiImage = UIImage(data: data) {
+            Image(uiImage: uiImage)
+                .resizable()
+                .aspectRatio(contentMode: .fill)
+        } else if let url = thumbnailURL {
+            CachedAsyncImage(url: url) { image in
+                image
                     .resizable()
                     .aspectRatio(contentMode: .fill)
-            } else if let url = thumbnailURL {
-                CachedAsyncImage(url: url) { image in
-                    image
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                } placeholder: {
-                    placeholderView
-                }
-            } else {
+            } placeholder: {
                 placeholderView
             }
+        } else {
+            placeholderView
         }
-        .frame(width: width, height: height)
-        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-        .shadow(
-            color: shadowRadius > 0 ? .black.opacity(0.16) : .clear,
-            radius: shadowRadius,
-            x: 0,
-            y: shadowY
-        )
+    }
+
+    private var spineOverlay: some View {
+        let spineWidth = max(4.0, min(5.0, (width ?? 52) * 0.08))
+        return HStack(spacing: 0) {
+            LinearGradient(
+                colors: [
+                    Color.black.opacity(0.35),
+                    Color.black.opacity(0.08),
+                    Color.white.opacity(0.15),
+                    Color.clear
+                ],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+            .frame(width: spineWidth)
+            Spacer(minLength: 0)
+        }
+    }
+
+    @ViewBuilder
+    private var ribbonOverlay: some View {
+        if let status = statusRibbon {
+            let w = width ?? 52
+            let ribbonWidth = max(9.0, round(w * (11.0 / 52.0)))
+            let ribbonHeight = max(16.0, round(ribbonWidth * (20.0 / 11.0)))
+
+            VStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    BookmarkRibbonShape()
+                        .fill(status.color)
+                        .overlay(
+                            BookmarkRibbonShape()
+                                .stroke(AppColors.card, lineWidth: 1)
+                        )
+                        .frame(width: ribbonWidth, height: ribbonHeight)
+                        .shadow(color: Color.black.opacity(0.25), radius: 1.5, x: 0, y: 1)
+                        .padding(.trailing, 6)
+                }
+                Spacer(minLength: 0)
+            }
+            .accessibilityHidden(true)
+        }
     }
 
     private var placeholderView: some View {
@@ -115,17 +171,6 @@ struct BookCoverView: View {
         return ZStack {
             // Cloth-bound book texture background
             baseColor
-
-            // Spine binding crease on left edge
-            HStack(spacing: 0) {
-                LinearGradient(
-                    colors: [Color.black.opacity(0.35), Color.black.opacity(0.08), Color.white.opacity(0.12), Color.clear],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
-                .frame(width: max(4, (width ?? 52) * 0.08))
-                Spacer()
-            }
 
             // Typographic Monogram / Title Layout
             if h >= 110, let t = title, !t.isEmpty {

@@ -11,20 +11,22 @@ import SwiftUI
 /// Semantic palette designed for a warm, literary Old Bookshop / Library Card aesthetic.
 enum AppColors {
     // Primary Brand & Accent (Burgundy)
-    static let primary = Color.dynamic(light: Color(hex: "#7A2632", fallback: .red), dark: Color(hex: "#C9727C", fallback: .pink))
+    static let primary = Color.dynamic(light: Color(hex: "#7A2632", fallback: .red), dark: Color(hex: "#C06B75", fallback: .pink))
+    static let primaryFill = Color.dynamic(light: Color(hex: "#7A2632", fallback: .red), dark: Color(hex: "#8E3641", fallback: .red))
     static let onPrimary = Color.dynamic(light: .white, dark: Color(hex: "#1A1714", fallback: .black))
+    static let onPrimaryFill = Color.white
     static let primaryLight = primary.opacity(0.12)
     static let secondary = Color(uiColor: .secondaryLabel)
     static let accent = primary
 
     // Canvas & Surfaces (Warm Paper & Crisp Reading Surfaces)
-    static let background = Color.dynamic(light: Color(hex: "#F9F7F2", fallback: .white), dark: Color(hex: "#151311", fallback: .black))
+    static let background = Color.dynamic(light: Color(hex: "#F9F7F2", fallback: .white), dark: Color(hex: "#16120F", fallback: .black))
     static let groupedBackground = background
-    static let surface = Color.dynamic(light: Color(hex: "#FFFFFF", fallback: .white), dark: Color(hex: "#1F1C18", fallback: .black))
+    static let surface = Color.dynamic(light: Color(hex: "#FFFDF8", fallback: .white), dark: Color(hex: "#211B16", fallback: .black))
     static let card = surface
     static let cardBackground = surface
     static let secondarySurface = Color.dynamic(light: Color(hex: "#F4F0E8", fallback: .gray), dark: Color(hex: "#28241F", fallback: .gray))
-    static let border = Color.dynamic(light: Color(hex: "#E8E2D6", fallback: .gray), dark: Color(hex: "#332D26", fallback: .gray))
+    static let border = Color.dynamic(light: Color(hex: "#E8E2D6", fallback: .gray), dark: Color(hex: "#3A2F26", fallback: .gray))
     // Typography Labels
     static let textPrimary = Color.dynamic(light: Color(hex: "#2B2520", fallback: .black), dark: Color(hex: "#EDE6DA", fallback: .white))
     static let textSecondary = Color.dynamic(light: Color(hex: "#6B6258", fallback: .gray), dark: Color(hex: "#A89E92", fallback: .gray))
@@ -72,8 +74,14 @@ enum AppTypography {
     static let resultHeader = Font.footnote.weight(.semibold)
     static let statusBadgeLarge = Font.caption2.weight(.bold)
     static let statusBadgeSmall = Font.caption2.weight(.semibold)
-}
 
+    // Editorial / Bookish Typography
+    static let display = Font.system(.title2, design: .serif).bold()
+    static let bookTitle = Font.system(.headline, design: .serif).weight(.semibold)
+    static let bookAuthor = Font.system(.subheadline, design: .serif).italic()
+    static let smallCaps = Font.system(.caption2).weight(.semibold)
+    static let smallCapsTracking: CGFloat = 1.5
+}
 /// Backward compatibility alias for AppFonts
 typealias AppFonts = AppTypography
 
