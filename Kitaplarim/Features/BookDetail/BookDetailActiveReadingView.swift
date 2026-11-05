@@ -31,30 +31,19 @@ struct BookDetailActiveReadingView: View {
             // ─── Inline Stepper & Numeric Input Row: [−] 64 / 160 sayfa [+] ─
             BookDetailProgressInputView(book: book, onComplete: onComplete)
 
-            // ─── Thin Progress Bar + %40 ──────────────────────────────────
+            // ─── Bookmark Progress Bar + %40 ─────────────────────────────
             if hasTotal {
-                HStack(spacing: 10) {
-                    GeometryReader { geometry in
-                        ZStack(alignment: .leading) {
-                            Capsule()
-                                .fill(AppColors.secondarySurface)
-                                .frame(height: 5)
-
-                            Capsule()
-                                .fill(Color.readingProgressColor(for: progress))
-                                .frame(
-                                    width: max(0, min(geometry.size.width * CGFloat(progress), geometry.size.width)),
-                                    height: 5
-                                )
-                        }
-                    }
-                    .frame(height: 5)
-                    .accessibilityHidden(true)
+                HStack(spacing: 12) {
+                    BookmarkProgressBar(
+                        progress: progress,
+                        height: 2.5,
+                        ribbonSize: CGSize(width: 6, height: 9)
+                    )
 
                     Text("%\(Int(progress * 100))")
-                        .font(.system(.subheadline, design: .rounded).weight(.bold))
+                        .font(.system(.subheadline, design: .serif).weight(.bold))
                         .monospacedDigit()
-                        .foregroundStyle(Color.readingProgressColor(for: progress))
+                        .foregroundStyle(AppColors.primary)
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("Okuma ilerlemesi yüzde \(Int(progress * 100))")

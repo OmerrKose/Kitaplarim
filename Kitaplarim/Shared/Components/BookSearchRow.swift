@@ -17,40 +17,29 @@ struct BookSearchRow: View {
         HStack(alignment: .center, spacing: 14) {
 
             // ── Cover ──────────────────────────────────────────────────
-            BookCoverView(item: item, width: 52, height: 76, cornerRadius: 8)
-
+            BookCoverView(
+                item: item,
+                width: 52,
+                height: 76,
+                cornerRadius: 2,
+                statusRibbon: existingBook?.status
+            )
             // ── Metadata ───────────────────────────────────────────────
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.title)
-                    .font(AppTypography.subheadlineBold)
+                    .font(AppTypography.bookTitle)
                     .foregroundStyle(AppColors.textPrimary)
                     .lineLimit(2)
+                    .lineSpacing(1.5)
 
                 if !item.authors.isEmpty {
                     Text(item.authors.joined(separator: ", "))
-                        .font(AppTypography.caption)
+                        .font(AppTypography.bookAuthor)
                         .foregroundStyle(AppColors.textSecondary)
                         .lineLimit(1)
                 }
 
-                HStack(spacing: 6) {
-                    if let genre = item.genre {
-                        Text(genre)
-                            .font(AppTypography.captionSmall.bold())
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                            .foregroundStyle(AppColors.accent)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 2)
-                            .background(AppColors.accent.opacity(0.1))
-                            .clipShape(Capsule())
-                    }
-                    if let year = item.publishedDate?.prefix(4) {
-                        Text(String(year))
-                            .font(AppTypography.captionSmall)
-                            .foregroundStyle(AppColors.textTertiary)
-                    }
-                }
+                infoLine
             }
 
             Spacer(minLength: 0)
@@ -106,13 +95,43 @@ struct BookSearchRow: View {
         } else {
             Image(systemName: "plus")
                 .font(AppTypography.captionBold)
-                .foregroundStyle(AppColors.onPrimary)
+                .foregroundStyle(AppColors.onPrimaryFill)
                 .frame(width: 32, height: 32)
-                .background(AppColors.accent)
+                .background(AppColors.primaryFill)
                 .clipShape(Circle())
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
                 .accessibilityLabel("Kütüphaneye ekle")
         }
+    }
+
+    // MARK: - Info Line (Genre · Year · Edition · Pages)
+    private var infoLine: some View {
+        let rawGenre = item.genre ?? item.categories?.first
+        let genre = rawGenre?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let hasGenre = genre != nil && !genre!.isEmpty
+        let year = item.publishedDate.map { String($0.prefix(4)) }
+        let hasYear = year != nil && !year!.isEmpty
+        let edition = (item.editionCount ?? 1) > 1 ? "\(item.editionCount!) baskı" : nil
+        let pages = (item.pageCount ?? 0) > 0 ? "\(item.pageCount!) sf" : nil
+
+        var segments: [String] = []
+        if hasGenre, let genre { segments.append(genre) }
+        if hasYear, let year { segments.append(year) }
+        if let edition { segments.append(edition) }
+        if let pages { segments.append(pages) }
+
+        return HStack(spacing: 5) {
+            ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
+                Text(segment)
+                    .lineLimit(1)
+                if index < segments.count - 1 {
+                    Text("·")
+                }
+            }
+        }
+        .font(AppTypography.caption)
+        .foregroundStyle(AppColors.textSecondary)
+        .lineLimit(1)
     }
 }

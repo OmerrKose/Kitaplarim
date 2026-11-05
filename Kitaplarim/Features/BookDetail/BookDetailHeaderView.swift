@@ -54,9 +54,10 @@ struct BookDetailHeaderView: View {
                     book: book,
                     width: 160,
                     height: 240,
-                    cornerRadius: AppRadius.large,
+                    cornerRadius: 2,
                     shadowRadius: 16,
-                    shadowY: 8
+                    shadowY: 8,
+                    statusRibbon: book.status
                 )
             }
             .scaleEffect(coverScale)
@@ -66,15 +67,16 @@ struct BookDetailHeaderView: View {
             // Title, Author & Tactile Rating Pill
             VStack(spacing: 8) {
                 Text(book.title)
-                    .font(.system(.title2, design: .rounded).weight(.bold))
+                    .font(AppTypography.display)
                     .multilineTextAlignment(.center)
                     .lineLimit(3)
+                    .lineSpacing(2)
                     .foregroundStyle(AppColors.primaryText)
                     .padding(.horizontal, AppSpacing.screenHorizontal)
 
                 if !book.authors.isEmpty {
                     Text(book.authors.joined(separator: ", "))
-                        .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                        .font(AppTypography.bookAuthor)
                         .foregroundStyle(AppColors.primary)
                         .multilineTextAlignment(.center)
                         .lineLimit(2)

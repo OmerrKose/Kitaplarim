@@ -58,24 +58,25 @@ struct BookPreviewDetail: View {
                 VStack(spacing: 16) {
                     BookCoverView(
                         item: item,
-                        width: 150,
-                        height: 225,
-                        cornerRadius: 10,
-                        shadowRadius: 16,
-                        shadowY: 8
+                        width: 140,
+                        height: 210,
+                        cornerRadius: 2,
+                        shadowRadius: 12,
+                        shadowY: 6,
+                        statusRibbon: existingBook?.status
                     )
 
                     // Title & Authors
                     VStack(spacing: 6) {
                         Text(item.title)
-                            .font(.title2.bold())
+                            .font(AppTypography.display)
                             .multilineTextAlignment(.center)
                             .foregroundStyle(.primary)
                             .padding(.horizontal)
 
                         if !item.authors.isEmpty {
                             Text(item.authors.joined(separator: ", "))
-                                .font(.headline)
+                                .font(AppTypography.bookAuthor)
                                 .foregroundStyle(.secondary)
                                 .multilineTextAlignment(.center)
                                 .padding(.horizontal)
@@ -143,7 +144,7 @@ struct BookPreviewDetail: View {
                         .frame(height: 50)
                     }
                     .buttonStyle(.borderedProminent)
-                    .tint(AppColors.accent)
+                    .tint(AppColors.primaryFill)
                     .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
                     .padding(.horizontal, AppSpacing.screenHorizontal)
                 }
@@ -168,7 +169,7 @@ struct BookPreviewDetail: View {
                 // MARK: - Description Area
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Kitap Özeti & Açıklama")
-                        .font(.headline)
+                        .font(.system(.headline, design: .serif).weight(.bold))
                         .foregroundStyle(AppColors.primaryText)
 
                     if let description = item.description, !description.isEmpty {
@@ -189,7 +190,7 @@ struct BookPreviewDetail: View {
                 // MARK: - Additional Publishing Details Card
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Detaylı Bilgiler")
-                        .font(.headline)
+                        .font(.system(.headline, design: .serif).weight(.bold))
                         .foregroundStyle(AppColors.primaryText)
                         .padding(.bottom, 2)
 
@@ -217,7 +218,7 @@ struct BookPreviewDetail: View {
         }
         .navigationTitle("Kitap İncelemesi")
         .navigationBarTitleDisplayMode(.inline)
-        .background(AppColors.groupedBackground)
+        .paperBackground()
         .logViewAppearance("BookPreviewDetail")
         .onAppear {
             checkExistingBook()

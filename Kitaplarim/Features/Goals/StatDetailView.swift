@@ -57,7 +57,9 @@ struct StatDetailView: View {
                     NavigationLink(destination: BookDetailView(book: book)) {
                         LibraryBookRow(book: book, searchText: "")
                     }
+                    .listRowBackground(AppColors.card)
                 }
+                .scrollContentBackground(.hidden)
                 .listStyle(.insetGrouped)
             }
         }
@@ -71,5 +73,6 @@ struct StatDetailView: View {
             }
         }
         .logViewAppearance("StatDetailView")
+        .paperBackground()
     }
 }

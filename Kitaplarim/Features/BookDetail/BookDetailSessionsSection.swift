@@ -18,7 +18,7 @@ struct BookDetailSessionsSection: View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
             HStack {
                 Label("Okuma Seansları (\(book.safeSessions.count))", systemImage: "clock.arrow.circlepath")
-                    .font(.headline)
+                    .font(.system(.headline, design: .serif).weight(.bold))
                     .foregroundStyle(AppColors.primaryText)
 
                 Spacer()
@@ -63,8 +63,8 @@ struct BookDetailSessionsSection: View {
                 }
             }
             .background(AppColors.card)
-            .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
-            .appSubtleBorder(radius: AppRadius.medium)
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+            .appSubtleBorder(radius: AppRadius.card)
         }
     }
 }

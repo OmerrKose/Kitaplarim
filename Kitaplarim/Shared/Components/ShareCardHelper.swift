@@ -66,7 +66,7 @@ struct ShareCardActionButtons: View {
                 .frame(height: 52)
             }
             .buttonStyle(.borderedProminent)
-            .tint(AppColors.accent)
+            .tint(AppColors.primaryFill)
             .disabled(isRendering)
 
             Button {

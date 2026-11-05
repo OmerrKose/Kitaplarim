@@ -142,8 +142,8 @@ struct BookCoverView: View {
     private var ribbonOverlay: some View {
         if let status = statusRibbon {
             let w = width ?? 52
-            let ribbonWidth = max(9.0, round(w * (11.0 / 52.0)))
-            let ribbonHeight = max(16.0, round(ribbonWidth * (20.0 / 11.0)))
+            let ribbonWidth = min(max(9.0, round(w * (11.0 / 52.0))), 16.0)
+            let ribbonHeight = round(ribbonWidth * (20.0 / 11.0))
 
             VStack(spacing: 0) {
                 HStack(spacing: 0) {

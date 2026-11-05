@@ -33,7 +33,7 @@ struct SearchScopeSelector: View {
                     .background {
                         if selectedScope == scope {
                             Capsule()
-                                .fill(AppColors.accent)
+                                .fill(AppColors.primaryFill)
                                 .matchedGeometryEffect(id: "scopeBackground", in: scopeNamespace)
                         }
                     }

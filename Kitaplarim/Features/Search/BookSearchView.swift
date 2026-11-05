@@ -140,7 +140,7 @@ struct BookSearchView: View {
                 dismissKeyboard()
             }
         )
-        .background(AppColors.background.ignoresSafeArea())
+        .paperBackground()
         .searchable(
             text: $viewModel.searchText,
             isPresented: $isSearchActive,

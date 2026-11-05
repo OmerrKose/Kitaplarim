@@ -78,7 +78,7 @@ struct ReadingGoalsDashboardView: View {
                         }
                     }
                     .pickerStyle(.menu)
-                    .tint(AppColors.accent)
+                    .tint(AppColors.primary)
                 }
                 .padding(.horizontal, AppSpacing.sm)
 
@@ -140,8 +140,10 @@ struct ReadingGoalsDashboardView: View {
                 VStack(alignment: .leading, spacing: AppSpacing.md) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Aylık Okuma Grafiği")
-                            .font(.headline)
+                            .font(AppTypography.cardTitle)
                             .foregroundStyle(AppColors.primaryText)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                         Text("\(String(selectedYear)) Yılı Aktivitesi")
                             .font(.caption)
                             .foregroundStyle(AppColors.secondaryText)
@@ -168,73 +170,9 @@ struct ReadingGoalsDashboardView: View {
                     // Chart
                     Group {
                         if chartMetric == .books {
-                            Chart(statsVM.monthlyCounts) { item in
-                                if chartStyle == .bar {
-                                    BarMark(
-                                        x: .value("Ay", item.monthName),
-                                        y: .value("Kitap Sayısı", item.count)
-                                    )
-                                    .foregroundStyle(AppColors.accent.gradient)
-                                    .cornerRadius(6)
-                                } else {
-                                    AreaMark(
-                                        x: .value("Ay", item.monthName),
-                                        y: .value("Kitap Sayısı", item.count)
-                                    )
-                                    .foregroundStyle(
-                                        LinearGradient(
-                                            colors: [AppColors.accent.opacity(0.25), .clear],
-                                            startPoint: .top,
-                                            endPoint: .bottom
-                                        )
-                                    )
-                                    LineMark(
-                                        x: .value("Ay", item.monthName),
-                                        y: .value("Kitap Sayısı", item.count)
-                                    )
-                                    .foregroundStyle(AppColors.accent)
-                                    .lineStyle(StrokeStyle(lineWidth: 2.5))
-                                    PointMark(
-                                        x: .value("Ay", item.monthName),
-                                        y: .value("Kitap Sayısı", item.count)
-                                    )
-                                    .foregroundStyle(AppColors.accent)
-                                }
-                            }
+                            monthlyBooksChart
                         } else {
-                            Chart(statsVM.monthlyPageCounts) { item in
-                                if chartStyle == .bar {
-                                    BarMark(
-                                        x: .value("Ay", item.monthName),
-                                        y: .value("Okunan Sayfa", item.pages)
-                                    )
-                                    .foregroundStyle(AppColors.info.gradient)
-                                    .cornerRadius(6)
-                                } else {
-                                    AreaMark(
-                                        x: .value("Ay", item.monthName),
-                                        y: .value("Okunan Sayfa", item.pages)
-                                    )
-                                    .foregroundStyle(
-                                        LinearGradient(
-                                            colors: [AppColors.info.opacity(0.25), .clear],
-                                            startPoint: .top,
-                                            endPoint: .bottom
-                                        )
-                                    )
-                                    LineMark(
-                                        x: .value("Ay", item.monthName),
-                                        y: .value("Okunan Sayfa", item.pages)
-                                    )
-                                    .foregroundStyle(AppColors.info)
-                                    .lineStyle(StrokeStyle(lineWidth: 2.5))
-                                    PointMark(
-                                        x: .value("Ay", item.monthName),
-                                        y: .value("Okunan Sayfa", item.pages)
-                                    )
-                                    .foregroundStyle(AppColors.info)
-                                }
-                            }
+                            monthlyPagesChart
                         }
                     }
                     .frame(height: 200)
@@ -257,15 +195,17 @@ struct ReadingGoalsDashboardView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("En Çok Okunan Türler")
-                                    .font(.headline)
+                                    .font(AppTypography.cardTitle)
                                     .foregroundStyle(AppColors.primaryText)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.85)
                                 Text("Tür altındaki kitapları görmek için dokunun.")
                                     .font(.caption)
                                     .foregroundStyle(AppColors.secondaryText)
                             }
                             Spacer()
                             Image(systemName: "square.grid.2x2.fill")
-                                .foregroundStyle(AppColors.accent)
+                                .foregroundStyle(AppColors.primary)
                         }
 
                         VStack(spacing: 12) {
@@ -348,11 +288,13 @@ struct ReadingGoalsDashboardView: View {
                     VStack(alignment: .leading, spacing: AppSpacing.sm) {
                         HStack {
                             Text("En Çok Okunan Yazarlar")
-                                .font(.headline)
+                                .font(AppTypography.cardTitle)
                                 .foregroundStyle(AppColors.primaryText)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
                             Spacer()
                             Image(systemName: "person.2.fill")
-                                .foregroundStyle(AppColors.accent)
+                                .foregroundStyle(AppColors.primary)
                         }
 
                         VStack(spacing: 0) {
@@ -389,8 +331,10 @@ struct ReadingGoalsDashboardView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Değerlendirme Dağılımı")
-                                    .font(.headline)
+                                    .font(AppTypography.cardTitle)
                                     .foregroundStyle(AppColors.primaryText)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.85)
                                 Text("\(statsVM.totalRatedBooksCount) kitap puanlandı • Ortalama \(String(format: "%.1f", statsVM.averageRating)) ★")
                                     .font(.caption)
                                     .foregroundStyle(AppColors.secondaryText)
@@ -442,7 +386,7 @@ struct ReadingGoalsDashboardView: View {
             }
             .padding(AppSpacing.md)
         }
-        .background(AppColors.background.ignoresSafeArea())
+        .paperBackground()
         .navigationTitle("Okuma Analizi & Hedefler")
         .navigationBarTitleDisplayMode(.inline)
         .transparentNavigationBar()
@@ -491,7 +435,7 @@ struct ReadingGoalsDashboardView: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(value)
-                        .font(.system(size: 24, weight: .bold, design: .rounded))
+                        .font(.system(size: 24, weight: .bold, design: .serif))
                         .foregroundStyle(AppColors.primaryText)
                     Text(unit)
                         .font(.caption)
@@ -504,5 +448,80 @@ struct ReadingGoalsDashboardView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .appCardStyle()
+    }
+
+    // MARK: - Monthly Charts
+    @ViewBuilder
+    private var monthlyBooksChart: some View {
+        Chart(statsVM.monthlyCounts) { item in
+            if chartStyle == .bar {
+                BarMark(
+                    x: .value("Ay", item.monthName),
+                    y: .value("Kitap Sayısı", item.count)
+                )
+                .foregroundStyle(AppColors.primary.gradient)
+                .cornerRadius(6)
+            } else {
+                AreaMark(
+                    x: .value("Ay", item.monthName),
+                    y: .value("Kitap Sayısı", item.count)
+                )
+                .foregroundStyle(
+                    LinearGradient(
+                        colors: [AppColors.primary.opacity(0.25), Color.clear],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                LineMark(
+                    x: .value("Ay", item.monthName),
+                    y: .value("Kitap Sayısı", item.count)
+                )
+                .foregroundStyle(AppColors.primary)
+                .lineStyle(StrokeStyle(lineWidth: 2.5))
+                PointMark(
+                    x: .value("Ay", item.monthName),
+                    y: .value("Kitap Sayısı", item.count)
+                )
+                .foregroundStyle(AppColors.primary)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var monthlyPagesChart: some View {
+        Chart(statsVM.monthlyPageCounts) { item in
+            if chartStyle == .bar {
+                BarMark(
+                    x: .value("Ay", item.monthName),
+                    y: .value("Okunan Sayfa", item.pages)
+                )
+                .foregroundStyle(AppColors.statusReading.gradient)
+                .cornerRadius(6)
+            } else {
+                AreaMark(
+                    x: .value("Ay", item.monthName),
+                    y: .value("Okunan Sayfa", item.pages)
+                )
+                .foregroundStyle(
+                    LinearGradient(
+                        colors: [AppColors.statusReading.opacity(0.25), Color.clear],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                LineMark(
+                    x: .value("Ay", item.monthName),
+                    y: .value("Okunan Sayfa", item.pages)
+                )
+                .foregroundStyle(AppColors.statusReading)
+                .lineStyle(StrokeStyle(lineWidth: 2.5))
+                PointMark(
+                    x: .value("Ay", item.monthName),
+                    y: .value("Okunan Sayfa", item.pages)
+                )
+                .foregroundStyle(AppColors.statusReading)
+            }
+        }
     }
 }

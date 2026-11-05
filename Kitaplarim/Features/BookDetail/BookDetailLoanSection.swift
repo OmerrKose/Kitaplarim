@@ -14,8 +14,8 @@ struct BookDetailLoanSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.xs) {
             Text("Ödünç")
-                .font(.system(.subheadline, design: .rounded).weight(.semibold))
-                .foregroundStyle(AppColors.secondaryText)
+                .font(.system(.headline, design: .serif).weight(.bold))
+                .foregroundStyle(AppColors.primaryText)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             HStack(alignment: .center, spacing: AppSpacing.sm) {
@@ -107,8 +107,8 @@ struct BookDetailLoanSection: View {
             .padding(.horizontal, AppSpacing.cardPadding)
             .padding(.vertical, 10)
             .background(AppColors.card)
-            .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
-            .appSubtleBorder(radius: AppRadius.medium)
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+            .appSubtleBorder(radius: AppRadius.card)
             .appShadow(AppShadow.subtle)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

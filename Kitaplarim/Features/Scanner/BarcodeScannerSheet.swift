@@ -55,7 +55,7 @@ struct BarcodeScannerSheet: View {
                     }
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(AppColors.primary)
+                .tint(AppColors.primaryFill)
             }
             .padding(AppSpacing.lg)
             .onAppear {

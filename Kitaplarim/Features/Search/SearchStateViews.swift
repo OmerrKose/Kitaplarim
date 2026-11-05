@@ -15,7 +15,7 @@ struct SearchLoadingView: View {
             ProgressView()
                 .controlSize(.large)
                 .scaleEffect(1.4)
-                .tint(AppColors.accent)
+                .tint(AppColors.primary)
 
             Text("Kitaplar Aranıyor...")
                 .font(.system(size: 16, weight: .medium))
@@ -72,7 +72,7 @@ struct SearchErrorView: View {
                     .padding(.vertical, 4)
             }
             .buttonStyle(.borderedProminent)
-            .tint(AppColors.accent)
+            .tint(AppColors.primaryFill)
             .padding(.top, 4)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -158,7 +158,7 @@ struct SearchPromptEmptyView: View {
                 .padding(.top, 60)
 
             Text(title)
-                .font(.system(size: 22, weight: .bold))
+                .font(AppTypography.display)
 
             Text(subtitle)
                 .font(.system(size: 15))

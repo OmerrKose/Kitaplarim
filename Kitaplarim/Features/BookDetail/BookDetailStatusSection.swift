@@ -122,8 +122,8 @@ struct BookDetailStatusSection: View {
                 .frame(height: 44)
                 .background(AppColors.secondarySurface)
                 .foregroundStyle(AppColors.textPrimary)
-                .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
-                .appSubtleBorder(radius: AppRadius.medium)
+                .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+                .appSubtleBorder(radius: AppRadius.card)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Kitabı baştan yeniden oku")

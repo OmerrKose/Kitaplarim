@@ -58,7 +58,7 @@ struct CloudSyncSettingsView: View {
             }
             .padding(AppSpacing.md)
         }
-        .background(AppColors.groupedBackground)
+        .paperBackground()
         .navigationTitle("Yedekleme")
         .navigationBarTitleDisplayMode(.inline)
         .toast($toast)

@@ -18,16 +18,10 @@ struct SearchOnlineResultsView: View {
     let nextPageErrorMessage: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("\(results.count) Çevrimiçi Sonuç")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(.secondary)
-                Spacer()
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "Çevrimiçi Sonuçlar", count: results.count, countUnit: "SONUÇ")
+                .padding(.horizontal, 16)
+                .padding(.vertical, 4)
             VStack(spacing: 0) {
                 ForEach(Array(results.enumerated()), id: \.element.id) { index, item in
                     let matched = existingBookProvider(item)
@@ -61,7 +55,7 @@ struct SearchOnlineResultsView: View {
                         Spacer()
                         ProgressView()
                             .controlSize(.regular)
-                            .tint(AppColors.accent)
+                            .tint(AppColors.primary)
                             .padding(.vertical, 14)
                         Spacer()
                     }
@@ -75,18 +69,15 @@ struct SearchOnlineResultsView: View {
                             .foregroundStyle(AppColors.textSecondary)
                         Button("Tekrar Dene", action: onRetryNextPage)
                             .font(AppTypography.captionBold)
-                            .foregroundStyle(AppColors.accent)
+                            .foregroundStyle(AppColors.primary)
                         Spacer()
                     }
                     .padding(.vertical, 12)
                 }
             }
-            .background(Color(.secondarySystemGroupedBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(Color(.separator).opacity(0.35), lineWidth: 1)
-            )
+            .background(AppColors.card)
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+            .appSubtleBorder(radius: AppRadius.card)
             .padding(.horizontal, 16)
             .animation(AppAnimation.spring, value: results.count)
         }

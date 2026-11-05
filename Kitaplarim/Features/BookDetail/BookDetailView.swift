@@ -27,7 +27,7 @@ struct BookDetailView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            AppColors.background.ignoresSafeArea()
+            PaperBackground()
 
             // Softly blurred cover-color backdrop extending under nav bar
             BookDetailBackdropView(
@@ -162,7 +162,7 @@ struct BookDetailView: View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
             HStack {
                 Label("Kitap Özeti", systemImage: "text.book.closed.fill")
-                    .font(.system(.headline, design: .rounded).weight(.bold))
+                    .font(.system(.headline, design: .serif).weight(.bold))
                     .foregroundStyle(AppColors.primaryText)
                 Spacer()
             }

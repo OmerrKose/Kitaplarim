@@ -58,7 +58,7 @@ struct BookSelectionView: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(AppColors.background.ignoresSafeArea())
+            .paperBackground()
             .overlay {
                 if allBooks.isEmpty {
                     ContentUnavailableView {
@@ -98,17 +98,18 @@ struct BookSelectionView: View {
     @ViewBuilder
     private func bookRow(_ book: Book, isAlreadyInList: Bool, isNewlySelected: Bool) -> some View {
         HStack(spacing: AppSpacing.sm + 4) {
-            BookCoverView(book: book, width: 42, height: 62, cornerRadius: AppRadius.sm, shadowRadius: 3)
+            BookCoverView(book: book, width: 44, height: 64, cornerRadius: 2, statusRibbon: book.status)
 
             VStack(alignment: .leading, spacing: AppSpacing.xxs) {
                 Text(book.title)
-                    .font(AppTypography.subheadlineBold)
+                    .font(AppTypography.bookTitle)
                     .foregroundStyle(isAlreadyInList ? AppColors.secondaryText : AppColors.primaryText)
                     .lineLimit(2)
+                    .lineSpacing(1.5)
 
                 if !book.authors.isEmpty {
                     Text(book.authors.joined(separator: ", "))
-                        .font(AppTypography.caption)
+                        .font(AppTypography.bookAuthor)
                         .foregroundStyle(AppColors.secondaryText)
                         .lineLimit(1)
                 }

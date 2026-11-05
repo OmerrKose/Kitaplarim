@@ -19,7 +19,7 @@ struct BookDetailQuotesSection: View {
                     book.safeQuotes.isEmpty ? "Alıntılar" : "Alıntılar (\(book.safeQuotes.count))",
                     systemImage: "quote.opening"
                 )
-                .font(.system(.headline, design: .rounded).weight(.bold))
+                .font(.system(.headline, design: .serif).weight(.bold))
                 .foregroundStyle(AppColors.primaryText)
 
                 Spacer(minLength: 8)
@@ -56,8 +56,8 @@ struct BookDetailQuotesSection: View {
                     }
                     .padding(AppSpacing.cardPadding)
                     .background(AppColors.card)
-                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
-                    .appSubtleBorder(radius: AppRadius.medium)
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+                    .appSubtleBorder(radius: AppRadius.card)
                 }
                 .buttonStyle(.plain)
             } else {

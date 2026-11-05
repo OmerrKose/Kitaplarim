@@ -77,6 +77,7 @@ enum AppTypography {
 
     // Editorial / Bookish Typography
     static let display = Font.system(.title2, design: .serif).bold()
+    static let cardTitle = Font.system(.title3, design: .serif).bold()
     static let bookTitle = Font.system(.headline, design: .serif).weight(.semibold)
     static let bookAuthor = Font.system(.subheadline, design: .serif).italic()
     static let smallCaps = Font.system(.caption2).weight(.semibold)

@@ -11,8 +11,9 @@ import SwiftUI
 struct SectionHeader: View {
     let title: String
     var count: Int? = nil
+    var countUnit: String? = nil
+    var actionTitle: String? = nil
     var action: (() -> Void)? = nil
-
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: AppSpacing.sm) {
             Text(title)
@@ -35,7 +36,21 @@ struct SectionHeader: View {
                     d[VerticalAlignment.center] + 5
                 }
 
-            if let count {
+            if let actionTitle, let action {
+                Button(action: action) {
+                    Text(actionTitle)
+                        .font(AppTypography.smallCaps)
+                        .tracking(AppTypography.smallCapsTracking)
+                        .textCase(.uppercase)
+                        .foregroundStyle(AppColors.primary)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+                .buttonStyle(.plain)
+                .alignmentGuide(.firstTextBaseline) { d in
+                    d[.firstTextBaseline]
+                }
+            } else if let count {
                 if let action {
                     Button(action: action) {
                         countLabel(count)
@@ -50,11 +65,12 @@ struct SectionHeader: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(count != nil ? "\(title), \(count!) kitap" : title)
+        .accessibilityLabel(count != nil ? "\(title), \(count!) \(countUnit ?? "kitap")" : title)
     }
 
     private func countLabel(_ count: Int) -> some View {
-        Text("\(count) KİTAP")
+        let unit = countUnit ?? "KİTAP"
+        return Text("\(count) \(unit)")
             .font(AppTypography.smallCaps)
             .tracking(AppTypography.smallCapsTracking)
             .textCase(.uppercase)

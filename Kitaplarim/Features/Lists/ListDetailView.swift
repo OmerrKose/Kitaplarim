@@ -56,13 +56,13 @@ struct ListDetailView: View {
                     showBookPicker = true
                 } label: {
                     Label("Kitap Ekle", systemImage: "plus.circle")
-                        .foregroundStyle(AppColors.accent)
+                        .foregroundStyle(AppColors.primary)
                 }
                 .accessibilityLabel("Kitap Ekle")
             }
         }
         .scrollContentBackground(.hidden)
-        .background(AppColors.background.ignoresSafeArea())
+        .paperBackground()
         .overlay {
             if books.isEmpty {
                 ContentUnavailableView {
@@ -76,7 +76,7 @@ struct ListDetailView: View {
                         Text("Kitap Ekle")
                     }
                     .buttonStyle(.borderedProminent)
-                    .tint(AppColors.accent)
+                    .tint(AppColors.primaryFill)
                     .accessibilityLabel("Kitap Ekle")
                 }
             } else if !searchText.isEmpty && filteredBooks.isEmpty {

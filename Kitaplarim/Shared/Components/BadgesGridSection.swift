@@ -21,8 +21,10 @@ struct BadgesGridSection: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Başarım Rozetleri")
-                        .font(.headline)
-                        .foregroundStyle(.primary)
+                        .font(AppTypography.cardTitle)
+                        .foregroundStyle(AppColors.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                     Text("\(unlockedCount) / \(badges.count) Rozet Açıldı")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -43,14 +45,10 @@ struct BadgesGridSection: View {
             }
         }
         .padding(AppSpacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(AppColors.card)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(AppColors.border, lineWidth: 1)
-        )
+        .background(AppColors.card)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+        .appSubtleBorder(radius: AppRadius.card)
+        .appShadow(AppShadow.subtle)
         .sheet(item: $selectedBadge) { badge in
             BadgeDetailSheet(badge: badge)
                 .appColorScheme()
@@ -152,15 +150,16 @@ struct BadgeDetailSheet: View {
 
                 VStack(spacing: 6) {
                     Text(badge.title)
-                        .font(.title2.bold())
-                        .foregroundStyle(.primary)
+                        .font(AppTypography.display)
+                        .foregroundStyle(AppColors.textPrimary)
 
                     Text(badge.category.title)
-                        .font(.caption.bold())
-                        .foregroundStyle(.indigo)
+                        .font(AppTypography.smallCaps)
+                        .tracking(AppTypography.smallCapsTracking)
+                        .foregroundStyle(AppColors.primary)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
-                        .background(Color.indigo.opacity(0.1))
+                        .background(AppColors.primaryLight)
                         .clipShape(Capsule())
                 }
 
@@ -181,7 +180,7 @@ struct BadgeDetailSheet: View {
                     }
 
                     ProgressView(value: badge.progressFraction)
-                        .tint(badge.isUnlocked ? .orange : .indigo)
+                        .tint(badge.isUnlocked ? .orange : AppColors.primary)
                 }
                 .padding()
                 .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemGroupedBackground)))
@@ -197,6 +196,7 @@ struct BadgeDetailSheet: View {
                 }
             }
         }
+            .paperBackground()
         .presentationDetents([.medium])
     }
 }

@@ -100,11 +100,11 @@ struct ReadingSessionSummaryView: View {
                         .frame(height: 54)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(AppColors.accent)
+                .tint(AppColors.primaryFill)
                 .padding(.horizontal, 20)
                 .padding(.bottom, 20)
             }
-            .background(AppColors.groupedBackground)
+            .paperBackground()
             .navigationTitle("Seans Özeti")
             .navigationBarTitleDisplayMode(.inline)
         }

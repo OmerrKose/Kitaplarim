@@ -13,7 +13,7 @@ struct BookDetailInfoSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
             Label("Kitap Künyesi", systemImage: "info.circle.fill")
-                .font(.system(.headline, design: .rounded).weight(.bold))
+                .font(.system(.headline, design: .serif).weight(.bold))
                 .foregroundStyle(AppColors.primaryText)
             VStack(spacing: 0) {
                 // MARK: - Classification & People

@@ -31,14 +31,14 @@ struct ListRow: View {
             // Cover thumbnail
             coverThumbnail
                 .frame(width: 52, height: 52)
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .shadow(color: .black.opacity(0.15), radius: 3, x: 0, y: 2)
+                .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+                .shadow(color: .black.opacity(0.12), radius: 3, x: 0, y: 1.5)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(list.name)
-                    .font(.system(.body, design: .default, weight: .semibold))
+                    .font(AppTypography.bookTitle)
+                    .foregroundStyle(AppColors.textPrimary)
                     .lineLimit(1)
-
                 let count = list.books?.count ?? 0
                 Text("\(count) kitap")
                     .font(.subheadline)
@@ -47,7 +47,7 @@ struct ListRow: View {
                 if !matchingBooks.isEmpty {
                     Text(matchingBooks.map { $0.title }.prefix(2).joined(separator: ", "))
                         .font(.caption)
-                        .foregroundStyle(AppColors.accent)
+                        .foregroundStyle(AppColors.primary)
                         .lineLimit(1)
                 }
             }

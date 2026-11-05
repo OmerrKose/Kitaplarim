@@ -12,16 +12,10 @@ struct SearchLibraryResultsView: View {
     let searchText: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("\(results.count) Kütüphanende")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(.secondary)
-                Spacer()
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "Kütüphanende", count: results.count)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 4)
             VStack(spacing: 0) {
                 ForEach(Array(results.enumerated()), id: \.element.id) { index, book in
                     NavigationLink(destination: BookDetailView(book: book)) {
@@ -37,7 +31,7 @@ struct SearchLibraryResultsView: View {
                     }
                 }
             }
-            .background(Color(.secondarySystemGroupedBackground))
+            .background(AppColors.card)
             .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
             .appSubtleBorder(radius: AppRadius.card)
             .padding(.horizontal, 16)

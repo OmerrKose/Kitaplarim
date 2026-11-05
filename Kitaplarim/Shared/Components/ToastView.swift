@@ -25,7 +25,7 @@ enum ToastType {
         case .success: return .green
         case .error:   return .red
         case .warning: return .orange
-        case .info:    return .blue
+        case .info:    return AppColors.info
         }
     }
 }

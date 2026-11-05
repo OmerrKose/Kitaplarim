@@ -159,7 +159,7 @@ struct ImportExportView: View {
             }
             .padding(AppSpacing.md)
         }
-        .background(AppColors.groupedBackground)
+        .paperBackground()
         .navigationTitle("Veri Aktarımı & Yedekleme")
         .navigationBarTitleDisplayMode(.inline)
         .toast($toastMessage)
@@ -385,7 +385,7 @@ struct CSVImportPreviewSheet: View {
                             .padding(.vertical, 12)
                     }
                     .buttonStyle(.borderedProminent)
-                    .tint(AppColors.primary)
+                    .tint(AppColors.primaryFill)
                     .disabled(preview.newCount == 0)
                 }
                 .padding()

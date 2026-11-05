@@ -42,6 +42,7 @@ struct ContentView: View {
                 }
             }
         }
+        .tint(AppColors.primary)
         .blockingLoading(BlockingLoadingCenter.shared.isActive)
         .sheet(item: $deepLinkedBook) { book in
             NavigationStack {

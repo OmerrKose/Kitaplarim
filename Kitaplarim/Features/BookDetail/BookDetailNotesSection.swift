@@ -17,7 +17,7 @@ struct BookDetailNotesSection: View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
             HStack {
                 Label("Kişisel Notlarım", systemImage: "note.text")
-                    .font(.system(.headline, design: .rounded).weight(.bold))
+                    .font(.system(.headline, design: .serif).weight(.bold))
                     .foregroundStyle(AppColors.primaryText)
 
                 Spacer()

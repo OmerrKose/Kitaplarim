@@ -45,8 +45,9 @@ struct ListGridCard: View {
                 HStack(spacing: 4) {
                     Image(systemName: list.symbolName)
                         .font(.caption2.bold())
-                    Text("\(count) kitap")
-                        .font(.system(.caption2, design: .rounded).weight(.bold))
+                    Text("\(count) KİTAP")
+                        .font(AppTypography.smallCaps)
+                        .tracking(AppTypography.smallCapsTracking)
                 }
                 .foregroundStyle(.white)
                 .padding(.horizontal, 9)
@@ -57,17 +58,14 @@ struct ListGridCard: View {
             }
             .frame(maxWidth: .infinity)
             .frame(height: coverHeight)
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(AppColors.border, lineWidth: 0.75)
-            )
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+            .appSubtleBorder(radius: AppRadius.card)
             .shadow(color: .black.opacity(0.16), radius: 5, x: 0, y: 3)
 
             // ─── List Title ───────────────────────────────────────
             VStack(alignment: .leading, spacing: 2) {
                 Text(list.name)
-                    .font(.system(.subheadline, design: .rounded).weight(.bold))
+                    .font(AppTypography.bookTitle)
                     .lineLimit(2)
                     .foregroundStyle(AppColors.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)

@@ -88,7 +88,7 @@ struct ListsView: View {
                                 } label: {
                                     Label("Düzenle", systemImage: "pencil")
                                 }
-                                .tint(AppColors.accent)
+                                .tint(AppColors.primary)
                             }
                         }
                         .onMove { source, destination in
@@ -101,7 +101,7 @@ struct ListsView: View {
                 }
                 }
             }
-            .background(AppColors.background.ignoresSafeArea())
+            .paperBackground()
             .searchable(
                 text: $viewModel.searchText,
                 placement: .navigationBarDrawer(displayMode: .automatic),

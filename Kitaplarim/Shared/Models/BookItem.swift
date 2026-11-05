@@ -27,6 +27,7 @@ struct BookItem: Identifiable, Hashable, Sendable, Codable {
     let categories: [String]?
     let language: String?
     let languageName: String?
+    let editionCount: Int?
 
     enum CodingKeys: String, CodingKey {
         case id, title, authors, description, publisher, publishedDate
@@ -34,6 +35,8 @@ struct BookItem: Identifiable, Hashable, Sendable, Codable {
         case series, seriesNumber, categories, language, languageName
         case thumbnailURL = "thumbnailURL"
         case coverUrl = "coverUrl"
+        case editionCount = "editionCount"
+        case editionCountSnake = "edition_count"
     }
 
     init(from decoder: Decoder) throws {
@@ -54,7 +57,7 @@ struct BookItem: Identifiable, Hashable, Sendable, Codable {
         categories = try container.decodeIfPresent([String].self, forKey: .categories)
         language = try container.decodeIfPresent(String.self, forKey: .language)
         languageName = try container.decodeIfPresent(String.self, forKey: .languageName)
-
+        editionCount = try (container.decodeIfPresent(Int.self, forKey: .editionCount) ?? container.decodeIfPresent(Int.self, forKey: .editionCountSnake))
         if let urlString = try (container.decodeIfPresent(String.self, forKey: .coverUrl) ?? container.decodeIfPresent(String.self, forKey: .thumbnailURL)),
            let url = URL(string: urlString) {
             thumbnailURL = url
@@ -81,6 +84,7 @@ struct BookItem: Identifiable, Hashable, Sendable, Codable {
         try container.encodeIfPresent(categories, forKey: .categories)
         try container.encodeIfPresent(language, forKey: .language)
         try container.encodeIfPresent(languageName, forKey: .languageName)
+        try container.encodeIfPresent(editionCount, forKey: .editionCount)
     }
 
 
@@ -91,7 +95,8 @@ struct BookItem: Identifiable, Hashable, Sendable, Codable {
         genre: String? = nil, thumbnailURL: URL? = nil, isbn13: String? = nil,
         originalTitle: String? = nil, translators: [String]? = nil,
         series: String? = nil, seriesNumber: String? = nil,
-        categories: [String]? = nil, language: String? = nil, languageName: String? = nil
+        categories: [String]? = nil, language: String? = nil, languageName: String? = nil,
+        editionCount: Int? = nil
     ) {
         self.id = id; self.title = title; self.authors = authors
         self.description = description; self.publisher = publisher
@@ -100,6 +105,7 @@ struct BookItem: Identifiable, Hashable, Sendable, Codable {
         self.originalTitle = originalTitle; self.translators = translators
         self.series = series; self.seriesNumber = seriesNumber
         self.categories = categories; self.language = language; self.languageName = languageName
+        self.editionCount = editionCount
     }
 }
 

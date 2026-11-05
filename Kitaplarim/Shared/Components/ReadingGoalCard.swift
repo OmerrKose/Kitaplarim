@@ -31,8 +31,10 @@ struct ReadingGoalCard: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(String(currentYear)) Okuma Hedefi")
-                        .font(.headline)
-                        .foregroundStyle(.primary)
+                        .font(AppTypography.cardTitle)
+                        .foregroundStyle(AppColors.primaryText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                     Text(statusText)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -71,7 +73,7 @@ struct ReadingGoalCard: View {
 
                     VStack(spacing: 2) {
                         Text(percentageText)
-                            .font(AppTypography.title)
+                            .font(.system(.title, design: .serif).bold())
                             .foregroundStyle(AppColors.textPrimary)
                         Text("\(currentFinished)/\(yearlyGoal)")
                             .font(AppTypography.captionSmall)
@@ -159,7 +161,7 @@ struct EditGoalSheet: View {
                             .buttonStyle(.plain)
 
                             Text("\(tempGoal)")
-                                .font(.system(size: 44, weight: .bold, design: .rounded))
+                                .font(.system(size: 44, weight: .bold, design: .serif))
                                 .frame(minWidth: 80)
 
                             Button {
@@ -240,8 +242,10 @@ public struct DailyReadingGoalCard: View {
                         .foregroundStyle(.orange)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Günlük Hedef & Seri")
-                            .font(.headline)
+                            .font(AppTypography.cardTitle)
                             .foregroundStyle(AppColors.textPrimary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                         Text(headerSubtitle)
                             .font(.caption)
                             .foregroundStyle(AppColors.textSecondary)
@@ -282,7 +286,7 @@ public struct DailyReadingGoalCard: View {
 
                     VStack(spacing: 2) {
                         Text("\(todayPages)")
-                            .font(AppTypography.title)
+                            .font(.system(.title, design: .serif).bold())
                             .foregroundStyle(AppColors.textPrimary)
                         Text(progress.isGoalEnabled ? "/ \(dailyGoal) s." : "sayfa")
                             .font(AppTypography.captionSmall)
@@ -464,7 +468,7 @@ struct EditDailyGoalSheet: View {
 
                                 VStack(spacing: 2) {
                                     Text("\(tempGoal)")
-                                        .font(.system(size: 44, weight: .bold, design: .rounded))
+                                        .font(.system(size: 44, weight: .bold, design: .serif))
                                     Text("sayfa / gün")
                                         .font(AppTypography.caption)
                                         .foregroundStyle(AppColors.textSecondary)

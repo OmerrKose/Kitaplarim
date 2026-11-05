@@ -63,35 +63,24 @@ struct BookshelfRowView: View {
 
     // MARK: - Individual Book Cover on Shelf
     private func bookshelfBookItem(_ book: Book) -> some View {
-        ZStack(alignment: .topTrailing) {
+        ZStack(alignment: .bottom) {
             BookCoverView(
                 book: book,
                 width: 98,
                 height: 146,
-                cornerRadius: 6,
-                shadowRadius: 6,
-                shadowY: 4
+                cornerRadius: 2,
+                statusRibbon: book.status
             )
 
-            // Live progress badge / status mark
+            // Bookmark progress bar along bottom of cover for reading books
             if book.status == .reading, let total = book.pageCount, let curr = book.currentPage, total > 0 {
-                let ratio = min(1.0, Double(curr) / Double(total))
-                let color = Color.readingProgressColor(for: ratio)
-                Text("%\(Int(ratio * 100))")
-                    .font(AppTypography.statusBadgeSmall)
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 2)
-                    .background(color)
-                    .clipShape(Capsule())
-                    .shadow(color: .black.opacity(0.15), radius: 2, x: 0, y: 1)
-                    .padding(5)
-            } else if book.status == .read {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(AppTypography.caption)
-                    .foregroundStyle(AppColors.success)
-                    .background(Circle().fill(.white).frame(width: 10, height: 10))
-                    .padding(5)
+                BookmarkProgressBar(
+                    progress: Double(curr) / Double(total),
+                    height: 2.5,
+                    ribbonSize: CGSize(width: 5, height: 8)
+                )
+                .frame(width: 86)
+                .padding(.bottom, 6)
             }
         }
     }

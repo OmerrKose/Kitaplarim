@@ -120,8 +120,10 @@ struct ReadingHeatmapView: View {
             HStack {
                 Label {
                     Text("Okuma Alışkanlığı (Son 28 Gün)")
-                        .font(.headline)
-                        .foregroundStyle(.primary)
+                        .font(AppTypography.cardTitle)
+                        .foregroundStyle(AppColors.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                 } icon: {
                     Image(systemName: "flame.fill")
                         .foregroundStyle(.orange)
@@ -154,7 +156,7 @@ struct ReadingHeatmapView: View {
                             .aspectRatio(1, contentMode: .fit)
                             .overlay(
                                 RoundedRectangle(cornerRadius: 6)
-                                    .stroke(day.isToday ? Color.indigo : Color.clear, lineWidth: 2)
+                                    .stroke(day.isToday ? AppColors.primary : Color.clear, lineWidth: 2)
                             )
 
                         Text("\(day.dayNumber)")
@@ -177,8 +179,7 @@ struct ReadingHeatmapView: View {
             if let selected = selectedDay {
                 HStack {
                     Image(systemName: "info.circle.fill")
-                        .foregroundStyle(.indigo)
-                    Text("\(selected.date.formatted(date: .abbreviated, time: .omitted)): ")
+                        .foregroundStyle(AppColors.primary)
                         .font(.caption.bold())
                     Text(selected.pagesRead > 0 ? "\(selected.pagesRead) sayfa okundu" : "Okuma kaydedilmedi")
                         .font(.caption)
@@ -187,7 +188,7 @@ struct ReadingHeatmapView: View {
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
-                .background(Color.indigo.opacity(0.08))
+                .background(AppColors.primary.opacity(0.08))
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .transition(.opacity.combined(with: .scale(scale: 0.95)))
             }
@@ -202,13 +203,13 @@ struct ReadingHeatmapView: View {
                     .fill(Color.gray.opacity(0.15))
                     .frame(width: 12, height: 12)
                 RoundedRectangle(cornerRadius: 3)
-                    .fill(Color.indigo.opacity(0.35))
+                    .fill(AppColors.primary.opacity(0.35))
                     .frame(width: 12, height: 12)
                 RoundedRectangle(cornerRadius: 3)
-                    .fill(Color.indigo.opacity(0.65))
+                    .fill(AppColors.primary.opacity(0.65))
                     .frame(width: 12, height: 12)
                 RoundedRectangle(cornerRadius: 3)
-                    .fill(Color.indigo)
+                    .fill(AppColors.primary)
                     .frame(width: 12, height: 12)
 
                 Text("Daha Çok")
@@ -229,11 +230,11 @@ struct ReadingHeatmapView: View {
         if pages == 0 {
             return Color.gray.opacity(0.12)
         } else if pages <= 15 {
-            return Color.indigo.opacity(0.35)
+            return AppColors.primary.opacity(0.35)
         } else if pages <= 40 {
-            return Color.indigo.opacity(0.65)
+            return AppColors.primary.opacity(0.65)
         } else {
-            return Color.indigo
+            return AppColors.primary
         }
     }
 }

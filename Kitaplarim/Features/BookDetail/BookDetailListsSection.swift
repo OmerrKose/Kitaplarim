@@ -23,8 +23,8 @@ struct BookDetailListsSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.xs) {
             Text("Listelerde")
-                .font(.system(.subheadline, design: .rounded).weight(.semibold))
-                .foregroundStyle(AppColors.secondaryText)
+                .font(.system(.headline, design: .serif).weight(.bold))
+                .foregroundStyle(AppColors.primaryText)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             if containingLists.isEmpty {
