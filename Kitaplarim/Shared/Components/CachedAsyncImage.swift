@@ -23,14 +23,14 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
         self.url = url
         self.content = content
         self.placeholder = placeholder
-        if let url, let cached = ImageCache.shared.memoryCachedImage(for: url) {
+        if let url, let cached = ImageCache.shared.memoryCachedImage(for: url), cached.isValidCoverImage {
             _image = State(initialValue: cached)
         }
     }
 
     var body: some View {
         Group {
-            if let image = image {
+            if let image = image, image.isValidCoverImage {
                 content(Image(uiImage: image))
             } else {
                 placeholder()
@@ -43,10 +43,10 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
 
     private func loadImage() async {
         guard let url = url else { return }
-        if image != nil { return } // Already loaded from memory in init
+        if let image, image.isValidCoverImage { return } // Already loaded from memory in init
 
         // 1. Check synchronous fast memory cache
-        if let cached = ImageCache.shared.memoryCachedImage(for: url) {
+        if let cached = ImageCache.shared.memoryCachedImage(for: url), cached.isValidCoverImage {
             self.image = cached
             return
         }
@@ -56,7 +56,11 @@ struct CachedAsyncImage<Content: View, Placeholder: View>: View {
         // 2. Load from disk or network with in-flight request deduplication
         let loaded = await ImageCache.shared.loadOrDownload(from: url)
         if !Task.isCancelled {
-            self.image = loaded
+            if let loaded, loaded.isValidCoverImage {
+                self.image = loaded
+            } else {
+                self.image = nil
+            }
             self.isLoading = false
         }
     }

@@ -116,83 +116,97 @@ struct BookDetailHeaderView: View {
             if !summaryItems.isEmpty {
                 ViewThatFits(in: .horizontal) {
                     // 1) If all items fit comfortably without truncation, center them in a single card strip
-                    summaryStripRow(isScrollable: false)
+                    summaryStripCard
                         .padding(.horizontal, AppSpacing.screenHorizontal)
 
-                    // 2) Otherwise make the strip horizontally scrollable so items never squash or clip
+                    // 2) Otherwise make the strip horizontally scrollable with aligned items
                     ScrollView(.horizontal, showsIndicators: false) {
-                        summaryStripRow(isScrollable: true)
-                            .padding(.horizontal, AppSpacing.screenHorizontal)
+                        summaryStripCard
+                            .scrollTargetLayout()
                     }
+                    .contentMargins(.horizontal, 16, for: .scrollContent)
+                    .scrollTargetBehavior(.viewAligned)
                 }
                 .padding(.top, 2)
             }
         }
     }
 
-    private func summaryStripRow(isScrollable: Bool) -> some View {
-        HStack(spacing: 0) {
-            ForEach(Array(summaryItems.enumerated()), id: \.offset) { index, item in
-                VStack(spacing: 4) {
-                    HStack(spacing: 3) {
-                        Image(systemName: item.icon)
-                            .font(.caption2.bold())
-                            .foregroundStyle(AppColors.primary)
-                        Text(item.label.uppercased())
-                            .font(.caption2.bold())
-                            .tracking(0.3)
-                            .foregroundStyle(AppColors.textTertiary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                    }
-
-                    Text(item.value)
-                        .font(.system(.subheadline, design: .rounded, weight: .bold))
-                        .foregroundStyle(AppColors.textPrimary)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .minimumScaleFactor(0.85)
-                        .frame(maxWidth: isScrollable ? 135 : 150)
-                }
-                .padding(.vertical, 10)
-                .padding(.horizontal, isScrollable ? 14 : 10)
-                .frame(minWidth: isScrollable ? 82 : nil, maxWidth: isScrollable ? nil : .infinity)
-
-                if index < summaryItems.count - 1 {
-                    Divider()
-                        .frame(height: 26)
-                }
+    private var summaryStripCard: some View {
+        HStack(alignment: .top, spacing: 0) {
+            ForEach(Array(summaryItems.enumerated()), id: \.element.id) { index, item in
+                summaryItemCell(item: item, isLast: index == summaryItems.count - 1)
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
         .background(AppColors.card)
         .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
         .appSubtleBorder(radius: AppRadius.card)
         .appShadow(AppShadow.subtle)
     }
 
-    private var summaryItems: [(icon: String, label: String, value: String)] {
-        var items: [(icon: String, label: String, value: String)] = []
+    private func summaryItemCell(item: SummaryItem, isLast: Bool) -> some View {
+        VStack(spacing: 4) {
+            Text(item.label)
+                .font(AppTypography.smallCaps)
+                .tracking(AppTypography.smallCapsTracking)
+                .textCase(.uppercase)
+                .foregroundStyle(AppColors.textTertiary)
+                .lineLimit(1)
+
+            Text(item.value)
+                .font(.system(.subheadline, design: .rounded, weight: .bold))
+                .foregroundStyle(AppColors.textPrimary)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .minimumScaleFactor(0.85)
+        }
+        .padding(.vertical, 10)
+        .padding(.horizontal, 6)
+        .frame(width: 120)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .overlay(alignment: .trailing) {
+            if !isLast {
+                Rectangle()
+                    .fill(AppColors.border)
+                    .frame(width: 0.5)
+                    .padding(.vertical, 8)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(item.label): \(item.value)")
+    }
+
+    private struct SummaryItem: Identifiable {
+        let id: String
+        let label: String
+        let value: String
+    }
+
+    private var summaryItems: [SummaryItem] {
+        var items: [SummaryItem] = []
         if let pages = book.pageCount, pages > 0 {
-            items.append(("book.pages.fill", "Sayfa", "\(pages) sf"))
+            items.append(SummaryItem(id: "pages", label: "Sayfa", value: "\(pages) sf"))
+        }
+        if let publisher = book.publisher, !publisher.isEmpty {
+            items.append(SummaryItem(id: "publisher", label: "Yayınevi", value: publisher))
+        }
+        if let date = book.publishedDate, !date.isEmpty {
+            items.append(SummaryItem(id: "date", label: "Yayın", value: String(date.prefix(4))))
+        }
+        if let langs = book.languages, !langs.isEmpty {
+            items.append(SummaryItem(id: "language", label: "Dil", value: LanguageDisplayName.formattedList(for: langs)))
         }
         if let genre = book.genre ?? book.categories?.first, !genre.isEmpty {
             let cleanGenre = genre.components(separatedBy: "/").first?.trimmingCharacters(in: .whitespaces) ?? genre
             if !cleanGenre.isEmpty {
-                items.append(("tag.fill", "Tür", cleanGenre))
+                items.append(SummaryItem(id: "genre", label: "Tür", value: cleanGenre))
             }
-        }
-        if let publisher = book.publisher, !publisher.isEmpty {
-            items.append(("building.columns.fill", "Yayınevi", publisher))
-        }
-        if let date = book.publishedDate, !date.isEmpty {
-            items.append(("calendar", "Yayın", String(date.prefix(4))))
         }
         if let series = book.series?.trimmingCharacters(in: .whitespacesAndNewlines), !series.isEmpty {
             let seriesVal = SeriesOrder.formatDisplay(series: series, seriesNumber: book.seriesNumber)
-            items.append(("books.vertical.fill", "Seri", seriesVal))
-        }
-        if let translator = book.translators?.first, !translator.isEmpty {
-            items.append(("person.2.fill", "Çeviri", translator))
+            items.append(SummaryItem(id: "series", label: "Seri", value: seriesVal))
         }
         return items
     }

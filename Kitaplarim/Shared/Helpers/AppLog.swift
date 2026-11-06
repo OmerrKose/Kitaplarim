@@ -18,4 +18,5 @@ public nonisolated enum AppLog {
     public static let ui = Logger(subsystem: subsystem, category: "ui")
     public static let diagnostics = Logger(subsystem: subsystem, category: "diagnostics")
     public static let general = Logger(subsystem: subsystem, category: "general")
+    public static let notifications = Logger(subsystem: subsystem, category: "notifications")
 }

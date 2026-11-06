@@ -65,15 +65,13 @@ struct BookFormView: View {
     @State private var publishedDate: Date? = nil
     @State private var originalPublishedDate: Date? = nil
 
-    // Satın alma — toggle hala anlamlı (bilgi var/yok)
-    @State private var hasPurchaseInfo = false
-    @State private var purchaseDate: Date = Date()
+    // Satın alma & Ek bilgiler
+    @State private var purchaseDate: Date? = nil
     @State private var purchasePrice = ""
     @State private var purchaseCurrency = ""
 
     // Kademeli gösterim (Progressive Disclosure)
-    @State private var showAdvancedDetails = false
-
+    @State private var isAdditionalInfoExpanded = false
     // MARK: - Suggestion lists
 
     @State private var allAuthors:     [String] = []
@@ -135,12 +133,11 @@ struct BookFormView: View {
     var body: some View {
         NavigationStack {
             Form {
-                coverSection
+                headerSection
                 statusSection
                 infoSection
                 publicationSection
-                advancedSection
-                purchaseSection
+                additionalInfoSection
             }
             .scrollDismissesKeyboard(.interactively)
             .dismissKeyboardOnTap()
@@ -152,6 +149,8 @@ struct BookFormView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Kaydet") { save(); dismiss() }
+                        .buttonStyle(.borderedProminent)
+                        .tint(AppColors.primaryFill)
                         .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
@@ -160,6 +159,7 @@ struct BookFormView: View {
                 Task {
                     if let data = try? await newValue?.loadTransferable(type: Data.self),
                        let uiImage = UIImage(data: data),
+                       uiImage.isValidCoverImage,
                        let compressed = uiImage.jpegData(compressionQuality: 0.7) {
                         await MainActor.run { coverImageData = compressed }
                     }
@@ -176,26 +176,41 @@ struct BookFormView: View {
     // MARK: - Sections
     // ──────────────────────────────────────────────────────────
 
-    private var coverSection: some View {
+    private var headerSection: some View {
         Section {
-            VStack(spacing: 12) {
-                BookCoverView(
-                    imageData: coverImageData,
-                    thumbnailURL: initialThumbnailURL,
-                    width: 140,
-                    height: 200,
-                    cornerRadius: 12,
-                    shadowRadius: 4
-                )
+            VStack(spacing: 14) {
+                // Centered Hero Cover with Spine Effect & soft shadow
+                ZStack {
+                    RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous)
+                        .fill(AppColors.primary.opacity(0.10))
+                        .frame(width: 138, height: 202)
+                        .blur(radius: 14)
+                        .offset(y: 6)
 
-                HStack(spacing: 14) {
+                    BookCoverView(
+                        imageData: coverImageData,
+                        thumbnailURL: initialThumbnailURL,
+                        width: 130,
+                        height: 195,
+                        cornerRadius: 2,
+                        shadowRadius: 10,
+                        shadowY: 5,
+                        statusRibbon: status
+                    )
+                }
+                .padding(.top, 4)
+
+                // Photo actions
+                HStack(spacing: 12) {
                     PhotosPicker(selection: $selectedPhoto, matching: .images) {
                         Label(
                             coverImageData == nil ? "Kapak Ekle" : "Kapağı Değiştir",
                             systemImage: "photo.on.rectangle.angled"
                         )
+                        .font(AppTypography.subheadlineBold)
                     }
                     .buttonStyle(.bordered)
+                    .tint(AppColors.primary)
 
                     if coverImageData != nil {
                         Button(role: .destructive) {
@@ -203,10 +218,31 @@ struct BookFormView: View {
                             selectedPhoto = nil
                         } label: {
                             Label("Kaldır", systemImage: "trash")
+                                .font(AppTypography.subheadline)
                         }
                         .buttonStyle(.bordered)
                     }
                 }
+
+                // Serif Title Field styled like detail header
+                VStack(spacing: 4) {
+                    TextField("Kitap Başlığı", text: $title, axis: .vertical)
+                        .font(AppTypography.display)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(1...3)
+                        .foregroundStyle(AppColors.primaryText)
+                        .padding(.horizontal, AppSpacing.screenHorizontal)
+                        .padding(.vertical, 10)
+                        .background(
+                            RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous)
+                                .fill(AppColors.secondarySurface)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous)
+                                .strokeBorder(AppColors.border, lineWidth: 0.75)
+                        )
+                }
+                .padding(.horizontal, 4)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
@@ -276,19 +312,18 @@ struct BookFormView: View {
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
         } header: {
-            Text("Okuma Durumu")
+            formSectionHeader("Okuma Durumu")
         }
     }
 
     private var infoSection: some View {
         Section {
-            FormTextFieldRow(icon: "text.cursor", label: "Başlık", text: $title, placeholder: "Kitap başlığı")
             TokenInputField(title: "Yazar(lar)", placeholder: "Yazar ekle...",
                             tokens: $authors, suggestions: allAuthors, icon: "person.fill")
             FormTextFieldRow(icon: "doc.text", label: "Sayfa Sayısı", text: $totalPages,
                              placeholder: "0", keyboardType: .numberPad)
         } header: {
-            Text("Temel Bilgiler")
+            formSectionHeader("Temel Bilgiler")
         }
     }
 
@@ -308,13 +343,13 @@ struct BookFormView: View {
 
             FormTextFieldRow(icon: "barcode", label: "ISBN", text: $isbn, placeholder: "ISBN-10 veya 13")
         } header: {
-            Text("Yayın ve Kategori")
+            formSectionHeader("Yayın ve Kategori")
         }
     }
 
-    private var advancedSection: some View {
+    private var additionalInfoSection: some View {
         Section {
-            DisclosureGroup(isExpanded: $showAdvancedDetails) {
+            DisclosureGroup(isExpanded: $isAdditionalInfoExpanded) {
                 FormTextFieldRow(icon: "books.vertical", label: "Seri", text: $series, placeholder: "Seri adı")
                 FormTextFieldRow(icon: "number", label: "Cilt / Sıra", text: $seriesNumber, placeholder: "Cilt / numara (örn. 2 veya 2.5)")
                 TokenInputField(title: "Çevirmenler", placeholder: "Çevirmen ekle...",
@@ -327,50 +362,53 @@ struct BookFormView: View {
                                  text: $publicationPlace, placeholder: "Şehir, Ülke")
                 optionalDateRow(
                     icon: "clock.arrow.circlepath",
-                    label: "Orijinal Yayın Tarihi",
+                    label: "İlk Yayın Tarihi",
                     date: $originalPublishedDate
                 )
+                optionalDateRow(
+                    icon: "cart.badge.plus",
+                    label: "Satın Alma Tarihi",
+                    date: $purchaseDate
+                )
+                FormTextFieldRow(icon: "banknote", label: "Fiyat",
+                                 text: $purchasePrice, placeholder: "0,00", keyboardType: .decimalPad)
+                FormTextFieldRow(icon: "dollarsign.circle", label: "Para Birimi",
+                                 text: $purchaseCurrency, placeholder: "USD, TRY...")
             } label: {
-                Label {
-                    Text("Ek Detaylar (Seri, Çevirmen, Diller...)")
-                        .font(.subheadline.weight(.medium))
-                } icon: {
+                HStack(spacing: 8) {
                     Image(systemName: "slider.horizontal.2.square")
                         .foregroundStyle(AppColors.accent)
+                        .frame(width: 20)
+                    Text("Ek Bilgiler")
+                        .font(.system(.headline, design: .serif).weight(.semibold))
+                        .foregroundStyle(AppColors.primaryText)
                 }
             }
         }
     }
-
-    private var purchaseSection: some View {
-        Section {
-            Toggle("Satın Alma Bilgisi Ekle", isOn: $hasPurchaseInfo.animation())
-                .tint(AppColors.accent)
-
-            if hasPurchaseInfo {
-                optionalDateRow(
-                    icon: "cart.badge.plus",
-                    label: "Satın Alma Tarihi",
-                    date: Binding(
-                        get: { purchaseDate },
-                        set: { purchaseDate = $0 ?? Date() }
-                    )
-                )
-
-                FormTextFieldRow(icon: "dollarsign.circle", label: "Para Birimi",
-                             text: $purchaseCurrency, placeholder: "USD, TRY...")
-
-                FormTextFieldRow(icon: "banknote", label: "Fiyat",
-                             text: $purchasePrice, placeholder: "0,00", keyboardType: .decimalPad)
-            }
-        } header: {
-            Text("Satın Alma Geçmişi")
-        }
-    }
-
     // ──────────────────────────────────────────────────────────
     // MARK: - Helpers
     // ──────────────────────────────────────────────────────────
+
+    private func formSectionHeader(_ title: LocalizedStringKey) -> some View {
+        Text(title)
+            .font(.system(.headline, design: .serif).weight(.semibold))
+            .foregroundStyle(AppColors.primaryText)
+            .textCase(nil)
+    }
+
+    private var hasAdditionalInfoValues: Bool {
+        !series.trimmingCharacters(in: .whitespaces).isEmpty ||
+        !seriesNumber.trimmingCharacters(in: .whitespaces).isEmpty ||
+        !translators.isEmpty ||
+        !languages.isEmpty ||
+        !tags.isEmpty ||
+        !publicationPlace.trimmingCharacters(in: .whitespaces).isEmpty ||
+        originalPublishedDate != nil ||
+        purchaseDate != nil ||
+        !purchasePrice.trimmingCharacters(in: .whitespaces).isEmpty ||
+        !purchaseCurrency.trimmingCharacters(in: .whitespaces).isEmpty
+    }
 
     /// Her zaman görünür tarih satırı: sol ikon+etiket, sağda compact DatePicker.
     /// Sağ tarafta küçük "✕" butonu ile temizlenir (nil → boş bırakıldı anlamı).
@@ -429,7 +467,11 @@ struct BookFormView: View {
     private func populateIfEditing() {
         guard case .edit(let book) = mode else { return }
 
-        coverImageData = book.coverImageData
+        if let data = book.coverImageData, let uiImage = UIImage(data: data), uiImage.isValidCoverImage {
+            coverImageData = data
+        } else {
+            coverImageData = nil
+        }
         status         = book.status
         title          = book.title
         authors        = book.authors
@@ -457,22 +499,19 @@ struct BookFormView: View {
         }
 
         if let pDate = book.purchaseDate {
-            hasPurchaseInfo  = true
             purchaseDate     = pDate
             purchasePrice    = book.purchasePrice.map { String(format: "%.2f", $0) } ?? ""
             purchaseCurrency = book.purchaseCurrency ?? ""
+        } else {
+            if let price = book.purchasePrice {
+                purchasePrice = String(format: "%.2f", price)
+            }
+            purchaseCurrency = book.purchaseCurrency ?? ""
         }
 
-        // Auto-expand advanced details if any field has content
-        let hasAdvanced = !translators.isEmpty ||
-                          !series.isEmpty ||
-                          !seriesNumber.isEmpty ||
-                          !languages.isEmpty ||
-                          !tags.isEmpty ||
-                          !publicationPlace.isEmpty ||
-                          originalPublishedDate != nil
-        if hasAdvanced {
-            showAdvancedDetails = true
+        // Auto-expand additional info if any field has content
+        if hasAdditionalInfoValues {
+            isAdditionalInfoExpanded = true
         }
     }
 
@@ -485,7 +524,10 @@ struct BookFormView: View {
         let publisherVal  = publishers.first.flatMap { $0.isEmpty ? nil : $0 }
         let pubDateStr    = publishedDate.map { AppDateFormatters.isoDate.string(from: $0) }
         let origDateStr   = originalPublishedDate.map { AppDateFormatters.isoDate.string(from: $0) }
-        let priceVal      = hasPurchaseInfo ? Double(purchasePrice.replacingOccurrences(of: ",", with: ".")) : nil
+        let cleanPrice    = purchasePrice.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
+        let priceVal      = Double(cleanPrice)
+        let cleanCurrency = purchaseCurrency.trimmingCharacters(in: .whitespaces)
+        let hasPurchase   = purchaseDate != nil || priceVal != nil || !cleanCurrency.isEmpty
 
         switch mode {
 
@@ -505,9 +547,9 @@ struct BookFormView: View {
                 languages:             languages.isEmpty    ? nil : languages,
                 publicationPlace:      publicationPlace.isEmpty ? nil : publicationPlace,
                 originalPublishedDate: origDateStr,
-                purchaseDate:          hasPurchaseInfo ? purchaseDate : nil,
+                purchaseDate:          hasPurchase ? purchaseDate : nil,
                 purchasePrice:         priceVal,
-                purchaseCurrency:      hasPurchaseInfo && !purchaseCurrency.isEmpty ? purchaseCurrency : nil,
+                purchaseCurrency:      (hasPurchase && !cleanCurrency.isEmpty) ? cleanCurrency : nil,
                 status:                status
             )
             newBook.coverImageData = coverImageData
@@ -532,9 +574,9 @@ struct BookFormView: View {
             book.originalPublishedDate = origDateStr
             book.pageCount           = Int(totalPages)
             book.isbn                = isbn.isEmpty ? nil : isbn
-            book.purchaseDate        = hasPurchaseInfo ? purchaseDate : nil
+            book.purchaseDate        = hasPurchase ? purchaseDate : nil
             book.purchasePrice       = priceVal
-            book.purchaseCurrency    = hasPurchaseInfo && !purchaseCurrency.isEmpty ? purchaseCurrency : nil
+            book.purchaseCurrency    = (hasPurchase && !cleanCurrency.isEmpty) ? cleanCurrency : nil
             book.updatedAt           = Date()
         }
     }

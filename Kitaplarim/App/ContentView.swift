@@ -66,6 +66,7 @@ struct ContentView: View {
                 }
             }
             Task { await CloudBackupService.shared.performAutoBackupIfNeeded() }
+            NotificationScheduler.shared.configureDelegate()
         }
         .onReceive(NotificationCenter.default.publisher(for: WidgetDataSyncService.localNotificationName)) { _ in
             WidgetDataSyncService.shared.reconcileFromWidget(books: allBooks, context: modelContext)
@@ -80,6 +81,9 @@ struct ContentView: View {
                     if issue == nil {
                         await LibrarySyncService.shared.sync(books: allBooks, context: modelContext)
                     }
+                }
+                Task {
+                    await NotificationScheduler.shared.refreshDailyReminderScheduleIfNeeded()
                 }
             } else if newPhase == .background {
                 LibrarySyncService.shared.handleSceneBackground()

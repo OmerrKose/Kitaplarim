@@ -22,12 +22,16 @@ final class ReadingSessionEngine {
     var accumulatedPausedDuration: TimeInterval = 0
     var lastPauseDate: Date? = nil
     var lastObservedLiveActivityUpdate: Date = .distantPast
+    var initialPage: Int = 0
+    var initialStatus: ReadingStatus = .reading
 
     func startSession(for book: Book, startPage: Int, modelContext: ModelContext) {
         sessionStartDate = Date()
         accumulatedPausedDuration = 0
         lastPauseDate = nil
         lastObservedLiveActivityUpdate = Date()
+        initialPage = startPage
+        initialStatus = book.status
         recalculateElapsedTime()
 
         if book.status != .reading {
@@ -169,7 +173,7 @@ final class ReadingSessionEngine {
             )
         }
 
-        if endPage > (book.currentPage ?? 0) {
+        if endPage != (book.currentPage ?? 0) {
             book.setProgress(to: endPage)
         } else {
             book.lastReadDate = Date()
@@ -191,12 +195,39 @@ final class ReadingSessionEngine {
         }
     }
 
+    func discardSession(book: Book, initialPage: Int? = nil, initialStatus: ReadingStatus? = nil, modelContext: ModelContext) {
+        timerActive = false
+        if #available(iOS 16.1, *) {
+            ReadingLiveActivityService.shared.endActivity()
+        }
+        LiveActivitySyncState.clear()
+
+        let restorePage = initialPage ?? self.initialPage
+        let restoreStatus = initialStatus ?? self.initialStatus
+
+        var didChange = false
+        if (book.currentPage ?? 0) != restorePage {
+            book.setProgress(to: restorePage)
+            didChange = true
+        }
+        if book.status != restoreStatus {
+            book.status = restoreStatus
+            didChange = true
+        }
+
+        if didChange {
+            try? modelContext.save()
+            let descriptor = FetchDescriptor<Book>()
+            let allBooks = (try? modelContext.fetch(descriptor)) ?? [book]
+            WidgetDataSyncService.shared.syncImmediately(books: allBooks)
+        }
+    }
+
     func endActivityOnDisappear() {
         if #available(iOS 16.1, *) {
-            if !timerActive {
-                ReadingLiveActivityService.shared.endActivity()
-            }
+            ReadingLiveActivityService.shared.endActivity()
         }
+        LiveActivitySyncState.clear()
     }
 
     func formatTimer(_ time: TimeInterval) -> String {

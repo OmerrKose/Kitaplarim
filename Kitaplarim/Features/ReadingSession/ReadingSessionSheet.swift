@@ -19,6 +19,9 @@ struct ReadingSessionSheet: View {
     @State private var startPage: Int = 0
     @State private var endPage: Int = 0
     @State private var showSummary = false
+    @State private var showExitConfirmationDialog = false
+    @State private var hasSavedOrDiscarded = false
+    @State private var initialStatus: ReadingStatus = .reading
 
     private let timer = Timer.publish(every: 1.0, on: .main, in: .common).autoconnect()
 
@@ -146,7 +149,13 @@ struct ReadingSessionSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Kapat") { dismiss() }
+                    Button(action: handleCloseAttempt) {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(AppColors.textSecondary)
+                            .frame(width: 32, height: 32)
+                    }
+                    .accessibilityLabel("Kapat")
                 }
             }
             .onReceive(timer) { _ in
@@ -181,10 +190,33 @@ struct ReadingSessionSheet: View {
             .onAppear {
                 startPage = book.currentPage ?? 0
                 endPage = startPage
+                initialStatus = book.status
                 engine.startSession(for: book, startPage: startPage, modelContext: modelContext)
             }
             .onDisappear {
+                if !hasSavedOrDiscarded && !showSummary {
+                    engine.discardSession(book: book, initialPage: startPage, initialStatus: initialStatus, modelContext: modelContext)
+                }
                 engine.endActivityOnDisappear()
+            }
+            .interactiveDismissDisabled(hasProgress)
+            .background(
+                SheetDismissAttemptRepresentable(isEnabled: hasProgress) {
+                    showExitConfirmationDialog = true
+                }
+            )
+            .confirmationDialog(
+                "Seansı sonlandır?",
+                isPresented: $showExitConfirmationDialog,
+                titleVisibility: .visible
+            ) {
+                Button("Kaydet ve Kapat") {
+                    saveAndClose()
+                }
+                Button("Kaydetmeden Çık", role: .destructive) {
+                    discardAndClose()
+                }
+                Button("Okumaya Devam Et", role: .cancel) {}
             }
             .sheet(isPresented: $showSummary) {
                 ReadingSessionSummaryView(
@@ -306,13 +338,80 @@ struct ReadingSessionSheet: View {
         .clipShape(RoundedRectangle(cornerRadius: 18))
     }
 
+    /// Read-only (evaluated during rendering): the 1 s timer keeps `elapsedTime` current.
+    private var hasProgress: Bool {
+        engine.elapsedTime >= 10 || endPage != startPage
+    }
+
+    private func handleCloseAttempt() {
+        if engine.timerActive {
+            engine.recalculateElapsedTime()
+        }
+        if hasProgress {
+            showExitConfirmationDialog = true
+        } else {
+            discardAndClose()
+        }
+    }
+
+    private func saveAndClose() {
+        hasSavedOrDiscarded = true
+        _ = engine.finishSession(book: book, startPage: startPage, endPage: endPage, modelContext: modelContext)
+        dismiss()
+    }
+
+    private func discardAndClose() {
+        hasSavedOrDiscarded = true
+        engine.discardSession(book: book, initialPage: startPage, initialStatus: initialStatus, modelContext: modelContext)
+        dismiss()
+    }
+
     private func handleFinishSession() {
+        hasSavedOrDiscarded = true
         let result = engine.finishSession(book: book, startPage: startPage, endPage: endPage, modelContext: modelContext)
         switch result {
         case .dismissedAccidental, .completed:
             dismiss()
         case .showSummary:
             showSummary = true
+        }
+    }
+
+    // MARK: - Interactive Dismiss Attempt Representable
+    private struct SheetDismissAttemptRepresentable: UIViewControllerRepresentable {
+        var isEnabled: Bool
+        var onAttempt: () -> Void
+
+        func makeCoordinator() -> Coordinator {
+            Coordinator(onAttempt: onAttempt)
+        }
+
+        func makeUIViewController(context: Context) -> UIViewController {
+            let vc = UIViewController()
+            vc.view.backgroundColor = .clear
+            return vc
+        }
+
+        func updateUIViewController(_ uiViewController: UIViewController, context: Context) {
+            context.coordinator.onAttempt = onAttempt
+            guard isEnabled else { return }
+            DispatchQueue.main.async {
+                if let presentationController = uiViewController.parent?.presentationController ?? uiViewController.presentationController {
+                    presentationController.delegate = context.coordinator
+                }
+            }
+        }
+
+        final class Coordinator: NSObject, UIAdaptivePresentationControllerDelegate {
+            var onAttempt: () -> Void
+
+            init(onAttempt: @escaping () -> Void) {
+                self.onAttempt = onAttempt
+            }
+
+            func presentationControllerDidAttemptToDismiss(_ presentationController: UIPresentationController) {
+                onAttempt()
+            }
         }
     }
 }

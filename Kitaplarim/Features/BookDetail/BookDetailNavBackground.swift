@@ -23,20 +23,27 @@ struct BookDetailProgressiveNavBar: View {
     var body: some View {
         GeometryReader { proxy in
             let topInset = proxy.safeAreaInsets.top
-            let navBarHeight: CGFloat = 44
-            let totalHeight = topInset + navBarHeight
+            let fadeHeight: CGFloat = 16
 
-            ZStack {
-                Rectangle()
-                    .fill(.ultraThinMaterial)
+            VStack(spacing: 0) {
                 AppColors.background
-                    .opacity(0.85)
+                    .frame(height: topInset)
+
+                LinearGradient(
+                    colors: [
+                        AppColors.background,
+                        AppColors.background.opacity(0)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: fadeHeight)
             }
-            .frame(height: totalHeight)
-            .ignoresSafeArea(edges: .top)
+            .frame(width: proxy.size.width)
             .opacity(progress)
             .allowsHitTesting(false)
         }
+        .ignoresSafeArea(edges: .top)
     }
 }
 
@@ -69,7 +76,7 @@ struct BookDetailBackdropView: View {
         let overscroll = max(0, -scrollOffset)
         let backdropHeight = baseHeight + overscroll
         let backdropOffsetY = scrollOffset > 0 ? -scrollOffset : 0
-        let backdropOpacity = max(0.0, 1.0 - (max(0, scrollOffset) / 180.0))
+        let backdropOpacity = max(0.0, 1.0 - (max(0, scrollOffset) / 160.0))
 
         ZStack {
             Self.coverColor(for: book)

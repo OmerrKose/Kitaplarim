@@ -127,8 +127,8 @@ struct BookDetailView: View {
             onDelete: { showDeleteConfirmation = true }
         )
         .task(id: book.coverImageData) {
-            if let data = book.coverImageData {
-                decodedCoverImage = UIImage(data: data)
+            if let data = book.coverImageData, let uiImage = UIImage(data: data), uiImage.isValidCoverImage {
+                decodedCoverImage = uiImage
             } else {
                 decodedCoverImage = nil
             }

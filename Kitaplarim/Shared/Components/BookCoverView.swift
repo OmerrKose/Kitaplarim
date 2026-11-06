@@ -103,7 +103,7 @@ struct BookCoverView: View {
 
     @ViewBuilder
     private var coverContent: some View {
-        if let data = imageData, let uiImage = UIImage(data: data) {
+        if let data = imageData, let uiImage = UIImage(data: data), uiImage.isValidCoverImage {
             Image(uiImage: uiImage)
                 .resizable()
                 .aspectRatio(contentMode: .fill)

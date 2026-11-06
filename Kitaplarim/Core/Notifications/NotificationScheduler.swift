@@ -8,14 +8,56 @@
 import Foundation
 import UserNotifications
 
+public struct DailyReminderScheduleItem: Equatable, Sendable {
+    public let identifier: String
+    public let date: Date
+    public let dateComponents: DateComponents
+
+    public init(identifier: String, date: Date, dateComponents: DateComponents) {
+        self.identifier = identifier
+        self.date = date
+        self.dateComponents = dateComponents
+    }
+}
+
 @MainActor
-public final class NotificationScheduler {
+public final class NotificationScheduler: NSObject, UNUserNotificationCenterDelegate {
     public static let shared = NotificationScheduler()
 
-    public static let dailyReminderIdentifier = "com.kitaplarim.dailyReadingReminder"
-    public static let loanReminderPrefix = "com.kitaplarim.loanReminder."
+    public static let dailyReminderPrefix = "daily-reading-reminder-"
+    public static let dailyReminderBaseIdentifier = "daily-reading-reminder"
+    public static let dailyReminderIdentifier = "daily-reading-reminder"
+    public static let loanReminderPrefix = "loan-"
 
-    private init() {}
+    // Legacy identifiers cleaned up on reschedule
+    public static let legacyDailyReminderIdentifier = "com.kitaplarim.dailyReadingReminder"
+    public static let legacyLoanReminderPrefix = "com.kitaplarim.loanReminder."
+
+    private var isDelegateConfigured = false
+
+    private override init() {
+        super.init()
+    }
+
+    // MARK: - Delegate Setup
+
+    /// Configures the UNUserNotificationCenter delegate exactly once.
+    public func configureDelegate() {
+        guard !isDelegateConfigured else { return }
+        isDelegateConfigured = true
+        UNUserNotificationCenter.current().delegate = self
+        AppLog.notifications.info("UNUserNotificationCenter delegate configured")
+    }
+
+    // MARK: - Foreground Presentation
+
+    nonisolated public func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        AppLog.notifications.info("Ön planda bildirim gösteriliyor: \(notification.request.identifier)")
+        return [.banner, .sound]
+    }
 
     // MARK: - Authorization
 
@@ -34,15 +76,15 @@ public final class NotificationScheduler {
         case .authorized, .provisional, .ephemeral:
             return .granted
         case .denied:
-            AppLog.general.warning("Bildirim izni kapalı.")
+            AppLog.notifications.warning("Bildirim izni kapalı.")
             return .denied
         case .notDetermined:
             do {
                 let granted = try await center.requestAuthorization(options: [.alert, .sound, .badge])
-                AppLog.general.info("Bildirim izni sonucu: \(granted)")
+                AppLog.notifications.info("Bildirim izni sonucu: \(granted)")
                 return granted ? .granted : .denied
             } catch {
-                AppLog.general.error("Bildirim izni istenirken hata oluştu: \(error.localizedDescription)")
+                AppLog.notifications.error("Bildirim izni istenirken hata oluştu: \(error.localizedDescription)")
                 return .denied
             }
         @unknown default:
@@ -67,85 +109,176 @@ public final class NotificationScheduler {
         }
     }
 
+    // MARK: - Pure Scheduling Plan Helpers
+
+    public static func dayKey(for date: Date, calendar: Calendar = .current) -> String {
+        let comps = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d%02d%02d", comps.year ?? 0, comps.month ?? 0, comps.day ?? 0)
+    }
+
+    public static func dailyReminderIdentifier(for date: Date, calendar: Calendar = .current) -> String {
+        "\(dailyReminderPrefix)\(dayKey(for: date, calendar: calendar))"
+    }
+
+    public static func dailyReminderIdentifier(forDayKey dayKey: String) -> String {
+        "\(dailyReminderPrefix)\(dayKey)"
+    }
+
+    public static func loanReminderIdentifier(for bookId: UUID) -> String {
+        "\(loanReminderPrefix)\(bookId.uuidString)"
+    }
+
+    /// Pure scheduling-plan function for daily reading reminders.
+    /// Given `now`, target `hour` / `minute`, and `lastReadDay`, computes the exact dated notifications
+    /// for the next `daysAhead` days without duplicate repeating triggers.
+    ///
+    /// - Parameters:
+    ///   - now: Reference date/time.
+    ///   - hour: Target reminder hour (0-23).
+    ///   - minute: Target reminder minute (0-59).
+    ///   - lastReadDay: Optional YYYYMMDD string. If matching today, today's reminder is skipped.
+    ///   - daysAhead: Number of calendar days to schedule (default 7).
+    ///   - calendar: Calendar instance.
+    /// - Returns: List of scheduled notification items.
+    public static func calculateDailyReminderPlan(
+        now: Date,
+        hour: Int,
+        minute: Int,
+        lastReadDay: String? = nil,
+        daysAhead: Int = 7,
+        calendar: Calendar = .current
+    ) -> [DailyReminderScheduleItem] {
+        guard daysAhead > 0 else { return [] }
+        var items: [DailyReminderScheduleItem] = []
+        let todayKey = dayKey(for: now, calendar: calendar)
+
+        for offset in 0..<daysAhead {
+            guard let targetDay = calendar.date(byAdding: .day, value: offset, to: now),
+                  let fireDate = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: targetDay) else {
+                continue
+            }
+            let targetKey = dayKey(for: targetDay, calendar: calendar)
+
+            if offset == 0 {
+                // Skip today if the user has already read today
+                if let lastReadDay, lastReadDay == todayKey {
+                    continue
+                }
+                // Skip today if the scheduled time has already passed
+                if fireDate <= now {
+                    continue
+                }
+            }
+
+            let comps = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate)
+            let identifier = "\(dailyReminderPrefix)\(targetKey)"
+            items.append(DailyReminderScheduleItem(identifier: identifier, date: fireDate, dateComponents: comps))
+        }
+
+        return items
+    }
+
+    public static func calculateDailyReminderPlan(
+        now: Date,
+        hour: Int,
+        minute: Int,
+        lastReadDate: Date?,
+        daysAhead: Int = 7,
+        calendar: Calendar = .current
+    ) -> [DailyReminderScheduleItem] {
+        let key = lastReadDate.map { dayKey(for: $0, calendar: calendar) }
+        return calculateDailyReminderPlan(
+            now: now,
+            hour: hour,
+            minute: minute,
+            lastReadDay: key,
+            daysAhead: daysAhead,
+            calendar: calendar
+        )
+    }
+
+    // MARK: - Debug Logging
+
+    private func logPendingNotifications(context: String) async {
+        let center = UNUserNotificationCenter.current()
+        let pending = await center.pendingNotificationRequests()
+        let identifiers = pending.map(\.identifier).sorted()
+        AppLog.notifications.info("[\(context)] Bekleyen bildirimler (\(identifiers.count)): \(identifiers.joined(separator: ", "))")
+    }
+
     // MARK: - Daily Reading Reminder
 
-    /// Schedules repeating daily reading reminder at the given hour and minute.
-    /// If `startingTomorrow` is true (e.g. user has already read today), today's notification is skipped.
+    /// Schedules individual dated reading reminders for the next 7 days.
+    /// Guarantees exactly ONE pending request per reminder kind with fixed identifiers.
     public func scheduleDailyReminder(hour: Int, minute: Int, startingTomorrow: Bool = false) async {
         guard await requestAuthorizationIfNeeded() else { return }
 
         let center = UNUserNotificationCenter.current()
-        cancelDailyReminder()
+        await removeAllPendingDailyReminders(from: center)
+
+        let today = Date()
+        let lastReadDay: String? = startingTomorrow ? Self.dayKey(for: today) : UserDefaults.standard.string(forKey: "lastReadDay")
+
+        let plan = Self.calculateDailyReminderPlan(
+            now: today,
+            hour: hour,
+            minute: minute,
+            lastReadDay: lastReadDay,
+            // 30 dated requests (iOS allows 64 pending): reminders keep coming even if the app
+            // isn't opened for weeks; the window is refreshed on every foreground.
+            daysAhead: 30
+        )
 
         let content = UNMutableNotificationContent()
         content.title = "Kitaplarım"
         content.body = "Bugün henüz okumadın — seriyi korumak için birkaç sayfa?"
         content.sound = .default
 
-        let calendar = Calendar.current
-        let today = Date()
-
-        // Schedule next 14 individual days starting from today (or tomorrow if user already read today)
-        // This ensures exact daily delivery while enabling skipping today cleanly offline.
-        let startOffset = startingTomorrow ? 1 : 0
-        for offset in startOffset...14 {
-            guard let targetDate = calendar.date(byAdding: .day, value: offset, to: today),
-                  let fireDate = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: targetDate) else {
-                continue
-            }
-            if fireDate <= today {
-                // If the target time for today has already passed, skip today
-                continue
-            }
-
-            let comps = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate)
-            let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
-            let requestId = "\(Self.dailyReminderIdentifier).day.\(offset)"
-            let request = UNNotificationRequest(identifier: requestId, content: content, trigger: trigger)
-
+        for item in plan {
+            let trigger = UNCalendarNotificationTrigger(dateMatching: item.dateComponents, repeats: false)
+            let request = UNNotificationRequest(identifier: item.identifier, content: content, trigger: trigger)
             try? await center.add(request)
         }
 
-        // Also schedule a perpetual repeating trigger as a long-term fallback
-        var repeatingComps = DateComponents()
-        repeatingComps.hour = hour
-        repeatingComps.minute = minute
-        let repeatingTrigger = UNCalendarNotificationTrigger(dateMatching: repeatingComps, repeats: true)
-        let repeatingRequest = UNNotificationRequest(
-            identifier: Self.dailyReminderIdentifier,
-            content: content,
-            trigger: repeatingTrigger
-        )
-        // If starting tomorrow and today's trigger time is still in the future, remove today's pending request
-        try? await center.add(repeatingRequest)
-        if startingTomorrow {
-            center.removePendingNotificationRequests(withIdentifiers: [Self.dailyReminderIdentifier])
-        }
+        await logPendingNotifications(context: "scheduleDailyReminder")
     }
 
     /// Cancels all scheduled daily reading reminders.
     public func cancelDailyReminder() {
         let center = UNUserNotificationCenter.current()
-        var identifiers = [Self.dailyReminderIdentifier]
+        var identifiers = [Self.dailyReminderBaseIdentifier, Self.legacyDailyReminderIdentifier]
         for offset in 0...30 {
-            identifiers.append("\(Self.dailyReminderIdentifier).day.\(offset)")
+            identifiers.append("\(Self.legacyDailyReminderIdentifier).day.\(offset)")
         }
         center.removePendingNotificationRequests(withIdentifiers: identifiers)
+
+        Task { @MainActor in
+            await removeAllPendingDailyReminders(from: center)
+            await logPendingNotifications(context: "cancelDailyReminder")
+        }
     }
 
     /// Called when reading activity is recorded today.
-    /// Cancels today's pending notification and re-schedules starting tomorrow.
+    /// Cancels today's pending notification and re-schedules the remaining days starting tomorrow.
     public func handleReadingActivityRecordedToday() async {
+        let todayKey = Self.dayKey(for: Date())
+        UserDefaults.standard.set(todayKey, forKey: "lastReadDay")
+
         let center = UNUserNotificationCenter.current()
-        // Remove today's pending requests immediately
+        let todayId = Self.dailyReminderIdentifier(forDayKey: todayKey)
         center.removePendingNotificationRequests(withIdentifiers: [
-            Self.dailyReminderIdentifier,
-            "\(Self.dailyReminderIdentifier).day.0"
+            todayId,
+            Self.dailyReminderBaseIdentifier,
+            Self.legacyDailyReminderIdentifier,
+            "\(Self.legacyDailyReminderIdentifier).day.0"
         ])
 
         let defaults = UserDefaults.standard
         let isEnabled = defaults.bool(forKey: "dailyReminderEnabled")
-        guard isEnabled else { return }
+        guard isEnabled else {
+            await logPendingNotifications(context: "handleReadingActivityRecordedToday (disabled)")
+            return
+        }
 
         let hour = defaults.object(forKey: "dailyReminderHour") != nil ? defaults.integer(forKey: "dailyReminderHour") : 20
         let minute = defaults.object(forKey: "dailyReminderMinute") != nil ? defaults.integer(forKey: "dailyReminderMinute") : 0
@@ -153,17 +286,49 @@ public final class NotificationScheduler {
         await scheduleDailyReminder(hour: hour, minute: minute, startingTomorrow: true)
     }
 
-    // MARK: - Loan Reminders (agreed with Loans agent)
+    /// Refreshes daily reminders on app foreground so the 7-day schedule rolls forward cleanly.
+    public func refreshDailyReminderScheduleIfNeeded() async {
+        let defaults = UserDefaults.standard
+        guard defaults.bool(forKey: "dailyReminderEnabled") else { return }
+        guard await isAuthorized() else { return }
 
-    /// Schedules a loan due date reminder.
+        let hour = defaults.object(forKey: "dailyReminderHour") != nil ? defaults.integer(forKey: "dailyReminderHour") : 20
+        let minute = defaults.object(forKey: "dailyReminderMinute") != nil ? defaults.integer(forKey: "dailyReminderMinute") : 0
+
+        await scheduleDailyReminder(hour: hour, minute: minute, startingTomorrow: false)
+    }
+
+    private func removeAllPendingDailyReminders(from center: UNUserNotificationCenter) async {
+        let pending = await center.pendingNotificationRequests()
+        let toRemove = pending.map(\.identifier).filter { id in
+            id.hasPrefix(Self.dailyReminderPrefix) ||
+            id == Self.dailyReminderBaseIdentifier ||
+            id.hasPrefix(Self.legacyDailyReminderIdentifier)
+        }
+        var identifiers = Set(toRemove)
+        identifiers.insert(Self.dailyReminderBaseIdentifier)
+        identifiers.insert(Self.legacyDailyReminderIdentifier)
+        for offset in 0...30 {
+            identifiers.insert("\(Self.legacyDailyReminderIdentifier).day.\(offset)")
+        }
+        center.removePendingNotificationRequests(withIdentifiers: Array(identifiers))
+    }
+
+    // MARK: - Loan Reminders
+
+    /// Schedules a loan due date reminder with fixed identifier `loan-<bookId>`.
     public func scheduleLoanReminder(bookId: UUID, title: String, borrower: String, date: Date) async {
         guard await requestAuthorizationIfNeeded() else { return }
 
-        let identifier = "\(Self.loanReminderPrefix)\(bookId.uuidString)"
+        let identifier = Self.loanReminderIdentifier(for: bookId)
+        let legacyIdentifier = "\(Self.legacyLoanReminderPrefix)\(bookId.uuidString)"
         let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: [identifier])
+        center.removePendingNotificationRequests(withIdentifiers: [identifier, legacyIdentifier])
 
-        guard date > Date() else { return }
+        guard date > Date() else {
+            await logPendingNotifications(context: "scheduleLoanReminder (past date)")
+            return
+        }
 
         let content = UNMutableNotificationContent()
         content.title = "Ödünç Hatırlatıcısı"
@@ -176,17 +341,24 @@ public final class NotificationScheduler {
 
         do {
             try await center.add(request)
-            AppLog.general.info("Ödünç hatırlatıcısı planlandı: \(bookId) - \(date)")
+            AppLog.notifications.info("Ödünç hatırlatıcısı planlandı: \(bookId) - \(date)")
         } catch {
-            AppLog.general.error("Ödünç hatırlatıcısı planlanamadı: \(error.localizedDescription)")
+            AppLog.notifications.error("Ödünç hatırlatıcısı planlanamadı: \(error.localizedDescription)")
         }
+
+        await logPendingNotifications(context: "scheduleLoanReminder")
     }
 
     /// Cancels a loan reminder for the given book ID.
     public func cancelLoanReminder(bookId: UUID) {
-        let identifier = "\(Self.loanReminderPrefix)\(bookId.uuidString)"
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [identifier])
-        AppLog.general.info("Ödünç hatırlatıcısı iptal edildi: \(bookId)")
+        let identifier = Self.loanReminderIdentifier(for: bookId)
+        let legacyIdentifier = "\(Self.legacyLoanReminderPrefix)\(bookId.uuidString)"
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [identifier, legacyIdentifier])
+        AppLog.notifications.info("Ödünç hatırlatıcısı iptal edildi: \(bookId)")
+        Task { @MainActor in
+            await self.logPendingNotifications(context: "cancelLoanReminder")
+        }
     }
 
     // MARK: - Static Forwarding Helpers

@@ -35,7 +35,12 @@ actor ImageCache {
     // MARK: - Synchronous Fast Memory Cache (Zero context-switching / no actor hopping)
     
     nonisolated func memoryCachedImage(for url: URL) -> UIImage? {
-        memoryCache.object(forKey: url.absoluteString as NSString)
+        guard let image = memoryCache.object(forKey: url.absoluteString as NSString) else { return nil }
+        guard image.isValidCoverImage else {
+            memoryCache.removeObject(forKey: url.absoluteString as NSString)
+            return nil
+        }
+        return image
     }
     
     func image(for url: URL) -> UIImage? {
@@ -61,8 +66,12 @@ actor ImageCache {
             // Check disk first
             let fileURL = await self.diskURL(for: url)
             if let data = try? Data(contentsOf: fileURL), let diskImage = UIImage(data: data) {
-                await self.insert(diskImage, rawData: nil, for: url)
-                return diskImage
+                if diskImage.isValidCoverImage {
+                    await self.insert(diskImage, rawData: nil, for: url)
+                    return diskImage
+                } else {
+                    try? FileManager.default.removeItem(at: fileURL)
+                }
             }
             
             // Download from network
@@ -72,8 +81,13 @@ actor ImageCache {
                 let (data, response) = try await URLSession.shared.data(for: request)
                 if let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200,
                    let image = UIImage(data: data) {
-                    await self.insert(image, rawData: data, for: url)
-                    return image
+                    if image.isValidCoverImage {
+                        await self.insert(image, rawData: data, for: url)
+                        return image
+                    } else {
+                        AppLog.network.warning("Ignored blank placeholder cover image (\(image.size.width)x\(image.size.height)) from \(url.absoluteString, privacy: .public)")
+                        return nil
+                    }
                 }
             } catch {
                 AppLog.network.error("Download failed for \(url.absoluteString, privacy: .public): \(error.localizedDescription, privacy: .public)")
@@ -91,11 +105,16 @@ actor ImageCache {
     
     func loadFromDisk(for url: URL) -> UIImage? {
         let fileURL = diskURL(for: url)
-        guard let data = try? Data(contentsOf: fileURL) else { return nil }
-        return UIImage(data: data)
+        guard let data = try? Data(contentsOf: fileURL), let image = UIImage(data: data) else { return nil }
+        guard image.isValidCoverImage else {
+            try? fileManager.removeItem(at: fileURL)
+            return nil
+        }
+        return image
     }
     
     func insert(_ image: UIImage, rawData: Data? = nil, for url: URL) {
+        guard image.isValidCoverImage else { return }
         memoryCache.setObject(image, forKey: url.absoluteString as NSString)
         let fileURL = diskURL(for: url)
         Task.detached(priority: .utility) {
@@ -148,5 +167,27 @@ actor ImageCache {
         let data = Data(string.utf8)
         let hash = SHA256.hash(data: data)
         return hash.compactMap { String(format: "%02x", $0) }.joined()
+    }
+}
+
+// MARK: - Placeholder / Blank Cover Detection
+
+extension UIImage {
+    /// Detects missing/blank images returned by APIs (e.g. Open Library 1×1 blank pixel or tiny placeholder).
+    /// Returns true if pixel size is <= 2×2 or width/height in points is < 10.
+    nonisolated public var isBlankPlaceholder: Bool {
+        let pixelWidth = size.width * scale
+        let pixelHeight = size.height * scale
+        if pixelWidth <= 2 && pixelHeight <= 2 {
+            return true
+        }
+        if size.width < 10 || size.height < 10 {
+            return true
+        }
+        return false
+    }
+
+    nonisolated public var isValidCoverImage: Bool {
+        !isBlankPlaceholder
     }
 }
