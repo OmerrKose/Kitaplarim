@@ -18,6 +18,10 @@ struct ListsView: View {
     // Drag-and-drop state (grid only) — artık sadece drop hedefi vurgulanıyor
     @State private var targetedListID: UUID? = nil
 
+    // Reordering happens only in edit mode, so a long press opens the context menu instead of
+    // lifting the row for a drag (the lifted row showed square dark corners).
+    @State private var editMode: EditMode = .inactive
+
     private let gridColumns = [
         GridItem(.flexible(), spacing: 14),
         GridItem(.flexible(), spacing: 14)
@@ -76,6 +80,17 @@ struct ListsView: View {
                                 ListRow(list: list, highlightText: viewModel.searchText)
                             }
                             .listRowBackground(AppColors.card)
+                            .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+                            .contextMenu {
+                                listContextMenu(for: list)
+                            } preview: {
+                                ListRow(list: list, highlightText: "")
+                                    .padding(.horizontal, AppSpacing.md)
+                                    .padding(.vertical, AppSpacing.sm)
+                                    .frame(width: 340)
+                                    .background(AppColors.card)
+                                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+                            }
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                 Button(role: .destructive) {
                                     viewModel.listToDelete = list
@@ -91,10 +106,11 @@ struct ListsView: View {
                                 .tint(AppColors.primary)
                             }
                         }
-                        .onMove { source, destination in
+                        .onMove(perform: editMode.isEditing ? { source, destination in
                             viewModel.moveLists(lists, from: source, to: destination, context: modelContext)
-                        }
+                        } : nil)
                     }
+                    .environment(\.editMode, $editMode)
                     .scrollContentBackground(.hidden)
                     .background(Color.clear)
                     .transparentNavigationBar()
@@ -111,6 +127,15 @@ struct ListsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .transparentNavigationBar()
             .toolbar {
+                if editMode.isEditing {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Bitti") {
+                            withAnimation { editMode = .inactive }
+                        }
+                        .fontWeight(.semibold)
+                        .foregroundStyle(AppColors.primary)
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         viewModel.toggleGridMode()
@@ -160,6 +185,10 @@ struct ListsView: View {
                 EditListView(list: list)
                     .appColorScheme()
             }
+            .sheet(item: $viewModel.listToAddBooks) { list in
+                BookSelectionView(list: list)
+                    .appColorScheme()
+            }
             .logViewAppearance("ListsView")
         }
     }
@@ -181,18 +210,9 @@ struct ListsView: View {
                     }
                     .buttonStyle(.plain)
                     // iOS ana ekranı tarzı basılı tutunca context menu
+                    .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
                     .contextMenu {
-                        Button {
-                            viewModel.listToEdit = list
-                        } label: {
-                            Label("Düzenle", systemImage: "pencil")
-                        }
-                        Button(role: .destructive) {
-                            viewModel.listToDelete = list
-                            viewModel.showDeleteConfirm = true
-                        } label: {
-                            Label("Sil", systemImage: "trash")
-                        }
+                        listContextMenu(for: list, allowsReorder: false)
                     }
                     .draggable(list.id.uuidString) {
                         ListGridCard(list: list)
@@ -219,6 +239,36 @@ struct ListsView: View {
             .animation(.spring(response: 0.3), value: viewModel.filteredLists(lists).map(\.id))
         }
         .transparentNavigationBar()
+    }
+
+    // MARK: - Context Menu
+
+    @ViewBuilder
+    private func listContextMenu(for list: LibraryList, allowsReorder: Bool = true) -> some View {
+        Button {
+            viewModel.listToEdit = list
+        } label: {
+            Label("Düzenle", systemImage: "pencil")
+        }
+        Button {
+            viewModel.listToAddBooks = list
+        } label: {
+            Label("Kitap Ekle", systemImage: "plus.rectangle.on.rectangle")
+        }
+        if allowsReorder {
+            Button {
+                withAnimation { editMode = .active }
+            } label: {
+                Label("Sırala", systemImage: "arrow.up.arrow.down")
+            }
+        }
+        Divider()
+        Button(role: .destructive) {
+            viewModel.listToDelete = list
+            viewModel.showDeleteConfirm = true
+        } label: {
+            Label("Sil", systemImage: "trash")
+        }
     }
 
     // Methods delegated to ViewModel

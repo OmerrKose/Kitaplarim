@@ -17,6 +17,7 @@ final class ListsViewModel {
     var newListName = ""
     var listToEdit: LibraryList? = nil
     var listToDelete: LibraryList? = nil
+    var listToAddBooks: LibraryList? = nil
     var showDeleteConfirm = false
     var showDuplicateNameAlert = false
     
