@@ -40,7 +40,7 @@ extension LibraryView {
                     }
                 }
             } label: {
-                Image(systemName: "square.grid.2x2")
+                Image(systemName: viewModel.displayMode.icon)
                     .foregroundStyle(AppColors.primary)
             }
             .accessibilityLabel("Görünüm")

@@ -26,8 +26,8 @@ final class LibraryViewModel {
         var icon: String {
             switch self {
             case .list: return "list.bullet"
-            case .grid: return "square.grid.2x2"
-            case .covers: return "books.vertical.fill"
+            case .grid: return "rectangle.grid.2x2"
+            case .covers: return "books.vertical"
             }
         }
     }

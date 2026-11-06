@@ -38,7 +38,9 @@ struct DeleteBookConfirmationModifier: ViewModifier {
                     stagingBook = newBook
                 }
             }
-            .confirmationDialog(
+            // Centered alert (not confirmationDialog): on iOS 26 a confirmation dialog becomes a
+            // popover anchored to whatever view carries the modifier, which looked misplaced.
+            .alert(
                 "\"\(stagingBook?.title ?? book?.title ?? "")\" silinsin mi?",
                 isPresented: Binding(
                     get: { book != nil },
@@ -47,8 +49,7 @@ struct DeleteBookConfirmationModifier: ViewModifier {
                             book = nil
                         }
                     }
-                ),
-                titleVisibility: .visible
+                )
             ) {
                 Button("Kitabı Sil", role: .destructive) {
                     if let target = stagingBook ?? book {

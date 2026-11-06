@@ -64,6 +64,7 @@
       }
     },
     "\"%@\" kalıcı olarak silinecek. Bu işlem geri alınamaz." : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -1407,6 +1408,9 @@
         }
       }
     },
+    "Cihazdaki tüm yedek dosyaları kalıcı olarak silinecektir. Emin misiniz?" : {
+
+    },
     "Classification" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2091,6 +2095,9 @@
         }
       }
     },
+    "Hatırlatma Günleri" : {
+
+    },
     "Hatırlatma için Ayarlar > Kitaplarım > Bildirimler'den izin verebilirsin." : {
 
     },
@@ -2149,6 +2156,9 @@
           }
         }
       }
+    },
+    "Her gün" : {
+
     },
     "Hikaye" : {
       "localizations" : {
@@ -2471,6 +2481,9 @@
           }
         }
       }
+    },
+    "Kitap, notları ve alıntılarıyla birlikte kalıcı olarak silinir." : {
+
     },
     "Kitaplar Aranıyor..." : {
       "localizations" : {
@@ -2814,7 +2827,7 @@
     "MetricKit çökme, takılma ve kaynak aşımı raporları cihazınızda en fazla 20 adet olarak saklanır." : {
 
     },
-    "MetricKit tarafından henüz kaydedilmiş bir çökme, takılma veya kaynak aşımı raporu bulunmuyor." : {
+    "MetricKit tarafından henüz kaydedilmiş bir çökme, takılma veya kaynak aşımı raporu bulunmuyor. Gerçek bir çökme veya takılma olursa iOS raporu genellikle ertesi gün iletir." : {
 
     },
     "Mevcut:" : {
@@ -3879,6 +3892,7 @@
       }
     },
     "Seriyi korumak için günlük bildirim" : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -4340,6 +4354,7 @@
       }
     },
     "Tüm Durumlar" : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
