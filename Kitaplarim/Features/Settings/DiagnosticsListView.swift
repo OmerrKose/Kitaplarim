@@ -88,22 +88,11 @@ struct DiagnosticsListView: View {
                 .font(.headline)
                 .foregroundStyle(AppColors.primaryText)
 
-            Text("MetricKit tarafından henüz kaydedilmiş bir çökme, takılma veya kaynak aşımı raporu bulunmuyor.")
+            Text("MetricKit tarafından henüz kaydedilmiş bir çökme, takılma veya kaynak aşımı raporu bulunmuyor. Gerçek bir çökme veya takılma olursa iOS raporu genellikle ertesi gün iletir.")
                 .font(.subheadline)
                 .foregroundStyle(AppColors.secondaryText)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 24)
-
-            #if DEBUG
-            Button {
-                generateTestReport()
-            } label: {
-                Label("Test Raporu Oluştur (Debug)", systemImage: "plus.circle")
-                    .font(.caption.weight(.medium))
-            }
-            .buttonStyle(.bordered)
-            .padding(.top, 8)
-            #endif
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 40)
@@ -199,21 +188,6 @@ struct DiagnosticsListView: View {
         loadReports()
     }
 
-    #if DEBUG
-    private func generateTestReport() {
-        DiagnosticsService.shared.recordReport(
-            type: "Takılma (Hang)",
-            summary: "Ana iş parçacığı 1.45 sn yanıt vermedi (Test)",
-            details: [
-                "hangDurationSeconds": "1.450",
-                "testNote": "Geliştirici modu test tanılaması"
-            ]
-        )
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-            loadReports()
-        }
-    }
-    #endif
 }
 
 // MARK: - Diagnostic Detail View

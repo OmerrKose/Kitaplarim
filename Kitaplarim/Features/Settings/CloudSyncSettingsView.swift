@@ -24,13 +24,15 @@ struct CloudSyncSettingsView: View {
     @State private var availableBackups: [URL] = []
     @State private var restoreResultAlertText: String? = nil
     @State private var backupToDelete: URL? = nil
+    @State private var showDeleteAllAlert = false
 
     @AppStorage("autoCloudBackupEnabled") private var autoCloudBackupEnabled = true
 
     private var lastBackupDateString: String {
-        let ts = UserDefaults.standard.double(forKey: "lastSuccessfulBackupTimestamp")
-        guard ts > 0 else { return "Henüz yedek alınmadı" }
-        let date = Date(timeIntervalSince1970: ts)
+        guard let newestURL = availableBackups.first,
+              let date = (try? newestURL.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate else {
+            return "Henüz yedek yok"
+        }
         return date.appFormattedMedium
     }
 
@@ -102,6 +104,14 @@ struct CloudSyncSettingsView: View {
             if let url = backupToDelete {
                 Text("\"\(url.lastPathComponent)\" dosyasını silmek istediğinize emin misiniz?")
             }
+        }
+        .alert("Tüm Yedekleri Sil", isPresented: $showDeleteAllAlert) {
+            Button("İptal", role: .cancel) { }
+            Button("Tümünü Sil", role: .destructive) {
+                deleteAllBackups()
+            }
+        } message: {
+            Text("Cihazdaki tüm yedek dosyaları kalıcı olarak silinecektir. Emin misiniz?")
         }
         .logViewAppearance("CloudSyncSettingsView")
     }
@@ -221,6 +231,12 @@ struct CloudSyncSettingsView: View {
                 Text("\(availableBackups.count) Yedek")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                Button("Tümünü Sil", role: .destructive) {
+                    showDeleteAllAlert = true
+                }
+                .font(.caption.bold())
+                .foregroundStyle(.red)
+                .buttonStyle(.plain)
             }
             .padding(.bottom, 2)
 
@@ -309,7 +325,7 @@ struct CloudSyncSettingsView: View {
                 await MainActor.run {
                     self.isCreatingBackup = false
                     self.backupShareURL = backupURL
-                    self.availableBackups = CloudBackupService.shared.listLocalBackups()
+                    refreshState()
                     self.toast = ToastMessage(message: "Kütüphane yedeği başarıyla oluşturuldu!", type: .success)
                     self.showShareSheet = true
                 }
@@ -325,11 +341,22 @@ struct CloudSyncSettingsView: View {
     private func deleteBackup(_ url: URL) {
         do {
             try CloudBackupService.shared.deleteBackup(at: url)
-            self.availableBackups = CloudBackupService.shared.listLocalBackups()
+            refreshState()
             self.toast = ToastMessage(message: "Yedek dosyası silindi", type: .warning)
             HapticManager.notification(.warning)
         } catch {
             self.toast = ToastMessage(message: "Silinemedi: \(error.localizedDescription)", type: .error)
+        }
+    }
+
+    private func deleteAllBackups() {
+        do {
+            try CloudBackupService.shared.deleteAllBackups()
+            refreshState()
+            self.toast = ToastMessage(message: "Tüm yedekler silindi", type: .warning)
+            HapticManager.notification(.warning)
+        } catch {
+            self.toast = ToastMessage(message: "Yedekler silinemedi: \(error.localizedDescription)", type: .error)
         }
     }
 

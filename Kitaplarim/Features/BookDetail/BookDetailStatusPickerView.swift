@@ -7,14 +7,12 @@ import SwiftUI
 
 struct BookDetailStatusPickerView: View {
     @Bindable var book: Book
-    var onComplete: (() -> Void)? = nil
 
     var body: some View {
         HStack {
             Menu {
                 ForEach(ReadingStatus.allCases) { status in
                     Button {
-                        let wasNotRead = book.status != .read
                         withAnimation(AppAnimation.statusChange) {
                             book.status = status
                             book.updatedAt = Date()
@@ -25,12 +23,6 @@ struct BookDetailStatusPickerView: View {
                             }
                         }
                         HapticManager.selection()
-                        if status == .read && wasNotRead {
-                            Task { @MainActor in
-                                try? await Task.sleep(for: .milliseconds(350))
-                                onComplete?()
-                            }
-                        }
                     } label: {
                         Label(status.localizedKey, systemImage: book.status == status ? "checkmark" : status.icon)
                     }

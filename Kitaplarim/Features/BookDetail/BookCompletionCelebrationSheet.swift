@@ -9,7 +9,7 @@ import SwiftUI
 
 struct BookCompletionCelebrationSheet: View {
     @Bindable var book: Book
-    let onShare: () -> Void
+    var onShare: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
 
     @State private var personalNotes: String = ""
@@ -107,27 +107,28 @@ struct BookCompletionCelebrationSheet: View {
 
                     // Action Buttons
                     VStack(spacing: 10) {
-                        Button {
-                            saveNotes()
-                            dismiss()
-                            Task { @MainActor in
-                                try? await Task.sleep(for: .milliseconds(350))
-                                onShare()
+                        if let onShare {
+                            Button {
+                                saveNotes()
+                                dismiss()
+                                Task { @MainActor in
+                                    try? await Task.sleep(for: .milliseconds(350))
+                                    onShare()
+                                }
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "sparkles.rectangle.stack")
+                                    Text("Bitirdim Kartı Paylaş")
+                                }
+                                .font(AppTypography.subheadlineBold)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 44)
+                                .background(AppColors.secondarySurface)
+                                .foregroundStyle(AppColors.accent)
+                                .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
                             }
-                        } label: {
-                            HStack(spacing: 6) {
-                                Image(systemName: "sparkles.rectangle.stack")
-                                Text("Bitirdim Kartı Paylaş")
-                            }
-                            .font(AppTypography.subheadlineBold)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 44)
-                            .background(AppColors.secondarySurface)
-                            .foregroundStyle(AppColors.accent)
-                            .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
-
                         Button {
                             saveNotes()
                             dismiss()

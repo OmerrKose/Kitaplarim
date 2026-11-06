@@ -11,6 +11,7 @@ import Combine
 
 struct ReadingSessionSheet: View {
     @Bindable var book: Book
+    var onComplete: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
@@ -357,8 +358,11 @@ struct ReadingSessionSheet: View {
 
     private func saveAndClose() {
         hasSavedOrDiscarded = true
-        _ = engine.finishSession(book: book, startPage: startPage, endPage: endPage, modelContext: modelContext)
+        let result = engine.finishSession(book: book, startPage: startPage, endPage: endPage, modelContext: modelContext)
         dismiss()
+        if result == .completed {
+            onComplete?()
+        }
     }
 
     private func discardAndClose() {
@@ -371,8 +375,11 @@ struct ReadingSessionSheet: View {
         hasSavedOrDiscarded = true
         let result = engine.finishSession(book: book, startPage: startPage, endPage: endPage, modelContext: modelContext)
         switch result {
-        case .dismissedAccidental, .completed:
+        case .dismissedAccidental:
             dismiss()
+        case .completed:
+            dismiss()
+            onComplete?()
         case .showSummary:
             showSummary = true
         }

@@ -16,6 +16,7 @@ enum LibrarySheet: Identifiable {
     case customize
     case settings
     case readingSession(Book)
+    case celebration(Book)
 
     var id: String {
         switch self {
@@ -33,6 +34,8 @@ enum LibrarySheet: Identifiable {
             return "settings"
         case .readingSession(let book):
             return "readingSession_\(book.id)"
+        case .celebration(let book):
+            return "celebration_\(book.id)"
         }
     }
 }
@@ -129,8 +132,7 @@ struct LibraryView: View {
                     onSelect: { selectedBookForDetail = $0 },
                     onEdit: { selectedBookForEdit = $0 },
                     onDelete: { book in
-                        LibrarySyncService.shared.recordDeletion(bookId: book.id)
-                        modelContext.delete(book)
+                        BookDeletionHelper.delete(book: book, context: modelContext)
                     },
                     onStartSession: { book in
                         startReadingSession(for: book)
@@ -189,7 +191,14 @@ struct LibraryView: View {
                     case .settings:
                         SettingsView()
                     case .readingSession(let book):
-                        ReadingSessionSheet(book: book)
+                        ReadingSessionSheet(book: book, onComplete: {
+                            Task { @MainActor in
+                                try? await Task.sleep(for: .milliseconds(350))
+                                activeSheet = .celebration(book)
+                            }
+                        })
+                    case .celebration(let book):
+                        BookCompletionCelebrationSheet(book: book, onShare: nil)
                     }
                 }
                 .appColorScheme()
@@ -236,7 +245,7 @@ struct LibraryView: View {
                     }
 
                     // 2. Active Filter & Grouping Indicator (Subtle, dismissible)
-                    if (viewModel.groupingMode != .all || viewModel.selectedStatus != nil) && !books.isEmpty {
+                    if (viewModel.selectedStatus != nil || viewModel.showOnlyLoaned) && !books.isEmpty {
                         activeFiltersSection
                     }
 
@@ -261,8 +270,7 @@ struct LibraryView: View {
                         onSelect: { selectedBookForDetail = $0 },
                         onEdit: { selectedBookForEdit = $0 },
                         onDelete: { book in
-                            LibrarySyncService.shared.recordDeletion(bookId: book.id)
-                            modelContext.delete(book)
+                            BookDeletionHelper.delete(book: book, context: modelContext)
                         },
                         onStartSession: { book in
                             startReadingSession(for: book)
@@ -337,31 +345,6 @@ struct LibraryView: View {
     // MARK: - Active Filter & Grouping Indicator
     private var activeFiltersSection: some View {
         HStack(spacing: 8) {
-            if viewModel.groupingMode != .all {
-                Button {
-                    withAnimation(AppAnimation.springSnappy) {
-                        viewModel.groupingMode = .all
-                    }
-                    HapticManager.selection()
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: modeIcon(for: viewModel.groupingMode))
-                            .font(AppTypography.captionSmall)
-                        Text(viewModel.groupingMode.rawValue)
-                            .font(AppTypography.captionBold)
-                        Image(systemName: "xmark.circle.fill")
-                            .font(AppTypography.captionSmall)
-                            .foregroundStyle(AppColors.textTertiary)
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(AppColors.card)
-                    .foregroundStyle(AppColors.textPrimary)
-                    .clipShape(Capsule())
-                    .appCapsuleBorder()
-                }
-                .buttonStyle(.plain)
-            }
 
             if let status = viewModel.selectedStatus {
                 Button {
@@ -421,15 +404,6 @@ struct LibraryView: View {
         .padding(.horizontal, AppSpacing.md)
     }
 
-    func modeIcon(for mode: LibraryViewModel.GroupingMode) -> String {
-        switch mode {
-        case .all: return "books.vertical.fill"
-        case .byAuthor: return "person.2.fill"
-        case .byPublisher: return "building.2.fill"
-        case .byCategory: return "folder.fill"
-        case .bySeries: return "rectangle.stack.fill"
-        }
-    }
 
     // MARK: - Empty Library View
     private var emptyLibraryView: some View {

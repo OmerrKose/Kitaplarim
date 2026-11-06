@@ -268,6 +268,11 @@ final class CloudBackupService {
                 return date1 > date2
             })
     }
+    // MARK: - Most Recent Backup Date
+    func mostRecentBackupDate() -> Date? {
+        guard let newest = listLocalBackups().first else { return nil }
+        return (try? newest.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+    }
 
     // MARK: - Delete Backup
     func deleteBackup(at url: URL) throws {
@@ -288,8 +293,10 @@ final class CloudBackupService {
         let defaults = UserDefaults.standard
         let enabled = defaults.object(forKey: "autoCloudBackupEnabled") as? Bool ?? true
         guard enabled, !isAutoBackupRunning else { return }
-        let last = defaults.double(forKey: "lastSuccessfulBackupTimestamp")
-        guard Date().timeIntervalSince1970 - last > 24 * 60 * 60 else { return }
+        if let last = mostRecentBackupDate() {
+            guard Date().timeIntervalSince(last) > 24 * 60 * 60 else { return }
+        }
+        defaults.removeObject(forKey: "lastSuccessfulBackupTimestamp")
 
         isAutoBackupRunning = true
         defer { isAutoBackupRunning = false }

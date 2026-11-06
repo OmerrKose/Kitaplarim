@@ -216,8 +216,7 @@ actor LibraryBackgroundStore {
         let localURL = localFolderURL.appendingPathComponent(filename)
         try data.write(to: localURL)
 
-
-        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "lastSuccessfulBackupTimestamp")
+        UserDefaults.standard.removeObject(forKey: "lastSuccessfulBackupTimestamp")
         return localURL
     }
 

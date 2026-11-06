@@ -14,6 +14,7 @@ struct BookshelfRowView: View {
     let onDetail: (Book) -> Void
     let onEdit: (Book) -> Void
     let onDelete: (Book) -> Void
+    @State private var bookToDelete: Book? = nil
 
     var body: some View {
         VStack(spacing: 0) {
@@ -35,7 +36,7 @@ struct BookshelfRowView: View {
                         }
                         Divider()
                         Button(role: .destructive) {
-                            onDelete(book)
+                            bookToDelete = book
                         } label: {
                             Label("Sil", systemImage: "trash")
                         }
@@ -59,6 +60,9 @@ struct BookshelfRowView: View {
                 .zIndex(0)
         }
         .padding(.vertical, 6)
+        .deleteBookConfirmation(book: $bookToDelete) { book in
+            onDelete(book)
+        }
     }
 
     // MARK: - Individual Book Cover on Shelf

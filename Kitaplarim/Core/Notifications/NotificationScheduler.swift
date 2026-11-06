@@ -20,6 +20,97 @@ public struct DailyReminderScheduleItem: Equatable, Sendable {
     }
 }
 
+nonisolated public struct ReminderWeekday: OptionSet, Sendable, Equatable, Hashable {
+    public let rawValue: Int
+
+    public init(rawValue: Int) {
+        self.rawValue = rawValue
+    }
+
+    public static let monday    = ReminderWeekday(rawValue: 1 << 0) // 1
+    public static let tuesday   = ReminderWeekday(rawValue: 1 << 1) // 2
+    public static let wednesday = ReminderWeekday(rawValue: 1 << 2) // 4
+    public static let thursday  = ReminderWeekday(rawValue: 1 << 3) // 8
+    public static let friday    = ReminderWeekday(rawValue: 1 << 4) // 16
+    public static let saturday  = ReminderWeekday(rawValue: 1 << 5) // 32
+    public static let sunday    = ReminderWeekday(rawValue: 1 << 6) // 64
+
+    public static let all: ReminderWeekday = [
+        .monday, .tuesday, .wednesday, .thursday, .friday, .saturday, .sunday
+    ] // 127
+
+    /// Turkish week starting Monday
+    public static let allCases: [ReminderWeekday] = [
+        .monday, .tuesday, .wednesday, .thursday, .friday, .saturday, .sunday
+    ]
+
+    public var shortName: String {
+        switch self {
+        case .monday: return "Pzt"
+        case .tuesday: return "Sal"
+        case .wednesday: return "Çar"
+        case .thursday: return "Per"
+        case .friday: return "Cum"
+        case .saturday: return "Cmt"
+        case .sunday: return "Paz"
+        default: return ""
+        }
+    }
+
+    public var fullName: String {
+        switch self {
+        case .monday: return "Pazartesi"
+        case .tuesday: return "Salı"
+        case .wednesday: return "Çarşamba"
+        case .thursday: return "Perşembe"
+        case .friday: return "Cuma"
+        case .saturday: return "Cumartesi"
+        case .sunday: return "Pazar"
+        default: return ""
+        }
+    }
+
+    public static func from(calendarWeekday: Int) -> ReminderWeekday? {
+        switch calendarWeekday {
+        case 1: return .sunday
+        case 2: return .monday
+        case 3: return .tuesday
+        case 4: return .wednesday
+        case 5: return .thursday
+        case 6: return .friday
+        case 7: return .saturday
+        default: return nil
+        }
+    }
+
+    public static func from(date: Date, calendar: Calendar = .current) -> ReminderWeekday {
+        let weekday = calendar.component(.weekday, from: date)
+        return from(calendarWeekday: weekday) ?? .monday
+    }
+
+    public func contains(date: Date, calendar: Calendar = .current) -> Bool {
+        let day = Self.from(date: date, calendar: calendar)
+        return self.contains(day)
+    }
+
+    public var summaryDescription: String {
+        if self == .all {
+            return "Her gün"
+        }
+        let names = Self.allCases.filter { self.contains($0) }.map(\.shortName)
+        return names.joined(separator: ", ")
+    }
+
+    public func summaryText(hour: Int, minute: Int) -> String {
+        let timeString = String(format: "%02d:%02d", hour, minute)
+        if self == .all {
+            return "Her gün \(timeString)"
+        } else {
+            return "\(summaryDescription) · \(timeString)"
+        }
+    }
+}
+
 @MainActor
 public final class NotificationScheduler: NSObject, UNUserNotificationCenterDelegate {
     public static let shared = NotificationScheduler()
@@ -144,11 +235,13 @@ public final class NotificationScheduler: NSObject, UNUserNotificationCenterDele
         now: Date,
         hour: Int,
         minute: Int,
+        weekdays: ReminderWeekday = .all,
         lastReadDay: String? = nil,
         daysAhead: Int = 7,
         calendar: Calendar = .current
     ) -> [DailyReminderScheduleItem] {
         guard daysAhead > 0 else { return [] }
+        let effectiveWeekdays = weekdays.isEmpty ? .all : weekdays
         var items: [DailyReminderScheduleItem] = []
         let todayKey = dayKey(for: now, calendar: calendar)
 
@@ -157,6 +250,11 @@ public final class NotificationScheduler: NSObject, UNUserNotificationCenterDele
                   let fireDate = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: targetDay) else {
                 continue
             }
+
+            guard effectiveWeekdays.contains(date: targetDay, calendar: calendar) else {
+                continue
+            }
+
             let targetKey = dayKey(for: targetDay, calendar: calendar)
 
             if offset == 0 {
@@ -182,6 +280,7 @@ public final class NotificationScheduler: NSObject, UNUserNotificationCenterDele
         now: Date,
         hour: Int,
         minute: Int,
+        weekdays: ReminderWeekday = .all,
         lastReadDate: Date?,
         daysAhead: Int = 7,
         calendar: Calendar = .current
@@ -191,6 +290,7 @@ public final class NotificationScheduler: NSObject, UNUserNotificationCenterDele
             now: now,
             hour: hour,
             minute: minute,
+            weekdays: weekdays,
             lastReadDay: key,
             daysAhead: daysAhead,
             calendar: calendar
@@ -210,7 +310,12 @@ public final class NotificationScheduler: NSObject, UNUserNotificationCenterDele
 
     /// Schedules individual dated reading reminders for the next 7 days.
     /// Guarantees exactly ONE pending request per reminder kind with fixed identifiers.
-    public func scheduleDailyReminder(hour: Int, minute: Int, startingTomorrow: Bool = false) async {
+    public func scheduleDailyReminder(
+        hour: Int,
+        minute: Int,
+        weekdays: ReminderWeekday? = nil,
+        startingTomorrow: Bool = false
+    ) async {
         guard await requestAuthorizationIfNeeded() else { return }
 
         let center = UNUserNotificationCenter.current()
@@ -219,10 +324,14 @@ public final class NotificationScheduler: NSObject, UNUserNotificationCenterDele
         let today = Date()
         let lastReadDay: String? = startingTomorrow ? Self.dayKey(for: today) : UserDefaults.standard.string(forKey: "lastReadDay")
 
+        let storedMask = UserDefaults.standard.integer(forKey: "dailyReminderWeekdays")
+        let activeWeekdays = weekdays ?? (storedMask > 0 ? ReminderWeekday(rawValue: storedMask) : .all)
+
         let plan = Self.calculateDailyReminderPlan(
             now: today,
             hour: hour,
             minute: minute,
+            weekdays: activeWeekdays,
             lastReadDay: lastReadDay,
             // 30 dated requests (iOS allows 64 pending): reminders keep coming even if the app
             // isn't opened for weeks; the window is refreshed on every foreground.
@@ -282,8 +391,10 @@ public final class NotificationScheduler: NSObject, UNUserNotificationCenterDele
 
         let hour = defaults.object(forKey: "dailyReminderHour") != nil ? defaults.integer(forKey: "dailyReminderHour") : 20
         let minute = defaults.object(forKey: "dailyReminderMinute") != nil ? defaults.integer(forKey: "dailyReminderMinute") : 0
+        let storedMask = defaults.integer(forKey: "dailyReminderWeekdays")
+        let weekdays = storedMask > 0 ? ReminderWeekday(rawValue: storedMask) : .all
 
-        await scheduleDailyReminder(hour: hour, minute: minute, startingTomorrow: true)
+        await scheduleDailyReminder(hour: hour, minute: minute, weekdays: weekdays, startingTomorrow: true)
     }
 
     /// Refreshes daily reminders on app foreground so the 7-day schedule rolls forward cleanly.
@@ -294,8 +405,10 @@ public final class NotificationScheduler: NSObject, UNUserNotificationCenterDele
 
         let hour = defaults.object(forKey: "dailyReminderHour") != nil ? defaults.integer(forKey: "dailyReminderHour") : 20
         let minute = defaults.object(forKey: "dailyReminderMinute") != nil ? defaults.integer(forKey: "dailyReminderMinute") : 0
+        let storedMask = defaults.integer(forKey: "dailyReminderWeekdays")
+        let weekdays = storedMask > 0 ? ReminderWeekday(rawValue: storedMask) : .all
 
-        await scheduleDailyReminder(hour: hour, minute: minute, startingTomorrow: false)
+        await scheduleDailyReminder(hour: hour, minute: minute, weekdays: weekdays, startingTomorrow: false)
     }
 
     private func removeAllPendingDailyReminders(from center: UNUserNotificationCenter) async {

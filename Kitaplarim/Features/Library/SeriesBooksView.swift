@@ -33,8 +33,7 @@ struct SeriesBooksView: View {
             onSelect: { selectedBookForDetail = $0 },
             onEdit: { selectedBookForEdit = $0 },
             onDelete: { book in
-                LibrarySyncService.shared.recordDeletion(bookId: book.id)
-                modelContext.delete(book)
+                BookDeletionHelper.delete(book: book, context: modelContext)
             },
             onStartSession: { book in
                 selectedBookForDetail = book

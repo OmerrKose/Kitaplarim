@@ -197,4 +197,122 @@ final class NotificationSchedulerPlanTests: XCTestCase {
             XCTAssertEqual(diff.day, 1)
         }
     }
+
+    // MARK: - Weekday Selection & Filtering Tests
+
+    func test_plan_everyDay_schedulesAllDaysInWindow() {
+        let plan = NotificationScheduler.calculateDailyReminderPlan(
+            now: baseDate,
+            hour: 20,
+            minute: 0,
+            weekdays: .all,
+            lastReadDay: nil,
+            daysAhead: 7,
+            calendar: calendar
+        )
+
+        XCTAssertEqual(plan.count, 7)
+        XCTAssertEqual(plan[0].identifier, "daily-reading-reminder-20261106")
+        XCTAssertEqual(plan[1].identifier, "daily-reading-reminder-20261107")
+        XCTAssertEqual(plan[2].identifier, "daily-reading-reminder-20261108")
+        XCTAssertEqual(plan[3].identifier, "daily-reading-reminder-20261109")
+        XCTAssertEqual(plan[4].identifier, "daily-reading-reminder-20261110")
+        XCTAssertEqual(plan[5].identifier, "daily-reading-reminder-20261111")
+        XCTAssertEqual(plan[6].identifier, "daily-reading-reminder-20261112")
+    }
+
+    func test_plan_weekdayFiltering_onlySchedulesSelectedDays() {
+        // BaseDate is Friday (2026-11-06). We select Mon, Wed, Fri.
+        let plan = NotificationScheduler.calculateDailyReminderPlan(
+            now: baseDate,
+            hour: 20,
+            minute: 0,
+            weekdays: [.monday, .wednesday, .friday],
+            lastReadDay: nil,
+            daysAhead: 7,
+            calendar: calendar
+        )
+
+        // Expected: Fri Nov 06, Mon Nov 09, Wed Nov 11
+        XCTAssertEqual(plan.count, 3)
+        XCTAssertEqual(plan[0].identifier, "daily-reading-reminder-20261106") // Friday
+        XCTAssertEqual(plan[1].identifier, "daily-reading-reminder-20261109") // Monday
+        XCTAssertEqual(plan[2].identifier, "daily-reading-reminder-20261111") // Wednesday
+
+        for item in plan {
+            let weekday = calendar.component(.weekday, from: item.date)
+            // Sunday=1, Monday=2, Wednesday=4, Friday=6
+            XCTAssertTrue(weekday == 2 || weekday == 4 || weekday == 6, "Unexpected weekday: \(weekday)")
+        }
+    }
+
+    func test_plan_singleDay_schedulesOnlyThatDay() {
+        // BaseDate is Friday (2026-11-06). Select Monday only.
+        let plan = NotificationScheduler.calculateDailyReminderPlan(
+            now: baseDate,
+            hour: 20,
+            minute: 0,
+            weekdays: .monday,
+            lastReadDay: nil,
+            daysAhead: 14,
+            calendar: calendar
+        )
+
+        // In 14 days starting Friday: Monday Nov 09 and Monday Nov 16
+        XCTAssertEqual(plan.count, 2)
+        XCTAssertEqual(plan[0].identifier, "daily-reading-reminder-20261109")
+        XCTAssertEqual(plan[1].identifier, "daily-reading-reminder-20261116")
+
+        for item in plan {
+            let weekday = calendar.component(.weekday, from: item.date)
+            XCTAssertEqual(weekday, 2, "Should only schedule on Mondays")
+        }
+    }
+
+    func test_plan_todaySkippedWhenRead_withWeekdayFiltering() {
+        // BaseDate is Friday (2026-11-06). User already read today: "20261106"
+        // Weekdays: Mon, Wed, Fri
+        let plan = NotificationScheduler.calculateDailyReminderPlan(
+            now: baseDate,
+            hour: 20,
+            minute: 0,
+            weekdays: [.monday, .wednesday, .friday],
+            lastReadDay: "20261106",
+            daysAhead: 7,
+            calendar: calendar
+        )
+
+        // Today (Friday Nov 06) is skipped because read today.
+        // Remaining: Mon Nov 09, Wed Nov 11
+        XCTAssertEqual(plan.count, 2)
+        XCTAssertEqual(plan[0].identifier, "daily-reading-reminder-20261109")
+        XCTAssertEqual(plan[1].identifier, "daily-reading-reminder-20261111")
+        XCTAssertFalse(plan.contains { $0.identifier == "daily-reading-reminder-20261106" })
+    }
+
+    func test_reminderWeekday_summaryText_andOrdering() {
+        let allDays = ReminderWeekday.all
+        XCTAssertEqual(allDays.summaryText(hour: 21, minute: 0), "Her gün 21:00")
+
+        let mwf: ReminderWeekday = [.friday, .monday, .wednesday] // inserted out of order
+        // Must be in Turkish week order (Pzt, Çar, Cum)
+        XCTAssertEqual(mwf.summaryText(hour: 21, minute: 0), "Pzt, Çar, Cum · 21:00")
+
+        let singleDay: ReminderWeekday = .sunday
+        XCTAssertEqual(singleDay.summaryText(hour: 20, minute: 30), "Paz · 20:30")
+    }
+
+    func test_plan_emptyWeekdays_fallsBackToEveryDay() {
+        let plan = NotificationScheduler.calculateDailyReminderPlan(
+            now: baseDate,
+            hour: 20,
+            minute: 0,
+            weekdays: ReminderWeekday(rawValue: 0),
+            lastReadDay: nil,
+            daysAhead: 7,
+            calendar: calendar
+        )
+
+        XCTAssertEqual(plan.count, 7)
+    }
 }

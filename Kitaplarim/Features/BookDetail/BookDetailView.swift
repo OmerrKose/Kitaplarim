@@ -17,7 +17,7 @@ struct BookDetailView: View {
 
     @State private var activeSheet: BookDetailSheet? = nil
     @State private var isDescriptionExpanded = false
-    @State private var showDeleteConfirmation = false
+    @State private var bookToDelete: Book? = nil
     @State private var scrollOffset: CGFloat = 0
     @State private var decodedCoverImage: UIImage? = nil
 
@@ -124,7 +124,7 @@ struct BookDetailView: View {
             navTitleProgress: navTitleProgress,
             onEdit: { activeSheet = .edit },
             onShare: { activeSheet = .bookShare },
-            onDelete: { showDeleteConfirmation = true }
+            onDelete: { bookToDelete = book }
         )
         .task(id: book.coverImageData) {
             if let data = book.coverImageData, let uiImage = UIImage(data: data), uiImage.isValidCoverImage {
@@ -134,25 +134,8 @@ struct BookDetailView: View {
             }
         }
         .bookDetailSheets(sheet: $activeSheet, book: book)
-        .onChange(of: book.status) { oldStatus, newStatus in
-            if newStatus == .read && oldStatus != .read {
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(300))
-                    activeSheet = .celebration
-                }
-            }
-        }
-        .confirmationDialog(
-            "Bu kitabı kütüphanenizden silmek istediğinize emin misiniz?",
-            isPresented: $showDeleteConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button("Kitabı Sil", role: .destructive) {
-                deleteBook()
-            }
-            Button("Vazgeç", role: .cancel) { }
-        } message: {
-            Text("\"\(book.title)\" kalıcı olarak silinecek. Bu işlem geri alınamaz.")
+        .deleteBookConfirmation(book: $bookToDelete) { target in
+            deleteBook(target)
         }
         .logViewAppearance("BookDetailView")
     }
@@ -202,7 +185,7 @@ struct BookDetailView: View {
     // MARK: - Delete Action & UI
     private var deleteButton: some View {
         Button(role: .destructive) {
-            showDeleteConfirmation = true
+            bookToDelete = book
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: "trash")
@@ -218,15 +201,8 @@ struct BookDetailView: View {
         .buttonStyle(.plain)
     }
 
-    private func deleteBook() {
-        HapticManager.notification(.warning)
-        LibrarySyncService.shared.recordDeletion(bookId: book.id)
-        modelContext.delete(book)
-        try? modelContext.save()
-        WidgetDataSyncService.shared.syncImmediately(context: modelContext)
-        Task {
-            await LibrarySyncService.shared.sync(context: modelContext)
-        }
+    private func deleteBook(_ target: Book) {
+        BookDeletionHelper.delete(book: target, context: modelContext)
         dismiss()
     }
 }

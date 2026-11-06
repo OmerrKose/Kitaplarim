@@ -49,13 +49,25 @@ final class LibraryViewModel {
         case bySeries = "Seri"
 
         var id: String { rawValue }
+
+        var icon: String {
+            switch self {
+            case .all: return "books.vertical.fill"
+            case .byAuthor: return "person.2.fill"
+            case .byPublisher: return "building.2.fill"
+            case .byCategory: return "folder.fill"
+            case .bySeries: return "rectangle.stack.fill"
+            }
+        }
     }
     
     enum SortOption: String, CaseIterable, Identifiable {
         case dateAdded = "dateAdded"
         case name      = "name"
+        case author    = "author"
         case rating    = "rating"
         case status    = "status"
+        case lastRead  = "lastRead"
         case series    = "series"
 
         var id: String { rawValue }
@@ -64,9 +76,23 @@ final class LibraryViewModel {
             switch self {
             case .dateAdded: return "Eklenme Tarihi"
             case .name:      return "Başlık"
+            case .author:    return "Yazar"
             case .rating:    return "Değerlendirme"
             case .status:    return "Okuma Durumu"
+            case .lastRead:  return "Son Okunan"
             case .series:    return "Seri Sırası"
+            }
+        }
+
+        var icon: String {
+            switch self {
+            case .dateAdded: return "calendar.badge.plus"
+            case .name:      return "textformat"
+            case .author:    return "person"
+            case .rating:    return "star"
+            case .status:    return "bookmark"
+            case .lastRead:  return "clock"
+            case .series:    return "books.vertical"
             }
         }
     }
@@ -97,10 +123,18 @@ final class LibraryViewModel {
             return filtered
         case .name:
             return filtered.sorted { $0.title.localizedCompare($1.title) == .orderedAscending }
+        case .author:
+            return filtered.sorted {
+                let a1 = $0.authors.first ?? ""
+                let a2 = $1.authors.first ?? ""
+                return a1.localizedCompare(a2) == .orderedAscending
+            }
         case .rating:
             return filtered.sorted { ($0.rating ?? 0) > ($1.rating ?? 0) }
         case .status:
             return filtered.sorted { $0.status.sortPriority < $1.status.sortPriority }
+        case .lastRead:
+            return filtered.sorted { ($0.lastReadDate ?? .distantPast) > ($1.lastReadDate ?? .distantPast) }
         case .series:
             return filtered.sorted { SeriesOrder.areBooksOrderedBefore($0, $1) }
         }

@@ -12,7 +12,7 @@ extension LibraryView {
     @ToolbarContentBuilder
     var toolbarTrailingContent: some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
-            // Consolidated View, Group, Sort & Filter Menu
+            // Görünüm (Display Mode & Grouping) Menu
             Menu {
                 Section("Görünüm") {
                     Picker("Görünüm", selection: $viewModel.displayMode) {
@@ -26,30 +26,9 @@ extension LibraryView {
                 Section("Grupla") {
                     Picker("Gruplama", selection: $viewModel.groupingMode) {
                         ForEach(LibraryViewModel.GroupingMode.allCases) { mode in
-                            Label(mode.rawValue, systemImage: modeIcon(for: mode))
+                            Label(mode.rawValue, systemImage: mode.icon)
                                 .tag(mode)
                         }
-                    }
-                }
-
-                Section("Sırala") {
-                    Picker("Sıralama", selection: $viewModel.sortOption) {
-                        ForEach(LibraryViewModel.SortOption.allCases) { option in
-                            Text(option.title).tag(option)
-                        }
-                    }
-                }
-
-                Section("Filtrele") {
-                    Picker("Okuma Durumu", selection: $viewModel.selectedStatus) {
-                        Text("Tüm Durumlar").tag(nil as ReadingStatus?)
-                        ForEach(ReadingStatus.allCases) { status in
-                            Label(status.localizedKey, systemImage: status.icon)
-                                .tag(status as ReadingStatus?)
-                        }
-                    }
-                    Toggle(isOn: $viewModel.showOnlyLoaned) {
-                        Label("Ödünçte", systemImage: "arrow.right.circle")
                     }
                 }
 
@@ -61,13 +40,42 @@ extension LibraryView {
                     }
                 }
             } label: {
-                let isModified = viewModel.isFiltered || viewModel.groupingMode != .all
-                Image(systemName: isModified ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                Image(systemName: "square.grid.2x2")
                     .foregroundStyle(AppColors.primary)
-                    .opacity(isModified ? 1.0 : 0.7)
+            }
+            .accessibilityLabel("Görünüm")
+
+            // Filtrele ve Sırala Menu
+            Menu {
+                Section("Sırala") {
+                    Picker("Sıralama", selection: $viewModel.sortOption) {
+                        ForEach(LibraryViewModel.SortOption.allCases) { option in
+                            Label(option.title, systemImage: option.icon)
+                                .tag(option)
+                        }
+                    }
+                }
+
+                Section("Filtrele") {
+                    Picker("Okuma Durumu", selection: $viewModel.selectedStatus) {
+                        Label("Tüm Durumlar", systemImage: "line.3.horizontal.decrease")
+                            .tag(nil as ReadingStatus?)
+                        ForEach(ReadingStatus.allCases) { status in
+                            Label(status.localizedKey, systemImage: status.icon)
+                                .tag(status as ReadingStatus?)
+                        }
+                    }
+                    Toggle(isOn: $viewModel.showOnlyLoaned) {
+                        Label("Ödünçte", systemImage: "arrow.right.circle")
+                    }
+                }
+            } label: {
+                let isFiltered = viewModel.isFiltered
+                Image(systemName: isFiltered ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                    .foregroundStyle(AppColors.primary)
+                    .opacity(isFiltered ? 1.0 : 0.7)
             }
             .accessibilityLabel("Filtrele ve Sırala")
-
             // Add Book Menu
             Menu {
                 Button { activeSheet = .search } label: {

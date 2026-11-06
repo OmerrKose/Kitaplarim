@@ -52,7 +52,12 @@ struct BookDetailSheetModifier: ViewModifier {
                             }
                         }
                     case .readingSession:
-                        ReadingSessionSheet(book: book)
+                        ReadingSessionSheet(book: book, onComplete: {
+                            Task { @MainActor in
+                                try? await Task.sleep(for: .milliseconds(350))
+                                sheet = .celebration
+                            }
+                        })
                     case .bookShare:
                         BookShareSheet(book: book)
                     case .quoteShare(let quote):

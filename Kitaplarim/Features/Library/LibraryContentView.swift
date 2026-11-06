@@ -25,6 +25,7 @@ struct LibraryContentView: View {
     ]
 
     @State private var cachedGroups: [(title: String, books: [Book])] = []
+    @State private var bookToDelete: Book? = nil
 
     var body: some View {
         Group {
@@ -51,6 +52,9 @@ struct LibraryContentView: View {
         }
         .onChange(of: groupingMode) { _, _ in
             cachedGroups = computeGroupedData()
+        }
+        .deleteBookConfirmation(book: $bookToDelete) { book in
+            onDelete(book)
         }
     }
 
@@ -265,7 +269,7 @@ struct LibraryContentView: View {
         }
         Divider()
         Button(role: .destructive) {
-            onDelete(book)
+            bookToDelete = book
         } label: {
             Label("Sil", systemImage: "trash")
         }

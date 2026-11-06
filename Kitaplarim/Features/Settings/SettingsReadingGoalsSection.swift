@@ -12,6 +12,17 @@ struct SettingsReadingGoalsSection: View {
     @AppStorage("dailyReminderEnabled") private var dailyReminderEnabled: Bool = false
     @AppStorage("dailyReminderHour") private var dailyReminderHour: Int = 20
     @AppStorage("dailyReminderMinute") private var dailyReminderMinute: Int = 0
+    @AppStorage("dailyReminderWeekdays") private var dailyReminderWeekdaysRaw: Int = ReminderWeekday.all.rawValue
+
+    private var reminderWeekdays: ReminderWeekday {
+        get {
+            let val = dailyReminderWeekdaysRaw
+            return val == 0 ? .all : ReminderWeekday(rawValue: val)
+        }
+        nonmutating set {
+            dailyReminderWeekdaysRaw = newValue.rawValue
+        }
+    }
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var showPermissionAlert: Bool = false
@@ -34,7 +45,8 @@ struct SettingsReadingGoalsSection: View {
                     Task { @MainActor in
                         await NotificationScheduler.shared.scheduleDailyReminder(
                             hour: newHour,
-                            minute: newMinute
+                            minute: newMinute,
+                            weekdays: reminderWeekdays
                         )
                     }
                 }
@@ -60,7 +72,8 @@ struct SettingsReadingGoalsSection: View {
                             dailyReminderEnabled = true
                             await NotificationScheduler.shared.scheduleDailyReminder(
                                 hour: dailyReminderHour,
-                                minute: dailyReminderMinute
+                                minute: dailyReminderMinute,
+                                weekdays: reminderWeekdays
                             )
                         case .denied:
                             dailyReminderEnabled = false
@@ -164,7 +177,7 @@ struct SettingsReadingGoalsSection: View {
                         Text("Günlük Hatırlatıcı")
                             .fontWeight(.medium)
                             .foregroundStyle(AppColors.textPrimary)
-                        Text("Seriyi korumak için günlük bildirim")
+                        Text(dailyReminderEnabled ? reminderWeekdays.summaryText(hour: dailyReminderHour, minute: dailyReminderMinute) : "Seriyi korumak için günlük bildirim")
                             .font(.caption)
                             .foregroundStyle(AppColors.textSecondary)
                         if isPermissionDenied {
@@ -184,6 +197,67 @@ struct SettingsReadingGoalsSection: View {
                     displayedComponents: .hourAndMinute
                 )
                 .accessibilityLabel("Hatırlatma zamanı")
+
+                VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                    HStack {
+                        Text("Hatırlatma Günleri")
+                            .font(AppTypography.subheadline)
+                            .foregroundStyle(AppColors.textSecondary)
+                        Spacer()
+                        Text(reminderWeekdays.summaryText(hour: dailyReminderHour, minute: dailyReminderMinute))
+                            .font(AppTypography.captionBold)
+                            .foregroundStyle(AppColors.primary)
+                    }
+
+                    HStack(spacing: 6) {
+                        ForEach(ReminderWeekday.allCases, id: \.rawValue) { day in
+                            let isSelected = reminderWeekdays.contains(day)
+                            Button {
+                                toggleWeekday(day)
+                            } label: {
+                                Text(day.shortName)
+                                    .font(AppTypography.captionSmall)
+                                    .fontWeight(isSelected ? .bold : .medium)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 7)
+                                    .background(isSelected ? AppColors.primaryFill : AppColors.surface)
+                                    .foregroundStyle(isSelected ? AppColors.onPrimaryFill : AppColors.textPrimary)
+                                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                            .stroke(isSelected ? Color.clear : AppColors.border, lineWidth: 1)
+                                    )
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(day.fullName)
+                            .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+                        }
+                    }
+
+                    HStack(spacing: AppSpacing.xs) {
+                        Button {
+                            setEveryDay()
+                        } label: {
+                            HStack(spacing: 4) {
+                                if reminderWeekdays == .all {
+                                     Image(systemName: "checkmark")
+                                         .font(.system(size: 10, weight: .bold))
+                                 }
+                                 Text("Her gün")
+                                     .font(AppTypography.captionSmall)
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(reminderWeekdays == .all ? AppColors.primaryFill : AppColors.surface)
+                            .foregroundStyle(reminderWeekdays == .all ? AppColors.onPrimaryFill : AppColors.textSecondary)
+                            .clipShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+
+                        Spacer()
+                    }
+                }
+                .padding(.vertical, 4)
             }
         } header: {
             Text("Okuma Hedefleri & Hatırlatıcı")
@@ -229,6 +303,40 @@ struct SettingsReadingGoalsSection: View {
             @unknown default:
                 break
             }
+        }
+    }
+
+    private func toggleWeekday(_ day: ReminderWeekday) {
+        var current = reminderWeekdays
+        if current.contains(day) {
+            let remaining = current.subtracting(day)
+            guard !remaining.isEmpty else {
+                HapticManager.notification(.warning)
+                return
+            }
+            current = remaining
+        } else {
+            current.insert(day)
+        }
+        HapticManager.selection()
+        reminderWeekdays = current
+        rescheduleReminder()
+    }
+
+    private func setEveryDay() {
+        HapticManager.selection()
+        reminderWeekdays = .all
+        rescheduleReminder()
+    }
+
+    private func rescheduleReminder() {
+        guard dailyReminderEnabled else { return }
+        Task { @MainActor in
+            await NotificationScheduler.shared.scheduleDailyReminder(
+                hour: dailyReminderHour,
+                minute: dailyReminderMinute,
+                weekdays: reminderWeekdays
+            )
         }
     }
 }
