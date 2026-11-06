@@ -123,7 +123,7 @@ struct BookCompletionCelebrationSheet: View {
                             .frame(maxWidth: .infinity)
                             .frame(height: 44)
                             .background(AppColors.secondarySurface)
-                            .foregroundStyle(AppColors.primary)
+                            .foregroundStyle(AppColors.accent)
                             .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
                         }
                         .buttonStyle(.plain)

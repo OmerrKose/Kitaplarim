@@ -17,7 +17,7 @@ enum AppColors {
     static let onPrimaryFill = Color.white
     static let primaryLight = primary.opacity(0.12)
     static let secondary = Color(uiColor: .secondaryLabel)
-    static let accent = primary
+    static let accent = Color.dynamic(light: Color(hex: "#7A2632", fallback: .red), dark: Color(hex: "#E0939B", fallback: .pink))
 
     // Canvas & Surfaces (Warm Paper & Crisp Reading Surfaces)
     static let background = Color.dynamic(light: Color(hex: "#F9F7F2", fallback: .white), dark: Color(hex: "#16120F", fallback: .black))
@@ -44,7 +44,7 @@ enum AppColors {
     // Status fallbacks
     static let success = statusRead
     static let warning = statusReading
-    static let destructive = Color.red
+    static let destructive = Color.dynamic(light: Color(hex: "#C62828", fallback: .red), dark: Color(hex: "#FF6B6B", fallback: .red))
     static let info = statusWantToRead
 
     // Dividers & Fills

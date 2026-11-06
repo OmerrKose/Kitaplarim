@@ -20,14 +20,14 @@ struct BookDetailHeaderView: View {
             return 1.0 + min(0.35, overscroll / 320.0)
         } else {
             // On scroll up: cover smoothly scales down (to ~0.45)
-            let progress = min(1.0, scrollOffset / 180.0)
+            let progress = min(1.0, scrollOffset / BookDetailCollapseMath.coverCollapseDistance)
             return max(0.45, 1.0 - (progress * 0.55))
         }
     }
 
     private var coverOpacity: CGFloat {
         if scrollOffset <= 0 { return 1.0 }
-        let progress = min(1.0, scrollOffset / 180.0)
+        let progress = min(1.0, scrollOffset / BookDetailCollapseMath.coverCollapseDistance)
         return max(0.0, 1.0 - (progress * 1.15))
     }
 
@@ -35,7 +35,7 @@ struct BookDetailHeaderView: View {
         if scrollOffset < 0 {
             return scrollOffset * 0.4
         } else {
-            let progress = min(1.0, scrollOffset / 180.0)
+            let progress = min(1.0, scrollOffset / BookDetailCollapseMath.coverCollapseDistance)
             return -progress * 24.0
         }
     }

@@ -209,12 +209,11 @@ struct LibraryView: View {
                 // 0. Persistent Connectivity / Server Status Banner (stays until online; backoff retry)
                 if let issue = syncService.connectionIssue {
                     ConnectionStatusBanner(issue: issue) {
-                        BlockingLoadingCenter.shared.begin()
-                        defer { BlockingLoadingCenter.shared.end() }
                         if await syncService.manualRetry() == nil {
                             await syncService.sync(books: books, context: modelContext)
                         }
                     }
+                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
                 }
 
                 if filteredBooks.isEmpty {
@@ -330,6 +329,7 @@ struct LibraryView: View {
                 Spacer(minLength: 24)
             }
             .padding(.vertical, 8)
+            .animation(.easeInOut(duration: 0.25), value: syncService.connectionIssue)
         }
         .transparentNavigationBar()
     }

@@ -31,7 +31,7 @@ struct BookDetailQuotesSection: View {
                             Text("Alıntı Tara")
                                 .font(.caption.weight(.bold))
                         }
-                        .foregroundStyle(AppColors.primary)
+                        .foregroundStyle(AppColors.accent)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
                         .background(AppColors.primary.opacity(0.12))

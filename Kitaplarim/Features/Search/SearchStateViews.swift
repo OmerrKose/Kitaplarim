@@ -32,9 +32,9 @@ struct SearchLoadingView: View {
 struct SearchErrorView: View {
     let error: AppError?
     let message: String
+    var isRetrying: Bool = false
     let onRetry: () -> Void
     let onDismissKeyboard: () -> Void
-
     private var isOffline: Bool {
         if case .networkUnavailable = error {
             return true
@@ -63,17 +63,30 @@ struct SearchErrorView: View {
                     .padding(.horizontal, 36)
             }
 
-            Button {
-                onRetry()
-            } label: {
-                Label("Tekrar Dene", systemImage: "arrow.clockwise")
-                    .font(.system(size: 15, weight: .medium))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
+            if isRetrying {
+                HStack(spacing: 8) {
+                    ProgressView()
+                        .controlSize(.small)
+                    Text("Kontrol ediliyor…")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .padding(.top, 4)
+            } else {
+                Button {
+                    onRetry()
+                } label: {
+                    Label("Tekrar Dene", systemImage: "arrow.clockwise")
+                        .font(.system(size: 15, weight: .medium))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(AppColors.primaryFill)
+                .padding(.top, 4)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(AppColors.primaryFill)
-            .padding(.top, 4)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())

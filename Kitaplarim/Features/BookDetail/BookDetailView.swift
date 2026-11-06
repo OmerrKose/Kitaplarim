@@ -185,7 +185,7 @@ struct BookDetailView: View {
                             .font(.system(size: 10, weight: .bold))
                     }
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(AppColors.primary)
+                    .foregroundStyle(AppColors.accent)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
                     .background(AppColors.primary.opacity(0.10))

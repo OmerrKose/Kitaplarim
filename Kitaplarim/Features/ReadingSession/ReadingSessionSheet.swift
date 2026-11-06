@@ -218,6 +218,7 @@ struct ReadingSessionSheet: View {
                 }
                 Button("Okumaya Devam Et", role: .cancel) {}
             }
+            .tint(AppColors.accent)
             .sheet(isPresented: $showSummary) {
                 ReadingSessionSummaryView(
                     book: book,

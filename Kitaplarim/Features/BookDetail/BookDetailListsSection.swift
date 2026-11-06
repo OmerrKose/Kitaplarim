@@ -117,7 +117,7 @@ struct BookDetailListsSection: View {
                 Text("Listeye Ekle")
                     .font(.subheadline.weight(.semibold))
             }
-            .foregroundStyle(AppColors.primary)
+            .foregroundStyle(AppColors.accent)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
             .background(AppColors.primary.opacity(0.12))

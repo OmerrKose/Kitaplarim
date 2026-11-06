@@ -136,16 +136,8 @@ public final class LibrarySyncService {
     @discardableResult
     public func checkConnectivityAndServer(isFromPolling: Bool = false) async -> ConnectionIssue? {
         let issue = await connectivityMonitor.checkConnectivityAndServer(isFromPolling: isFromPolling)
-        if issue == nil {
-            if case .error = self.status {
-                if let last = self.lastSyncedAt {
-                    self.status = .synced(last)
-                } else {
-                    self.status = .idle
-                }
-            } else if self.status == .offline {
-                self.status = .idle
-            }
+        if issue == nil && self.status == .offline {
+            self.status = .idle
         }
         return issue
     }
@@ -173,16 +165,8 @@ public final class LibrarySyncService {
     @discardableResult
     public func manualRetry() async -> ConnectionIssue? {
         let issue = await connectivityMonitor.manualRetry()
-        if issue == nil {
-            if case .error = self.status {
-                if let last = self.lastSyncedAt {
-                    self.status = .synced(last)
-                } else {
-                    self.status = .idle
-                }
-            } else if self.status == .offline {
-                self.status = .idle
-            }
+        if issue == nil && self.status == .offline {
+            self.status = .idle
         }
         return issue
     }
@@ -244,10 +228,28 @@ public final class LibrarySyncService {
 
             AppLog.sync.info("Sync successful. Server processed \(result.processedCount, privacy: .public) books at \(result.serverTime, privacy: .public).")
         } catch {
-            AppLog.sync.error("Sync failed: \(error.localizedDescription, privacy: .public)")
-            connectivityMonitor.markServerUnreachable()
-            self.status = .error(error.localizedDescription)
-            connectivityMonitor.startBackoffPollingIfNeeded()
+            let category = SyncErrorClassifier.classify(error)
+            let userMessage = SyncErrorClassifier.userFacingErrorMessage(for: category)
+
+            switch category {
+            case .transport(let code):
+                AppLog.sync.error("Sync transport failure: \(code.rawValue, privacy: .public) - \(error.localizedDescription, privacy: .public)")
+                connectivityMonitor.markServerUnreachable()
+                self.status = .error(userMessage)
+                connectivityMonitor.startBackoffPollingIfNeeded()
+
+            case .http(let statusCode, let bodySnippet):
+                AppLog.sync.error("Sync HTTP failure: status \(statusCode, privacy: .public), body: \(bodySnippet, privacy: .public)")
+                self.status = .error(userMessage)
+
+            case .decoding(let details, let codingPath):
+                AppLog.sync.error("Sync decoding failure at '\(codingPath, privacy: .public)': \(details, privacy: .public)")
+                self.status = .error(userMessage)
+
+            case .other(let message):
+                AppLog.sync.error("Sync unexpected failure: \(message, privacy: .public)")
+                self.status = .error(userMessage)
+            }
         }
     }
 }

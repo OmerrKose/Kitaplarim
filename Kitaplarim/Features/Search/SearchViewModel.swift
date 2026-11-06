@@ -23,6 +23,7 @@ final class SearchViewModel {
     var searchText = ""
     var searchScope: SearchScope = .online
     var isLoading = false
+    var isRetrying = false
     var isLoadingNextPage = false
     var canLoadMore = false
     var searchResults: [BookItem] = []
@@ -75,7 +76,9 @@ final class SearchViewModel {
         if didBegin {
             BlockingLoadingCenter.shared.begin()
         }
-        searchError = nil
+        if !isRetrying {
+            searchError = nil
+        }
         lastSearchedQuery = trimmed
         currentOffset = 0
         
@@ -89,6 +92,7 @@ final class SearchViewModel {
                 }
                 if self.currentSearchID == searchID {
                     self.isLoading = false
+                    self.isRetrying = false
                 }
             }
 
@@ -191,16 +195,35 @@ final class SearchViewModel {
         searchError = nil
         nextPageError = nil
         isLoading = false
+        isRetrying = false
         isLoadingNextPage = false
         canLoadMore = false
         currentOffset = 0
     }
-    func retrySearch(isBlocking: Bool = true) {
-        searchError = nil
+    func retrySearch(isBlocking: Bool = false) {
+        isRetrying = true
         nextPageError = nil
-        lastSearchedQuery = nil
         currentOffset = 0
-        search(query: searchText, force: true, isBlocking: isBlocking)
+        let query = lastSearchedQuery ?? searchText
+        search(query: query, force: true, isBlocking: isBlocking)
+    }
+
+    func handleConnectivityRestored() {
+        guard searchScope == .online else { return }
+        guard let error = searchError, isConnectionError(error) else { return }
+        let query = lastSearchedQuery ?? searchText
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.count >= 3 else { return }
+        retrySearch(isBlocking: false)
+    }
+
+    private func isConnectionError(_ error: AppError) -> Bool {
+        switch error {
+        case .networkUnavailable, .serverUnreachable, .timedOut:
+            return true
+        default:
+            return false
+        }
     }
     
     // MARK: - Add Book

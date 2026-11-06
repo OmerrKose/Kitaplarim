@@ -86,6 +86,7 @@ struct BookSearchView: View {
                     ConnectionStatusBanner(issue: issue)
                         .padding(.top, 8)
                         .padding(.bottom, 4)
+                        .transition(.opacity.combined(with: .scale(scale: 0.98)))
                 }
 
                 // ── Scope switcher ──────
@@ -97,14 +98,15 @@ struct BookSearchView: View {
                 .padding(.bottom, 12)
 
                 // ── Content ──────
-                if viewModel.isLoading && viewModel.searchScope == .online {
+                if viewModel.isLoading && !viewModel.isRetrying && viewModel.searchScope == .online {
                     SearchLoadingView(onDismissKeyboard: dismissKeyboard)
                         .padding(.top, 40)
                 } else if let error = viewModel.errorMessage, viewModel.searchScope == .online {
                     SearchErrorView(
                         error: viewModel.searchError,
                         message: error,
-                        onRetry: { viewModel.retrySearch(isBlocking: true) },
+                        isRetrying: viewModel.isRetrying,
+                        onRetry: { viewModel.retrySearch(isBlocking: false) },
                         onDismissKeyboard: dismissKeyboard
                     )
                     .padding(.top, 40)
@@ -180,6 +182,10 @@ struct BookSearchView: View {
         }
         .onChange(of: allBooks.count) { _, _ in
             rebuildIndices()
+        }
+        .animation(.easeInOut(duration: 0.25), value: LibrarySyncService.shared.connectionIssue)
+        .onReceive(NotificationCenter.default.publisher(for: LibrarySyncService.connectivityRestoredNotification)) { _ in
+            viewModel.handleConnectivityRestored()
         }
         .toast($toast)
         .navigationTitle("Kitap Ara")

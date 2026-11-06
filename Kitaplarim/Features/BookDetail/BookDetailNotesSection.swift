@@ -41,7 +41,7 @@ struct BookDetailNotesSection: View {
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
                     .background(isEditingNotes ? AppColors.primaryFill : AppColors.secondarySurface)
-                    .foregroundStyle(isEditingNotes ? AppColors.onPrimaryFill : AppColors.primary)
+                    .foregroundStyle(isEditingNotes ? AppColors.onPrimaryFill : AppColors.accent)
                     .clipShape(Capsule())
                 }
                 .buttonStyle(.plain)

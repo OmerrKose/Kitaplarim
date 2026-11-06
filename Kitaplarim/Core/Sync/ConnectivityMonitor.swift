@@ -16,10 +16,13 @@ public final class ConnectivityMonitor {
 
     public var isOnline: Bool = true
     public var isWiFiConnected: Bool = true
-    public var isServerReachable: Bool = true
+    public private(set) var isServerReachable: Bool = true
     public var isCheckingConnection: Bool = false
     public private(set) var currentRetryInterval: TimeInterval = 5.0
     public private(set) var isAppActive: Bool = true
+
+    public private(set) var healthStateMachine = ServerHealthStateMachine(flappingThresholdSeconds: 5.0)
+    private var gracePeriodTask: Task<Void, Never>?
 
     private static let baseRetryInterval: TimeInterval = 5.0
     private static let maxRetryInterval: TimeInterval = 60.0
@@ -93,20 +96,32 @@ public final class ConnectivityMonitor {
         isCheckingConnection = true
         defer { isCheckingConnection = false }
 
-        let reachable = await syncClient.checkHealth(timeout: 3.0)
-        self.isServerReachable = reachable
+        let reachable = await syncClient.checkHealth(timeout: 5.0)
+        let now = Date()
 
         if reachable {
+            gracePeriodTask?.cancel()
+            gracePeriodTask = nil
+            healthStateMachine.recordSuccess()
+            self.isServerReachable = true
+
             if !isFromPolling {
                 resetBackoff()
                 stopBackoffPolling()
             }
             return nil
         } else {
+            healthStateMachine.recordFailure(at: now)
+            self.isServerReachable = !healthStateMachine.isBannerVisible
+
+            if !healthStateMachine.isBannerVisible && healthStateMachine.consecutiveFailures == 1 {
+                scheduleGracePeriodTimer()
+            }
+
             if !isFromPolling {
                 startBackoffPollingIfNeeded()
             }
-            return .serverUnreachable
+            return connectionIssue
         }
     }
 
@@ -179,13 +194,38 @@ public final class ConnectivityMonitor {
     }
 
     public func markServerUnreachable() {
-        self.isServerReachable = false
+        let now = Date()
+        healthStateMachine.recordFailure(at: now)
+        self.isServerReachable = !healthStateMachine.isBannerVisible
+        if !healthStateMachine.isBannerVisible && healthStateMachine.consecutiveFailures == 1 {
+            scheduleGracePeriodTimer()
+        }
         startBackoffPollingIfNeeded()
     }
 
     public func markServerReachable() {
+        gracePeriodTask?.cancel()
+        gracePeriodTask = nil
+        healthStateMachine.recordSuccess()
         self.isServerReachable = true
         resetBackoff()
         stopBackoffPolling()
+    }
+
+    private func scheduleGracePeriodTimer() {
+        gracePeriodTask?.cancel()
+        gracePeriodTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled else { return }
+            self?.handleGracePeriodExpired()
+        }
+    }
+
+    private func handleGracePeriodExpired() {
+        healthStateMachine.evaluateTimer(now: Date())
+        self.isServerReachable = !healthStateMachine.isBannerVisible
+        if connectionIssue != nil {
+            startBackoffPollingIfNeeded()
+        }
     }
 }

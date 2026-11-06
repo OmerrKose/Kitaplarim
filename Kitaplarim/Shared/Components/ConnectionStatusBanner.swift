@@ -13,7 +13,7 @@ struct ConnectionStatusBanner: View {
 
     @State private var syncService = LibrarySyncService.shared
     @State private var isCollapsed = false
-
+    @State private var isRetrying = false
     var body: some View {
         Group {
             if isCollapsed {
@@ -49,14 +49,21 @@ struct ConnectionStatusBanner: View {
 
             Spacer(minLength: 4)
 
-            if syncService.isCheckingConnection {
-                ProgressView()
-                    .controlSize(.small)
+            if syncService.isCheckingConnection || isRetrying {
+                HStack(spacing: 6) {
+                    ProgressView()
+                        .controlSize(.small)
+                    Text("Kontrol ediliyor…")
+                        .font(AppTypography.captionSmall)
+                        .foregroundStyle(AppColors.textSecondary)
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
             } else {
                 Button {
                     triggerRetry()
                 } label: {
-                    Text(issue == .wifiOff ? "Ayarlar" : "Yeniden Dene")
+                    Text(issue == .wifiOff ? "Ayarlar" : "Tekrar Dene")
                         .font(AppTypography.captionSmall)
                         .fontWeight(.semibold)
                         .padding(.horizontal, 8)
@@ -98,17 +105,25 @@ struct ConnectionStatusBanner: View {
     // MARK: - Collapsed Pill (~28pt)
     private var collapsedPill: some View {
         HStack(spacing: 6) {
-            Image(systemName: issue == .wifiOff ? "wifi.slash" : "exclamationmark.triangle.fill")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(issue == .wifiOff ? .red : .orange)
+            if syncService.isCheckingConnection || isRetrying {
+                ProgressView()
+                    .controlSize(.small)
+                Text("Kontrol ediliyor…")
+                    .font(AppTypography.captionSmall)
+                    .foregroundStyle(AppColors.textSecondary)
+            } else {
+                Image(systemName: issue == .wifiOff ? "wifi.slash" : "exclamationmark.triangle.fill")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(issue == .wifiOff ? .red : .orange)
 
-            Text(issue == .wifiOff ? "Çevrimdışı" : "Bağlantı Hatası")
-                .font(AppTypography.captionSmall)
-                .foregroundStyle(AppColors.textSecondary)
+                Text(issue == .wifiOff ? "Çevrimdışı" : "Bağlantı Hatası")
+                    .font(AppTypography.captionSmall)
+                    .foregroundStyle(AppColors.textSecondary)
 
-            Image(systemName: "chevron.down")
-                .font(.system(size: 9, weight: .semibold))
-                .foregroundStyle(AppColors.textTertiary)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(AppColors.textTertiary)
+            }
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
@@ -134,6 +149,8 @@ struct ConnectionStatusBanner: View {
             UIApplication.shared.open(url)
         } else {
             Task {
+                isRetrying = true
+                defer { isRetrying = false }
                 if let onRetry {
                     await onRetry()
                 } else {

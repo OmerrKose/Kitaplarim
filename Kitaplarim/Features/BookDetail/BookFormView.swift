@@ -210,7 +210,7 @@ struct BookFormView: View {
                         .font(AppTypography.subheadlineBold)
                     }
                     .buttonStyle(.bordered)
-                    .tint(AppColors.primary)
+                    .tint(AppColors.accent)
 
                     if coverImageData != nil {
                         Button(role: .destructive) {
@@ -349,7 +349,33 @@ struct BookFormView: View {
 
     private var additionalInfoSection: some View {
         Section {
-            DisclosureGroup(isExpanded: $isAdditionalInfoExpanded) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.25)) {
+                    isAdditionalInfoExpanded.toggle()
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "slider.horizontal.2.square")
+                        .foregroundStyle(AppColors.accent)
+                        .frame(width: 20)
+                    Text("Ek Bilgiler")
+                        .font(.system(.headline, design: .serif).weight(.semibold))
+                        .foregroundStyle(AppColors.primaryText)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(AppColors.secondaryText)
+                        .rotationEffect(.degrees(isAdditionalInfoExpanded ? 90 : 0))
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Ek Bilgiler")
+            .accessibilityValue(isAdditionalInfoExpanded ? "Genişletildi" : "Daraltıldı")
+            .accessibilityAddTraits(.isButton)
+
+            if isAdditionalInfoExpanded {
                 FormTextFieldRow(icon: "books.vertical", label: "Seri", text: $series, placeholder: "Seri adı")
                 FormTextFieldRow(icon: "number", label: "Cilt / Sıra", text: $seriesNumber, placeholder: "Cilt / numara (örn. 2 veya 2.5)")
                 TokenInputField(title: "Çevirmenler", placeholder: "Çevirmen ekle...",
@@ -374,15 +400,6 @@ struct BookFormView: View {
                                  text: $purchasePrice, placeholder: "0,00", keyboardType: .decimalPad)
                 FormTextFieldRow(icon: "dollarsign.circle", label: "Para Birimi",
                                  text: $purchaseCurrency, placeholder: "USD, TRY...")
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "slider.horizontal.2.square")
-                        .foregroundStyle(AppColors.accent)
-                        .frame(width: 20)
-                    Text("Ek Bilgiler")
-                        .font(.system(.headline, design: .serif).weight(.semibold))
-                        .foregroundStyle(AppColors.primaryText)
-                }
             }
         }
     }

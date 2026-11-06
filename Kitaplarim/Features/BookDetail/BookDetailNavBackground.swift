@@ -8,12 +8,19 @@
 import SwiftUI
 
 enum BookDetailCollapseMath {
+    /// Distance over which the hero cover shrinks, fades, and offsets into the nav bar (~1.8× previous 180pt).
+    static let coverCollapseDistance: CGFloat = 324.0
+    /// Distance over which the backdrop gradient fades out (~1.8× previous 160pt).
+    static let backdropFadeDistance: CGFloat = 288.0
+    /// Scroll offset at which the navigation bar title and thumbnail begin fading in (~1.8× previous 140pt).
+    static let navTitleStartOffset: CGFloat = 252.0
+    /// Scroll offset at which the navigation bar title and thumbnail become fully visible (~1.8× previous 180pt).
+    static let navTitleEndOffset: CGFloat = 324.0
+
     static func navTitleProgress(for scrollOffset: CGFloat) -> CGFloat {
-        let startOffset: CGFloat = 140.0
-        let endOffset: CGFloat = 180.0
-        if scrollOffset <= startOffset { return 0.0 }
-        if scrollOffset >= endOffset { return 1.0 }
-        return (scrollOffset - startOffset) / (endOffset - startOffset)
+        if scrollOffset <= navTitleStartOffset { return 0.0 }
+        if scrollOffset >= navTitleEndOffset { return 1.0 }
+        return (scrollOffset - navTitleStartOffset) / (navTitleEndOffset - navTitleStartOffset)
     }
 }
 
@@ -76,7 +83,7 @@ struct BookDetailBackdropView: View {
         let overscroll = max(0, -scrollOffset)
         let backdropHeight = baseHeight + overscroll
         let backdropOffsetY = scrollOffset > 0 ? -scrollOffset : 0
-        let backdropOpacity = max(0.0, 1.0 - (max(0, scrollOffset) / 160.0))
+        let backdropOpacity = max(0.0, 1.0 - (max(0, scrollOffset) / BookDetailCollapseMath.backdropFadeDistance))
 
         ZStack {
             Self.coverColor(for: book)

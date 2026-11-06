@@ -25,7 +25,7 @@ struct BookDetailLoanSection: View {
                         .frame(width: 32, height: 32)
                     Image(systemName: book.isLoaned ? "person.crop.circle.badge.clock" : "arrow.up.forward.square")
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(book.isLoaned ? AppColors.warning : AppColors.primary)
+                        .foregroundStyle(book.isLoaned ? AppColors.warning : AppColors.accent)
                 }
 
                 if book.isLoaned {
@@ -71,7 +71,7 @@ struct BookDetailLoanSection: View {
                     } label: {
                         Text("Geri Alındı")
                             .font(.subheadline.weight(.medium))
-                            .foregroundStyle(AppColors.primary)
+                            .foregroundStyle(AppColors.accent)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
                             .background(AppColors.primaryLight)
@@ -95,7 +95,7 @@ struct BookDetailLoanSection: View {
                             Text("Ödünç Ver")
                                 .font(.subheadline.weight(.medium))
                         }
-                        .foregroundStyle(AppColors.primary)
+                        .foregroundStyle(AppColors.accent)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
                         .background(AppColors.primaryLight)

@@ -7,6 +7,23 @@
 
 import Foundation
 
+public enum SyncClientError: LocalizedError, Equatable, Sendable {
+    case transport(URLError.Code, String)
+    case http(statusCode: Int, bodySnippet: String)
+    case decoding(details: String, codingPath: String)
+
+    public var errorDescription: String? {
+        switch self {
+        case .transport(_, let message):
+            return message
+        case .http(let statusCode, _):
+            return "HTTP \(statusCode)"
+        case .decoding(let details, _):
+            return details
+        }
+    }
+}
+
 nonisolated public struct SyncClient: Sendable {
     private let session: URLSession
     private let syncURL: URL
@@ -35,23 +52,41 @@ nonisolated public struct SyncClient: Sendable {
 
         AppLog.sync.debug("Syncing \(payload.changes.count, privacy: .public) books to \(syncURL.absoluteString, privacy: .public)...")
 
-        let (data, response) = try await session.data(for: request)
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch let urlError as URLError {
+            if SyncErrorClassifier.transportCodes.contains(urlError.code) {
+                throw SyncClientError.transport(urlError.code, urlError.localizedDescription)
+            }
+            throw urlError
+        }
 
         guard let httpResponse = response as? HTTPURLResponse else {
             throw AppError.requestFailed
         }
 
         guard httpResponse.statusCode == 200 else {
-            throw AppError.httpError(httpResponse.statusCode)
+            let snippet = String(data: data.prefix(500), encoding: .utf8)
+                ?? String(data: data.prefix(500), encoding: .isoLatin1)
+                ?? ""
+            throw SyncClientError.http(statusCode: httpResponse.statusCode, bodySnippet: snippet)
         }
 
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        return try decoder.decode(SyncResponsePayload.self, from: data)
+        do {
+            return try decoder.decode(SyncResponsePayload.self, from: data)
+        } catch let decError as DecodingError {
+            let (details, codingPath) = SyncErrorClassifier.describeDecodingError(decError)
+            throw SyncClientError.decoding(details: details, codingPath: codingPath)
+        }
     }
 
+
     /// Checks if the backend server responds to /health with HTTP 200..299
-    public func checkHealth(timeout: TimeInterval = 3.0) async -> Bool {
+    public func checkHealth(timeout: TimeInterval = 5.0) async -> Bool {
         var request = URLRequest(url: healthURL)
         request.httpMethod = "GET"
         request.timeoutInterval = timeout

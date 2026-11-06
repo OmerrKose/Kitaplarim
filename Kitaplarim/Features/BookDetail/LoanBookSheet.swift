@@ -167,8 +167,10 @@ struct LoanBookSheet: View {
             .task {
                 fetchPreviousBorrowers()
             }
+            .tint(AppColors.accent)
             .logViewAppearance("LoanBookSheet")
         }
+        .tint(AppColors.accent)
         .alert("Bildirimler kapalı", isPresented: $showPermissionAlert) {
             Button("Ayarlar'ı Aç") {
                 if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
