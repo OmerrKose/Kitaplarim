@@ -7,6 +7,7 @@
 
 import SwiftUI
 import UniformTypeIdentifiers
+import ObjectiveC
 
 // MARK: - Pure Reorder Mathematics
 
@@ -68,7 +69,9 @@ struct ReorderDropDelegate<Item: Identifiable>: DropDelegate {
     private let targetItem: Item?
     @Binding private var items: [Item]
     @Binding private var draggingItem: Item?
+    @Binding private var activeDragID: UUID?
     private let animation: Animation
+    private let onStart: (() -> Void)?
     private let onCommit: (([Item]) -> Void)?
 
     /// Row-level delegate: slides the dragged item to this row's position on `dropEntered`.
@@ -76,13 +79,17 @@ struct ReorderDropDelegate<Item: Identifiable>: DropDelegate {
         item: Item,
         items: Binding<[Item]>,
         draggingItem: Binding<Item?>,
+        activeDragID: Binding<UUID?> = .constant(nil),
         animation: Animation = .snappy,
+        onStart: (() -> Void)? = nil,
         onCommit: (([Item]) -> Void)? = nil
     ) {
         self.targetItem = item
         self._items = items
         self._draggingItem = draggingItem
+        self._activeDragID = activeDragID
         self.animation = animation
+        self.onStart = onStart
         self.onCommit = onCommit
     }
 
@@ -91,22 +98,32 @@ struct ReorderDropDelegate<Item: Identifiable>: DropDelegate {
     init(
         items: Binding<[Item]>,
         draggingItem: Binding<Item?>,
+        activeDragID: Binding<UUID?> = .constant(nil),
         animation: Animation = .snappy,
         onCommit: (([Item]) -> Void)? = nil
     ) {
         self.targetItem = nil
         self._items = items
         self._draggingItem = draggingItem
+        self._activeDragID = activeDragID
         self.animation = animation
+        self.onStart = nil
         self.onCommit = onCommit
     }
 
     func dropEntered(info: DropInfo) {
-        guard let targetItem,
-              let dragging = draggingItem,
-              dragging.id != targetItem.id else {
-            return
+        guard let dragging = draggingItem else { return }
+
+        // Flip reorder mode and mark active drag slot as soon as a drag enters a row,
+        // avoiding rebuilding the row hierarchy during the initial lift gesture.
+        if activeDragID != (dragging.id as? UUID) {
+            withAnimation(animation) {
+                activeDragID = dragging.id as? UUID
+                onStart?()
+            }
         }
+
+        guard let targetItem, dragging.id != targetItem.id else { return }
 
         guard let fromIndex = items.firstIndex(where: { $0.id == dragging.id }),
               let toIndex = items.firstIndex(where: { $0.id == targetItem.id }),
@@ -126,9 +143,36 @@ struct ReorderDropDelegate<Item: Identifiable>: DropDelegate {
     func performDrop(info: DropInfo) -> Bool {
         let currentItems = items
         draggingItem = nil
+        activeDragID = nil
         onCommit?(currentItems)
         HapticManager.impact(.light)
         return true
+    }
+}
+
+// MARK: - Drag Cleanup Token (Cancel Safety)
+
+private var cleanupTokenKey: UInt8 = 0
+
+nonisolated final class ReorderDragCleanupToken: Sendable {
+    private let onCleanup: @MainActor @Sendable () -> Void
+
+    init(onCleanup: @escaping @MainActor @Sendable () -> Void) {
+        self.onCleanup = onCleanup
+    }
+
+    deinit {
+        let cleanup: @MainActor @Sendable () -> Void = onCleanup
+        Task { @MainActor in
+            cleanup()
+        }
+    }
+}
+
+extension NSItemProvider {
+    func attachCleanupToken(onCleanup: @escaping @MainActor @Sendable () -> Void) {
+        let token = ReorderDragCleanupToken(onCleanup: onCleanup)
+        objc_setAssociatedObject(self, &cleanupTokenKey, token, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
     }
 }
 
@@ -144,6 +188,15 @@ extension View {
     ) -> some View {
         if condition {
             self.searchable(text: text, placement: placement, prompt: prompt)
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func contextMenuIf<M: View>(_ condition: Bool, @ViewBuilder menuItems: () -> M) -> some View {
+        if condition {
+            self.contextMenu(menuItems: menuItems)
         } else {
             self
         }

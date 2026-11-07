@@ -19,7 +19,10 @@ struct ListsView: View {
     // Live reordering working state
     @State private var workingLists: [LibraryList] = []
     @State private var draggingList: LibraryList? = nil
+    @State private var activeDragID: UUID? = nil
     @State private var selectedList: LibraryList? = nil
+    @State private var listRowWidth: CGFloat = 0
+    @State private var gridCardSize: CGSize = .zero
 
     // Reordering happens in edit mode (or via drag)
     @State private var editMode: EditMode = .inactive
@@ -86,7 +89,8 @@ struct ListsView: View {
                 placement: .navigationBarDrawer(displayMode: .automatic),
                 prompt: "Liste veya kitap ara..."
             )
-            .toolbar(editMode.isEditing ? .hidden : .visible, for: .tabBar)
+            // .automatic (not .visible) so a pushed ListDetailView can hide the tab bar itself
+            .toolbar(editMode.isEditing ? .hidden : .automatic, for: .tabBar)
             .navigationDestination(item: $selectedList) { list in
                 ListDetailView(list: list)
             }
@@ -100,6 +104,7 @@ struct ListsView: View {
                             withAnimation {
                                 editMode = .inactive
                                 draggingList = nil
+                                activeDragID = nil
                             }
                         }
                         .fontWeight(.semibold)
@@ -169,10 +174,12 @@ struct ListsView: View {
             .onChange(of: editMode) { _, newMode in
                 if !newMode.isEditing {
                     draggingList = nil
+                    activeDragID = nil
                 }
             }
             .onDisappear {
                 draggingList = nil
+                activeDragID = nil
                 editMode = .inactive
             }
         }
@@ -191,6 +198,12 @@ struct ListsView: View {
                     ForEach(displayedLists) { list in
                         ListGridCard(list: list)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                            .onGeometryChange(for: CGSize.self) { proxy in
+                                proxy.size
+                            } action: { newSize in
+                                gridCardSize = newSize
+                            }
+                            .opacity(activeDragID == list.id ? 0 : 1.0)
                             .contentShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
                             .onTapGesture {
                                 if !editMode.isEditing {
@@ -199,18 +212,24 @@ struct ListsView: View {
                             }
                             .accessibilityAddTraits(.isButton)
                             .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-                            .contextMenu {
-                                if !editMode.isEditing { listContextMenu(for: list) }
+                            .contextMenuIf(!editMode.isEditing) {
+                                listContextMenu(for: list)
                             }
                             .contentShape(.dragPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
                             .onDrag {
-                                withAnimation(.snappy) {
-                                    editMode = .active
-                                }
                                 draggingList = list
-                                return NSItemProvider(object: list.id.uuidString as NSString)
+                                let provider = NSItemProvider(object: list.id.uuidString as NSString)
+                                provider.attachCleanupToken {
+                                    if draggingList?.id == list.id { draggingList = nil }
+                                    if activeDragID == list.id { activeDragID = nil }
+                                }
+                                return provider
                             } preview: {
                                 ListGridCard(list: list)
+                                    .frame(
+                                        width: gridCardSize.width > 0 ? gridCardSize.width : nil,
+                                        height: gridCardSize.height > 0 ? gridCardSize.height : nil
+                                    )
                                     .contentShape(.dragPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
                             }
                             .onDrop(
@@ -219,6 +238,10 @@ struct ListsView: View {
                                     item: list,
                                     items: $workingLists,
                                     draggingItem: $draggingList,
+                                    activeDragID: $activeDragID,
+                                    onStart: {
+                                        editMode = .active
+                                    },
                                     onCommit: { updated in
                                         viewModel.persistOrder(updated, context: modelContext)
                                     }
@@ -240,6 +263,7 @@ struct ListsView: View {
                 withAnimation {
                     editMode = .inactive
                     draggingList = nil
+                    activeDragID = nil
                 }
             }
         }
@@ -248,6 +272,7 @@ struct ListsView: View {
             delegate: ReorderDropDelegate(
                 items: $workingLists,
                 draggingItem: $draggingList,
+                activeDragID: $activeDragID,
                 onCommit: { updated in
                     viewModel.persistOrder(updated, context: modelContext)
                 }
@@ -280,6 +305,7 @@ struct ListsView: View {
                 withAnimation {
                     editMode = .inactive
                     draggingList = nil
+                    activeDragID = nil
                 }
             }
         }
@@ -288,6 +314,7 @@ struct ListsView: View {
             delegate: ReorderDropDelegate(
                 items: $workingLists,
                 draggingItem: $draggingList,
+                activeDragID: $activeDragID,
                 onCommit: { updated in
                     viewModel.persistOrder(updated, context: modelContext)
                 }
@@ -314,6 +341,12 @@ struct ListsView: View {
             RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
                 .strokeBorder(AppColors.border, lineWidth: 1)
         )
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.width
+        } action: { newWidth in
+            listRowWidth = newWidth
+        }
+        .opacity(activeDragID == list.id ? 0 : 1.0)
         .contentShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
         .onTapGesture {
             if !editMode.isEditing {
@@ -322,18 +355,20 @@ struct ListsView: View {
         }
         .accessibilityAddTraits(.isButton)
         .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-        .contextMenu {
-            if !editMode.isEditing { listContextMenu(for: list) }
+        .contextMenuIf(!editMode.isEditing) {
+            listContextMenu(for: list)
         }
         .contentShape(.dragPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
         .onDrag {
-            withAnimation(.snappy) {
-                editMode = .active
-            }
             draggingList = list
-            return NSItemProvider(object: list.id.uuidString as NSString)
+            let provider = NSItemProvider(object: list.id.uuidString as NSString)
+            provider.attachCleanupToken {
+                if draggingList?.id == list.id { draggingList = nil }
+                if activeDragID == list.id { activeDragID = nil }
+            }
+            return provider
         } preview: {
-            listPreviewRow(list)
+            listPreviewRow(list, width: listRowWidth)
                 .contentShape(.dragPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
         }
         .onDrop(
@@ -342,6 +377,10 @@ struct ListsView: View {
                 item: list,
                 items: $workingLists,
                 draggingItem: $draggingList,
+                activeDragID: $activeDragID,
+                onStart: {
+                    editMode = .active
+                },
                 onCommit: { updated in
                     viewModel.persistOrder(updated, context: modelContext)
                 }
@@ -351,7 +390,7 @@ struct ListsView: View {
         .accessibilityHint(editMode.isEditing ? "Sırasını değiştirmek için basılı tutup sürükleyin" : "")
     }
 
-    private func listPreviewRow(_ list: LibraryList) -> some View {
+    private func listPreviewRow(_ list: LibraryList, width: CGFloat) -> some View {
         HStack(spacing: AppSpacing.sm) {
             ListRow(list: list, highlightText: "")
             Image(systemName: "line.3.horizontal")
@@ -361,7 +400,7 @@ struct ListsView: View {
         }
         .padding(.horizontal, AppSpacing.md)
         .padding(.vertical, AppSpacing.sm)
-        .frame(width: 340)
+        .frame(width: width > 0 ? width : nil)
         .background(AppColors.card)
         .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
         .overlay(

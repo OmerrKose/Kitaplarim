@@ -159,6 +159,18 @@ final class LiveReorderTests: XCTestCase {
         XCTAssertEqual(result.map(\.id), [b2.id, b3.id, b1.id])
     }
 
+    // MARK: - 3. ItemProvider Cleanup Token Deinit Tests
+
+    func test_itemProvider_cleanupToken_firesDeinitOnRelease() {
+        let exp = expectation(description: "Token deinit executed on MainActor")
+        var provider: NSItemProvider? = NSItemProvider(object: "test" as NSString)
+        provider?.attachCleanupToken {
+            exp.fulfill()
+        }
+        provider = nil
+        wait(for: [exp], timeout: 2.0)
+    }
+
     // MARK: - Helper
 
     private func makeBook(

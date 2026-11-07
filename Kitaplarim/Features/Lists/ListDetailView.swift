@@ -19,6 +19,8 @@ struct ListDetailView: View {
     @State private var selectedBook: Book? = nil
     @State private var workingBooks: [Book] = []
     @State private var draggingBook: Book? = nil
+    @State private var activeDragID: UUID? = nil
+    @State private var bookRowWidth: CGFloat = 0
 
     private var books: [Book] { list.orderedBooks }
 
@@ -56,6 +58,7 @@ struct ListDetailView: View {
                 withAnimation {
                     isReordering = false
                     draggingBook = nil
+                    activeDragID = nil
                 }
             }
         }
@@ -64,6 +67,7 @@ struct ListDetailView: View {
             delegate: ReorderDropDelegate(
                 items: $workingBooks,
                 draggingItem: $draggingBook,
+                activeDragID: $activeDragID,
                 onCommit: { updated in
                     persistBookOrder(updated)
                 }
@@ -96,7 +100,8 @@ struct ListDetailView: View {
             placement: .navigationBarDrawer(displayMode: .automatic),
             prompt: "Başlık, yazar veya yayınevi ara..."
         )
-        .toolbar(isReordering ? .hidden : .visible, for: .tabBar)
+        .toolbar(isReordering ? .hidden : .automatic, for: .tabBar)
+        .navigationBarBackButtonHidden(isReordering)
         .navigationTitle(list.name)
         .navigationBarTitleDisplayMode(.inline)
         .transparentNavigationBar()
@@ -127,6 +132,7 @@ struct ListDetailView: View {
         }
         .onDisappear {
             draggingBook = nil
+            activeDragID = nil
             isReordering = false
         }
     }
@@ -141,11 +147,11 @@ struct ListDetailView: View {
                     withAnimation {
                         isReordering = false
                         draggingBook = nil
+                        activeDragID = nil
                     }
                 }
                 .fontWeight(.semibold)
                 .foregroundStyle(AppColors.primary)
-                .accessibilityLabel("Sıralamayı Bitir")
             }
         } else {
             ToolbarItem(placement: .topBarTrailing) {
@@ -199,6 +205,12 @@ struct ListDetailView: View {
             RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
                 .strokeBorder(AppColors.border, lineWidth: 1)
         )
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.width
+        } action: { newWidth in
+            bookRowWidth = newWidth
+        }
+        .opacity(activeDragID == book.id ? 0 : 1.0)
         .contentShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
         .onTapGesture {
             if !isReordering {
@@ -207,20 +219,20 @@ struct ListDetailView: View {
         }
         .accessibilityAddTraits(.isButton)
         .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-        // Always attached (empty while reordering) so a drag starting from the long-press menu
-        // doesn't swap the row's modifier structure mid-gesture.
-        .contextMenu {
-            if !isReordering { bookContextMenu(for: book) }
+        .contextMenuIf(!isReordering) {
+            bookContextMenu(for: book)
         }
         .contentShape(.dragPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
         .onDrag {
-            withAnimation(.snappy) {
-                isReordering = true
-            }
             draggingBook = book
-            return NSItemProvider(object: book.id.uuidString as NSString)
+            let provider = NSItemProvider(object: book.id.uuidString as NSString)
+            provider.attachCleanupToken {
+                if draggingBook?.id == book.id { draggingBook = nil }
+                if activeDragID == book.id { activeDragID = nil }
+            }
+            return provider
         } preview: {
-            bookPreviewRow(book)
+            bookPreviewRow(book, width: bookRowWidth)
                 .contentShape(.dragPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
         }
         .onDrop(
@@ -229,6 +241,10 @@ struct ListDetailView: View {
                 item: book,
                 items: $workingBooks,
                 draggingItem: $draggingBook,
+                activeDragID: $activeDragID,
+                onStart: {
+                    isReordering = true
+                },
                 onCommit: { updated in
                     persistBookOrder(updated)
                 }
@@ -238,7 +254,7 @@ struct ListDetailView: View {
         .accessibilityHint(isReordering ? "Sırasını değiştirmek için basılı tutup sürükleyin" : "")
     }
 
-    private func bookPreviewRow(_ book: Book) -> some View {
+    private func bookPreviewRow(_ book: Book, width: CGFloat) -> some View {
         HStack(spacing: AppSpacing.sm) {
             LibraryBookRow(book: book, searchText: "")
             Image(systemName: "line.3.horizontal")
@@ -248,7 +264,7 @@ struct ListDetailView: View {
         }
         .padding(.horizontal, AppSpacing.md)
         .padding(.vertical, AppSpacing.sm)
-        .frame(width: 340)
+        .frame(width: width > 0 ? width : nil)
         .background(AppColors.card)
         .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
         .overlay(
