@@ -54,10 +54,7 @@ nonisolated struct CSVImportExportService: Sendable {
     static func exportToCSV(books: [Book], locale: Locale = .current) -> String {
         var csvString = goodreadsHeader + "\n"
 
-        let dateFormatter = DateFormatter()
-        dateFormatter.locale = Locale(identifier: "en_US_POSIX")
-        dateFormatter.timeZone = TimeZone(secondsFromGMT: 0)
-        dateFormatter.dateFormat = "yyyy/MM/dd"
+        let dateFormatter = AppDateFormatters.csvDate
 
         for book in books {
             let bookId = ""
@@ -69,8 +66,7 @@ nonisolated struct CSVImportExportService: Sendable {
                 ? escapeCSVField(book.authors.dropFirst().joined(separator: ", "))
                 : ""
 
-            let rawIsbn = (book.isbn ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            let cleanIsbn = rawIsbn.filter { $0.isNumber || $0 == "X" || $0 == "x" }
+            let cleanIsbn = ISBN.clean(book.isbn) ?? ""
             let isbnField: String
             let isbn13Field: String
 
@@ -162,9 +158,7 @@ nonisolated struct CSVImportExportService: Sendable {
         let csvText = try await store.exportToCSV(locale: locale)
 
         let tempDir = FileManager.default.temporaryDirectory
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        let dateStr = formatter.string(from: Date())
+        let dateStr = AppDateFormatters.isoDate.string(from: Date())
         let fileURL = tempDir.appendingPathComponent("Kitaplarim_Kutuphane_\(dateStr).csv")
 
         let fullContent = includeBOM ? (utf8BOM + csvText) : csvText

@@ -17,13 +17,7 @@ struct BookPreviewDetail: View {
     @State private var selectedStatus: ReadingStatus = .wantToRead
 
     private func checkExistingBook() {
-        if let rawIsbn = item.isbn13?.trimmingCharacters(in: .whitespacesAndNewlines), !rawIsbn.isEmpty {
-            var descriptor = FetchDescriptor<Book>(
-                predicate: #Predicate<Book> { book in
-                    book.isbn == rawIsbn
-                }
-            )
-            descriptor.fetchLimit = 1
+        if let rawIsbn = item.isbn13, let descriptor = ISBN.fetchDescriptor(for: rawIsbn) {
             if let match = try? modelContext.fetch(descriptor).first {
                 existingBook = match
                 return

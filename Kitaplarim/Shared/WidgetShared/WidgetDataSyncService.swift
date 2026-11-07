@@ -7,9 +7,7 @@
 
 import Foundation
 import WidgetKit
-#if canImport(ActivityKit)
 import ActivityKit
-#endif
 
 public final class WidgetDataSyncService: @unchecked Sendable {
     public static let shared = WidgetDataSyncService()
@@ -117,10 +115,8 @@ public final class WidgetDataSyncService: @unchecked Sendable {
                 WidgetCenter.shared.reloadAllTimelines()
             }
 
-            #if canImport(ActivityKit)
-            if #available(iOS 16.1, *) {
-                let now = Date()
-                for activity in Activity<ReadingSessionActivityAttributes>.activities where activity.attributes.bookIdString == bookId.uuidString {
+            let now = Date()
+            for activity in Activity<ReadingSessionActivityAttributes>.activities where activity.attributes.bookIdString == bookId.uuidString {
                     let state = activity.content.state
                     let elapsed = state.isPaused
                         ? state.currentElapsedSeconds
@@ -135,8 +131,6 @@ public final class WidgetDataSyncService: @unchecked Sendable {
                         await activity.update(.init(state: updatedState, staleDate: nil))
                     }
                 }
-            }
-            #endif
 
             let center = CFNotificationCenterGetDarwinNotifyCenter()
             CFNotificationCenterPostNotification(center, CFNotificationName(WidgetSharedKeys.widgetPageUpdatedDarwinNotification as CFString), nil, nil, true)

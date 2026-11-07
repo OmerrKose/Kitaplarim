@@ -14,11 +14,7 @@ struct ReadingHeatmapView: View {
 
     @State private var selectedDay: HeatmapDay? = nil
 
-    private static let dayFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter
-    }()
+    private static var dayFormatter: DateFormatter { AppDateFormatters.isoDate }
 
     private struct HeatmapDay: Identifiable {
         var id: String { dateString }

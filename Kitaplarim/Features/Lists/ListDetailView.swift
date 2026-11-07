@@ -43,19 +43,14 @@ struct ListDetailView: View {
         .paperBackground()
         .overlay {
             if books.isEmpty {
-                ContentUnavailableView {
-                    Label("Bu listede henüz kitap yok", systemImage: "books.vertical")
-                } description: {
-                    Text("Başlamak için kitap ekle.")
-                } actions: {
-                    Button {
-                        showBookPicker = true
-                    } label: {
-                        Text("Kitap Ekle")
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(AppColors.primaryFill)
-                    .accessibilityLabel("Kitap Ekle")
+                KitaplarimEmptyStateView(
+                    title: "Bu listede henüz kitap yok",
+                    systemImage: "books.vertical",
+                    description: "Başlamak için kitap ekle.",
+                    actionTitle: "Kitap Ekle",
+                    actionSystemImage: "plus"
+                ) {
+                    showBookPicker = true
                 }
             } else if !searchText.isEmpty && displayedBooks.isEmpty {
                 ContentUnavailableView.search(text: searchText)

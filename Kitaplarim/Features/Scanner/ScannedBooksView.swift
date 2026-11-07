@@ -38,10 +38,10 @@ struct ScannedBooksView: View {
         NavigationStack {
             List {
                 if viewModel.scannedBooks.isEmpty {
-                    ContentUnavailableView(
-                        "Henüz Kitap Taranmadı",
+                    KitaplarimEmptyStateView(
+                        title: "Henüz Kitap Taranmadı",
                         systemImage: "barcode.viewfinder",
-                        description: Text("Kitap eklemek için barkod tarayın.")
+                        description: "Kitap eklemek için barkod tarayın."
                     )
                     .listRowSeparator(.hidden)
                 } else {
@@ -174,13 +174,7 @@ struct ScannedBooksView: View {
     }
 
     private func checkIsDuplicate(_ item: BookItem) -> Bool {
-        if let rawIsbn = item.isbn13?.trimmingCharacters(in: .whitespacesAndNewlines), !rawIsbn.isEmpty {
-            var descriptor = FetchDescriptor<Book>(
-                predicate: #Predicate<Book> { book in
-                    book.isbn == rawIsbn
-                }
-            )
-            descriptor.fetchLimit = 1
+        if let rawIsbn = item.isbn13, let descriptor = ISBN.fetchDescriptor(for: rawIsbn) {
             if let matches = try? modelContext.fetch(descriptor), !matches.isEmpty {
                 return true
             }

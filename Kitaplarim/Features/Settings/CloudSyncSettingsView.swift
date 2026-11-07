@@ -89,29 +89,21 @@ struct CloudSyncSettingsView: View {
                 Text(text)
             }
         }
-        .alert("Yedeği Sil", isPresented: Binding(
-            get: { backupToDelete != nil },
-            set: { if !$0 { backupToDelete = nil } }
-        )) {
-            Button("İptal", role: .cancel) { backupToDelete = nil }
-            Button("Sil", role: .destructive) {
-                if let url = backupToDelete {
-                    deleteBackup(url)
-                    backupToDelete = nil
-                }
-            }
-        } message: {
-            if let url = backupToDelete {
-                Text("\"\(url.lastPathComponent)\" dosyasını silmek istediğinize emin misiniz?")
-            }
+        .destructiveConfirmation(
+            item: $backupToDelete,
+            title: "Yedeği Sil",
+            message: { (url: URL) in "\"\(url.lastPathComponent)\" dosyasını silmek istediğinize emin misiniz?" },
+            confirmTitle: "Sil"
+        ) { url in
+            deleteBackup(url)
         }
-        .alert("Tüm Yedekleri Sil", isPresented: $showDeleteAllAlert) {
-            Button("İptal", role: .cancel) { }
-            Button("Tümünü Sil", role: .destructive) {
-                deleteAllBackups()
-            }
-        } message: {
-            Text("Cihazdaki tüm yedek dosyaları kalıcı olarak silinecektir. Emin misiniz?")
+        .destructiveConfirmation(
+            isPresented: $showDeleteAllAlert,
+            title: "Tüm Yedekleri Sil",
+            message: "Cihazdaki tüm yedek dosyaları kalıcı olarak silinecektir. Emin misiniz?",
+            confirmTitle: "Tümünü Sil"
+        ) {
+            deleteAllBackups()
         }
         .logViewAppearance("CloudSyncSettingsView")
     }

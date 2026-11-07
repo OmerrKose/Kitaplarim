@@ -47,11 +47,11 @@ struct StatDetailView: View {
     var body: some View {
         Group {
             if books.isEmpty {
-                ContentUnavailableView {
-                    Label(title, systemImage: icon)
-                } description: {
-                    Text("Burada henüz kitap yok.")
-                }
+                KitaplarimEmptyStateView(
+                    title: title,
+                    systemImage: icon,
+                    description: "Burada henüz kitap yok."
+                )
             } else {
                 List(books) { book in
                     NavigationLink(destination: BookDetailView(book: book)) {

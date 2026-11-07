@@ -30,13 +30,13 @@ struct SettingsDataPurgeSection: View {
                 Spacer()
             }
         }
-        .alert("Tüm Kitaplar Silinsin mi?", isPresented: $showingDeleteAlert) {
-            Button("İptal", role: .cancel) { }
-            Button("Sil", role: .destructive) {
-                deleteAllBooks()
-            }
-        } message: {
-            Text("Tüm kütüphanenizi silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.")
+        .destructiveConfirmation(
+            isPresented: $showingDeleteAlert,
+            title: "Tüm Kitaplar Silinsin mi?",
+            message: "Tüm kütüphanenizi silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.",
+            confirmTitle: "Sil"
+        ) {
+            deleteAllBooks()
         }
     }
 

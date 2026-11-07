@@ -205,9 +205,7 @@ actor LibraryBackgroundStore {
         encoder.dateEncodingStrategy = .iso8601
         let data = try encoder.encode(backupData)
 
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd_HHmmss"
-        let timestamp = formatter.string(from: Date())
+        let timestamp = AppDateFormatters.backupTimestamp.string(from: Date())
         let filename = "Kitaplarim_Yedek_\(timestamp).kitaplarim"
 
         if !FileManager.default.fileExists(atPath: localFolderURL.path) {

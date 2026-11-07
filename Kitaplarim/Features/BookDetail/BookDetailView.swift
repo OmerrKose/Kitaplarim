@@ -134,7 +134,12 @@ struct BookDetailView: View {
             }
         }
         .bookDetailSheets(sheet: $activeSheet, book: book)
-        .deleteBookConfirmation(book: $bookToDelete) { target in
+        .destructiveConfirmation(
+            item: $bookToDelete,
+            title: { (b: Book) in "\"\(b.title)\" silinsin mi?" },
+            message: { (_: Book) in "Kitap, notları ve alıntılarıyla birlikte kalıcı olarak silinir." },
+            confirmTitle: "Kitabı Sil"
+        ) { target in
             deleteBook(target)
         }
         .logViewAppearance("BookDetailView")

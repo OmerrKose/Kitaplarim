@@ -37,36 +37,14 @@ struct ListsView: View {
 
                 Group {
                     if lists.isEmpty {
-                        ContentUnavailableView {
-                            Label {
-                                Text("Liste Yok")
-                                    .font(AppTypography.title3)
-                                    .foregroundStyle(AppColors.textPrimary)
-                            } icon: {
-                                Image(systemName: "list.bullet.rectangle.portrait")
-                                    .font(.system(size: 52))
-                                    .foregroundStyle(AppColors.primary.opacity(0.7))
-                            }
-                        } description: {
-                            Text("Kütüphaneni düzenlemek için liste oluştur.")
-                                .font(AppTypography.subheadline)
-                                .foregroundStyle(AppColors.textSecondary)
-                        } actions: {
-                            Button {
-                                viewModel.showCreateAlert = true
-                            } label: {
-                                HStack(spacing: 6) {
-                                    Image(systemName: "plus")
-                                    Text("Liste Oluştur")
-                                }
-                                .font(.system(size: 15, weight: .semibold))
-                                .padding(.horizontal, 20)
-                                .padding(.vertical, 10)
-                                .background(AppColors.primaryFill)
-                                .foregroundStyle(AppColors.onPrimaryFill)
-                                .clipShape(RoundedRectangle(cornerRadius: AppRadius.button))
-                            }
-                            .buttonStyle(.plain)
+                        KitaplarimEmptyStateView(
+                            title: "Liste Yok",
+                            systemImage: "list.bullet.rectangle.portrait",
+                            description: "Kütüphaneni düzenlemek için liste oluştur.",
+                            actionTitle: "Liste Oluştur",
+                            actionSystemImage: "plus"
+                        ) {
+                            viewModel.showCreateAlert = true
                         }
                     } else if viewModel.filteredLists(lists).isEmpty && !viewModel.searchText.isEmpty {
                         ContentUnavailableView.search(text: viewModel.searchText)
@@ -158,14 +136,13 @@ struct ListsView: View {
                 Text("\"\(viewModel.newListName)\" adında bir liste zaten mevcut. Yine de oluşturmak ister misiniz?")
             }
             // Silme onayı
-            .alert("Listeyi Sil", isPresented: $viewModel.showDeleteConfirm) {
-                Button("İptal", role: .cancel) { viewModel.listToDelete = nil }
-                Button("Sil", role: .destructive) {
-                    if let list = viewModel.listToDelete { viewModel.deleteList(list, context: modelContext) }
-                    viewModel.listToDelete = nil
-                }
-            } message: {
-                Text("\"\(viewModel.listToDelete?.name ?? "")\" listesi kalıcı olarak silinecek.")
+            .destructiveConfirmation(
+                item: $viewModel.listToDelete,
+                title: "Listeyi Sil",
+                message: { (list: LibraryList) in "\"\(list.name)\" listesi kalıcı olarak silinecek." },
+                confirmTitle: "Sil"
+            ) { list in
+                viewModel.deleteList(list, context: modelContext)
             }
             .sheet(item: $viewModel.listToEdit) { list in
                 EditListView(list: list)

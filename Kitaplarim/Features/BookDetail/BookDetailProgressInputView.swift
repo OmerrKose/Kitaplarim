@@ -340,11 +340,7 @@ struct BookDetailProgressInputView: View {
 
         WidgetDataSyncService.shared.clearPendingPage(for: book.id)
         WidgetDataSyncService.shared.markBookAsActiveRead(bookId: book.id)
-        #if canImport(ActivityKit)
-        if #available(iOS 16.1, *) {
-            ReadingLiveActivityService.shared.syncCurrentPageIfMatching(bookId: book.id, currentPage: book.currentPage ?? 0)
-        }
-        #endif
+        ReadingLiveActivityService.shared.syncCurrentPageIfMatching(bookId: book.id, currentPage: book.currentPage ?? 0)
         if book.status == .read && wasNotRead {
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(350))

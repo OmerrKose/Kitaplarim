@@ -9,9 +9,7 @@ import Foundation
 import WidgetKit
 import SwiftData
 import UIKit
-#if canImport(ActivityKit)
 import ActivityKit
-#endif
 
 extension WidgetDataSyncService {
 
@@ -129,11 +127,7 @@ extension WidgetDataSyncService {
                 if targetPage != (matched.currentPage ?? 0) {
                     matched.setProgress(to: targetPage)
                     didChange = true
-                    #if canImport(ActivityKit)
-                    if #available(iOS 16.1, *) {
-                        ReadingLiveActivityService.shared.syncCurrentPageIfMatching(bookId: matched.id, currentPage: targetPage)
-                    }
-                    #endif
+                    ReadingLiveActivityService.shared.syncCurrentPageIfMatching(bookId: matched.id, currentPage: targetPage)
                 }
                 pending.removeValue(forKey: bookIdStr)
             }
@@ -148,11 +142,7 @@ extension WidgetDataSyncService {
                 if widgetBook.currentPage > (matched.currentPage ?? 0) {
                     matched.setProgress(to: widgetBook.currentPage)
                     didChange = true
-                    #if canImport(ActivityKit)
-                    if #available(iOS 16.1, *) {
-                        ReadingLiveActivityService.shared.syncCurrentPageIfMatching(bookId: matched.id, currentPage: widgetBook.currentPage)
-                    }
-                    #endif
+                    ReadingLiveActivityService.shared.syncCurrentPageIfMatching(bookId: matched.id, currentPage: widgetBook.currentPage)
                 }
             }
         }

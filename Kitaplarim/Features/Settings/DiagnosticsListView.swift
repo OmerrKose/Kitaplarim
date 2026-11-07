@@ -11,13 +11,7 @@ struct DiagnosticsListView: View {
     @State private var reports: [DiagnosticReport] = []
     @State private var showClearConfirmation = false
 
-    private let dateFormatter: DateFormatter = {
-        let df = DateFormatter()
-        df.dateStyle = .short
-        df.timeStyle = .short
-        df.locale = Locale(identifier: "tr_TR")
-        return df
-    }()
+    private var dateFormatter: DateFormatter { AppDateFormatters.shortDateTime }
 
     var body: some View {
         List {
@@ -58,17 +52,13 @@ struct DiagnosticsListView: View {
                 }
             }
         }
-        .confirmationDialog(
-            "Tüm Tanılama Raporlarını Sil?",
+        .destructiveConfirmation(
             isPresented: $showClearConfirmation,
-            titleVisibility: .visible
+            title: "Tüm Tanılama Raporlarını Sil?",
+            message: "Kayıtlı tüm tanı ve çökme raporları kalıcı olarak silinecek.",
+            confirmTitle: "Tümünü Sil"
         ) {
-            Button("Tümünü Sil", role: .destructive) {
-                clearAll()
-            }
-            Button("Vazgeç", role: .cancel) {}
-        } message: {
-            Text("Kayıtlı tüm tanı ve çökme raporları kalıcı olarak silinecek.")
+            clearAll()
         }
         .onAppear {
             loadReports()
@@ -79,21 +69,11 @@ struct DiagnosticsListView: View {
     }
 
     private var emptyStateView: some View {
-        VStack(spacing: AppSpacing.md) {
-            Image(systemName: "checkmark.shield")
-                .font(.system(size: 44))
-                .foregroundStyle(.secondary)
-
-            Text("Tanılama Raporu Yok")
-                .font(.headline)
-                .foregroundStyle(AppColors.primaryText)
-
-            Text("MetricKit tarafından henüz kaydedilmiş bir çökme, takılma veya kaynak aşımı raporu bulunmuyor. Gerçek bir çökme veya takılma olursa iOS raporu genellikle ertesi gün iletir.")
-                .font(.subheadline)
-                .foregroundStyle(AppColors.secondaryText)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 24)
-        }
+        KitaplarimEmptyStateView(
+            title: "Tanılama Raporu Yok",
+            systemImage: "checkmark.shield",
+            description: "MetricKit tarafından henüz kaydedilmiş bir çökme, takılma veya kaynak aşımı raporu bulunmuyor. Gerçek bir çökme veya takılma olursa iOS raporu genellikle ertesi gün iletir."
+        )
         .frame(maxWidth: .infinity)
         .padding(.vertical, 40)
         .listRowBackground(Color.clear)
@@ -195,13 +175,7 @@ struct DiagnosticsListView: View {
 struct DiagnosticDetailView: View {
     let report: DiagnosticReport
 
-    private let dateFormatter: DateFormatter = {
-        let df = DateFormatter()
-        df.dateStyle = .medium
-        df.timeStyle = .medium
-        df.locale = Locale(identifier: "tr_TR")
-        return df
-    }()
+    private var dateFormatter: DateFormatter { AppDateFormatters.mediumDateTime }
 
     var body: some View {
         List {

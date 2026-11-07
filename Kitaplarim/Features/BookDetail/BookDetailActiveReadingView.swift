@@ -142,11 +142,7 @@ struct BookDetailActiveReadingView: View {
         }
         WidgetDataSyncService.shared.clearPendingPage(for: book.id)
         WidgetDataSyncService.shared.markBookAsActiveRead(bookId: book.id)
-        #if canImport(ActivityKit)
-        if #available(iOS 16.1, *) {
-            ReadingLiveActivityService.shared.endActivity()
-        }
-        #endif
+        ReadingLiveActivityService.shared.endActivity()
         HapticManager.notification(.success)
         if wasNotRead {
             Task { @MainActor in

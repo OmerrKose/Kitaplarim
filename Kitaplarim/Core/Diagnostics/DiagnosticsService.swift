@@ -21,10 +21,7 @@ struct DiagnosticReport: Codable, Identifiable, Sendable {
     let osVersion: String
 
     var shareableText: String {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .medium
-        formatter.locale = Locale(identifier: "tr_TR")
+        let formatter = AppDateFormatters.mediumDateTime
 
         var lines = [
             "=== Tanılama Raporu ===",
@@ -204,8 +201,7 @@ final class DiagnosticsService: NSObject, MXMetricManagerSubscriber, @unchecked 
 
         AppLog.diagnostics.error("MetricKit tanılama kaydedildi: [\(type, privacy: .public)] \(summary, privacy: .public)")
 
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withYear, .withMonth, .withDay, .withTime]
+        let formatter = AppDateFormatters.iso8601Filename
         let dateTag = formatter.string(from: date).replacingOccurrences(of: ":", with: "-")
         let fileURL = dir.appendingPathComponent("diag_\(dateTag)_\(id.prefix(8)).json")
 

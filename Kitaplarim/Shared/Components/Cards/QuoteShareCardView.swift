@@ -14,7 +14,7 @@ struct QuoteShareSheet: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("profileName") private var profileName: String = "Kitaplığım"
 
-    @State private var selectedTheme: QuoteCardTheme = .midnight
+    @State private var selectedTheme: ShareCardTheme = .midnight
     @State private var toast: ToastMessage? = nil
     @State private var showPhotoDeniedAlert = false
     @State private var themeBannerText: String? = nil
@@ -44,7 +44,7 @@ struct QuoteShareSheet: View {
 
                 // Swipeable Card Carousel (Instagram Stories Style)
                 TabView(selection: $selectedTheme) {
-                    ForEach(QuoteCardTheme.allCases) { theme in
+                    ForEach(ShareCardTheme.allCases) { theme in
                         cardRenderView(for: theme)
                             .frame(maxWidth: 330, maxHeight: 480)
                             .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
@@ -102,7 +102,7 @@ struct QuoteShareSheet: View {
     }
 
     // MARK: - Visual Card View
-    private func cardRenderView(for theme: QuoteCardTheme) -> some View {
+    private func cardRenderView(for theme: ShareCardTheme) -> some View {
         ZStack {
             // Background Gradient
             LinearGradient(
@@ -199,7 +199,7 @@ struct QuoteShareSheet: View {
 
     // MARK: - Image Renderer
     @MainActor
-    private func renderCardToImage(theme: QuoteCardTheme) -> UIImage? {
+    private func renderCardToImage(theme: ShareCardTheme) -> UIImage? {
         ShareCardHelper.render(
             content: cardRenderView(for: theme)
                 .frame(width: 360, height: 540)

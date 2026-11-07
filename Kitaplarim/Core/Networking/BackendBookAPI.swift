@@ -101,14 +101,14 @@ public struct BackendBookAPI: Sendable {
     /// On cache miss, the backend fetches from Open Library, stores it, and returns it.
     func searchBooks(query: String, limit: Int = 20, offset: Int = 0) async throws -> [BookItem] {
         guard var components = URLComponents(url: baseURL.appendingPathComponent("search"), resolvingAgainstBaseURL: true) else {
-            throw APIError.invalidURL
+            throw AppError.invalidURL
         }
         components.queryItems = [
             URLQueryItem(name: "q", value: query),
             URLQueryItem(name: "limit", value: String(limit)),
             URLQueryItem(name: "offset", value: String(offset))
         ]
-        guard let url = components.url else { throw APIError.invalidURL }
+        guard let url = components.url else { throw AppError.invalidURL }
 
         AppLog.network.debug("Requesting: \(url.absoluteString, privacy: .public)")
 
@@ -119,7 +119,7 @@ public struct BackendBookAPI: Sendable {
 
         guard httpResponse.statusCode == 200 else {
             AppLog.network.error("HTTP Error: \(httpResponse.statusCode, privacy: .public) for \(url.absoluteString, privacy: .public)")
-            throw APIError.httpError(httpResponse.statusCode)
+            throw AppError.httpError(httpResponse.statusCode)
         }
 
         let items = try JSONDecoder().decode([BookItem].self, from: data)
@@ -130,8 +130,9 @@ public struct BackendBookAPI: Sendable {
     /// Looks up a book by ISBN from your local database catalog.
     /// On cache miss, the backend fetches from Open Library, stores it, and returns it.
     func searchByISBN(isbn: String) async throws -> BookItem? {
-        let cleanIsbn = isbn.trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: "-", with: "")
+        guard let cleanIsbn = ISBN.clean(isbn) else {
+            return nil
+        }
 
         let url = baseURL.appendingPathComponent("isbn").appendingPathComponent(cleanIsbn)
 
@@ -149,7 +150,7 @@ public struct BackendBookAPI: Sendable {
 
         guard httpResponse.statusCode == 200 else {
             AppLog.network.error("HTTP Error: \(httpResponse.statusCode, privacy: .public) for ISBN \(cleanIsbn, privacy: .public)")
-            throw APIError.httpError(httpResponse.statusCode)
+            throw AppError.httpError(httpResponse.statusCode)
         }
 
         let item = try JSONDecoder().decode(BookItem.self, from: data)
@@ -181,7 +182,7 @@ public struct BackendBookAPI: Sendable {
 
         guard httpResponse.statusCode == 200 else {
             AppLog.network.error("HTTP Error: \(httpResponse.statusCode, privacy: .public) for normalize")
-            throw APIError.httpError(httpResponse.statusCode)
+            throw AppError.httpError(httpResponse.statusCode)
         }
 
         let result = try JSONDecoder().decode([String: String?].self, from: data)
@@ -208,7 +209,7 @@ public struct BackendBookAPI: Sendable {
             throw AppError.requestFailed
         }
         guard httpResponse.statusCode == 200 else {
-            throw APIError.httpError(httpResponse.statusCode)
+            throw AppError.httpError(httpResponse.statusCode)
         }
 
         let decoder = JSONDecoder()
@@ -236,7 +237,7 @@ public struct BackendBookAPI: Sendable {
             throw AppError.requestFailed
         }
         guard httpResponse.statusCode == 200 else {
-            throw APIError.httpError(httpResponse.statusCode)
+            throw AppError.httpError(httpResponse.statusCode)
         }
 
         let result = try JSONDecoder().decode(TitleRefreshResponse.self, from: data)

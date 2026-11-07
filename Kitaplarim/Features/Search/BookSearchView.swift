@@ -56,7 +56,7 @@ struct BookSearchView: View {
 
     /// Arama sonucundaki bir kitabın kütüphanede zaten olup olmadığını O(1) indeks ile döner
     private func existingBook(for item: BookItem) -> Book? {
-        if let isbn = item.isbn13, !isbn.isEmpty, let match = libraryISBNIndex[isbn] {
+        if let raw = item.isbn13, let clean = ISBN.clean(raw), let match = libraryISBNIndex[clean] {
             return match
         }
         let normalized = item.title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -66,8 +66,8 @@ struct BookSearchView: View {
     private func rebuildIndices() {
         libraryISBNIndex = Dictionary(
             allBooks.compactMap { book -> (String, Book)? in
-                guard let isbn = book.isbn, !isbn.isEmpty else { return nil }
-                return (isbn, book)
+                guard let raw = book.isbn, let clean = ISBN.clean(raw) else { return nil }
+                return (clean, book)
             },
             uniquingKeysWith: { first, _ in first }
         )

@@ -58,35 +58,10 @@ public struct DailyQuoteWidgetView: View {
     let entry: DailyQuoteEntry
     @Environment(\.widgetFamily) var family
 
-    private let accentColor = Color(UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.820, green: 0.455, blue: 0.498, alpha: 1.0)
-            : UIColor(red: 0.478, green: 0.149, blue: 0.196, alpha: 1.0)
-    })
-    private let paperTop = Color(UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.125, green: 0.110, blue: 0.098, alpha: 1.0)
-            : UIColor(red: 0.984, green: 0.973, blue: 0.953, alpha: 1.0)
-    })
-    private let paperBottom = Color(UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.086, green: 0.075, blue: 0.067, alpha: 1.0)
-            : UIColor(red: 0.949, green: 0.929, blue: 0.894, alpha: 1.0)
-    })
-    private let cardSurface = Color(UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.165, green: 0.145, blue: 0.129, alpha: 1.0)
-            : UIColor.white
-    })
-    private let cardBorder = Color(UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor.white.withAlphaComponent(0.10)
-            : UIColor(red: 0.855, green: 0.824, blue: 0.769, alpha: 0.85)
-    })
-
-    private var paperBackground: some View {
-        LinearGradient(colors: [paperTop, paperBottom], startPoint: .topLeading, endPoint: .bottomTrailing)
-    }
+    private var accentColor: Color { WidgetPalette.accent }
+    private var cardSurface: Color { WidgetPalette.surface }
+    private var cardBorder: Color { WidgetPalette.border }
+    private var paperBackground: some View { WidgetPalette.paperBackground }
     public init(entry: DailyQuoteEntry) {
         self.entry = entry
     }

@@ -53,7 +53,12 @@ struct LibraryContentView: View {
         .onChange(of: groupingMode) { _, _ in
             cachedGroups = computeGroupedData()
         }
-        .deleteBookConfirmation(book: $bookToDelete) { book in
+        .destructiveConfirmation(
+            item: $bookToDelete,
+            title: { (b: Book) in "\"\(b.title)\" silinsin mi?" },
+            message: { (_: Book) in "Kitap, notları ve alıntılarıyla birlikte kalıcı olarak silinir." },
+            confirmTitle: "Kitabı Sil"
+        ) { book in
             onDelete(book)
         }
     }

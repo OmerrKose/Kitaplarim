@@ -109,9 +109,7 @@ final class StatisticsViewModel {
         currentYearPagesRead = yearFinishedPages + activeReadingPagesThisYear
 
         // Monthly Breakdown for selected year
-        let dateFormatter = DateFormatter()
-        dateFormatter.locale = Locale.current
-        let monthSymbols = dateFormatter.shortMonthSymbols ?? ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        let monthSymbols = Calendar.current.shortMonthSymbols
 
         var monthlyBookMap = [Int: Int]()
         var monthlyPageMap = [Int: Int]()

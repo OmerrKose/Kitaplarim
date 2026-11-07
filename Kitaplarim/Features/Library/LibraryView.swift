@@ -407,22 +407,11 @@ struct LibraryView: View {
 
     // MARK: - Empty Library View
     private var emptyLibraryView: some View {
-        ContentUnavailableView {
-            Label {
-                Text("Kütüphaneniz Henüz Boş")
-                    .font(AppTypography.title3)
-            } icon: {
-                Image(systemName: "books.vertical.fill")
-                    .font(.system(size: 52))
-                    .foregroundStyle(AppColors.primary.opacity(0.8))
-            }
-        } description: {
-            Text("Arama yaparak, barkod tarayarak veya elle kütüphanenize ilk kitabınızı ekleyebilirsiniz.")
-                .font(AppTypography.subheadline)
-                .foregroundStyle(AppColors.textSecondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
-        } actions: {
+        KitaplarimEmptyStateView(
+            title: "Kütüphaneniz Henüz Boş",
+            systemImage: "books.vertical.fill",
+            description: "Arama yaparak, barkod tarayarak veya elle kütüphanenize ilk kitabınızı ekleyebilirsiniz."
+        ) {
             Menu {
                 Button { activeSheet = .search } label: {
                     Label("Kitap Ara", systemImage: "magnifyingglass")
@@ -434,18 +423,7 @@ struct LibraryView: View {
                     Label("Manuel Ekle", systemImage: "square.and.pencil")
                 }
             } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "plus")
-                        .font(AppTypography.headline)
-                    Text("Kitap Ekle")
-                        .font(AppTypography.headline)
-                }
-                .padding(.horizontal, 24)
-                .padding(.vertical, 12)
-                .background(AppColors.primaryFill)
-                .foregroundStyle(AppColors.onPrimaryFill)
-                .clipShape(RoundedRectangle(cornerRadius: AppRadius.button))
-                .appShadow(AppShadow.card)
+                EmptyStateActionLabel(title: "Kitap Ekle", systemImage: "plus")
             }
             .buttonStyle(.plain)
         }

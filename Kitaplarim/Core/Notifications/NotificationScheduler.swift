@@ -474,15 +474,4 @@ public final class NotificationScheduler: NSObject, UNUserNotificationCenterDele
         }
     }
 
-    // MARK: - Static Forwarding Helpers
-
-    public static func scheduleLoanReminder(bookId: UUID, title: String, borrower: String, date: Date) {
-        Task { @MainActor in
-            await shared.scheduleLoanReminder(bookId: bookId, title: title, borrower: borrower, date: date)
-        }
-    }
-
-    public static func cancelLoanReminder(bookId: UUID) {
-        shared.cancelLoanReminder(bookId: bookId)
-    }
 }

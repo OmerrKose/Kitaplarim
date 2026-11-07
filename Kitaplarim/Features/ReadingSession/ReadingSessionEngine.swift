@@ -43,16 +43,14 @@ final class ReadingSessionEngine {
         let descriptor = FetchDescriptor<Book>()
         let all = (try? modelContext.fetch(descriptor)) ?? [book]
         WidgetDataSyncService.shared.syncImmediately(books: all)
-        if #available(iOS 16.1, *) {
-            ReadingLiveActivityService.shared.startActivity(
-                bookId: book.id,
-                bookTitle: book.title,
-                bookAuthor: book.authors.first ?? "",
-                startPage: startPage,
-                totalPages: book.pageCount ?? 0,
-                sessionStartDate: sessionStartDate
-            )
-        }
+        ReadingLiveActivityService.shared.startActivity(
+            bookId: book.id,
+            bookTitle: book.title,
+            bookAuthor: book.authors.first ?? "",
+            startPage: startPage,
+            totalPages: book.pageCount ?? 0,
+            sessionStartDate: sessionStartDate
+        )
     }
 
     func toggleTimer(endPage: Int) {
@@ -68,24 +66,20 @@ final class ReadingSessionEngine {
             }
             recalculateElapsedTime()
             lastObservedLiveActivityUpdate = Date()
-            if #available(iOS 16.1, *) {
-                ReadingLiveActivityService.shared.updateActivity(
-                    isPaused: false,
-                    currentElapsedSeconds: elapsedTime,
-                    currentPage: endPage
-                )
-            }
+            ReadingLiveActivityService.shared.updateActivity(
+                isPaused: false,
+                currentElapsedSeconds: elapsedTime,
+                currentPage: endPage
+            )
         } else {
             lastPauseDate = Date()
             recalculateElapsedTime()
             lastObservedLiveActivityUpdate = Date()
-            if #available(iOS 16.1, *) {
-                ReadingLiveActivityService.shared.updateActivity(
-                    isPaused: true,
-                    currentElapsedSeconds: elapsedTime,
-                    currentPage: endPage
-                )
-            }
+            ReadingLiveActivityService.shared.updateActivity(
+                isPaused: true,
+                currentElapsedSeconds: elapsedTime,
+                currentPage: endPage
+            )
         }
     }
 
@@ -135,21 +129,17 @@ final class ReadingSessionEngine {
             WidgetDataSyncService.shared.clearPendingPage(for: book.id)
             book.setProgress(to: newPage)
         }
-        if #available(iOS 16.1, *) {
-            ReadingLiveActivityService.shared.updateActivity(
-                isPaused: !timerActive,
-                currentElapsedSeconds: elapsedTime,
-                currentPage: newPage
-            )
-        }
+        ReadingLiveActivityService.shared.updateActivity(
+            isPaused: !timerActive,
+            currentElapsedSeconds: elapsedTime,
+            currentPage: newPage
+        )
     }
 
     func finishSession(book: Book, startPage: Int, endPage: Int, modelContext: ModelContext) -> SessionFinishResult {
         timerActive = false
         recalculateElapsedTime()
-        if #available(iOS 16.1, *) {
-            ReadingLiveActivityService.shared.endActivity()
-        }
+        ReadingLiveActivityService.shared.endActivity()
 
         // If elapsed time is under 10 seconds and no pages were added, assume accidental start
         if elapsedTime < 10 && endPage == startPage {
@@ -197,9 +187,7 @@ final class ReadingSessionEngine {
 
     func discardSession(book: Book, initialPage: Int? = nil, initialStatus: ReadingStatus? = nil, modelContext: ModelContext) {
         timerActive = false
-        if #available(iOS 16.1, *) {
-            ReadingLiveActivityService.shared.endActivity()
-        }
+        ReadingLiveActivityService.shared.endActivity()
         LiveActivitySyncState.clear()
 
         let restorePage = initialPage ?? self.initialPage
@@ -224,9 +212,7 @@ final class ReadingSessionEngine {
     }
 
     func endActivityOnDisappear() {
-        if #available(iOS 16.1, *) {
-            ReadingLiveActivityService.shared.endActivity()
-        }
+        ReadingLiveActivityService.shared.endActivity()
         LiveActivitySyncState.clear()
     }
 

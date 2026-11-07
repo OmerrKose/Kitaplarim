@@ -5,11 +5,9 @@
 //  Created by Ömer Köse on 10.09.2026.
 //
 
-#if canImport(ActivityKit)
 import Foundation
 import ActivityKit
 
-@available(iOS 16.1, *)
 @MainActor
 final class ReadingLiveActivityService {
     static let shared = ReadingLiveActivityService()
@@ -136,4 +134,3 @@ final class ReadingLiveActivityService {
         }
     }
 }
-#endif

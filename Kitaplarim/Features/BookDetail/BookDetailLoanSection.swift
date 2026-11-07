@@ -64,7 +64,7 @@ struct BookDetailLoanSection: View {
 
                     Button {
                         HapticManager.notification(.success)
-                        NotificationScheduler.cancelLoanReminder(bookId: book.id)
+                        NotificationScheduler.shared.cancelLoanReminder(bookId: book.id)
                         withAnimation(AppAnimation.springSnappy) {
                             book.returnFromLoan()
                         }

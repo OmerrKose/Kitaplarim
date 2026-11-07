@@ -61,11 +61,11 @@ struct BookSelectionView: View {
             .paperBackground()
             .overlay {
                 if allBooks.isEmpty {
-                    ContentUnavailableView {
-                        Label("Kütüphaneniz Boş", systemImage: "books.vertical")
-                    } description: {
-                        Text("Listeye eklemek için kütüphanenizde henüz kitap bulunmuyor.")
-                    }
+                    KitaplarimEmptyStateView(
+                        title: "Kütüphaneniz Boş",
+                        systemImage: "books.vertical",
+                        description: "Listeye eklemek için kütüphanenizde henüz kitap bulunmuyor."
+                    )
                 } else if !searchText.isEmpty && filteredBooks.isEmpty {
                     ContentUnavailableView.search(text: searchText)
                 }

@@ -169,11 +169,7 @@ struct CurrentlyReadingCardView: View {
                         book.incrementProgress(by: 10)
                         try? modelContext.save()
                     }
-                    #if canImport(ActivityKit)
-                    if #available(iOS 16.1, *) {
-                        ReadingLiveActivityService.shared.syncCurrentPageIfMatching(bookId: book.id, currentPage: book.currentPage ?? 0)
-                    }
-                    #endif
+                    ReadingLiveActivityService.shared.syncCurrentPageIfMatching(bookId: book.id, currentPage: book.currentPage ?? 0)
                     HapticManager.impact(.light)
                 } label: {
                     HStack(spacing: 2) {

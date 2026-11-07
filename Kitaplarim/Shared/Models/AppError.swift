@@ -58,5 +58,3 @@ enum AppError: LocalizedError {
         return .serverUnreachable
     }
 }
-
-typealias APIError = AppError

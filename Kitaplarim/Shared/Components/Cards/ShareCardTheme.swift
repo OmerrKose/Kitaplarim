@@ -70,6 +70,3 @@ enum ShareCardTheme: String, CaseIterable, Identifiable {
         }
     }
 }
-
-// Backward compatibility for existing references
-typealias QuoteCardTheme = ShareCardTheme

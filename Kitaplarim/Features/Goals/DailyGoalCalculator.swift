@@ -137,10 +137,7 @@ public enum DailyGoalCalculator: Sendable {
             sessionMap[day, default: 0] += max(0, session.pagesRead)
         }
 
-        let dateFormatter = DateFormatter()
-        dateFormatter.calendar = calendar
-        dateFormatter.locale = Locale(identifier: "tr_TR")
-        dateFormatter.dateFormat = "EEE" // Pzt, Sal, etc.
+        let dateFormatter = AppDateFormatters.turkishWeekdayAbbr
 
         var items = [DailyPageBarItem]()
         for offset in (0..<7).reversed() {

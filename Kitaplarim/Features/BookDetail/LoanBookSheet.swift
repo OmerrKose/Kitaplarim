@@ -205,12 +205,14 @@ struct LoanBookSheet: View {
         book.lend(to: trimmed, date: loanDate, dueDate: targetDueDate)
 
         if let targetDueDate, enableReminder {
-            NotificationScheduler.scheduleLoanReminder(
-                bookId: book.id,
-                title: book.title,
-                borrower: trimmed,
-                date: targetDueDate
-            )
+            Task {
+                await NotificationScheduler.shared.scheduleLoanReminder(
+                    bookId: book.id,
+                    title: book.title,
+                    borrower: trimmed,
+                    date: targetDueDate
+                )
+            }
         }
 
         HapticManager.notification(.success)

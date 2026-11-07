@@ -164,20 +164,11 @@ struct SearchPromptEmptyView: View {
     let subtitle: String
 
     var body: some View {
-        VStack(spacing: 16) {
-            Image(systemName: systemImage)
-                .font(.system(size: 64))
-                .foregroundStyle(.quaternary)
-                .padding(.top, 60)
-
-            Text(title)
-                .font(AppTypography.display)
-
-            Text(subtitle)
-                .font(.system(size: 15))
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
-        }
+        KitaplarimEmptyStateView(
+            title: title,
+            systemImage: systemImage,
+            description: subtitle
+        )
+        .padding(.top, 40)
     }
 }
