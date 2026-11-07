@@ -20,6 +20,7 @@ final class LibraryList {
     var symbolName: String = "list.bullet.circle.fill"
     @Attribute(.externalStorage) var coverImageData: Data?
     var hexColor: String? = nil
+    var bookOrder: [UUID] = []
     
     // Relationships
     @Relationship(inverse: \Book.lists)
@@ -27,10 +28,51 @@ final class LibraryList {
     
     var safeBooks: [Book] { books ?? [] }
     
-    init(id: UUID = UUID(), name: String, symbolName: String = "list.bullet.circle.fill", createdDate: Date = Date()) {
+    var orderedBooks: [Book] {
+        Self.orderedBooks(from: safeBooks, order: bookOrder)
+    }
+    
+    /// Pure ordering function: places books matching `order` first (retaining only existing books),
+    /// followed by any remaining books sorted chronologically by `addedDate`.
+    public static func orderedBooks(from books: [Book], order: [UUID]) -> [Book] {
+        var bookMap: [UUID: Book] = [:]
+        for book in books {
+            if bookMap[book.id] == nil {
+                bookMap[book.id] = book
+            }
+        }
+
+        var ordered: [Book] = []
+        var seenIDs = Set<UUID>()
+
+        for id in order {
+            if let book = bookMap[id], seenIDs.insert(id).inserted {
+                ordered.append(book)
+            }
+        }
+
+        let remaining = books.filter { !seenIDs.contains($0.id) }
+        let sortedRemaining = remaining.sorted {
+            if $0.addedDate != $1.addedDate {
+                return $0.addedDate < $1.addedDate
+            }
+            return $0.id.uuidString < $1.id.uuidString
+        }
+
+        return ordered + sortedRemaining
+    }
+    
+    init(
+        id: UUID = UUID(),
+        name: String,
+        symbolName: String = "list.bullet.circle.fill",
+        createdDate: Date = Date(),
+        bookOrder: [UUID] = []
+    ) {
         self.id = id
         self.name = name
         self.symbolName = symbolName
         self.createdDate = createdDate
+        self.bookOrder = bookOrder
     }
 }

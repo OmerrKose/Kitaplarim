@@ -29,6 +29,10 @@ enum ListMembership {
                 if book.lists == nil { book.lists = [] }
                 book.lists?.append(list)
 
+                if !list.bookOrder.contains(book.id) {
+                    list.bookOrder.append(book.id)
+                }
+
                 book.updatedAt = Date()
                 hasChanges = true
             }
@@ -55,6 +59,7 @@ enum ListMembership {
             if inList {
                 list.books?.removeAll(where: { $0.id == book.id })
                 book.lists?.removeAll(where: { $0.id == list.id })
+                list.bookOrder.removeAll(where: { $0 == book.id })
                 book.updatedAt = Date()
                 hasChanges = true
             }
@@ -79,6 +84,7 @@ enum ListMembership {
             if let index = book.lists?.firstIndex(where: { $0.id == list.id }) {
                 book.lists?.remove(at: index)
                 list.books?.removeAll(where: { $0.id == book.id })
+                list.bookOrder.removeAll(where: { $0 == book.id })
                 isNowInList = false
             } else {
                 if book.lists == nil { book.lists = [] }
@@ -87,9 +93,11 @@ enum ListMembership {
                 if !(list.books?.contains(where: { $0.id == book.id }) ?? false) {
                     list.books?.append(book)
                 }
+                if !list.bookOrder.contains(book.id) {
+                    list.bookOrder.append(book.id)
+                }
                 isNowInList = true
             }
-            book.updatedAt = Date()
         }
 
         persistAndSync(context: context)

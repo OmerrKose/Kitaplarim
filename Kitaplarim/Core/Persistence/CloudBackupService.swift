@@ -73,6 +73,23 @@ nonisolated struct KitaplarimBackupData: Codable, Sendable {
         let symbolName: String
         let hexColor: String?
         let createdDate: Date
+        let bookOrder: [UUID]?
+
+        init(
+            id: UUID,
+            name: String,
+            symbolName: String,
+            hexColor: String?,
+            createdDate: Date,
+            bookOrder: [UUID]? = nil
+        ) {
+            self.id = id
+            self.name = name
+            self.symbolName = symbolName
+            self.hexColor = hexColor
+            self.createdDate = createdDate
+            self.bookOrder = bookOrder
+        }
     }
 }
 
@@ -159,7 +176,8 @@ final class CloudBackupService {
                     id: lItem.id,
                     name: lItem.name,
                     symbolName: lItem.symbolName,
-                    createdDate: lItem.createdDate
+                    createdDate: lItem.createdDate,
+                    bookOrder: lItem.bookOrder ?? []
                 )
                 newList.hexColor = lItem.hexColor
                 modelContext.insert(newList)

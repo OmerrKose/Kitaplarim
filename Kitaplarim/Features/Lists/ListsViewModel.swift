@@ -87,19 +87,16 @@ final class ListsViewModel {
         HapticManager.notification(.warning)
     }
     
+    func persistOrder(_ lists: [LibraryList], context: ModelContext? = nil) {
+        for (index, list) in lists.enumerated() {
+            list.sortOrder = index
+        }
+        try? context?.save()
+    }
+
     func moveLists(_ lists: [LibraryList], from source: IndexSet, to destination: Int, context: ModelContext? = nil) {
         var reordered = lists
         reordered.move(fromOffsets: source, toOffset: destination)
-        for (index, list) in reordered.enumerated() { list.sortOrder = index }
-        try? context?.save()
-    }
-    
-    func swapSortOrder(source: LibraryList, target: LibraryList, in allLists: [LibraryList]) {
-        for (i, l) in allLists.enumerated() {
-            if l.sortOrder == 0 && i != 0 { l.sortOrder = i }
-        }
-        let srcOrder = source.sortOrder
-        source.sortOrder = target.sortOrder
-        target.sortOrder = srcOrder
+        persistOrder(reordered, context: context)
     }
 }

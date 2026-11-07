@@ -187,7 +187,8 @@ actor LibraryBackgroundStore {
                 name: list.name,
                 symbolName: list.symbolName,
                 hexColor: list.hexColor,
-                createdDate: list.createdDate
+                createdDate: list.createdDate,
+                bookOrder: list.bookOrder
             )
         }
 
@@ -250,7 +251,8 @@ actor LibraryBackgroundStore {
                     id: lItem.id,
                     name: lItem.name,
                     symbolName: lItem.symbolName,
-                    createdDate: lItem.createdDate
+                    createdDate: lItem.createdDate,
+                    bookOrder: lItem.bookOrder ?? []
                 )
                 newList.hexColor = lItem.hexColor
                 modelContext.insert(newList)

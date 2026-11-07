@@ -7,6 +7,7 @@
 
 import SwiftUI
 import SwiftData
+import UniformTypeIdentifiers
 
 struct ListsView: View {
     @Environment(\.modelContext) private var modelContext
@@ -15,13 +16,13 @@ struct ListsView: View {
     @State private var viewModel = ListsViewModel()
     @State private var syncService = LibrarySyncService.shared
 
-    // Drag-and-drop state (grid only) — artık sadece drop hedefi vurgulanıyor
-    @State private var targetedListID: UUID? = nil
+    // Live reordering working state
+    @State private var workingLists: [LibraryList] = []
+    @State private var draggingList: LibraryList? = nil
 
     // Reordering happens only in edit mode, so a long press opens the context menu instead of
     // lifting the row for a drag (the lifted row showed square dark corners).
     @State private var editMode: EditMode = .inactive
-
     private let gridColumns = [
         GridItem(.flexible(), spacing: 14),
         GridItem(.flexible(), spacing: 14)
@@ -128,7 +129,10 @@ struct ListsView: View {
                 if editMode.isEditing {
                     ToolbarItem(placement: .topBarLeading) {
                         Button("Bitti") {
-                            withAnimation { editMode = .inactive }
+                            withAnimation {
+                                editMode = .inactive
+                                draggingList = nil
+                            }
                         }
                         .fontWeight(.semibold)
                         .foregroundStyle(AppColors.primary)
@@ -188,7 +192,21 @@ struct ListsView: View {
                     .appColorScheme()
             }
             .logViewAppearance("ListsView")
+            .onChange(of: lists, initial: true) { _, newLists in
+                if draggingList == nil {
+                    workingLists = newLists
+                }
+            }
+            .onChange(of: editMode) { _, newMode in
+                if !newMode.isEditing {
+                    draggingList = nil
+                }
+            }
         }
+    }
+
+    private var displayedLists: [LibraryList] {
+        viewModel.searchText.isEmpty ? workingLists : viewModel.filteredLists(workingLists)
     }
 
     // MARK: - Grid
@@ -196,86 +214,98 @@ struct ListsView: View {
     private var gridScrollView: some View {
         ScrollView {
             LazyVGrid(columns: gridColumns, alignment: .leading, spacing: 12) {
-                ForEach(viewModel.filteredLists(lists)) { list in
+                ForEach(displayedLists) { list in
                     NavigationLink(destination: ListDetailView(list: list)) {
                         ListGridCard(list: list)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                            // Sadece drop hedefi büyüyor — kaynak gri kalmıyor
-                            .scaleEffect(targetedListID == list.id ? 1.05 : 1.0)
-                            .shadow(color: targetedListID == list.id ? AppColors.accent.opacity(0.35) : .clear,
-                                    radius: targetedListID == list.id ? 8 : 0)
-                            .animation(.spring(response: 0.2), value: targetedListID)
+                            .opacity(draggingList?.id == list.id ? 0.35 : 1.0)
                     }
                     .buttonStyle(.plain)
-                    // iOS ana ekranı tarzı basılı tutunca context menu
                     .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
                     .contextMenu {
                         listContextMenu(for: list, allowsReorder: false)
                     }
-                    .draggable(list.id.uuidString) {
+                    .contentShape(.dragPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+                    .onDrag {
+                        draggingList = list
+                        return NSItemProvider(object: list.id.uuidString as NSString)
+                    } preview: {
                         ListGridCard(list: list)
-                            .frame(width: 100)
-                            .opacity(0.9)
+                            .contentShape(.dragPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
                     }
-                    .dropDestination(for: String.self) { items, _ in
-                        targetedListID = nil
-                        guard let sourceIDStr = items.first,
-                              let sourceID = UUID(uuidString: sourceIDStr),
-                              let sourceList = viewModel.filteredLists(lists).first(where: { $0.id == sourceID }),
-                              sourceList.id != list.id else { return false }
-                        viewModel.swapSortOrder(source: sourceList, target: list, in: lists)
-                        return true
-                    } isTargeted: { isTargeted in
-                        withAnimation(.spring(response: 0.2)) {
-                            targetedListID = isTargeted ? list.id : nil
-                        }
-                    }
+                    .onDrop(
+                        of: [.text],
+                        delegate: ReorderDropDelegate(
+                            item: list,
+                            items: $workingLists,
+                            draggingItem: $draggingList,
+                            onCommit: { updated in
+                                viewModel.persistOrder(updated, context: modelContext)
+                            }
+                        )
+                    )
                 }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
-            .animation(.spring(response: 0.3), value: viewModel.filteredLists(lists).map(\.id))
+            .animation(.snappy, value: workingLists.map(\.id))
         }
+        .onDrop(
+            of: [.text],
+            delegate: ReorderDropDelegate(
+                items: $workingLists,
+                draggingItem: $draggingList,
+                onCommit: { updated in
+                    viewModel.persistOrder(updated, context: modelContext)
+                }
+            )
+        )
         .transparentNavigationBar()
     }
 
     // MARK: - Reorder (list mode)
 
-    /// List reordering uses SwiftUI drag & drop with an explicit rounded preview, the same
-    /// mechanism as the grid. `List.onMove` lifted a system cell snapshot whose transparent
-    /// rounded corners rendered black on the drag platter.
     private var reorderScrollView: some View {
         ScrollView {
             LazyVStack(spacing: 10) {
-                ForEach(viewModel.filteredLists(lists)) { list in
+                ForEach(displayedLists) { list in
                     reorderRow(list)
-                        .draggable(list.id.uuidString) {
+                        .opacity(draggingList?.id == list.id ? 0.35 : 1.0)
+                        .contentShape(.dragPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+                        .onDrag {
+                            draggingList = list
+                            return NSItemProvider(object: list.id.uuidString as NSString)
+                        } preview: {
                             reorderRow(list)
-                                .frame(width: 340)
+                                .contentShape(.dragPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
                         }
-                        .dropDestination(for: String.self) { items, _ in
-                            targetedListID = nil
-                            let current = viewModel.filteredLists(lists)
-                            guard let sourceID = items.first.flatMap(UUID.init(uuidString:)),
-                                  let from = current.firstIndex(where: { $0.id == sourceID }),
-                                  let to = current.firstIndex(where: { $0.id == list.id }),
-                                  from != to else { return false }
-                            withAnimation(.spring(response: 0.3)) {
-                                viewModel.moveLists(current, from: IndexSet(integer: from), to: to > from ? to + 1 : to, context: modelContext)
-                            }
-                            HapticManager.impact(.light)
-                            return true
-                        } isTargeted: { isTargeted in
-                            withAnimation(.spring(response: 0.2)) {
-                                targetedListID = isTargeted ? list.id : nil
-                            }
-                        }
+                        .onDrop(
+                            of: [.text],
+                            delegate: ReorderDropDelegate(
+                                item: list,
+                                items: $workingLists,
+                                draggingItem: $draggingList,
+                                onCommit: { updated in
+                                    viewModel.persistOrder(updated, context: modelContext)
+                                }
+                            )
+                        )
                 }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
-            .animation(.spring(response: 0.3), value: viewModel.filteredLists(lists).map(\.id))
+            .animation(.snappy, value: workingLists.map(\.id))
         }
+        .onDrop(
+            of: [.text],
+            delegate: ReorderDropDelegate(
+                items: $workingLists,
+                draggingItem: $draggingList,
+                onCommit: { updated in
+                    viewModel.persistOrder(updated, context: modelContext)
+                }
+            )
+        )
         .transparentNavigationBar()
     }
 
@@ -293,7 +323,7 @@ struct ListsView: View {
         .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
-                .strokeBorder(targetedListID == list.id ? AppColors.primary : AppColors.border, lineWidth: targetedListID == list.id ? 1.5 : 1)
+                .strokeBorder(AppColors.border, lineWidth: 1)
         )
         .contentShape(.dragPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
         .accessibilityElement(children: .combine)
