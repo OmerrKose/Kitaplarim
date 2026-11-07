@@ -13,7 +13,6 @@ struct ListDetailView: View {
     let list: LibraryList
     @Environment(\.modelContext) private var modelContext
     @State private var showEditSheet = false
-    @State private var isManaging = false
     @State private var isReordering = false
     @State private var showBookPicker = false
     @State private var searchText = ""
@@ -23,10 +22,10 @@ struct ListDetailView: View {
 
     private var books: [Book] { list.orderedBooks }
 
-    private var filteredBooks: [Book] {
-        guard !searchText.isEmpty else { return books }
+    private var displayedBooks: [Book] {
+        guard !searchText.isEmpty else { return workingBooks }
         let q = searchText.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-        return books.filter {
+        return workingBooks.filter {
             $0.title.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q) ||
             $0.authors.contains(where: {
                 $0.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q)
@@ -36,55 +35,40 @@ struct ListDetailView: View {
     }
 
     var body: some View {
-        Group {
-            if isReordering {
-                reorderScrollView
-            } else {
-                List {
-                    ForEach(filteredBooks) { book in
-                        bookRow(book)
-                            .listRowBackground(AppColors.card)
-                            .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-                            .contextMenu {
-                                Button {
-                                    withAnimation { isReordering = true }
-                                } label: {
-                                    Label("Sırala", systemImage: "arrow.up.arrow.down")
-                                }
-                                Button(role: .destructive) {
-                                    removeBook(book)
-                                } label: {
-                                    Label("Listeden Çıkar", systemImage: "trash")
-                                }
-                            }
-                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                Button(role: .destructive) {
-                                    removeBook(book)
-                                } label: {
-                                    Label("Listeden Çıkar", systemImage: "trash")
-                                }
-                            }
-                    }
-                    .onDelete { offsets in
-                        removeBooks(at: offsets)
-                    }
-                    .onMove { from, to in
-                        if isManaging { moveBooks(from: from, to: to) }
-                    }
-
-                    if isManaging {
-                        Button {
-                            showBookPicker = true
-                        } label: {
-                            Label("Kitap Ekle", systemImage: "plus.circle")
-                                .foregroundStyle(AppColors.primary)
-                        }
-                        .accessibilityLabel("Kitap Ekle")
+        ScrollView {
+            VStack(spacing: 0) {
+                LazyVStack(spacing: 10) {
+                    ForEach(displayedBooks) { book in
+                        bookCardRow(book)
                     }
                 }
-                .scrollContentBackground(.hidden)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .animation(.snappy, value: workingBooks.map(\.id))
+
+                Spacer(minLength: 40)
+            }
+            .frame(maxWidth: .infinity, minHeight: 400, alignment: .top)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if isReordering {
+                withAnimation {
+                    isReordering = false
+                    draggingBook = nil
+                }
             }
         }
+        .onDrop(
+            of: [.text],
+            delegate: ReorderDropDelegate(
+                items: $workingBooks,
+                draggingItem: $draggingBook,
+                onCommit: { updated in
+                    persistBookOrder(updated)
+                }
+            )
+        )
         .paperBackground()
         .overlay {
             if books.isEmpty {
@@ -102,23 +86,24 @@ struct ListDetailView: View {
                     .tint(AppColors.primaryFill)
                     .accessibilityLabel("Kitap Ekle")
                 }
-            } else if !searchText.isEmpty && filteredBooks.isEmpty {
+            } else if !searchText.isEmpty && displayedBooks.isEmpty {
                 ContentUnavailableView.search(text: searchText)
             }
         }
-        .searchable(
+        .searchableIf(
+            !isReordering,
             text: $searchText,
             placement: .navigationBarDrawer(displayMode: .automatic),
             prompt: "Başlık, yazar veya yayınevi ara..."
         )
+        .toolbar(isReordering ? .hidden : .visible, for: .tabBar)
         .navigationTitle(list.name)
         .navigationBarTitleDisplayMode(.inline)
         .transparentNavigationBar()
         .navigationDestination(item: $selectedBook) { book in
             BookDetailView(book: book)
         }
-        .environment(\.editMode, .constant(isManaging ? .active : .inactive))
-        .toolbar(content: { listToolbar })
+        .toolbar { listToolbar }
         .sheet(isPresented: $showEditSheet) {
             EditListView(list: list)
                 .appColorScheme()
@@ -140,17 +125,9 @@ struct ListDetailView: View {
                 draggingBook = nil
             }
         }
-    }
-
-    private var displayedWorkingBooks: [Book] {
-        guard !searchText.isEmpty else { return workingBooks }
-        let q = searchText.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-        return workingBooks.filter {
-            $0.title.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q) ||
-            $0.authors.contains(where: {
-                $0.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q)
-            }) ||
-            ($0.publisher ?? "").folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q)
+        .onDisappear {
+            draggingBook = nil
+            isReordering = false
         }
     }
 
@@ -170,35 +147,22 @@ struct ListDetailView: View {
                 .foregroundStyle(AppColors.primary)
                 .accessibilityLabel("Sıralamayı Bitir")
             }
-        }
-        ToolbarItemGroup(placement: .topBarTrailing) {
-            if isManaging {
-                Button {
-                    withAnimation { isManaging.toggle() }
-                } label: {
-                    Text("Bitti").fontWeight(.bold)
-                }
-                .accessibilityLabel("Düzenlemeyi Bitir")
-            } else if !isReordering {
+        } else {
+            ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     showBookPicker = true
                 } label: {
                     Image(systemName: "plus")
                 }
                 .accessibilityLabel("Kitap Ekle")
-
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     if !books.isEmpty {
                         Button {
                             withAnimation { isReordering = true }
                         } label: {
                             Label("Sırala", systemImage: "arrow.up.arrow.down")
-                        }
-
-                        Button {
-                            withAnimation { isManaging.toggle() }
-                        } label: {
-                            Label("Listeyi Düzenle", systemImage: "list.bullet")
                         }
                     }
 
@@ -215,59 +179,17 @@ struct ListDetailView: View {
         }
     }
 
-    // MARK: - Reorder Mode
+    // MARK: - Book Row Card
 
-    private var reorderScrollView: some View {
-        ScrollView {
-            LazyVStack(spacing: 10) {
-                ForEach(displayedWorkingBooks) { book in
-                    reorderBookRow(book)
-                        .opacity(draggingBook?.id == book.id ? 0.35 : 1.0)
-                        .contentShape(.dragPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-                        .onDrag {
-                            draggingBook = book
-                            return NSItemProvider(object: book.id.uuidString as NSString)
-                        } preview: {
-                            reorderBookRow(book)
-                                .contentShape(.dragPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-                        }
-                        .onDrop(
-                            of: [.text],
-                            delegate: ReorderDropDelegate(
-                                item: book,
-                                items: $workingBooks,
-                                draggingItem: $draggingBook,
-                                onCommit: { updated in
-                                    persistBookOrder(updated)
-                                }
-                            )
-                        )
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .animation(.snappy, value: workingBooks.map(\.id))
-        }
-        .onDrop(
-            of: [.text],
-            delegate: ReorderDropDelegate(
-                items: $workingBooks,
-                draggingItem: $draggingBook,
-                onCommit: { updated in
-                    persistBookOrder(updated)
-                }
-            )
-        )
-        .transparentNavigationBar()
-    }
-
-    private func reorderBookRow(_ book: Book) -> some View {
+    private func bookCardRow(_ book: Book) -> some View {
         HStack(spacing: AppSpacing.sm) {
-            LibraryBookRow(book: book, searchText: "")
-            Image(systemName: "line.3.horizontal")
-                .font(.body.weight(.semibold))
-                .foregroundStyle(AppColors.textTertiary)
-                .accessibilityHidden(true)
+            LibraryBookRow(book: book, searchText: isReordering ? "" : searchText)
+            if isReordering {
+                Image(systemName: "line.3.horizontal")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(AppColors.textTertiary)
+                    .accessibilityHidden(true)
+            }
         }
         .padding(.horizontal, AppSpacing.md)
         .padding(.vertical, AppSpacing.sm)
@@ -277,21 +199,83 @@ struct ListDetailView: View {
             RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
                 .strokeBorder(AppColors.border, lineWidth: 1)
         )
+        .contentShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+        .onTapGesture {
+            if !isReordering {
+                selectedBook = book
+            }
+        }
+        .accessibilityAddTraits(.isButton)
+        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+        // Always attached (empty while reordering) so a drag starting from the long-press menu
+        // doesn't swap the row's modifier structure mid-gesture.
+        .contextMenu {
+            if !isReordering { bookContextMenu(for: book) }
+        }
         .contentShape(.dragPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+        .onDrag {
+            withAnimation(.snappy) {
+                isReordering = true
+            }
+            draggingBook = book
+            return NSItemProvider(object: book.id.uuidString as NSString)
+        } preview: {
+            bookPreviewRow(book)
+                .contentShape(.dragPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+        }
+        .onDrop(
+            of: [.text],
+            delegate: ReorderDropDelegate(
+                item: book,
+                items: $workingBooks,
+                draggingItem: $draggingBook,
+                onCommit: { updated in
+                    persistBookOrder(updated)
+                }
+            )
+        )
         .accessibilityElement(children: .combine)
-        .accessibilityHint("Sırasını değiştirmek için basılı tutup sürükleyin")
+        .accessibilityHint(isReordering ? "Sırasını değiştirmek için basılı tutup sürükleyin" : "")
     }
 
-    // MARK: - Sub-views
+    private func bookPreviewRow(_ book: Book) -> some View {
+        HStack(spacing: AppSpacing.sm) {
+            LibraryBookRow(book: book, searchText: "")
+            Image(systemName: "line.3.horizontal")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(AppColors.textTertiary)
+                .accessibilityHidden(true)
+        }
+        .padding(.horizontal, AppSpacing.md)
+        .padding(.vertical, AppSpacing.sm)
+        .frame(width: 340)
+        .background(AppColors.card)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
+                .strokeBorder(AppColors.border, lineWidth: 1)
+        )
+    }
+
+    // MARK: - Context Menu
 
     @ViewBuilder
-    private func bookRow(_ book: Book) -> some View {
-        if isManaging {
-            LibraryBookRow(book: book, searchText: searchText)
-        } else {
-            LibraryBookRow(book: book, searchText: searchText, onSelect: {
-                selectedBook = book
-            })
+    private func bookContextMenu(for book: Book) -> some View {
+        Button {
+            selectedBook = book
+        } label: {
+            Label("Detayı Aç", systemImage: "book")
+        }
+        Button {
+            withAnimation { isReordering = true }
+        } label: {
+            Label("Sırala", systemImage: "arrow.up.arrow.down")
+        }
+        Divider()
+        Button(role: .destructive) {
+            removeBook(book)
+        } label: {
+            Label("Listeden Çıkar", systemImage: "trash")
         }
     }
 
@@ -303,13 +287,6 @@ struct ListDetailView: View {
         }
     }
 
-    private func removeBooks(at offsets: IndexSet) {
-        let toRemove = offsets.map { filteredBooks[$0] }
-        withAnimation {
-            ListMembership.remove(books: toRemove, from: list, in: modelContext)
-        }
-    }
-
     private func persistBookOrder(_ updated: [Book]) {
         list.bookOrder = updated.map(\.id)
         do {
@@ -317,11 +294,5 @@ struct ListDetailView: View {
         } catch {
             AppLog.persistence.error("Failed to save reordered list books: \(error.localizedDescription)")
         }
-    }
-
-    private func moveBooks(from source: IndexSet, to destination: Int) {
-        var arr = list.orderedBooks
-        arr.move(fromOffsets: source, toOffset: destination)
-        persistBookOrder(arr)
     }
 }

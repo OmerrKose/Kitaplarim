@@ -19,9 +19,9 @@ struct ListsView: View {
     // Live reordering working state
     @State private var workingLists: [LibraryList] = []
     @State private var draggingList: LibraryList? = nil
+    @State private var selectedList: LibraryList? = nil
 
-    // Reordering happens only in edit mode, so a long press opens the context menu instead of
-    // lifting the row for a drag (the lifted row showed square dark corners).
+    // Reordering happens in edit mode (or via drag)
     @State private var editMode: EditMode = .inactive
     private let gridColumns = [
         GridItem(.flexible(), spacing: 14),
@@ -74,54 +74,22 @@ struct ListsView: View {
                     ContentUnavailableView.search(text: viewModel.searchText)
                 } else if viewModel.isGridMode {
                     gridScrollView
-                } else if editMode.isEditing {
-                    reorderScrollView
                 } else {
-                    List {
-                        ForEach(viewModel.filteredLists(lists)) { list in
-                            NavigationLink(destination: ListDetailView(list: list)) {
-                                ListRow(list: list, highlightText: viewModel.searchText)
-                            }
-                            .listRowBackground(AppColors.card)
-                            .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-                            .contextMenu {
-                                listContextMenu(for: list)
-                            } preview: {
-                                ListRow(list: list, highlightText: "")
-                                    .padding(.horizontal, AppSpacing.md)
-                                    .padding(.vertical, AppSpacing.sm)
-                                    .frame(width: 340)
-                                    .background(AppColors.card)
-                                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-                            }
-                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                Button(role: .destructive) {
-                                    viewModel.listToDelete = list
-                                    viewModel.showDeleteConfirm = true
-                                } label: {
-                                    Label("Sil", systemImage: "trash")
-                                }
-                                Button {
-                                    viewModel.listToEdit = list
-                                } label: {
-                                    Label("Düzenle", systemImage: "pencil")
-                                }
-                                .tint(AppColors.primary)
-                            }
-                        }
-                    }
-                    .scrollContentBackground(.hidden)
-                    .background(Color.clear)
-                    .transparentNavigationBar()
+                    listScrollView
                 }
                 }
             }
             .paperBackground()
-            .searchable(
+            .searchableIf(
+                !editMode.isEditing,
                 text: $viewModel.searchText,
                 placement: .navigationBarDrawer(displayMode: .automatic),
                 prompt: "Liste veya kitap ara..."
             )
+            .toolbar(editMode.isEditing ? .hidden : .visible, for: .tabBar)
+            .navigationDestination(item: $selectedList) { list in
+                ListDetailView(list: list)
+            }
             .navigationTitle("Listelerim")
             .navigationBarTitleDisplayMode(.inline)
             .transparentNavigationBar()
@@ -137,26 +105,27 @@ struct ListsView: View {
                         .fontWeight(.semibold)
                         .foregroundStyle(AppColors.primary)
                     }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        viewModel.toggleGridMode()
-                    } label: {
-                        Image(systemName: viewModel.isGridMode ? "list.bullet" : "square.grid.2x2")
-                            .font(.system(size: 17))
-                            .foregroundStyle(AppColors.primary)
+                } else {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            viewModel.toggleGridMode()
+                        } label: {
+                            Image(systemName: viewModel.isGridMode ? "list.bullet" : "square.grid.2x2")
+                                .font(.system(size: 17))
+                                .foregroundStyle(AppColors.primary)
+                        }
+                        .accessibilityLabel(viewModel.isGridMode ? "Liste görünümüne geç" : "Izgara görünümüne geç")
                     }
-                    .accessibilityLabel(viewModel.isGridMode ? "Liste görünümüne geç" : "Izgara görünümüne geç")
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        viewModel.showCreateAlert = true
-                    } label: {
-                        Image(systemName: "plus")
-                            .font(.system(size: 17))
-                            .foregroundStyle(AppColors.primary)
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            viewModel.showCreateAlert = true
+                        } label: {
+                            Image(systemName: "plus")
+                                .font(.system(size: 17))
+                                .foregroundStyle(AppColors.primary)
+                        }
+                        .accessibilityLabel("Yeni liste oluştur")
                     }
-                    .accessibilityLabel("Yeni liste oluştur")
                 }
             }
             // Yeni liste oluşturma alert
@@ -202,6 +171,10 @@ struct ListsView: View {
                     draggingList = nil
                 }
             }
+            .onDisappear {
+                draggingList = nil
+                editMode = .inactive
+            }
         }
     }
 
@@ -213,88 +186,62 @@ struct ListsView: View {
 
     private var gridScrollView: some View {
         ScrollView {
-            LazyVGrid(columns: gridColumns, alignment: .leading, spacing: 12) {
-                ForEach(displayedLists) { list in
-                    NavigationLink(destination: ListDetailView(list: list)) {
+            VStack(spacing: 0) {
+                LazyVGrid(columns: gridColumns, alignment: .leading, spacing: 12) {
+                    ForEach(displayedLists) { list in
                         ListGridCard(list: list)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                            .opacity(draggingList?.id == list.id ? 0.35 : 1.0)
-                    }
-                    .buttonStyle(.plain)
-                    .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-                    .contextMenu {
-                        listContextMenu(for: list, allowsReorder: false)
-                    }
-                    .contentShape(.dragPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-                    .onDrag {
-                        draggingList = list
-                        return NSItemProvider(object: list.id.uuidString as NSString)
-                    } preview: {
-                        ListGridCard(list: list)
-                            .contentShape(.dragPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-                    }
-                    .onDrop(
-                        of: [.text],
-                        delegate: ReorderDropDelegate(
-                            item: list,
-                            items: $workingLists,
-                            draggingItem: $draggingList,
-                            onCommit: { updated in
-                                viewModel.persistOrder(updated, context: modelContext)
-                            }
-                        )
-                    )
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .animation(.snappy, value: workingLists.map(\.id))
-        }
-        .onDrop(
-            of: [.text],
-            delegate: ReorderDropDelegate(
-                items: $workingLists,
-                draggingItem: $draggingList,
-                onCommit: { updated in
-                    viewModel.persistOrder(updated, context: modelContext)
-                }
-            )
-        )
-        .transparentNavigationBar()
-    }
-
-    // MARK: - Reorder (list mode)
-
-    private var reorderScrollView: some View {
-        ScrollView {
-            LazyVStack(spacing: 10) {
-                ForEach(displayedLists) { list in
-                    reorderRow(list)
-                        .opacity(draggingList?.id == list.id ? 0.35 : 1.0)
-                        .contentShape(.dragPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-                        .onDrag {
-                            draggingList = list
-                            return NSItemProvider(object: list.id.uuidString as NSString)
-                        } preview: {
-                            reorderRow(list)
-                                .contentShape(.dragPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-                        }
-                        .onDrop(
-                            of: [.text],
-                            delegate: ReorderDropDelegate(
-                                item: list,
-                                items: $workingLists,
-                                draggingItem: $draggingList,
-                                onCommit: { updated in
-                                    viewModel.persistOrder(updated, context: modelContext)
+                            .contentShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+                            .onTapGesture {
+                                if !editMode.isEditing {
+                                    selectedList = list
                                 }
+                            }
+                            .accessibilityAddTraits(.isButton)
+                            .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+                            .contextMenu {
+                                if !editMode.isEditing { listContextMenu(for: list) }
+                            }
+                            .contentShape(.dragPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+                            .onDrag {
+                                withAnimation(.snappy) {
+                                    editMode = .active
+                                }
+                                draggingList = list
+                                return NSItemProvider(object: list.id.uuidString as NSString)
+                            } preview: {
+                                ListGridCard(list: list)
+                                    .contentShape(.dragPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+                            }
+                            .onDrop(
+                                of: [.text],
+                                delegate: ReorderDropDelegate(
+                                    item: list,
+                                    items: $workingLists,
+                                    draggingItem: $draggingList,
+                                    onCommit: { updated in
+                                        viewModel.persistOrder(updated, context: modelContext)
+                                    }
+                                )
                             )
-                        )
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .animation(.snappy, value: workingLists.map(\.id))
+
+                Spacer(minLength: 40)
+            }
+            .frame(maxWidth: .infinity, minHeight: 400, alignment: .top)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if editMode.isEditing {
+                withAnimation {
+                    editMode = .inactive
+                    draggingList = nil
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .animation(.snappy, value: workingLists.map(\.id))
         }
         .onDrop(
             of: [.text],
@@ -309,13 +256,55 @@ struct ListsView: View {
         .transparentNavigationBar()
     }
 
-    private func reorderRow(_ list: LibraryList) -> some View {
+    // MARK: - List Mode
+
+    private var listScrollView: some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                LazyVStack(spacing: 10) {
+                    ForEach(displayedLists) { list in
+                        listRowCard(list)
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .animation(.snappy, value: workingLists.map(\.id))
+
+                Spacer(minLength: 40)
+            }
+            .frame(maxWidth: .infinity, minHeight: 400, alignment: .top)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if editMode.isEditing {
+                withAnimation {
+                    editMode = .inactive
+                    draggingList = nil
+                }
+            }
+        }
+        .onDrop(
+            of: [.text],
+            delegate: ReorderDropDelegate(
+                items: $workingLists,
+                draggingItem: $draggingList,
+                onCommit: { updated in
+                    viewModel.persistOrder(updated, context: modelContext)
+                }
+            )
+        )
+        .transparentNavigationBar()
+    }
+
+    private func listRowCard(_ list: LibraryList) -> some View {
         HStack(spacing: AppSpacing.sm) {
-            ListRow(list: list, highlightText: "")
-            Image(systemName: "line.3.horizontal")
-                .font(.body.weight(.semibold))
-                .foregroundStyle(AppColors.textTertiary)
-                .accessibilityHidden(true)
+            ListRow(list: list, highlightText: editMode.isEditing ? "" : viewModel.searchText)
+            if editMode.isEditing {
+                Image(systemName: "line.3.horizontal")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(AppColors.textTertiary)
+                    .accessibilityHidden(true)
+            }
         }
         .padding(.horizontal, AppSpacing.md)
         .padding(.vertical, AppSpacing.sm)
@@ -325,15 +314,66 @@ struct ListsView: View {
             RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
                 .strokeBorder(AppColors.border, lineWidth: 1)
         )
+        .contentShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+        .onTapGesture {
+            if !editMode.isEditing {
+                selectedList = list
+            }
+        }
+        .accessibilityAddTraits(.isButton)
+        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+        .contextMenu {
+            if !editMode.isEditing { listContextMenu(for: list) }
+        }
         .contentShape(.dragPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+        .onDrag {
+            withAnimation(.snappy) {
+                editMode = .active
+            }
+            draggingList = list
+            return NSItemProvider(object: list.id.uuidString as NSString)
+        } preview: {
+            listPreviewRow(list)
+                .contentShape(.dragPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+        }
+        .onDrop(
+            of: [.text],
+            delegate: ReorderDropDelegate(
+                item: list,
+                items: $workingLists,
+                draggingItem: $draggingList,
+                onCommit: { updated in
+                    viewModel.persistOrder(updated, context: modelContext)
+                }
+            )
+        )
         .accessibilityElement(children: .combine)
-        .accessibilityHint("Sırasını değiştirmek için basılı tutup sürükleyin")
+        .accessibilityHint(editMode.isEditing ? "Sırasını değiştirmek için basılı tutup sürükleyin" : "")
+    }
+
+    private func listPreviewRow(_ list: LibraryList) -> some View {
+        HStack(spacing: AppSpacing.sm) {
+            ListRow(list: list, highlightText: "")
+            Image(systemName: "line.3.horizontal")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(AppColors.textTertiary)
+                .accessibilityHidden(true)
+        }
+        .padding(.horizontal, AppSpacing.md)
+        .padding(.vertical, AppSpacing.sm)
+        .frame(width: 340)
+        .background(AppColors.card)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
+                .strokeBorder(AppColors.border, lineWidth: 1)
+        )
     }
 
     // MARK: - Context Menu
 
     @ViewBuilder
-    private func listContextMenu(for list: LibraryList, allowsReorder: Bool = true) -> some View {
+    private func listContextMenu(for list: LibraryList) -> some View {
         Button {
             viewModel.listToEdit = list
         } label: {
@@ -344,12 +384,10 @@ struct ListsView: View {
         } label: {
             Label("Kitap Ekle", systemImage: "plus.rectangle.on.rectangle")
         }
-        if allowsReorder {
-            Button {
-                withAnimation { editMode = .active }
-            } label: {
-                Label("Sırala", systemImage: "arrow.up.arrow.down")
-            }
+        Button {
+            withAnimation { editMode = .active }
+        } label: {
+            Label("Sırala", systemImage: "arrow.up.arrow.down")
         }
         Divider()
         Button(role: .destructive) {
@@ -359,6 +397,5 @@ struct ListsView: View {
             Label("Sil", systemImage: "trash")
         }
     }
-
     // Methods delegated to ViewModel
 }
