@@ -7,7 +7,6 @@
 
 import SwiftUI
 import SwiftData
-import UniformTypeIdentifiers
 
 struct ListDetailView: View {
     let list: LibraryList
@@ -18,16 +17,13 @@ struct ListDetailView: View {
     @State private var searchText = ""
     @State private var selectedBook: Book? = nil
     @State private var workingBooks: [Book] = []
-    @State private var draggingBook: Book? = nil
-    @State private var activeDragID: UUID? = nil
-    @State private var bookRowWidth: CGFloat = 0
 
     private var books: [Book] { list.orderedBooks }
 
     private var displayedBooks: [Book] {
-        guard !searchText.isEmpty else { return workingBooks }
+        guard !searchText.isEmpty else { return books }
         let q = searchText.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-        return workingBooks.filter {
+        return books.filter {
             $0.title.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q) ||
             $0.authors.contains(where: {
                 $0.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q)
@@ -37,42 +33,13 @@ struct ListDetailView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                LazyVStack(spacing: 10) {
-                    ForEach(displayedBooks) { book in
-                        bookCardRow(book)
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
-                .animation(.snappy, value: workingBooks.map(\.id))
-
-                Spacer(minLength: 40)
-            }
-            .frame(maxWidth: .infinity, minHeight: 400, alignment: .top)
-        }
-        .contentShape(Rectangle())
-        .onTapGesture {
+        Group {
             if isReordering {
-                withAnimation {
-                    isReordering = false
-                    draggingBook = nil
-                    activeDragID = nil
-                }
+                reorderListView
+            } else {
+                normalScrollView
             }
         }
-        .onDrop(
-            of: [.text],
-            delegate: ReorderDropDelegate(
-                items: $workingBooks,
-                draggingItem: $draggingBook,
-                activeDragID: $activeDragID,
-                onCommit: { updated in
-                    persistBookOrder(updated)
-                }
-            )
-        )
         .paperBackground()
         .overlay {
             if books.isEmpty {
@@ -119,22 +86,71 @@ struct ListDetailView: View {
         }
         .logViewAppearance("ListDetailView")
         .onChange(of: books, initial: true) { _, newBooks in
-            if draggingBook == nil {
+            if !isReordering {
                 workingBooks = newBooks
             }
         }
         .onChange(of: isReordering) { _, reordering in
             if reordering {
                 workingBooks = books
-            } else {
-                draggingBook = nil
             }
         }
         .onDisappear {
-            draggingBook = nil
-            activeDragID = nil
             isReordering = false
         }
+    }
+
+    // MARK: - Normal Scroll View
+
+    private var normalScrollView: some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                LazyVStack(spacing: 10) {
+                    ForEach(displayedBooks) { book in
+                        bookCardRow(book, isReordering: false)
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+
+                Spacer(minLength: 40)
+            }
+            .frame(maxWidth: .infinity, minHeight: 400, alignment: .top)
+        }
+    }
+
+    // MARK: - Reorder Mode List View
+
+    private var reorderListView: some View {
+        List {
+            ForEach(workingBooks) { book in
+                bookCardRow(book, isReordering: true)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 5, leading: 16, bottom: 5, trailing: 16))
+                    .deleteDisabled(true)
+            }
+            .onMove { source, destination in
+                workingBooks.move(fromOffsets: source, toOffset: destination)
+                persistBookOrder(workingBooks)
+            }
+
+            Color.clear
+                .frame(height: 80)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets())
+                .deleteDisabled(true)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    withAnimation {
+                        isReordering = false
+                    }
+                }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .environment(\.editMode, .constant(.active))
     }
 
     // MARK: - Toolbar
@@ -146,14 +162,25 @@ struct ListDetailView: View {
                 Button("Bitti") {
                     withAnimation {
                         isReordering = false
-                        draggingBook = nil
-                        activeDragID = nil
                     }
                 }
                 .fontWeight(.semibold)
                 .foregroundStyle(AppColors.primary)
             }
         } else {
+            if !books.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        withAnimation {
+                            workingBooks = books
+                            isReordering = true
+                        }
+                    } label: {
+                        Image(systemName: "arrow.up.arrow.down")
+                    }
+                    .accessibilityLabel("Sırala")
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     showBookPicker = true
@@ -166,7 +193,10 @@ struct ListDetailView: View {
                 Menu {
                     if !books.isEmpty {
                         Button {
-                            withAnimation { isReordering = true }
+                            withAnimation {
+                                workingBooks = books
+                                isReordering = true
+                            }
                         } label: {
                             Label("Sırala", systemImage: "arrow.up.arrow.down")
                         }
@@ -187,15 +217,10 @@ struct ListDetailView: View {
 
     // MARK: - Book Row Card
 
-    private func bookCardRow(_ book: Book) -> some View {
-        HStack(spacing: AppSpacing.sm) {
+    @ViewBuilder
+    private func bookCardRow(_ book: Book, isReordering: Bool) -> some View {
+        let content = HStack(spacing: AppSpacing.sm) {
             LibraryBookRow(book: book, searchText: isReordering ? "" : searchText)
-            if isReordering {
-                Image(systemName: "line.3.horizontal")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(AppColors.textTertiary)
-                    .accessibilityHidden(true)
-            }
         }
         .padding(.horizontal, AppSpacing.md)
         .padding(.vertical, AppSpacing.sm)
@@ -205,72 +230,23 @@ struct ListDetailView: View {
             RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
                 .strokeBorder(AppColors.border, lineWidth: 1)
         )
-        .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.size.width
-        } action: { newWidth in
-            bookRowWidth = newWidth
-        }
-        .opacity(activeDragID == book.id ? 0 : 1.0)
-        .contentShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-        .onTapGesture {
-            if !isReordering {
-                selectedBook = book
-            }
-        }
-        .accessibilityAddTraits(.isButton)
-        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-        .contextMenuIf(!isReordering) {
-            bookContextMenu(for: book)
-        }
-        .contentShape(.dragPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-        .onDrag {
-            draggingBook = book
-            let provider = NSItemProvider(object: book.id.uuidString as NSString)
-            provider.attachCleanupToken {
-                if draggingBook?.id == book.id { draggingBook = nil }
-                if activeDragID == book.id { activeDragID = nil }
-            }
-            return provider
-        } preview: {
-            bookPreviewRow(book, width: bookRowWidth)
-                .contentShape(.dragPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-        }
-        .onDrop(
-            of: [.text],
-            delegate: ReorderDropDelegate(
-                item: book,
-                items: $workingBooks,
-                draggingItem: $draggingBook,
-                activeDragID: $activeDragID,
-                onStart: {
-                    isReordering = true
-                },
-                onCommit: { updated in
-                    persistBookOrder(updated)
-                }
-            )
-        )
-        .accessibilityElement(children: .combine)
-        .accessibilityHint(isReordering ? "Sırasını değiştirmek için basılı tutup sürükleyin" : "")
-    }
 
-    private func bookPreviewRow(_ book: Book, width: CGFloat) -> some View {
-        HStack(spacing: AppSpacing.sm) {
-            LibraryBookRow(book: book, searchText: "")
-            Image(systemName: "line.3.horizontal")
-                .font(.body.weight(.semibold))
-                .foregroundStyle(AppColors.textTertiary)
-                .accessibilityHidden(true)
+        if isReordering {
+            content
+                .accessibilityElement(children: .combine)
+        } else {
+            content
+                .contentShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+                .onTapGesture {
+                    selectedBook = book
+                }
+                .accessibilityAddTraits(.isButton)
+                .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+                .contextMenu {
+                    bookContextMenu(for: book)
+                }
+                .accessibilityElement(children: .combine)
         }
-        .padding(.horizontal, AppSpacing.md)
-        .padding(.vertical, AppSpacing.sm)
-        .frame(width: width > 0 ? width : nil)
-        .background(AppColors.card)
-        .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
-                .strokeBorder(AppColors.border, lineWidth: 1)
-        )
     }
 
     // MARK: - Context Menu
@@ -283,7 +259,10 @@ struct ListDetailView: View {
             Label("Detayı Aç", systemImage: "book")
         }
         Button {
-            withAnimation { isReordering = true }
+            withAnimation {
+                workingBooks = books
+                isReordering = true
+            }
         } label: {
             Label("Sırala", systemImage: "arrow.up.arrow.down")
         }
