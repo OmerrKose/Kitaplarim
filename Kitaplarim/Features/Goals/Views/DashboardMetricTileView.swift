@@ -1,0 +1,42 @@
+//
+//  DashboardMetricTileView.swift
+//  Kitaplarim
+//
+//  Created by Ömer Köse on 07.11.2026.
+//
+
+import SwiftUI
+
+struct DashboardMetricTileView: View {
+    let title: String
+    let value: String
+    let unit: String
+    let icon: String
+    let color: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Image(systemName: icon)
+                    .foregroundStyle(color)
+                    .font(.title3)
+                Spacer()
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(value)
+                        .font(.system(size: 24, weight: .bold, design: .serif))
+                        .foregroundStyle(AppColors.primaryText)
+                    Text(unit)
+                        .font(.caption)
+                        .foregroundStyle(AppColors.secondaryText)
+                }
+                Text(title)
+                    .font(.caption)
+                    .foregroundStyle(AppColors.secondaryText)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .appCardStyle()
+    }
+}

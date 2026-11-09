@@ -1,0 +1,87 @@
+//
+//  GenieBookCard.swift
+//  Kitaplarim
+//
+//  Genie flight animation card and model representing a scanned book flying toward the badge.
+//
+
+import SwiftUI
+
+struct FlyingBook: Identifiable {
+    let id = UUID()
+    let item: BookItem
+}
+
+struct GenieBookCard: View {
+    let item: BookItem
+    let startPosition: CGPoint
+    let endPosition: CGPoint
+    let onFinish: () -> Void
+
+    @State private var offset: CGSize = .zero
+    @State private var scale: CGFloat = 1.0
+    @State private var opacity: Double = 1.0
+    @State private var rotation: Double = 0
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Group {
+                if let url = item.thumbnailURL {
+                    CachedAsyncImage(url: url) { img in
+                        img.resizable().aspectRatio(contentMode: .fill)
+                    } placeholder: {
+                        Color.gray.opacity(0.4)
+                    }
+                } else {
+                    Color.gray.opacity(0.4)
+                        .overlay(Image(systemName: "book.closed").foregroundStyle(.white))
+                }
+            }
+            .frame(width: 28, height: 40)
+            .clipShape(RoundedRectangle(cornerRadius: 4))
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.title)
+                    .font(.caption.bold())
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                if let author = item.authors.first {
+                    Text(author)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(.regularMaterial)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .shadow(radius: 6)
+        .scaleEffect(scale)
+        .opacity(opacity)
+        .rotationEffect(.degrees(rotation))
+        .offset(offset)
+        .position(startPosition)
+        .onAppear {
+            let dx = endPosition.x - startPosition.x
+            let dy = endPosition.y - startPosition.y
+
+            withAnimation(.spring(response: 0.25, dampingFraction: 0.6)) {
+                scale = 1.1
+            }
+            withAnimation(.spring(response: 0.55, dampingFraction: 0.8).delay(0.15)) {
+                offset = CGSize(width: dx, height: dy)
+                scale = 0.15
+                rotation = Double.random(in: -20...20)
+            }
+            withAnimation(.easeIn(duration: 0.15).delay(0.55)) {
+                opacity = 0
+            }
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(750))
+                onFinish()
+            }
+        }
+    }
+}

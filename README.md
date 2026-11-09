@@ -21,30 +21,33 @@ Built with **MVVM** and modern Swift features (SwiftData `@Model`, `@Observable`
 ```
 Kitaplarim/
 ├── App/                        # App entry point (KitaplarimApp, ContentView)
-├── Features/                   # Feature-driven UI and state handlers
-│   ├── Library/                # Library views, dashboard, and LibraryViewModel
-│   ├── BookDetail/             # Book detail sections, actions, and BookFormView
-│   ├── Search/                 # Search views, BookSearchService, and SearchViewModel
-│   ├── Scanner/                # Barcode/OCR scanners and ScannerViewModel
-│   ├── Lists/                  # Custom collections and ListsViewModel
-│   ├── Goals/                  # Reading goals, statistics, and DetailedAnalyticsSheet
-│   ├── ReadingSession/         # Reading timer, session engine, and Live Activity service
-│   └── Settings/               # Settings, theme picker, data purge, and sync controls
-├── Core/                       # Core infrastructure services
-│   ├── Networking/             # Dedicated catalog REST client (BackendBookAPI) & helpers
-│   ├── Sync/                   # Offline-first bi-directional sync & widget sync
-│   └── Persistence/            # iCloud backup and CSV import/export engines
+├── Features/                   # One folder per feature: Views/, ViewModels/, Services/
+│   ├── Library/                # Home, dashboard, library content, sheet router
+│   ├── BookDetail/             # Detail sections, sheets, book form (+ BookFormViewModel)
+│   ├── Search/                 # Search views and SearchViewModel
+│   ├── Scanner/                # Barcode/OCR scanners, capture controller, ScannerViewModel
+│   ├── Lists/                  # Lists, list detail, reorder mode, list membership
+│   ├── Goals/                  # Reading goals, statistics, streak/daily goal calculators
+│   ├── ReadingSession/         # Session sheet, timer, session engine
+│   └── Settings/               # Settings, backups, CSV import/export, diagnostics
+├── Core/                       # App-wide infrastructure services
+│   ├── Networking/             # Catalog REST client (BackendBookAPI), BookSearchService
+│   ├── Sync/                   # Offline-first sync with the backend
+│   ├── Widgets/                # Widget payload building, cover cache, widget sync
+│   ├── LiveActivity/           # Reading session Live Activity
+│   ├── Lifecycle/              # Scene lifecycle orchestration (AppLifecycleCoordinator)
+│   ├── Notifications/          # Reminder scheduling (plan builder + scheduler)
+│   ├── Persistence/            # Backups and CSV import/export engines
+│   └── Diagnostics/            # MetricKit diagnostics
 ├── Shared/                     # Reusable cross-feature modules
 │   ├── Models/                 # SwiftData @Model entities and shared DTOs
-│   ├── Components/             # Reusable UI components & custom cards
+│   ├── Components/             # Cards/, Rows/, Modifiers/, Primitives/, Sheets/
 │   ├── Theme/                  # App theme colors and typography
-│   └── Helpers/                # Extensions, formatters, and utilities
+│   ├── Helpers/                # ISBN, date formatters, reading goal store, utilities
+│   └── WidgetShared/           # Sources compiled into both the app and the widget
 └── Resources/                  # Assets and localization strings
-KitaplarimWidgetExtension/
-├── CurrentlyReadingWidget.swift          # Home Screen interactive widget
-├── ReadingSessionLiveActivity.swift      # Dynamic Island & Lock Screen ActivityKit view
-└── ReadingSessionLiveActivityIntents.swift# Interactive AppIntents for widget controls
-KitaplarimTests/                          # Unit & integration test suites
+KitaplarimWidgetExtension/      # Widgets (currently reading, goal, daily quote), Live Activity UI
+KitaplarimTests/                # Unit test suites
 ```
 
 ## APIs

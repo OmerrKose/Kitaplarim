@@ -8,109 +8,6 @@
 import Foundation
 import UserNotifications
 
-public struct DailyReminderScheduleItem: Equatable, Sendable {
-    public let identifier: String
-    public let date: Date
-    public let dateComponents: DateComponents
-
-    public init(identifier: String, date: Date, dateComponents: DateComponents) {
-        self.identifier = identifier
-        self.date = date
-        self.dateComponents = dateComponents
-    }
-}
-
-nonisolated public struct ReminderWeekday: OptionSet, Sendable, Equatable, Hashable {
-    public let rawValue: Int
-
-    public init(rawValue: Int) {
-        self.rawValue = rawValue
-    }
-
-    public static let monday    = ReminderWeekday(rawValue: 1 << 0) // 1
-    public static let tuesday   = ReminderWeekday(rawValue: 1 << 1) // 2
-    public static let wednesday = ReminderWeekday(rawValue: 1 << 2) // 4
-    public static let thursday  = ReminderWeekday(rawValue: 1 << 3) // 8
-    public static let friday    = ReminderWeekday(rawValue: 1 << 4) // 16
-    public static let saturday  = ReminderWeekday(rawValue: 1 << 5) // 32
-    public static let sunday    = ReminderWeekday(rawValue: 1 << 6) // 64
-
-    public static let all: ReminderWeekday = [
-        .monday, .tuesday, .wednesday, .thursday, .friday, .saturday, .sunday
-    ] // 127
-
-    /// Turkish week starting Monday
-    public static let allCases: [ReminderWeekday] = [
-        .monday, .tuesday, .wednesday, .thursday, .friday, .saturday, .sunday
-    ]
-
-    public var shortName: String {
-        switch self {
-        case .monday: return "Pzt"
-        case .tuesday: return "Sal"
-        case .wednesday: return "Çar"
-        case .thursday: return "Per"
-        case .friday: return "Cum"
-        case .saturday: return "Cmt"
-        case .sunday: return "Paz"
-        default: return ""
-        }
-    }
-
-    public var fullName: String {
-        switch self {
-        case .monday: return "Pazartesi"
-        case .tuesday: return "Salı"
-        case .wednesday: return "Çarşamba"
-        case .thursday: return "Perşembe"
-        case .friday: return "Cuma"
-        case .saturday: return "Cumartesi"
-        case .sunday: return "Pazar"
-        default: return ""
-        }
-    }
-
-    public static func from(calendarWeekday: Int) -> ReminderWeekday? {
-        switch calendarWeekday {
-        case 1: return .sunday
-        case 2: return .monday
-        case 3: return .tuesday
-        case 4: return .wednesday
-        case 5: return .thursday
-        case 6: return .friday
-        case 7: return .saturday
-        default: return nil
-        }
-    }
-
-    public static func from(date: Date, calendar: Calendar = .current) -> ReminderWeekday {
-        let weekday = calendar.component(.weekday, from: date)
-        return from(calendarWeekday: weekday) ?? .monday
-    }
-
-    public func contains(date: Date, calendar: Calendar = .current) -> Bool {
-        let day = Self.from(date: date, calendar: calendar)
-        return self.contains(day)
-    }
-
-    public var summaryDescription: String {
-        if self == .all {
-            return "Her gün"
-        }
-        let names = Self.allCases.filter { self.contains($0) }.map(\.shortName)
-        return names.joined(separator: ", ")
-    }
-
-    public func summaryText(hour: Int, minute: Int) -> String {
-        let timeString = String(format: "%02d:%02d", hour, minute)
-        if self == .all {
-            return "Her gün \(timeString)"
-        } else {
-            return "\(summaryDescription) · \(timeString)"
-        }
-    }
-}
-
 @MainActor
 public final class NotificationScheduler: NSObject, UNUserNotificationCenterDelegate {
     public static let shared = NotificationScheduler()
@@ -200,103 +97,6 @@ public final class NotificationScheduler: NSObject, UNUserNotificationCenterDele
         }
     }
 
-    // MARK: - Pure Scheduling Plan Helpers
-
-    public static func dayKey(for date: Date, calendar: Calendar = .current) -> String {
-        let comps = calendar.dateComponents([.year, .month, .day], from: date)
-        return String(format: "%04d%02d%02d", comps.year ?? 0, comps.month ?? 0, comps.day ?? 0)
-    }
-
-    public static func dailyReminderIdentifier(for date: Date, calendar: Calendar = .current) -> String {
-        "\(dailyReminderPrefix)\(dayKey(for: date, calendar: calendar))"
-    }
-
-    public static func dailyReminderIdentifier(forDayKey dayKey: String) -> String {
-        "\(dailyReminderPrefix)\(dayKey)"
-    }
-
-    public static func loanReminderIdentifier(for bookId: UUID) -> String {
-        "\(loanReminderPrefix)\(bookId.uuidString)"
-    }
-
-    /// Pure scheduling-plan function for daily reading reminders.
-    /// Given `now`, target `hour` / `minute`, and `lastReadDay`, computes the exact dated notifications
-    /// for the next `daysAhead` days without duplicate repeating triggers.
-    ///
-    /// - Parameters:
-    ///   - now: Reference date/time.
-    ///   - hour: Target reminder hour (0-23).
-    ///   - minute: Target reminder minute (0-59).
-    ///   - lastReadDay: Optional YYYYMMDD string. If matching today, today's reminder is skipped.
-    ///   - daysAhead: Number of calendar days to schedule (default 7).
-    ///   - calendar: Calendar instance.
-    /// - Returns: List of scheduled notification items.
-    public static func calculateDailyReminderPlan(
-        now: Date,
-        hour: Int,
-        minute: Int,
-        weekdays: ReminderWeekday = .all,
-        lastReadDay: String? = nil,
-        daysAhead: Int = 7,
-        calendar: Calendar = .current
-    ) -> [DailyReminderScheduleItem] {
-        guard daysAhead > 0 else { return [] }
-        let effectiveWeekdays = weekdays.isEmpty ? .all : weekdays
-        var items: [DailyReminderScheduleItem] = []
-        let todayKey = dayKey(for: now, calendar: calendar)
-
-        for offset in 0..<daysAhead {
-            guard let targetDay = calendar.date(byAdding: .day, value: offset, to: now),
-                  let fireDate = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: targetDay) else {
-                continue
-            }
-
-            guard effectiveWeekdays.contains(date: targetDay, calendar: calendar) else {
-                continue
-            }
-
-            let targetKey = dayKey(for: targetDay, calendar: calendar)
-
-            if offset == 0 {
-                // Skip today if the user has already read today
-                if let lastReadDay, lastReadDay == todayKey {
-                    continue
-                }
-                // Skip today if the scheduled time has already passed
-                if fireDate <= now {
-                    continue
-                }
-            }
-
-            let comps = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate)
-            let identifier = "\(dailyReminderPrefix)\(targetKey)"
-            items.append(DailyReminderScheduleItem(identifier: identifier, date: fireDate, dateComponents: comps))
-        }
-
-        return items
-    }
-
-    public static func calculateDailyReminderPlan(
-        now: Date,
-        hour: Int,
-        minute: Int,
-        weekdays: ReminderWeekday = .all,
-        lastReadDate: Date?,
-        daysAhead: Int = 7,
-        calendar: Calendar = .current
-    ) -> [DailyReminderScheduleItem] {
-        let key = lastReadDate.map { dayKey(for: $0, calendar: calendar) }
-        return calculateDailyReminderPlan(
-            now: now,
-            hour: hour,
-            minute: minute,
-            weekdays: weekdays,
-            lastReadDay: key,
-            daysAhead: daysAhead,
-            calendar: calendar
-        )
-    }
-
     // MARK: - Debug Logging
 
     private func logPendingNotifications(context: String) async {
@@ -322,12 +122,12 @@ public final class NotificationScheduler: NSObject, UNUserNotificationCenterDele
         await removeAllPendingDailyReminders(from: center)
 
         let today = Date()
-        let lastReadDay: String? = startingTomorrow ? Self.dayKey(for: today) : UserDefaults.standard.string(forKey: "lastReadDay")
+        let lastReadDay: String? = startingTomorrow ? NotificationPlanBuilder.dayKey(for: today) : UserDefaults.standard.string(forKey: "lastReadDay")
 
         let storedMask = UserDefaults.standard.integer(forKey: "dailyReminderWeekdays")
         let activeWeekdays = weekdays ?? (storedMask > 0 ? ReminderWeekday(rawValue: storedMask) : .all)
 
-        let plan = Self.calculateDailyReminderPlan(
+        let plan = NotificationPlanBuilder.calculateDailyReminderPlan(
             now: today,
             hour: hour,
             minute: minute,
@@ -370,11 +170,11 @@ public final class NotificationScheduler: NSObject, UNUserNotificationCenterDele
     /// Called when reading activity is recorded today.
     /// Cancels today's pending notification and re-schedules the remaining days starting tomorrow.
     public func handleReadingActivityRecordedToday() async {
-        let todayKey = Self.dayKey(for: Date())
+        let todayKey = NotificationPlanBuilder.dayKey(for: Date())
         UserDefaults.standard.set(todayKey, forKey: "lastReadDay")
 
         let center = UNUserNotificationCenter.current()
-        let todayId = Self.dailyReminderIdentifier(forDayKey: todayKey)
+        let todayId = NotificationPlanBuilder.dailyReminderIdentifier(forDayKey: todayKey)
         center.removePendingNotificationRequests(withIdentifiers: [
             todayId,
             Self.dailyReminderBaseIdentifier,
@@ -433,7 +233,7 @@ public final class NotificationScheduler: NSObject, UNUserNotificationCenterDele
     public func scheduleLoanReminder(bookId: UUID, title: String, borrower: String, date: Date) async {
         guard await requestAuthorizationIfNeeded() else { return }
 
-        let identifier = Self.loanReminderIdentifier(for: bookId)
+        let identifier = NotificationPlanBuilder.loanReminderIdentifier(for: bookId)
         let legacyIdentifier = "\(Self.legacyLoanReminderPrefix)\(bookId.uuidString)"
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [identifier, legacyIdentifier])
@@ -464,7 +264,7 @@ public final class NotificationScheduler: NSObject, UNUserNotificationCenterDele
 
     /// Cancels a loan reminder for the given book ID.
     public func cancelLoanReminder(bookId: UUID) {
-        let identifier = Self.loanReminderIdentifier(for: bookId)
+        let identifier = NotificationPlanBuilder.loanReminderIdentifier(for: bookId)
         let legacyIdentifier = "\(Self.legacyLoanReminderPrefix)\(bookId.uuidString)"
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [identifier, legacyIdentifier])

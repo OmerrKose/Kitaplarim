@@ -14,6 +14,7 @@ struct KitaplarimApp: App {
 
     init() {
         ThemeManager.configureNavigationBarAppearance()
+        ReadingGoalStore.migrateLegacyKeys()
         DiagnosticsService.shared.start()
         NotificationScheduler.shared.configureDelegate()
     }
