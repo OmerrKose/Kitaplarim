@@ -12,13 +12,20 @@ final class CSVImportExportServiceTests: XCTestCase {
 
     // MARK: - Export Tests
 
-    func test_exportToCSV_exactHeader() {
+    func test_exportToCSV_exactHeader_english() {
         let expectedHeader = "Book Id,Title,Author,Author l-f,Additional Authors,ISBN,ISBN13,My Rating,Average Rating,Publisher,Binding,Number of Pages,Year Published,Original Publication Year,Date Read,Date Added,Bookshelves,Bookshelves with positions,Exclusive Shelf,My Review,Spoiler,Private Notes,Read Count,Owned Copies"
 
-        let csv = CSVImportExportService.exportToCSV(books: [])
-        let lines = csv.components(separatedBy: "\n")
+        let csv = CSVImportExportService.exportToCSV(books: [], locale: Locale(identifier: "en_US"))
 
-        XCTAssertEqual(lines.first, expectedHeader)
+        XCTAssertEqual(csv.components(separatedBy: "\n").first, expectedHeader)
+    }
+
+    func test_exportToCSV_turkishDevice_turkishHeader() {
+        let expectedHeader = "Kitap No,Başlık,Yazar,Yazar (Soyadı-Adı),Diğer Yazarlar,ISBN,ISBN13,Puanım,Ortalama Puan,Yayınevi,Cilt,Sayfa Sayısı,Yayın Yılı,İlk Yayın Yılı,Bitirme Tarihi,Eklenme Tarihi,Raflar,Raf Konumları,Durum,İncelemem,Sürpriz Bozan,Özel Notlar,Okuma Sayısı,Sahip Olunan Kopya"
+
+        let csv = CSVImportExportService.exportToCSV(books: [], locale: Locale(identifier: "tr-TR"))
+
+        XCTAssertEqual(csv.components(separatedBy: "\n").first, expectedHeader)
     }
 
     func test_exportToCSV_sampleBooks_allStatusesAndEdgeCases() {

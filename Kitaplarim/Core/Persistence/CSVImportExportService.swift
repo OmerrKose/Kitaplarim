@@ -10,8 +10,44 @@ import SwiftData
 
 nonisolated struct CSVImportExportService: Sendable {
 
-    /// Standard Goodreads export header (24 columns)
-    static let goodreadsHeader = "Book Id,Title,Author,Author l-f,Additional Authors,ISBN,ISBN13,My Rating,Average Rating,Publisher,Binding,Number of Pages,Year Published,Original Publication Year,Date Read,Date Added,Bookshelves,Bookshelves with positions,Exclusive Shelf,My Review,Spoiler,Private Notes,Read Count,Owned Copies"
+    /// Goodreads export columns (24). English names are the Goodreads standard; Turkish names
+    /// are used when the device language is Turkish. The backend import accepts both.
+    static let goodreadsColumns: [(en: String, tr: String)] = [
+        ("Book Id", "Kitap No"),
+        ("Title", "Başlık"),
+        ("Author", "Yazar"),
+        ("Author l-f", "Yazar (Soyadı-Adı)"),
+        ("Additional Authors", "Diğer Yazarlar"),
+        ("ISBN", "ISBN"),
+        ("ISBN13", "ISBN13"),
+        ("My Rating", "Puanım"),
+        ("Average Rating", "Ortalama Puan"),
+        ("Publisher", "Yayınevi"),
+        ("Binding", "Cilt"),
+        ("Number of Pages", "Sayfa Sayısı"),
+        ("Year Published", "Yayın Yılı"),
+        ("Original Publication Year", "İlk Yayın Yılı"),
+        ("Date Read", "Bitirme Tarihi"),
+        ("Date Added", "Eklenme Tarihi"),
+        ("Bookshelves", "Raflar"),
+        ("Bookshelves with positions", "Raf Konumları"),
+        ("Exclusive Shelf", "Durum"),
+        ("My Review", "İncelemem"),
+        ("Spoiler", "Sürpriz Bozan"),
+        ("Private Notes", "Özel Notlar"),
+        ("Read Count", "Okuma Sayısı"),
+        ("Owned Copies", "Sahip Olunan Kopya")
+    ]
+
+    /// The device's primary language (not the app's), as the user expects the file to match it.
+    static var deviceLocale: Locale {
+        Locale(identifier: Locale.preferredLanguages.first ?? "en")
+    }
+
+    static func header(for locale: Locale) -> String {
+        let turkish = locale.language.languageCode == .turkish
+        return goodreadsColumns.map { escapeCSVField(turkish ? $0.tr : $0.en) }.joined(separator: ",")
+    }
 
     /// UTF-8 Byte Order Mark for Excel compatibility
     static let utf8BOM = "\u{FEFF}"
@@ -51,8 +87,8 @@ nonisolated struct CSVImportExportService: Sendable {
 
     // MARK: - Export to CSV String (Goodreads Standard Schema)
 
-    static func exportToCSV(books: [Book], locale: Locale = .current) -> String {
-        var csvString = goodreadsHeader + "\n"
+    static func exportToCSV(books: [Book], locale: Locale = deviceLocale) -> String {
+        var csvString = header(for: locale) + "\n"
 
         let dateFormatter = AppDateFormatters.csvDate
 
@@ -150,7 +186,7 @@ nonisolated struct CSVImportExportService: Sendable {
 
     static func exportLibraryToCSVFile(
         container: ModelContainer? = nil,
-        locale: Locale = .current,
+        locale: Locale = deviceLocale,
         includeBOM: Bool = true
     ) async throws -> URL {
         let targetContainer = container ?? AppModelContainer.shared

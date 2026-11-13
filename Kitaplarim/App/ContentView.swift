@@ -43,6 +43,9 @@ struct ContentView: View {
             }
         }
         .tint(AppColors.primary)
+        // Apple Music style: the tab bar collapses to the selected tab while scrolling down
+        // and expands again when scrolling up.
+        .tabBarMinimizeBehavior(.onScrollDown)
         .blockingLoading(BlockingLoadingCenter.shared.isActive)
         .sheet(item: $deepLinkedBook) { book in
             NavigationStack {
