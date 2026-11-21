@@ -1,0 +1,278 @@
+//
+//  ReaderSpeechController.swift
+//  Kitaplarim
+//
+//  Reads a document aloud with the on-device speech synthesizer, one sentence-sized chunk per
+//  utterance, so the current sentence/word can be highlighted and playback resumes precisely.
+//
+
+import AVFoundation
+import MediaPlayer
+import Observation
+import UIKit
+
+/// What the controller reads: one unit for plain text, one unit per page for PDF.
+struct SpeechSource {
+    let title: String
+    let unitCount: Int
+    let artwork: UIImage?
+    let text: (Int) -> String
+}
+
+@Observable
+final class ReaderSpeechController: NSObject {
+    static let rateOptions: [Double] = [0.75, 1, 1.25, 1.5, 2]
+
+    /// Speech has been started and not stopped (the controls show play/pause).
+    private(set) var isActive = false
+    private(set) var isPlaying = false
+    /// Unit (page) currently being read.
+    private(set) var currentUnit = 0
+    /// Word being spoken, as a UTF-16 range in the current unit's text.
+    private(set) var highlight: NSRange?
+    /// Installed voice for the text's language is only the basic quality.
+    private(set) var hasOnlyBasicVoice = false
+    var rateMultiplier: Double = UserDefaults.standard.object(forKey: "readerSpeechRate") as? Double ?? 1 {
+        didSet {
+            UserDefaults.standard.set(rateMultiplier, forKey: "readerSpeechRate")
+            // Queued utterances carry the old rate: re-queue now, or on resume when paused.
+            if isPlaying {
+                restart(at: chunkIndex)
+            } else if isActive {
+                stopSynthesizer()
+            }
+        }
+    }
+
+    /// Called when reading moves to another unit (PDF: turn the page).
+    @ObservationIgnored var onUnitChange: ((Int) -> Void)?
+    /// Called when a chunk starts, with its start offset; persist it to resume later.
+    @ObservationIgnored var onProgress: ((_ unit: Int, _ offset: Int) -> Void)?
+
+    @ObservationIgnored private let synthesizer = AVSpeechSynthesizer()
+    @ObservationIgnored private var source: SpeechSource?
+    @ObservationIgnored private var chunks: [SpeechChunk] = []
+    @ObservationIgnored private var chunkIndex = 0
+    @ObservationIgnored private var nextToEnqueue = 0
+    /// Bumped whenever queued speech is discarded, so late callbacks of cancelled utterances are ignored.
+    @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var voice: AVSpeechSynthesisVoice?
+    @ObservationIgnored var remoteCommandTokens: [(MPRemoteCommand, Any)] = []
+    @ObservationIgnored var interruptionObserver: NSObjectProtocol?
+
+    /// Utterances queued ahead of the one being spoken, so sentences flow without gaps.
+    private let lookahead = 2
+
+    override init() {
+        super.init()
+        synthesizer.delegate = self
+    }
+
+    // MARK: - Controls
+
+    /// Starts reading `source` at `offset` inside `unit`. Units without speakable text are skipped.
+    /// Returns false when nothing from `unit` onward has text (e.g. a scanned, image-only PDF).
+    func start(_ source: SpeechSource, unit: Int, offset: Int) -> Bool {
+        stopSynthesizer()
+        self.source = source
+        let sample = (unit..<min(unit + 3, source.unitCount)).map(source.text).joined(separator: " ")
+        voice = SpeechVoicePicker.bestVoice(for: SpeechVoicePicker.detectLanguage(of: sample))
+        hasOnlyBasicVoice = voice?.quality == .default
+
+        guard load(unit: unit, offset: offset) else {
+            stop()
+            return false
+        }
+        isActive = true
+        activateAudioSession()
+        installRemoteCommands()
+        restart(at: chunkIndex)
+        return true
+    }
+
+    func togglePlayPause() {
+        isPlaying ? pause() : resume()
+    }
+
+    func pause() {
+        guard isPlaying else { return }
+        synthesizer.pauseSpeaking(at: .word)
+        isPlaying = false
+        updateNowPlaying()
+    }
+
+    func resume() {
+        guard isActive, !isPlaying else { return }
+        if synthesizer.isPaused {
+            synthesizer.continueSpeaking()
+            isPlaying = true
+            updateNowPlaying()
+        } else {
+            restart(at: chunkIndex)
+        }
+    }
+
+    /// Jumps `delta` sentences forward/backward, crossing into the next unit at the end.
+    func skip(by delta: Int) {
+        guard isActive else { return }
+        let target = chunkIndex + delta
+        if target >= chunks.count {
+            advanceUnit()
+        } else {
+            restart(at: max(target, 0))
+        }
+    }
+
+    func stop() {
+        stopSynthesizer()
+        source = nil
+        chunks = []
+        isActive = false
+        isPlaying = false
+        highlight = nil
+        removeRemoteCommands()
+        deactivateAudioSession()
+        // The owner's closures capture its view state, which owns this controller; release them.
+        onUnitChange = nil
+        onProgress = nil
+    }
+
+    static func utteranceRate(for multiplier: Double) -> Float {
+        let rate = AVSpeechUtteranceDefaultSpeechRate + Float(multiplier - 1) * 0.2
+        return min(max(rate, AVSpeechUtteranceMinimumSpeechRate), AVSpeechUtteranceMaximumSpeechRate)
+    }
+
+    // MARK: - Queueing
+
+    /// Segments `unit`, moving forward to the next unit that has speakable text. Returns false at the end.
+    private func load(unit: Int, offset: Int) -> Bool {
+        guard let source else { return false }
+        var candidate = unit
+        var startOffset = offset
+        while candidate < source.unitCount {
+            let unitChunks = SpeechSegmenter.chunks(in: source.text(candidate))
+            if !unitChunks.isEmpty {
+                chunks = unitChunks
+                chunkIndex = SpeechSegmenter.chunkIndex(containing: startOffset, in: unitChunks)
+                if candidate != currentUnit || !isActive {
+                    currentUnit = candidate
+                    onUnitChange?(candidate)
+                }
+                return true
+            }
+            candidate += 1
+            startOffset = 0
+        }
+        return false
+    }
+
+    private func restart(at index: Int) {
+        stopSynthesizer()
+        chunkIndex = index
+        nextToEnqueue = index
+        isPlaying = true
+        enqueueAhead()
+        updateNowPlaying()
+    }
+
+    private func enqueueAhead() {
+        while nextToEnqueue < chunks.count, nextToEnqueue <= chunkIndex + lookahead {
+            let utterance = ChunkUtterance(chunk: chunks[nextToEnqueue], index: nextToEnqueue, generation: generation)
+            utterance.voice = voice
+            utterance.rate = Self.utteranceRate(for: rateMultiplier)
+            synthesizer.speak(utterance)
+            nextToEnqueue += 1
+        }
+    }
+
+    private func advanceUnit() {
+        guard load(unit: currentUnit + 1, offset: 0) else {
+            finish()
+            return
+        }
+        restart(at: chunkIndex)
+    }
+
+    private func finish() {
+        onProgress?(currentUnit, chunks.last.map { NSMaxRange($0.range) } ?? 0)
+        stop()
+    }
+
+    private func stopSynthesizer() {
+        generation += 1
+        if synthesizer.isSpeaking || synthesizer.isPaused {
+            synthesizer.stopSpeaking(at: .immediate)
+        }
+    }
+
+    private func updateNowPlaying() {
+        guard let source else { return }
+        updateNowPlaying(title: source.title, artwork: source.artwork)
+    }
+
+    // MARK: - Synthesizer events (main actor)
+
+    private func didStart(index: Int, generation: Int) {
+        guard generation == self.generation, chunks.indices.contains(index) else { return }
+        chunkIndex = index
+        onProgress?(currentUnit, chunks[index].range.location)
+    }
+
+    private func willSpeak(index: Int, generation: Int, range: NSRange) {
+        guard generation == self.generation, chunks.indices.contains(index) else { return }
+        highlight = NSRange(location: chunks[index].range.location + range.location, length: range.length)
+    }
+
+    private func didFinish(index: Int, generation: Int) {
+        guard generation == self.generation else { return }
+        if index >= chunks.count - 1 {
+            advanceUnit()
+        } else {
+            chunkIndex = index + 1
+            enqueueAhead()
+        }
+    }
+}
+
+/// Carries its chunk index and queue generation so delegate callbacks can be matched safely.
+nonisolated final class ChunkUtterance: AVSpeechUtterance {
+    let index: Int
+    let generation: Int
+
+    init(chunk: SpeechChunk, index: Int, generation: Int) {
+        self.index = index
+        self.generation = generation
+        super.init(string: chunk.text)
+    }
+
+    required init?(coder: NSCoder) {
+        nil
+    }
+}
+
+extension ReaderSpeechController: AVSpeechSynthesizerDelegate {
+    // The synthesizer may call back on a background queue; hop to main in submission order.
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
+        guard let utterance = utterance as? ChunkUtterance else { return }
+        let (index, generation) = (utterance.index, utterance.generation)
+        DispatchQueue.main.async { MainActor.assumeIsolated { self.didStart(index: index, generation: generation) } }
+    }
+
+    nonisolated func speechSynthesizer(
+        _ synthesizer: AVSpeechSynthesizer,
+        willSpeakRangeOfSpeechString characterRange: NSRange,
+        utterance: AVSpeechUtterance
+    ) {
+        guard let utterance = utterance as? ChunkUtterance else { return }
+        let (index, generation) = (utterance.index, utterance.generation)
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated { self.willSpeak(index: index, generation: generation, range: characterRange) }
+        }
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        guard let utterance = utterance as? ChunkUtterance else { return }
+        let (index, generation) = (utterance.index, utterance.generation)
+        DispatchQueue.main.async { MainActor.assumeIsolated { self.didFinish(index: index, generation: generation) } }
+    }
+}

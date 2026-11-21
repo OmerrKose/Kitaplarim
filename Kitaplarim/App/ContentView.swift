@@ -13,6 +13,7 @@ enum AppTab: Int, Hashable {
     case lists = 1
     case reading = 2
     case search = 3
+    case documents = 4
 }
 
 struct ContentView: View {
@@ -22,6 +23,8 @@ struct ContentView: View {
     @AppStorage("appColorScheme") private var colorSchemeRaw: String = "system"
     @Query private var allBooks: [Book]
     @State private var deepLinkedBook: Book?
+    @State private var documentsRouter = DocumentsRouter()
+    @State private var openFileError: String?
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -35,6 +38,9 @@ struct ContentView: View {
                 NavigationStack {
                     ReadingGoalsDashboardView()
                 }
+            }
+            Tab("Dosyalar", systemImage: "doc.text", value: AppTab.documents) {
+                DocumentsView(router: documentsRouter)
             }
             Tab("Ara", systemImage: "magnifyingglass", value: AppTab.search) {
                 NavigationStack {
@@ -54,7 +60,16 @@ struct ContentView: View {
             .appColorScheme()
         }
         .onOpenURL { url in
-            handleDeepLink(url)
+            if url.isFileURL {
+                openFile(url)
+            } else {
+                handleDeepLink(url)
+            }
+        }
+        .alert("Dosya açılamadı", isPresented: openFileErrorBinding) {
+            Button("Tamam", role: .cancel) {}
+        } message: {
+            Text(openFileError ?? "")
         }
         .onAppear {
             AppLifecycleCoordinator.shared.handleAppAppear(books: allBooks, context: modelContext)
@@ -74,6 +89,22 @@ struct ContentView: View {
         .logViewAppearance("ContentView")
     }
 
+    // MARK: - Files from other apps ("Kitaplarım ile aç")
+    private func openFile(_ url: URL) {
+        selectedTab = .documents
+        Task {
+            do {
+                let document = try await ReaderDocumentStore().openExternalFile(url, context: modelContext)
+                documentsRouter.open(document)
+            } catch {
+                openFileError = error.localizedDescription
+            }
+        }
+    }
+
+    private var openFileErrorBinding: Binding<Bool> {
+        Binding(get: { openFileError != nil }, set: { if !$0 { openFileError = nil } })
+    }
 
     // MARK: - Deep Link Handler
     private func handleDeepLink(_ url: URL) {
@@ -100,5 +131,5 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
-        .modelContainer(for: [Book.self, LibraryList.self], inMemory: true)
+        .modelContainer(for: [Book.self, LibraryList.self, ReaderDocument.self], inMemory: true)
 }

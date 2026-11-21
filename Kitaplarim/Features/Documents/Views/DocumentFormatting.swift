@@ -1,0 +1,48 @@
+//
+//  DocumentFormatting.swift
+//  Kitaplarim
+//
+
+import Foundation
+
+enum DocumentFormatting {
+    private static let relativeFormatter: RelativeDateTimeFormatter = {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.locale = Locale(identifier: "tr_TR")
+        formatter.unitsStyle = .full
+        return formatter
+    }()
+
+    static func size(_ bytes: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+    }
+
+    static func percent(_ progress: Double) -> String {
+        "%\(Int((progress * 100).rounded(.down)))"
+    }
+
+    /// "PDF · 2,4 MB · 240 sayfa"
+    static func details(of document: ReaderDocument) -> String {
+        var parts = [document.format == .pdf ? "PDF" : "TXT", size(document.byteSize)]
+        if document.format == .pdf, document.totalUnits > 0 {
+            parts.append("\(document.totalUnits) sayfa")
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// "Sayfa 134/240" for PDFs once their page count is known.
+    static func position(of document: ReaderDocument) -> String? {
+        guard document.format == .pdf, document.totalUnits > 0 else { return nil }
+        return "Sayfa \(document.position + 1)/\(document.totalUnits)"
+    }
+
+    static func status(of document: ReaderDocument, now: Date = .now) -> String {
+        if let finishedAt = document.finishedAt {
+            return "Bitti · \(relativeFormatter.localizedString(for: finishedAt, relativeTo: now))"
+        }
+        if let lastOpenedAt = document.lastOpenedAt {
+            return "Son açılış: \(relativeFormatter.localizedString(for: lastOpenedAt, relativeTo: now))"
+        }
+        return "Henüz açılmadı"
+    }
+}

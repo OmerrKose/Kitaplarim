@@ -11,6 +11,7 @@ A modern, privacy-focused personal book library tracker for iOS, built with Swif
 - **Customizable Library Views**: Switch between **List** and **Grid** cover views with customizable dashboard sections.
 - **Social & Story Sharing**: Export editorial book posters, quote cards, and story-ready graphics with custom themes.
 - **Lists & Organization**: Dedicated **Listeler** tab with custom icons, color tags, and notes.
+- **Your Own Files (Dosyalar)**: Open your own PDF and plain-text files (Files app, Share sheet / "Open in", or the in-app picker). Files stay only on the device (`Documents/Dosyalarım`, visible in the Files app), with per-file progress, "continue where you left off", and on-device text-to-speech (sentence/word highlighting, background playback, lock-screen controls). Nothing is uploaded.
 - **Offline-First Sync & Backup**: Bi-directional delta sync (`/api/v1/sync`), automatic iCloud backup (`ReadingSession` & `Book` history), and CSV/JSON import/export.
 - **Data Portability**: Export and import your library via localized CSV documents.
 
@@ -29,6 +30,7 @@ Kitaplarim/
 │   ├── Lists/                  # Lists, list detail, reorder mode, list membership
 │   ├── Goals/                  # Reading goals, statistics, streak/daily goal calculators
 │   ├── ReadingSession/         # Session sheet, timer, session engine
+│   ├── Documents/              # Own PDF/TXT files: store, readers (PDFKit/TextKit), text-to-speech
 │   └── Settings/               # Settings, backups, CSV import/export, diagnostics
 ├── Core/                       # App-wide infrastructure services
 │   ├── Networking/             # Catalog REST client (BackendBookAPI), BookSearchService
