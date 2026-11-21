@@ -84,9 +84,14 @@ final class ReaderSpeechController: NSObject {
             return false
         }
         isActive = true
-        activateAudioSession()
+        isPlaying = true
         installRemoteCommands()
-        restart(at: chunkIndex)
+        // Speak only once the playback session is active, so background audio works from the first sentence.
+        let pendingGeneration = generation
+        activateAudioSession { [weak self] in
+            guard let self, self.isActive, self.isPlaying, self.generation == pendingGeneration else { return }
+            self.restart(at: self.chunkIndex)
+        }
         return true
     }
 

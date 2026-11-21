@@ -246,6 +246,16 @@
         }
       }
     },
+    "%@ dosya · %@ bu cihazda" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ dosya · %2$@ bu cihazda"
+          }
+        }
+      }
+    },
     "%@ gün" : {
       "localizations" : {
         "tr" : {
@@ -1550,6 +1560,9 @@
         }
       }
     },
+    "Daha doğal bir ses için: Ayarlar › Erişilebilirlik › Sesli İçerik › Sesler › Türkçe bölümünden \"Gelişmiş\" bir ses indirebilirsin." : {
+
+    },
     "Daha önce aldığınız bir Kitaplarım (.kitaplarim veya .json) yedek dosyasını seçerek kütüphanenizi geri yükleyin." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2299,6 +2312,9 @@
           }
         }
       }
+    },
+    "KALDIĞIN YERDEN DEVAM ET" : {
+
     },
     "Kamera başlatılıyor..." : {
       "localizations" : {

@@ -11,10 +11,20 @@ import MediaPlayer
 import UIKit
 
 extension ReaderSpeechController {
-    func activateAudioSession() {
+    /// `setActive` can block for a noticeable time while audio routes switch, so it runs on a serial
+    /// background queue (serial keeps activate/deactivate in order). The async activate API would
+    /// need iOS 27. `completion` runs on the main actor once the session is ready.
+    nonisolated private static let audioSessionQueue = DispatchQueue(label: "com.omerkose.Kitaplarim.audioSession")
+
+    func activateAudioSession(then completion: @escaping @MainActor () -> Void) {
+        Self.audioSessionQueue.async {
+            let session = AVAudioSession.sharedInstance()
+            try? session.setCategory(.playback, mode: .spokenAudio)
+            try? session.setActive(true)
+            DispatchQueue.main.async { MainActor.assumeIsolated { completion() } }
+        }
+
         let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .spokenAudio)
-        try? session.setActive(true)
 
         guard interruptionObserver == nil else { return }
         interruptionObserver = NotificationCenter.default.addObserver(
@@ -43,7 +53,9 @@ extension ReaderSpeechController {
             NotificationCenter.default.removeObserver(interruptionObserver)
             self.interruptionObserver = nil
         }
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        Self.audioSessionQueue.async {
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
     }
 
