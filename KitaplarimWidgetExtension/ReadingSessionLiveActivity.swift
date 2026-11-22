@@ -11,7 +11,6 @@ import WidgetKit
 import ActivityKit
 import AppIntents
 
-@available(iOS 16.1, *)
 struct ReadingSessionLiveActivity: Widget {
     private let accentBurgundy = Color(red: 0.788, green: 0.447, blue: 0.486) // #C9727C high-contrast on dark banner
 

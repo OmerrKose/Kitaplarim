@@ -44,7 +44,6 @@ public struct LiveActivitySyncState: Codable, Sendable {
     }
 }
 
-@available(iOS 16.1, *)
 public struct ToggleReadingSessionLiveActivityIntent: LiveActivityIntent {
     public static var title: LocalizedStringResource = "Okuma Seansını Duraklat / Devam Ettir"
     public static var description = IntentDescription("Canlı okuma seansını duraklatır veya devam ettirir.")
@@ -87,7 +86,6 @@ public struct ToggleReadingSessionLiveActivityIntent: LiveActivityIntent {
     }
 }
 
-@available(iOS 16.1, *)
 public struct IncrementLiveActivityPageIntent: LiveActivityIntent {
     public static var title: LocalizedStringResource = "Seans Sayfasını İlerlet"
     public static var description = IntentDescription("Canlı okuma seansında okunan sayfayı artırır.")
@@ -141,7 +139,6 @@ public struct IncrementLiveActivityPageIntent: LiveActivityIntent {
     }
 }
 
-@available(iOS 16.1, *)
 public struct EndReadingSessionLiveActivityIntent: LiveActivityIntent {
     public static var title: LocalizedStringResource = "Okuma Seansını Bitir"
     public static var description = IntentDescription("Canlı okuma seansını sonlandırır.")

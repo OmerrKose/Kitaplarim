@@ -58,7 +58,9 @@ final class ReaderSpeechController: NSObject {
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var voice: AVSpeechSynthesisVoice?
     @ObservationIgnored var remoteCommandTokens: [(MPRemoteCommand, Any)] = []
-    @ObservationIgnored var interruptionObserver: NSObjectProtocol?
+    @ObservationIgnored var audioSessionObservers: [NSObjectProtocol] = []
+    /// Last activate/deactivate request; the next one waits for it.
+    @ObservationIgnored var audioSessionTask: Task<Void, Never>?
 
     /// Utterances queued ahead of the one being spoken, so sentences flow without gaps.
     private let lookahead = 2

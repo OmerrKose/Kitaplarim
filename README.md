@@ -61,8 +61,8 @@ KitaplarimTests/                # Unit test suites
 **Offline-First Architecture:** SwiftData is the primary local source of truth; `LibrarySyncService` synchronizes deltas and tombstone deletions with `KitaplarimBackend` when reachable.
 ## Requirements
 
-- **iOS 17+** (Live Activities & AppIntents require iOS 16.1+)
-- **Xcode 16+**
+- **iOS 27+**
+- **Xcode 27+**
 - App Groups entitlement (`group.com.omerkose.Kitaplarim`) for widget and Live Activity synchronization
 - Zero external third-party package dependencies (pure Apple frameworks)
 

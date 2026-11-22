@@ -9,7 +9,6 @@
 import Foundation
 import ActivityKit
 
-@available(iOS 16.1, *)
 public nonisolated struct ReadingSessionActivityAttributes: ActivityAttributes {
     public struct ContentState: Codable, Hashable, Sendable {
         public var isPaused: Bool

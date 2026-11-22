@@ -2,8 +2,7 @@
 //  ReaderSpeechController+NowPlaying.swift
 //  Kitaplarim
 //
-//  Audio session, lock-screen / Control Center info and remote commands, so reading aloud keeps
-//  going with the screen locked and can be controlled from there.
+//  Created by Ömer Köse on 21.11.2026.
 //
 
 import AVFoundation
@@ -11,54 +10,50 @@ import MediaPlayer
 import UIKit
 
 extension ReaderSpeechController {
-    /// `setActive` can block for a noticeable time while audio routes switch, so it runs on a serial
-    /// background queue (serial keeps activate/deactivate in order). The async activate API would
-    /// need iOS 27. `completion` runs on the main actor once the session is ready.
-    nonisolated private static let audioSessionQueue = DispatchQueue(label: "com.omerkose.Kitaplarim.audioSession")
-
+    /// Activates the playback session without blocking the main thread and calls `completion` once it is ready.
     func activateAudioSession(then completion: @escaping @MainActor () -> Void) {
-        Self.audioSessionQueue.async {
-            let session = AVAudioSession.sharedInstance()
-            try? session.setCategory(.playback, mode: .spokenAudio)
-            try? session.setActive(true)
-            DispatchQueue.main.async { MainActor.assumeIsolated { completion() } }
-        }
-
         let session = AVAudioSession.sharedInstance()
-
-        guard interruptionObserver == nil else { return }
-        interruptionObserver = NotificationCenter.default.addObserver(
-            forName: AVAudioSession.interruptionNotification,
-            object: session,
-            queue: .main
-        ) { [weak self] notification in
-            let info = notification.userInfo
-            let type = (info?[AVAudioSessionInterruptionTypeKey] as? UInt).flatMap(AVAudioSession.InterruptionType.init)
-            let options = AVAudioSession.InterruptionOptions(rawValue: info?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0)
-            MainActor.assumeIsolated {
-                switch type {
-                case .began:
-                    self?.pause()
-                case .ended where options.contains(.shouldResume):
-                    self?.resume()
-                default:
-                    break
-                }
-            }
+        try? session.setCategory(.playback, mode: .spokenAudio)
+        // Chained after the previous activate/deactivate so a quick stop/start can't finish out of order.
+        audioSessionTask = Task { [previous = audioSessionTask] in
+            await previous?.value
+            _ = try? await session.activate(options: [])
+            completion()
         }
+        observeAudioSession(session)
     }
 
+    /// Deactivates the session (letting interrupted apps resume) and clears the lock-screen info.
     func deactivateAudioSession() {
-        if let interruptionObserver {
-            NotificationCenter.default.removeObserver(interruptionObserver)
-            self.interruptionObserver = nil
-        }
-        Self.audioSessionQueue.async {
-            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        audioSessionObservers.forEach(NotificationCenter.default.removeObserver)
+        audioSessionObservers.removeAll()
+        audioSessionTask = Task { [previous = audioSessionTask] in
+            await previous?.value
+            _ = try? await AVAudioSession.sharedInstance().deactivate(options: .notifyOthersOnDeactivation)
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
     }
 
+    /// Pauses when the system takes the audio away (call, alarm) and resumes when it recommends so.
+    private func observeAudioSession(_ session: AVAudioSession) {
+        guard audioSessionObservers.isEmpty else { return }
+        let center = NotificationCenter.default
+        audioSessionObservers = [
+            center.addObserver(forName: AVAudioSession.didBecomeInactiveNotification, object: session, queue: .main) { [weak self] notification in
+                let context = notification.userInfo?[AVAudioSession.deactivationContextKey] as? AVAudioSession.DeactivationContext
+                // Our own deactivation (source .app) is not an interruption.
+                guard context?.source == .system else { return }
+                MainActor.assumeIsolated { self?.pause() }
+            },
+            center.addObserver(forName: AVAudioSession.resumptionRecommendationNotification, object: session, queue: .main) { [weak self] notification in
+                let context = notification.userInfo?[AVAudioSession.resumptionContextKey] as? AVAudioSession.ResumptionContext
+                guard context?.recommendation == .shouldResume else { return }
+                MainActor.assumeIsolated { self?.resume() }
+            },
+        ]
+    }
+
+    /// Wires lock-screen / Control Center buttons to playback controls.
     func installRemoteCommands() {
         guard remoteCommandTokens.isEmpty else { return }
         let center = MPRemoteCommandCenter.shared()
@@ -81,6 +76,7 @@ extension ReaderSpeechController {
         }
     }
 
+    /// Detaches the lock-screen buttons installed by `installRemoteCommands`.
     func removeRemoteCommands() {
         for (command, token) in remoteCommandTokens {
             command.removeTarget(token)
@@ -88,6 +84,7 @@ extension ReaderSpeechController {
         remoteCommandTokens.removeAll()
     }
 
+    /// Publishes title, artwork and play state to the lock screen / Control Center.
     func updateNowPlaying(title: String, artwork: UIImage?) {
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: title,
