@@ -59,7 +59,7 @@ struct BookDetailNotesSection: View {
                         ToolbarItemGroup(placement: .keyboard) {
                             Spacer()
                             Button("Bitti") {
-                                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                                Self.dismissKeyboard()
                                 if isEditingNotes {
                                     let trimmed = notesText.trimmingCharacters(in: .whitespacesAndNewlines)
                                     book.personalNotes = trimmed.isEmpty ? nil : trimmed

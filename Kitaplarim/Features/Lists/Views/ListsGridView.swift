@@ -27,13 +27,7 @@ struct ListsGridView: View {
                     ForEach(lists) { list in
                         ListGridCard(list: list)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                            .contentShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-                            .onTapGesture {
-                                selectedList = list
-                            }
-                            .accessibilityAddTraits(.isButton)
-                            .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-                            .contextMenu {
+                            .tappableCard(action: { selectedList = list }) {
                                 ListsContextMenu(
                                     list: list,
                                     onEdit: { onEdit(list) },

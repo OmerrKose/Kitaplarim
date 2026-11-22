@@ -44,30 +44,39 @@ public final class WidgetDataSyncService: @unchecked Sendable {
     public func savePayload(_ payload: WidgetSharedPayload) {
         if let encoded = try? JSONEncoder().encode(payload) {
             userDefaults.set(encoded, forKey: WidgetSharedKeys.payloadStorageKey)
-            userDefaults.synchronize()
             WidgetCenter.shared.reloadAllTimelines()
         }
     }
 
+    private func storedPayload() -> WidgetSharedPayload? {
+        guard let data = userDefaults.data(forKey: WidgetSharedKeys.payloadStorageKey) else { return nil }
+        return try? JSONDecoder().decode(WidgetSharedPayload.self, from: data)
+    }
+
+    /// Mutates the stored entry for `bookId`, stamps `lastUpdated` and saves; returns the updated entry, or nil (nothing saved) when the book isn't in the payload.
+    @discardableResult
+    func updateStoredReadingItem(
+        bookId: UUID,
+        _ mutate: (inout CurrentlyReadingWidgetData) -> Void
+    ) -> CurrentlyReadingWidgetData? {
+        guard var payload = storedPayload(),
+              let index = payload.currentlyReading.firstIndex(where: { $0.id == bookId }) else {
+            return nil
+        }
+        mutate(&payload.currentlyReading[index])
+        payload.lastUpdated = Date()
+        savePayload(payload)
+        return payload.currentlyReading[index]
+    }
+
     /// Loads the stored payload (fallback to placeholder if nil)
     public func loadPayload() -> WidgetSharedPayload {
-        let defaults = userDefaults
-        guard let data = defaults.data(forKey: WidgetSharedKeys.payloadStorageKey),
-              let payload = try? JSONDecoder().decode(WidgetSharedPayload.self, from: data) else {
-            return .placeholder
-        }
+        guard var payload = storedPayload() else { return .placeholder }
 
-        let activeBookId = defaults.string(forKey: WidgetSharedKeys.lastReadBookIdKey)
+        let activeBookId = userDefaults.string(forKey: WidgetSharedKeys.lastReadBookIdKey)
         if let activeBookId, let index = payload.currentlyReading.firstIndex(where: { $0.id.uuidString == activeBookId }), index > 0 {
-            var reordered = payload.currentlyReading
-            let active = reordered.remove(at: index)
-            reordered.insert(active, at: 0)
-            return WidgetSharedPayload(
-                currentlyReading: reordered,
-                goal: payload.goal,
-                quotes: payload.quotes,
-                lastUpdated: payload.lastUpdated
-            )
+            let active = payload.currentlyReading.remove(at: index)
+            payload.currentlyReading.insert(active, at: 0)
         }
         return payload
     }
@@ -77,64 +86,35 @@ public final class WidgetDataSyncService: @unchecked Sendable {
     public func incrementPage(bookId: UUID, by delta: Int) {
         let defaults = userDefaults
         defaults.set(bookId.uuidString, forKey: WidgetSharedKeys.lastReadBookIdKey)
-        guard let data = defaults.data(forKey: WidgetSharedKeys.payloadStorageKey),
-              let payload = try? JSONDecoder().decode(WidgetSharedPayload.self, from: data) else {
-            return
-        }
 
-        var updatedReading = payload.currentlyReading
-        if let index = updatedReading.firstIndex(where: { $0.id == bookId }) {
-            let item = updatedReading[index]
-            let newPage = min(max(item.currentPage + delta, 0), item.totalPages > 0 ? item.totalPages : Int.max)
+        guard let updated = updateStoredReadingItem(bookId: bookId, { item in
+            item.currentPage = min(max(item.currentPage + delta, 0), item.totalPages > 0 ? item.totalPages : Int.max)
+        }) else { return }
+        let newPage = updated.currentPage
 
-            var pending = (defaults.dictionary(forKey: WidgetSharedKeys.pendingWidgetPagesKey) as? [String: Int]) ?? [:]
-            pending[bookId.uuidString] = newPage
-            defaults.set(pending, forKey: WidgetSharedKeys.pendingWidgetPagesKey)
+        var pending = (defaults.dictionary(forKey: WidgetSharedKeys.pendingWidgetPagesKey) as? [String: Int]) ?? [:]
+        pending[bookId.uuidString] = newPage
+        defaults.set(pending, forKey: WidgetSharedKeys.pendingWidgetPagesKey)
 
-            updatedReading[index] = CurrentlyReadingWidgetData(
-                id: item.id,
-                title: item.title,
-                author: item.author,
+        let now = Date()
+        for activity in Activity<ReadingSessionActivityAttributes>.activities where activity.attributes.bookIdString == bookId.uuidString {
+            let state = activity.content.state
+            let elapsed = state.isPaused
+                ? state.currentElapsedSeconds
+                : max(state.currentElapsedSeconds, now.timeIntervalSince(state.timerReferenceDate))
+            let updatedState = ReadingSessionActivityAttributes.ContentState(
+                isPaused: state.isPaused,
+                currentElapsedSeconds: elapsed,
                 currentPage: newPage,
-                totalPages: item.totalPages,
-                coverImageData: item.coverImageData,
-                coverFilename: item.coverFilename,
-                genre: item.genre
+                timerReferenceDate: now.addingTimeInterval(-elapsed)
             )
-
-            let newPayload = WidgetSharedPayload(
-                currentlyReading: updatedReading,
-                goal: payload.goal,
-                quotes: payload.quotes,
-                lastUpdated: Date()
-            )
-
-            if let encoded = try? JSONEncoder().encode(newPayload) {
-                defaults.set(encoded, forKey: WidgetSharedKeys.payloadStorageKey)
-                defaults.synchronize()
-                WidgetCenter.shared.reloadAllTimelines()
+            Task {
+                await activity.update(.init(state: updatedState, staleDate: nil))
             }
-
-            let now = Date()
-            for activity in Activity<ReadingSessionActivityAttributes>.activities where activity.attributes.bookIdString == bookId.uuidString {
-                    let state = activity.content.state
-                    let elapsed = state.isPaused
-                        ? state.currentElapsedSeconds
-                        : max(state.currentElapsedSeconds, now.timeIntervalSince(state.timerReferenceDate))
-                    let updatedState = ReadingSessionActivityAttributes.ContentState(
-                        isPaused: state.isPaused,
-                        currentElapsedSeconds: elapsed,
-                        currentPage: newPage,
-                        timerReferenceDate: now.addingTimeInterval(-elapsed)
-                    )
-                    Task {
-                        await activity.update(.init(state: updatedState, staleDate: nil))
-                    }
-                }
-
-            let center = CFNotificationCenterGetDarwinNotifyCenter()
-            CFNotificationCenterPostNotification(center, CFNotificationName(WidgetSharedKeys.widgetPageUpdatedDarwinNotification as CFString), nil, nil, true)
-            NotificationCenter.default.post(name: WidgetSharedKeys.widgetPageUpdatedNotification, object: nil, userInfo: ["bookId": bookId, "newPage": newPage])
         }
+
+        let center = CFNotificationCenterGetDarwinNotifyCenter()
+        CFNotificationCenterPostNotification(center, CFNotificationName(WidgetSharedKeys.widgetPageUpdatedDarwinNotification as CFString), nil, nil, true)
+        NotificationCenter.default.post(name: WidgetSharedKeys.widgetPageUpdatedNotification, object: nil, userInfo: ["bookId": bookId, "newPage": newPage])
     }
 }

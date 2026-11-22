@@ -46,11 +46,6 @@ public struct ReadingGoalWidgetView: View {
     let entry: ReadingGoalEntry
     @Environment(\.widgetFamily) var family
 
-    private var accentColor: Color { WidgetPalette.accent }
-    private var accentWarm: Color { WidgetPalette.accentWarm }
-    private var cardSurface: Color { WidgetPalette.surface }
-    private var cardBorder: Color { WidgetPalette.border }
-    private var paperBackground: some View { WidgetPalette.paperBackground }
     public init(entry: ReadingGoalEntry) {
         self.entry = entry
     }
@@ -79,13 +74,13 @@ public struct ReadingGoalWidgetView: View {
     private func progressRing(_ goal: ReadingGoalWidgetData, size: CGFloat, lineWidth: CGFloat, valueFontSize: CGFloat) -> some View {
         ZStack {
             Circle()
-                .stroke(accentColor.opacity(0.14), lineWidth: lineWidth)
+                .stroke(WidgetPalette.accent.opacity(0.14), lineWidth: lineWidth)
 
             Circle()
                 .trim(from: 0, to: CGFloat(goal.progress))
                 .stroke(
                     AngularGradient(
-                        colors: [accentColor, accentWarm, accentColor],
+                        colors: [WidgetPalette.accent, WidgetPalette.accentWarm, WidgetPalette.accent],
                         center: .center
                     ),
                     style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
@@ -119,10 +114,10 @@ public struct ReadingGoalWidgetView: View {
                 Text("%\(goal.progressPercentage)")
                     .font(.system(size: 11, weight: .bold, design: .rounded))
                     .monospacedDigit()
-                    .foregroundStyle(accentColor)
+                    .foregroundStyle(WidgetPalette.accent)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(accentColor.opacity(0.14))
+                    .background(WidgetPalette.accent.opacity(0.14))
                     .clipShape(Capsule())
             }
 
@@ -136,7 +131,7 @@ public struct ReadingGoalWidgetView: View {
                 HStack(spacing: 3) {
                     Image(systemName: "doc.text.fill")
                         .font(.system(size: 9))
-                        .foregroundStyle(accentColor)
+                        .foregroundStyle(WidgetPalette.accent)
                     Text("\(goal.totalPagesRead) sf")
                         .font(.system(size: 10, weight: .semibold, design: .rounded))
                         .monospacedDigit()
@@ -157,13 +152,11 @@ public struct ReadingGoalWidgetView: View {
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 5)
-            .background(cardSurface)
-            .clipShape(Capsule())
-            .overlay(Capsule().strokeBorder(cardBorder, lineWidth: 0.75))
+            .widgetSurfaceCapsule()
         }
         .padding(13)
         .containerBackground(for: .widget) {
-            paperBackground
+            WidgetPalette.paperBackground
         }
     }
 
@@ -175,10 +168,10 @@ public struct ReadingGoalWidgetView: View {
                 Text("%\(goal.progressPercentage) Tamamlandı")
                     .font(.system(size: 10, weight: .bold, design: .rounded))
                     .monospacedDigit()
-                    .foregroundStyle(accentColor)
+                    .foregroundStyle(WidgetPalette.accent)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .background(accentColor.opacity(0.12))
+                    .background(WidgetPalette.accent.opacity(0.12))
                     .clipShape(Capsule())
                     .lineLimit(1)
             }
@@ -189,14 +182,14 @@ public struct ReadingGoalWidgetView: View {
                     Text("\(String(goal.targetYear)) OKUMA ANALİZİ")
                         .font(.system(size: 10, weight: .bold))
                         .tracking(0.7)
-                        .foregroundStyle(accentColor)
+                        .foregroundStyle(WidgetPalette.accent)
                         .lineLimit(1)
                     Spacer()
                 }
 
                 HStack(spacing: 8) {
-                    statTile(icon: "book.closed.fill", color: accentColor, title: "Okunan Kitap", value: "\(goal.readCount) / \(goal.goalCount)")
-                    statTile(icon: "doc.text.fill", color: .teal, title: "Toplam Sayfa", value: "\(goal.totalPagesRead)")
+                    WidgetStatTile(icon: "book.closed.fill", title: "Okunan Kitap", value: "\(goal.readCount) / \(goal.goalCount)", padding: 9, cornerRadius: 10)
+                    WidgetStatTile(icon: "doc.text.fill", color: .teal, title: "Toplam Sayfa", value: "\(goal.totalPagesRead)", padding: 9, cornerRadius: 10)
                 }
 
                 HStack(spacing: 5) {
@@ -211,15 +204,13 @@ public struct ReadingGoalWidgetView: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(cardSurface)
-                .clipShape(Capsule())
-                .overlay(Capsule().strokeBorder(cardBorder, lineWidth: 0.75))
+                .widgetSurfaceCapsule()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(15)
         .containerBackground(for: .widget) {
-            paperBackground
+            WidgetPalette.paperBackground
         }
     }
 
@@ -231,7 +222,7 @@ public struct ReadingGoalWidgetView: View {
                     Text("YILLIK OKUMA HEDEFİ")
                         .font(.system(size: 10, weight: .bold))
                         .tracking(0.8)
-                        .foregroundStyle(accentColor)
+                        .foregroundStyle(WidgetPalette.accent)
                     Text("\(String(goal.targetYear)) Okuma Yolculuğu")
                         .font(.system(.headline, design: .rounded).weight(.bold))
                         .foregroundStyle(.primary)
@@ -240,10 +231,10 @@ public struct ReadingGoalWidgetView: View {
                 Text("%\(goal.progressPercentage)")
                     .font(.system(.subheadline, design: .rounded).weight(.bold))
                     .monospacedDigit()
-                    .foregroundStyle(accentColor)
+                    .foregroundStyle(WidgetPalette.accent)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
-                    .background(accentColor.opacity(0.14))
+                    .background(WidgetPalette.accent.opacity(0.14))
                     .clipShape(Capsule())
             }
 
@@ -263,53 +254,20 @@ public struct ReadingGoalWidgetView: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(cardSurface)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(cardBorder, lineWidth: 0.75)
-            )
+            .widgetSurface(cornerRadius: 14)
 
             HStack(spacing: 10) {
-                statTile(icon: "book.closed.fill", color: accentColor, title: "Bitirilen", value: "\(goal.readCount) Kitap")
-                statTile(icon: "doc.text.fill", color: .teal, title: "Okunan", value: "\(goal.totalPagesRead) sf")
-                statTile(icon: "flame.fill", color: .orange, title: "Seri", value: "\(goal.streakDays) Gün")
+                WidgetStatTile(icon: "book.closed.fill", title: "Bitirilen", value: "\(goal.readCount) Kitap", padding: 9, cornerRadius: 10)
+                WidgetStatTile(icon: "doc.text.fill", color: .teal, title: "Okunan", value: "\(goal.totalPagesRead) sf", padding: 9, cornerRadius: 10)
+                WidgetStatTile(icon: "flame.fill", color: .orange, title: "Seri", value: "\(goal.streakDays) Gün", padding: 9, cornerRadius: 10)
             }
 
             Spacer(minLength: 0)
         }
         .padding(15)
         .containerBackground(for: .widget) {
-            paperBackground
+            WidgetPalette.paperBackground
         }
-    }
-
-    private func statTile(icon: String, color: Color, title: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 4) {
-                Image(systemName: icon)
-                    .font(.caption2)
-                    .foregroundStyle(color)
-                Text(title)
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            Text(value)
-                .font(.system(.subheadline, design: .rounded).weight(.bold))
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-                .foregroundStyle(.primary)
-        }
-        .padding(9)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(cardSurface)
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(cardBorder, lineWidth: 0.75)
-        )
     }
 
     // MARK: - Lock Screen

@@ -62,9 +62,7 @@ struct BookDetailSessionsSection: View {
                     }
                 }
             }
-            .background(AppColors.card)
-            .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-            .appSubtleBorder(radius: AppRadius.card)
+            .appCardSurface(shadow: false)
         }
     }
 }

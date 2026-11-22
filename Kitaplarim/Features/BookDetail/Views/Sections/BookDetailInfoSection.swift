@@ -94,10 +94,7 @@ struct BookDetailInfoSection: View {
                 // Added date is always available
                 BookDetailRow(icon: "clock", label: "Eklenme Tarihi", value: book.addedDate.appFormattedMedium)
             }
-            .background(AppColors.card)
-            .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-            .appSubtleBorder(radius: AppRadius.card)
-            .appShadow(AppShadow.subtle)
+            .appCardSurface()
         }
     }
 

@@ -9,7 +9,7 @@ import SwiftUI
 
 struct SearchOnlineResultsView: View {
     let results: [BookItem]
-    let existingBookProvider: (BookItem) -> Book?
+    let libraryIndex: LibraryBookIndex
     let onAdd: (BookItem, ReadingStatus) -> Void
     let onChangeStatus: (Book, ReadingStatus) -> Void
     let onLoadNextPage: () -> Void
@@ -24,8 +24,8 @@ struct SearchOnlineResultsView: View {
                 .padding(.vertical, 4)
             VStack(spacing: 0) {
                 ForEach(Array(results.enumerated()), id: \.element.id) { index, item in
-                    let matched = existingBookProvider(item)
-                    NavigationLink(destination: BookPreviewDetail(item: item, onAdd: { status in
+                    let matched = libraryIndex.existing(for: item)
+                    NavigationLink(destination: BookPreviewDetail(item: item, existingBook: matched, onAdd: { status in
                         onAdd(item, status)
                     })) {
                         BookSearchRow(
@@ -75,9 +75,7 @@ struct SearchOnlineResultsView: View {
                     .padding(.vertical, 12)
                 }
             }
-            .background(AppColors.card)
-            .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-            .appSubtleBorder(radius: AppRadius.card)
+            .appCardSurface(shadow: false)
             .padding(.horizontal, 16)
             .animation(AppAnimation.spring, value: results.count)
         }

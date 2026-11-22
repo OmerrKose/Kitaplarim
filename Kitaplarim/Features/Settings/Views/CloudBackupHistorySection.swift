@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct CloudBackupHistorySection: View {
-    let availableBackups: [URL]
+    let availableBackups: [LocalBackup]
     let onRestore: (URL) -> Void
     let onDelete: (URL) -> Void
     let onDeleteAll: () -> Void
@@ -31,7 +31,8 @@ struct CloudBackupHistorySection: View {
             }
             .padding(.bottom, 2)
 
-            ForEach(availableBackups, id: \.self) { url in
+            ForEach(availableBackups) { backup in
+                let url = backup.url
                 HStack {
                     Image(systemName: "doc.zipper")
                         .foregroundStyle(.indigo)
@@ -39,11 +40,9 @@ struct CloudBackupHistorySection: View {
                         Text(url.lastPathComponent)
                             .font(.caption.bold())
                             .lineLimit(1)
-                        if let date = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate {
-                            Text(date.appFormattedMedium)
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                        }
+                        Text(backup.modifiedAt.appFormattedMedium)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
                     }
                     Spacer()
 

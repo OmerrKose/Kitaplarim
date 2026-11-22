@@ -10,15 +10,6 @@ import MediaPlayer
 import Observation
 import UIKit
 
-struct SpeechSource {
-    let title: String
-    /// One unit for plain text, one unit per page for PDF.
-    let unitCount: Int
-    let artwork: UIImage?
-    /// Returns the text of the given unit.
-    let text: (Int) -> String
-}
-
 @Observable
 final class ReaderSpeechController: NSObject {
     static let rateOptions: [Double] = [0.75, 1, 1.25, 1.5, 2]
@@ -73,19 +64,25 @@ final class ReaderSpeechController: NSObject {
 
     // MARK: - Controls
 
-    /// Starts reading `source` at `offset` inside `unit`, skipping units without speakable text.
+    /// Starts reading `source` at `offset` inside `unit`, skipping units without speakable text; segmentation runs off main.
     /// Returns false when nothing from `unit` onward has text (e.g. a scanned, image-only PDF).
-    func start(_ source: SpeechSource, unit: Int, offset: Int) -> Bool {
+    /// A start superseded by `stop()` or another start returns true without speaking.
+    func start(_ source: SpeechSource, unit: Int, offset: Int) async -> Bool {
         stopSynthesizer()
         self.source = source
-        let sample = (unit..<min(unit + 3, source.unitCount)).map(source.text).joined(separator: " ")
-        voice = SpeechVoicePicker.bestVoice(for: SpeechVoicePicker.detectLanguage(of: sample))
-        hasOnlyBasicVoice = voice?.quality == .default
-
-        guard load(unit: unit, offset: offset) else {
+        let startGeneration = generation
+        let (language, segment) = await Task.detached(priority: .userInitiated) {
+            (SpeechVoicePicker.detectLanguage(of: source.languageSample(from: unit)),
+             source.firstSpeakableSegment(from: unit, offset: offset))
+        }.value
+        guard generation == startGeneration else { return true }
+        guard let segment else {
             stop()
             return false
         }
+        voice = SpeechVoicePicker.bestVoice(for: language)
+        hasOnlyBasicVoice = voice?.quality == .default
+        apply(segment)
         isActive = true
         isPlaying = true
         installRemoteCommands()
@@ -156,26 +153,14 @@ final class ReaderSpeechController: NSObject {
 
     // MARK: - Queueing
 
-    /// Segments `unit`, moving forward to the next unit that has speakable text. Returns false at the end.
-    private func load(unit: Int, offset: Int) -> Bool {
-        guard let source else { return false }
-        var candidate = unit
-        var startOffset = offset
-        while candidate < source.unitCount {
-            let unitChunks = SpeechSegmenter.chunks(in: source.text(candidate))
-            if !unitChunks.isEmpty {
-                chunks = unitChunks
-                chunkIndex = SpeechSegmenter.chunkIndex(containing: startOffset, in: unitChunks)
-                if candidate != currentUnit || !isActive {
-                    currentUnit = candidate
-                    onUnitChange?(candidate)
-                }
-                return true
-            }
-            candidate += 1
-            startOffset = 0
+    /// Makes `segment` the current unit, turning the page when the unit changed.
+    private func apply(_ segment: SpeechSource.Segment) {
+        chunks = segment.chunks
+        chunkIndex = segment.chunkIndex
+        if segment.unit != currentUnit || !isActive {
+            currentUnit = segment.unit
+            onUnitChange?(segment.unit)
         }
-        return false
     }
 
     /// Discards queued speech and starts speaking from chunk `index`.
@@ -199,13 +184,26 @@ final class ReaderSpeechController: NSObject {
         }
     }
 
-    /// Moves to the next unit with text, or finishes at the end of the source.
+    /// Moves to the next unit with text (segmented off main), or finishes at the end of the source.
     private func advanceUnit() {
-        guard load(unit: currentUnit + 1, offset: 0) else {
-            finish()
-            return
+        guard let source else { return }
+        stopSynthesizer()
+        let loadGeneration = generation
+        let nextUnit = currentUnit + 1
+        Task {
+            let segment = await Task.detached(priority: .userInitiated) {
+                source.firstSpeakableSegment(from: nextUnit, offset: 0)
+            }.value
+            // Stopped, restarted or skipped while segmenting.
+            guard generation == loadGeneration else { return }
+            guard let segment else {
+                finish()
+                return
+            }
+            apply(segment)
+            // Paused meanwhile: `resume()` re-queues from the loaded chunk.
+            if isPlaying { restart(at: chunkIndex) }
         }
-        restart(at: chunkIndex)
     }
 
     /// Saves the end of the last chunk as progress, then stops.

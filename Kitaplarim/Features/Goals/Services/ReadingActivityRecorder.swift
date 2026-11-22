@@ -52,7 +52,7 @@ public enum ReadingActivityRecorder {
         }
 
         try? modelContext.save()
-        UserDefaults.standard.set(NotificationPlanBuilder.dayKey(for: Date()), forKey: "lastReadDay")
+        UserDefaults.standard.set(NotificationPlanBuilder.dayKey(for: Date()), forKey: ReminderDefaultsKey.lastReadDay)
 
         Task { @MainActor in
             await NotificationScheduler.shared.handleReadingActivityRecordedToday()

@@ -66,11 +66,7 @@ struct ContentView: View {
                 handleDeepLink(url)
             }
         }
-        .alert("Dosya açılamadı", isPresented: openFileErrorBinding) {
-            Button("Tamam", role: .cancel) {}
-        } message: {
-            Text(openFileError ?? "")
-        }
+        .messageAlert("Dosya açılamadı", message: $openFileError)
         .onAppear {
             AppLifecycleCoordinator.shared.handleAppAppear(books: allBooks, context: modelContext)
         }
@@ -100,10 +96,6 @@ struct ContentView: View {
                 openFileError = error.localizedDescription
             }
         }
-    }
-
-    private var openFileErrorBinding: Binding<Bool> {
-        Binding(get: { openFileError != nil }, set: { if !$0 { openFileError = nil } })
     }
 
     // MARK: - Deep Link Handler

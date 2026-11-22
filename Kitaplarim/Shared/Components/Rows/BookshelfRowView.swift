@@ -60,14 +60,7 @@ struct BookshelfRowView: View {
                 .zIndex(0)
         }
         .padding(.vertical, 6)
-        .destructiveConfirmation(
-            item: $bookToDelete,
-            title: { (b: Book) in "\"\(b.title)\" silinsin mi?" },
-            message: { (_: Book) in "Kitap, notları ve alıntılarıyla birlikte kalıcı olarak silinir." },
-            confirmTitle: "Kitabı Sil"
-        ) { book in
-            onDelete(book)
-        }
+        .bookDeletionConfirmation(item: $bookToDelete, onDelete: onDelete)
     }
 
     // MARK: - Individual Book Cover on Shelf

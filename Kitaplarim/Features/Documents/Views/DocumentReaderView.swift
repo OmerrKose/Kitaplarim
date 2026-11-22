@@ -22,7 +22,6 @@ struct DocumentReaderView: View {
     @State private var goToPageText = ""
     @State private var speechMessage: String?
     @AppStorage("readerTextFontSize") private var fontSize: Double = 18
-    @AppStorage("readerVoiceTipDismissed") private var voiceTipDismissed = false
 
     private enum Content {
         case loading
@@ -37,7 +36,14 @@ struct DocumentReaderView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .tabBar)
             .toolbar { toolbarContent }
-            .safeAreaInset(edge: .bottom) { bottomBar }
+            .safeAreaInset(edge: .bottom) {
+                if isLoaded {
+                    DocumentReaderBottomBar(document: document, speech: speech) {
+                        goToPageText = ""
+                        showGoToPage = true
+                    }
+                }
+            }
             .task { await load() }
             .onAppear { document.lastOpenedAt = .now }
             .onDisappear {
@@ -55,11 +61,7 @@ struct DocumentReaderView: View {
                     if let page = Int(goToPageText) { pageRequest = page - 1 }
                 }
             }
-            .alert("Sesli Okuma", isPresented: speechMessageBinding) {
-                Button("Tamam", role: .cancel) {}
-            } message: {
-                Text(speechMessage ?? "")
-            }
+            .messageAlert("Sesli Okuma", message: $speechMessage)
     }
 
     // MARK: - Reader
@@ -98,9 +100,8 @@ struct DocumentReaderView: View {
                 highlight: speech.isActive ? speech.highlight : nil,
                 onScroll: { visible, atEnd in
                     visibleTextRange = visible
-                    let total = (text as NSString).length
+                    let total = document.totalUnits
                     document.updatePosition(atEnd ? total - 1 : visible.location, total: total)
-                    try? modelContext.save()
                 }
             )
         }
@@ -132,7 +133,7 @@ struct DocumentReaderView: View {
         }
     }
 
-    // MARK: - Toolbar & bottom bar
+    // MARK: - Toolbar
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
@@ -168,73 +169,6 @@ struct DocumentReaderView: View {
         }
     }
 
-    @ViewBuilder
-    private var bottomBar: some View {
-        if isLoaded {
-            VStack(spacing: AppSpacing.sm) {
-                if speech.isActive, speech.hasOnlyBasicVoice, !voiceTipDismissed {
-                    voiceTip
-                }
-                if speech.isActive {
-                    ReaderSpeechControlsBar(speech: speech) { speech.stop() }
-                }
-                progressBar
-            }
-            .padding(.horizontal, AppSpacing.screenHorizontal)
-            .padding(.bottom, AppSpacing.xs)
-        }
-    }
-
-    private var progressBar: some View {
-        HStack(spacing: AppSpacing.md) {
-            ProgressView(value: document.progress)
-                .tint(AppColors.primary)
-            Text(progressText)
-                .font(AppTypography.captionBold)
-                .monospacedDigit()
-                .foregroundStyle(AppColors.textSecondary)
-            if document.format == .pdf {
-                Button {
-                    goToPageText = ""
-                    showGoToPage = true
-                } label: {
-                    Image(systemName: "arrow.right.doc.on.clipboard")
-                }
-                .accessibilityLabel("Sayfaya git")
-            }
-        }
-        .padding(.horizontal, AppSpacing.md)
-        .padding(.vertical, 10)
-        .glassEffect(.regular, in: .capsule)
-    }
-
-    private var voiceTip: some View {
-        HStack(alignment: .top, spacing: AppSpacing.sm) {
-            Image(systemName: "waveform")
-                .foregroundStyle(AppColors.primary)
-            Text("Daha doğal bir ses için: Ayarlar › Erişilebilirlik › Sesli İçerik › Sesler › Türkçe bölümünden \"Gelişmiş\" bir ses indirebilirsin.")
-                .font(AppTypography.caption)
-                .foregroundStyle(AppColors.textSecondary)
-            Button {
-                voiceTipDismissed = true
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(AppColors.textTertiary)
-            }
-            .accessibilityLabel("İpucunu kapat")
-        }
-        .padding(AppSpacing.md)
-        .glassEffect(.regular, in: .rect(cornerRadius: 16))
-    }
-
-    /// Percentage, plus the page position for PDFs.
-    private var progressText: String {
-        let percent = DocumentFormatting.percent(document.progress)
-        guard let position = DocumentFormatting.position(of: document) else { return percent }
-        return "\(percent) · \(position)"
-    }
-
     private var isLoaded: Bool {
         switch content {
         case .pdf, .text: true
@@ -258,30 +192,31 @@ struct DocumentReaderView: View {
         switch content {
         case .pdf(let pdf):
             speech.onUnitChange = { page in pageRequest = page }
-            let source = SpeechSource(
-                title: document.title,
-                unitCount: pdf.pageCount,
-                artwork: DocumentThumbnailProvider.shared.cachedThumbnail(for: document.id),
-                text: { pdf.page(at: $0)?.string ?? "" }
+            let artwork = DocumentThumbnailProvider.shared.cachedThumbnail(for: document.id)
+            startSpeech(
+                .pdf(pdf, title: document.title, artwork: artwork),
+                unit: document.position,
+                offset: document.speechOffset,
+                failureMessage: "Bu sayfadan itibaren okunabilir metin bulunamadı. PDF taranmış (yalnızca görüntü) olabilir; şimdilik sesli okuma metin içeren PDF'lerde çalışıyor."
             )
-            if !speech.start(source, unit: document.position, offset: document.speechOffset) {
-                speechMessage = "Bu sayfadan itibaren okunabilir metin bulunamadı. PDF taranmış (yalnızca görüntü) olabilir; şimdilik sesli okuma metin içeren PDF'lerde çalışıyor."
-            }
         case .text(let text):
             speech.onUnitChange = nil
-            let source = SpeechSource(title: document.title, unitCount: 1, artwork: nil, text: { _ in text })
-            // Resume where the voice stopped if that spot is on screen; otherwise read from what is visible.
-            let visible = NSRange(location: visibleTextRange.location, length: visibleTextRange.length + 1)
-            let offset = NSLocationInRange(document.speechOffset, visible) ? document.speechOffset : visibleTextRange.location
-            if !speech.start(source, unit: 0, offset: offset) {
-                speechMessage = "Bu dosyada okunabilir metin bulunamadı."
-            }
+            startSpeech(
+                .text(text, title: document.title),
+                unit: 0,
+                offset: SpeechSource.resumeOffset(saved: document.speechOffset, visible: visibleTextRange),
+                failureMessage: "Bu dosyada okunabilir metin bulunamadı."
+            )
         case .loading, .failed:
             break
         }
     }
 
-    private var speechMessageBinding: Binding<Bool> {
-        Binding(get: { speechMessage != nil }, set: { if !$0 { speechMessage = nil } })
+    private func startSpeech(_ source: SpeechSource, unit: Int, offset: Int, failureMessage: String) {
+        Task {
+            if await !speech.start(source, unit: unit, offset: offset) {
+                speechMessage = failureMessage
+            }
+        }
     }
 }

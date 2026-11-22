@@ -139,10 +139,7 @@ struct BookDetailHeaderView: View {
             }
         }
         .fixedSize(horizontal: false, vertical: true)
-        .background(AppColors.card)
-        .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-        .appSubtleBorder(radius: AppRadius.card)
-        .appShadow(AppShadow.subtle)
+        .appCardSurface()
     }
 
     private func summaryItemCell(item: SummaryItem, isLast: Bool) -> some View {

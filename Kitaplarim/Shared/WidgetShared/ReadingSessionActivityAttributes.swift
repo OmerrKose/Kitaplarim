@@ -54,5 +54,17 @@ public nonisolated struct ReadingSessionActivityAttributes: ActivityAttributes {
         self.sessionStartDate = sessionStartDate
         self.coverFilename = coverFilename
     }
+
+    /// Formats seconds as `mm:ss`, or `hh:mm:ss` past one hour; `padsHours: false` gives `h:mm:ss` like `Text(_:style: .timer)`.
+    public static func clockString(_ seconds: TimeInterval, padsHours: Bool = true) -> String {
+        let totalSeconds = Int(max(0, seconds))
+        let hours = totalSeconds / 3600
+        let minutes = (totalSeconds % 3600) / 60
+        let secs = totalSeconds % 60
+        if hours > 0 {
+            return String(format: padsHours ? "%02d:%02d:%02d" : "%d:%02d:%02d", hours, minutes, secs)
+        }
+        return String(format: "%02d:%02d", minutes, secs)
+    }
 }
 #endif

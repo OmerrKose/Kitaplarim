@@ -19,17 +19,13 @@ final class CloudSyncSettingsViewModel {
 
     var backupShareURL: URL? = nil
     var showShareSheet = false
-    var availableBackups: [URL] = []
+    var availableBackups: [LocalBackup] = []
     var restoreResultAlertText: String? = nil
     var backupToDelete: URL? = nil
     var showDeleteAllAlert = false
 
     var lastBackupDateString: String {
-        guard let newestURL = availableBackups.first,
-              let date = (try? newestURL.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate else {
-            return "Henüz yedek yok"
-        }
-        return date.appFormattedMedium
+        availableBackups.first?.modifiedAt.appFormattedMedium ?? "Henüz yedek yok"
     }
 
     func refreshState() {
@@ -41,18 +37,14 @@ final class CloudSyncSettingsViewModel {
         Task {
             do {
                 let backupURL = try await CloudBackupService.shared.createBackup(container: container)
-                await MainActor.run {
-                    self.isCreatingBackup = false
-                    self.backupShareURL = backupURL
-                    refreshState()
-                    self.toast = ToastMessage(message: "Kütüphane yedeği başarıyla oluşturuldu!", type: .success)
-                    self.showShareSheet = true
-                }
+                isCreatingBackup = false
+                backupShareURL = backupURL
+                refreshState()
+                toast = ToastMessage(message: "Kütüphane yedeği başarıyla oluşturuldu!", type: .success)
+                showShareSheet = true
             } catch {
-                await MainActor.run {
-                    self.isCreatingBackup = false
-                    self.toast = ToastMessage(message: "Yedek oluşturulamadı: \(error.localizedDescription)", type: .error)
-                }
+                isCreatingBackup = false
+                toast = ToastMessage(message: "Yedek oluşturulamadı: \(error.localizedDescription)", type: .error)
             }
         }
     }
@@ -94,15 +86,11 @@ final class CloudSyncSettingsViewModel {
         Task {
             do {
                 let result = try await CloudBackupService.shared.restoreBackup(from: url, container: container)
-                await MainActor.run {
-                    self.isRestoring = false
-                    self.restoreResultAlertText = "\(result.booksAdded) yeni kitap ve \(result.listsAdded) liste kütüphanenize başarıyla eklendi."
-                }
+                isRestoring = false
+                restoreResultAlertText = "\(result.booksAdded) yeni kitap ve \(result.listsAdded) liste kütüphanenize başarıyla eklendi."
             } catch {
-                await MainActor.run {
-                    self.isRestoring = false
-                    self.toast = ToastMessage(message: "Geri yükleme başarısız: \(error.localizedDescription)", type: .error)
-                }
+                isRestoring = false
+                toast = ToastMessage(message: "Geri yükleme başarısız: \(error.localizedDescription)", type: .error)
             }
         }
     }

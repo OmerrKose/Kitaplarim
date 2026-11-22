@@ -23,8 +23,7 @@ struct BookSearchView: View {
     @State private var scannerVM = ScannerViewModel()
 
     @Query private var allBooks: [Book]
-    @State private var libraryISBNIndex: [String: Book] = [:]
-    @State private var libraryTitleIndex: [String: Book] = [:]
+    @State private var libraryIndex = LibraryBookIndex()
     @State private var toast: ToastMessage? = nil
 
     init(isSheet: Bool = false, viewModel: SearchViewModel? = nil) {
@@ -33,8 +32,8 @@ struct BookSearchView: View {
     }
 
     private var libraryResults: [Book] {
-        guard !viewModel.searchText.isEmpty else { return [] }
-        return allBooks.filter { $0.matches(query: viewModel.searchText) }
+        guard let query = BookSearchQuery(viewModel.searchText) else { return [] }
+        return allBooks.filter { query.matches($0) }
     }
 
     private var isWaitingForMoreCharacters: Bool {
@@ -54,31 +53,6 @@ struct BookSearchView: View {
         }
     }
 
-    /// Arama sonucundaki bir kitabın kütüphanede zaten olup olmadığını O(1) indeks ile döner
-    private func existingBook(for item: BookItem) -> Book? {
-        if let raw = item.isbn13, let clean = ISBN.clean(raw), let match = libraryISBNIndex[clean] {
-            return match
-        }
-        let normalized = item.title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        return libraryTitleIndex[normalized]
-    }
-
-    private func rebuildIndices() {
-        libraryISBNIndex = Dictionary(
-            allBooks.compactMap { book -> (String, Book)? in
-                guard let raw = book.isbn, let clean = ISBN.clean(raw) else { return nil }
-                return (clean, book)
-            },
-            uniquingKeysWith: { first, _ in first }
-        )
-        libraryTitleIndex = Dictionary(
-            allBooks.map { book in
-                (book.title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(), book)
-            },
-            uniquingKeysWith: { first, _ in first }
-        )
-    }
-
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
@@ -91,7 +65,7 @@ struct BookSearchView: View {
 
                 // ── Scope switcher ──────
                 SearchScopeSelector(selectedScope: $viewModel.searchScope) {
-                    dismissKeyboard()
+                    Self.dismissKeyboard()
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
@@ -99,25 +73,23 @@ struct BookSearchView: View {
 
                 // ── Content ──────
                 if viewModel.isLoading && !viewModel.isRetrying && viewModel.searchScope == .online {
-                    SearchLoadingView(onDismissKeyboard: dismissKeyboard)
+                    SearchLoadingView()
                         .padding(.top, 40)
                 } else if let error = viewModel.errorMessage, viewModel.searchScope == .online {
                     SearchErrorView(
                         error: viewModel.searchError,
                         message: error,
                         isRetrying: viewModel.isRetrying,
-                        onRetry: { viewModel.retrySearch(isBlocking: false) },
-                        onDismissKeyboard: dismissKeyboard
+                        onRetry: { viewModel.retrySearch(isBlocking: false) }
                     )
                     .padding(.top, 40)
                 } else if isWaitingForMoreCharacters {
-                    SearchWaitingForInputView(onDismissKeyboard: dismissKeyboard)
+                    SearchWaitingForInputView()
                         .padding(.top, 40)
                 } else if hasNoResults {
                     SearchNoResultsView(
                         query: viewModel.searchText,
-                        scope: viewModel.searchScope,
-                        onDismissKeyboard: dismissKeyboard
+                        scope: viewModel.searchScope
                     )
                     .padding(.top, 40)
                 } else {
@@ -133,13 +105,13 @@ struct BookSearchView: View {
             }
             .contentShape(Rectangle())
             .onTapGesture {
-                dismissKeyboard()
+                Self.dismissKeyboard()
             }
         }
         .scrollDismissesKeyboard(.immediately)
         .simultaneousGesture(
             DragGesture().onChanged { _ in
-                dismissKeyboard()
+                Self.dismissKeyboard()
             }
         )
         .paperBackground()
@@ -155,7 +127,7 @@ struct BookSearchView: View {
             }
         }
         .onSubmit(of: .search) {
-            dismissKeyboard()
+            Self.dismissKeyboard()
             if viewModel.searchScope == .online {
                 viewModel.addToRecentSearches(viewModel.searchText)
                 viewModel.search(query: viewModel.searchText, force: true, isBlocking: true)
@@ -175,13 +147,12 @@ struct BookSearchView: View {
         }
         .onAppear {
             viewModel.loadRecentSearches()
-            rebuildIndices()
             if !viewModel.searchText.isEmpty && viewModel.searchScope == .online && viewModel.searchResults.isEmpty && viewModel.errorMessage == nil {
                 viewModel.search(query: viewModel.searchText, isBlocking: false)
             }
         }
-        .onChange(of: allBooks.count) { _, _ in
-            rebuildIndices()
+        .onChange(of: LibraryBookIndex.fingerprint(of: allBooks), initial: true) { _, _ in
+            libraryIndex = LibraryBookIndex(allBooks)
         }
         .animation(.easeInOut(duration: 0.25), value: LibrarySyncService.shared.connectionIssue)
         .onReceive(NotificationCenter.default.publisher(for: LibrarySyncService.connectivityRestoredNotification)) { _ in
@@ -242,10 +213,6 @@ struct BookSearchView: View {
         }
     }
 
-    private func dismissKeyboard() {
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-    }
-
     // MARK: - Empty State (before any search)
 
     @ViewBuilder
@@ -257,7 +224,7 @@ struct BookSearchView: View {
                     onSelect: { recent in
                         viewModel.searchText = recent.displayText
                         viewModel.search(query: recent.query, force: true, isBlocking: true)
-                        dismissKeyboard()
+                        Self.dismissKeyboard()
                     },
                     onClear: {
                         viewModel.clearRecentSearches()
@@ -287,7 +254,7 @@ struct BookSearchView: View {
         case .online:
             SearchOnlineResultsView(
                 results: viewModel.searchResults,
-                existingBookProvider: { existingBook(for: $0) },
+                libraryIndex: libraryIndex,
                 onAdd: { item, status in
                     viewModel.addBook(item, status: status, context: modelContext)
                     toast = ToastMessage(message: "Kitap eklendi", type: .success)

@@ -25,13 +25,7 @@ struct ListsListView: View {
                             ListRow(list: list, highlightText: searchText)
                         }
                         .listCardRowStyle()
-                        .contentShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-                        .onTapGesture {
-                            selectedList = list
-                        }
-                        .accessibilityAddTraits(.isButton)
-                        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-                        .contextMenu {
+                        .tappableCard(action: { selectedList = list }) {
                             ListsContextMenu(
                                 list: list,
                                 onEdit: { onEdit(list) },

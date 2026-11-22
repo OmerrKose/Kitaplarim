@@ -175,13 +175,7 @@ struct ImportExportView: View {
                 ShareActivityView(activityItems: [fileURL])
             }
         }
-        .alert("Dışa Aktarma Başarısız", isPresented: $viewModel.showExportErrorAlert) {
-            Button("Tamam", role: .cancel) { }
-        } message: {
-            if let msg = viewModel.exportErrorMessage {
-                Text(msg)
-            }
-        }
+        .messageAlert("Dışa Aktarma Başarısız", message: $viewModel.exportErrorMessage)
         .logViewAppearance("ImportExportView")
     }
 }

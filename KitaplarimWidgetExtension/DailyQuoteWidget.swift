@@ -58,10 +58,6 @@ public struct DailyQuoteWidgetView: View {
     let entry: DailyQuoteEntry
     @Environment(\.widgetFamily) var family
 
-    private var accentColor: Color { WidgetPalette.accent }
-    private var cardSurface: Color { WidgetPalette.surface }
-    private var cardBorder: Color { WidgetPalette.border }
-    private var paperBackground: some View { WidgetPalette.paperBackground }
     public init(entry: DailyQuoteEntry) {
         self.entry = entry
     }
@@ -89,7 +85,7 @@ public struct DailyQuoteWidgetView: View {
         ZStack(alignment: .topTrailing) {
             Text("“")
                 .font(.system(size: 64, weight: .bold, design: .serif))
-                .foregroundStyle(accentColor.opacity(0.10))
+                .foregroundStyle(WidgetPalette.accent.opacity(0.10))
                 .offset(x: -4, y: -12)
 
             VStack(alignment: .leading, spacing: 6) {
@@ -97,16 +93,16 @@ public struct DailyQuoteWidgetView: View {
                     Label("GÜNÜN ALINTISI", systemImage: "quote.opening")
                         .font(.system(size: 9, weight: .bold))
                         .tracking(0.7)
-                        .foregroundStyle(accentColor)
+                        .foregroundStyle(WidgetPalette.accent)
                     Spacer()
                     if let page = quote.pageNumber, page > 0 {
                         Text("s. \(page)")
                             .font(.system(size: 10, weight: .bold, design: .rounded))
                             .monospacedDigit()
-                            .foregroundStyle(accentColor)
+                            .foregroundStyle(WidgetPalette.accent)
                             .padding(.horizontal, 7)
                             .padding(.vertical, 2)
-                            .background(accentColor.opacity(0.12))
+                            .background(WidgetPalette.accent.opacity(0.12))
                             .clipShape(Capsule())
                     }
                 }
@@ -126,7 +122,7 @@ public struct DailyQuoteWidgetView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "book.closed.fill")
                         .font(.system(size: 10))
-                        .foregroundStyle(accentColor)
+                        .foregroundStyle(WidgetPalette.accent)
                     Text(quote.bookTitle)
                         .font(.system(size: 11, weight: .bold, design: .rounded))
                         .lineLimit(1)
@@ -142,14 +138,12 @@ public struct DailyQuoteWidgetView: View {
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
-                .background(cardSurface)
-                .clipShape(Capsule())
-                .overlay(Capsule().strokeBorder(cardBorder, lineWidth: 0.75))
+                .widgetSurfaceCapsule()
             }
         }
         .padding(14)
         .containerBackground(for: .widget) {
-            paperBackground
+            WidgetPalette.paperBackground
         }
     }
 
@@ -160,17 +154,17 @@ public struct DailyQuoteWidgetView: View {
                 Label("KİTAPLIĞINDAN BİR ALINTI", systemImage: "quote.opening")
                     .font(.system(size: 10, weight: .bold))
                     .tracking(0.8)
-                    .foregroundStyle(accentColor)
+                    .foregroundStyle(WidgetPalette.accent)
                 Spacer()
                 Image(systemName: "bookmark.fill")
                     .font(.caption)
-                    .foregroundStyle(accentColor)
+                    .foregroundStyle(WidgetPalette.accent)
             }
 
             ZStack(alignment: .topLeading) {
                 Text("“")
                     .font(.system(size: 80, weight: .bold, design: .serif))
-                    .foregroundStyle(accentColor.opacity(0.09))
+                    .foregroundStyle(WidgetPalette.accent.opacity(0.09))
                     .offset(x: -6, y: -18)
 
                 Text("“\(quote.text)”")
@@ -184,21 +178,16 @@ public struct DailyQuoteWidgetView: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(cardSurface)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(cardBorder, lineWidth: 0.75)
-            )
+            .widgetSurface(cornerRadius: 14)
 
             HStack(alignment: .center, spacing: 10) {
                 ZStack {
                     Circle()
-                        .fill(accentColor.opacity(0.14))
+                        .fill(WidgetPalette.accent.opacity(0.14))
                         .frame(width: 32, height: 32)
                     Image(systemName: "book.closed.fill")
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(accentColor)
+                        .foregroundStyle(WidgetPalette.accent)
                 }
 
                 VStack(alignment: .leading, spacing: 2) {
@@ -219,17 +208,17 @@ public struct DailyQuoteWidgetView: View {
                     Text("Sayfa \(page)")
                         .font(.system(size: 11, weight: .bold, design: .rounded))
                         .monospacedDigit()
-                        .foregroundStyle(accentColor)
+                        .foregroundStyle(WidgetPalette.accent)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
-                        .background(accentColor.opacity(0.14))
+                        .background(WidgetPalette.accent.opacity(0.14))
                         .clipShape(Capsule())
                 }
             }
         }
         .padding(15)
         .containerBackground(for: .widget) {
-            paperBackground
+            WidgetPalette.paperBackground
         }
     }
 
@@ -238,7 +227,7 @@ public struct DailyQuoteWidgetView: View {
         VStack(spacing: 6) {
             Image(systemName: "quote.opening")
                 .font(.title2)
-                .foregroundStyle(accentColor)
+                .foregroundStyle(WidgetPalette.accent)
             Text("Henüz alıntı eklenmedi")
                 .font(.caption.bold())
             Text("Kitap detayından yeni bir alıntı kaydedin")
@@ -247,7 +236,7 @@ public struct DailyQuoteWidgetView: View {
         }
         .padding()
         .containerBackground(for: .widget) {
-            paperBackground
+            WidgetPalette.paperBackground
         }
     }
 }

@@ -8,8 +8,6 @@
 import SwiftUI
 
 struct SearchLoadingView: View {
-    let onDismissKeyboard: () -> Void
-
     var body: some View {
         VStack(spacing: 16) {
             ProgressView()
@@ -22,10 +20,6 @@ struct SearchLoadingView: View {
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .contentShape(Rectangle())
-        .onTapGesture {
-            onDismissKeyboard()
-        }
     }
 }
 
@@ -34,7 +28,7 @@ struct SearchErrorView: View {
     let message: String
     var isRetrying: Bool = false
     let onRetry: () -> Void
-    let onDismissKeyboard: () -> Void
+
     private var isOffline: Bool {
         if case .networkUnavailable = error {
             return true
@@ -89,72 +83,36 @@ struct SearchErrorView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .contentShape(Rectangle())
-        .onTapGesture {
-            onDismissKeyboard()
-        }
     }
 }
 
 struct SearchWaitingForInputView: View {
-    let onDismissKeyboard: () -> Void
-
     var body: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "text.cursor")
-                .font(.system(size: 48, weight: .light))
-                .foregroundStyle(.tertiary)
-
-            VStack(spacing: 6) {
-                Text("Arama Yapılıyor...")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(.primary)
-
-                Text("Aramanın başlaması için en az 3 karakter girmelisiniz.")
-                    .font(.system(size: 14))
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 32)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .contentShape(Rectangle())
-        .onTapGesture {
-            onDismissKeyboard()
-        }
+        KitaplarimEmptyStateView(
+            title: "Arama Yapılıyor...",
+            systemImage: "text.cursor",
+            description: "Aramanın başlaması için en az 3 karakter girmelisiniz."
+        )
     }
 }
 
 struct SearchNoResultsView: View {
     let query: String
     let scope: SearchScope
-    let onDismissKeyboard: () -> Void
+
+    // LocalizedStringKey interpolation passes the query as an argument, so it is never parsed as markdown.
+    private var message: LocalizedStringKey {
+        scope == .online
+            ? "“\(query)” için çevrimiçi sonuç bulunamadı."
+            : "“\(query)” kütüphanenizde bulunamadı."
+    }
 
     var body: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 48, weight: .light))
-                .foregroundStyle(.tertiary)
-
-            VStack(spacing: 6) {
-                Text("Sonuç Bulunamadı")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(.primary)
-
-                Text(scope == .online
-                     ? "“\(query)” için çevrimiçi sonuç bulunamadı."
-                     : "“\(query)” kütüphanenizde bulunamadı.")
-                    .font(.system(size: 14))
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 32)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .contentShape(Rectangle())
-        .onTapGesture {
-            onDismissKeyboard()
-        }
+        KitaplarimEmptyStateView(
+            title: "Sonuç Bulunamadı",
+            systemImage: "magnifyingglass",
+            description: message
+        )
     }
 }
 

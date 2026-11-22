@@ -75,16 +75,8 @@ struct CloudSyncSettingsView: View {
                 ShareActivityView(activityItems: [url])
             }
         }
-        .alert("Yedek Geri Yüklendi", isPresented: Binding(
-            get: { viewModel.restoreResultAlertText != nil },
-            set: { if !$0 { viewModel.restoreResultAlertText = nil } }
-        )) {
-            Button("Tamam", role: .cancel) { }
-        } message: {
-            if let text = viewModel.restoreResultAlertText {
-                Text(text)
-            }
-        }
+        .messageAlert("Yedek Geri Yüklendi", message: $viewModel.restoreResultAlertText)
+        .blockingLoading(viewModel.isRestoring)
         .destructiveConfirmation(
             item: $viewModel.backupToDelete,
             title: "Yedeği Sil",

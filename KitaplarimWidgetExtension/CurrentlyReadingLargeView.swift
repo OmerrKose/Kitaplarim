@@ -80,12 +80,7 @@ public struct CurrentlyReadingLargeView: View {
                 .frame(maxWidth: .infinity, maxHeight: 116, alignment: .leading)
             }
             .padding(12)
-            .background(WidgetPalette.surface)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(WidgetPalette.border, lineWidth: 0.75)
-            )
+            .widgetSurface(cornerRadius: 14)
 
             if !entry.additionalBooks.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
@@ -117,12 +112,7 @@ public struct CurrentlyReadingLargeView: View {
                                 }
                             }
                             .padding(10)
-                            .background(WidgetPalette.surface)
-                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .strokeBorder(WidgetPalette.border, lineWidth: 0.75)
-                            )
+                            .widgetSurface(cornerRadius: 12)
                         }
                     }
                 }
@@ -135,9 +125,9 @@ public struct CurrentlyReadingLargeView: View {
                         .foregroundStyle(.secondary)
 
                     HStack(spacing: 10) {
-                        goalSummaryPill(icon: "book.closed.fill", title: "Yıllık Hedef", value: "\(entry.goal.readCount)/\(entry.goal.goalCount)")
-                        goalSummaryPill(icon: "doc.text.fill", title: "Sayfa", value: "\(entry.goal.totalPagesRead)")
-                        goalSummaryPill(icon: "flame.fill", title: "Seri", value: "\(entry.goal.streakDays) gün")
+                        WidgetStatTile(icon: "book.closed.fill", title: "Yıllık Hedef", value: "\(entry.goal.readCount)/\(entry.goal.goalCount)", padding: 10, cornerRadius: 12)
+                        WidgetStatTile(icon: "doc.text.fill", title: "Sayfa", value: "\(entry.goal.totalPagesRead)", padding: 10, cornerRadius: 12)
+                        WidgetStatTile(icon: "flame.fill", title: "Seri", value: "\(entry.goal.streakDays) gün", padding: 10, cornerRadius: 12)
                     }
                 }
             }
@@ -148,33 +138,5 @@ public struct CurrentlyReadingLargeView: View {
         .containerBackground(for: .widget) {
             WidgetPalette.paperBackground
         }
-    }
-
-    private func goalSummaryPill(icon: String, title: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 4) {
-                Image(systemName: icon)
-                    .font(.caption2)
-                    .foregroundStyle(WidgetPalette.accent)
-                Text(title)
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            Text(value)
-                .font(.system(.subheadline, design: .rounded).weight(.bold))
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-                .foregroundStyle(.primary)
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(WidgetPalette.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(WidgetPalette.border, lineWidth: 0.75)
-        )
     }
 }

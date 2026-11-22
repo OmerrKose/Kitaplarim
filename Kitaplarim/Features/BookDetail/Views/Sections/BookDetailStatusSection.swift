@@ -38,24 +38,13 @@ struct BookDetailStatusSection: View {
             }
         }
         .padding(AppSpacing.cardPadding)
-        .background(AppColors.card)
-        .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-        .appSubtleBorder(radius: AppRadius.card)
-        .appShadow(AppShadow.subtle)
+        .appCardSurface()
     }
 
     // MARK: - Want To Read Content
     private var wantToReadContent: some View {
         Button {
-            let animation = reduceMotion ? Animation.easeInOut(duration: 0.15) : AppAnimation.statusChange
-            withAnimation(animation) {
-                book.status = .reading
-                book.lastReadDate = Date()
-                book.updatedAt = Date()
-            }
-            BookProgressSyncHelper.clearAndMarkActiveRead(bookId: book.id)
-            HapticManager.notification(.success)
-            onStartSession?()
+            beginReading()
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "play.fill")
@@ -98,17 +87,7 @@ struct BookDetailStatusSection: View {
             .padding(.top, 4)
 
             Button {
-                let animation = reduceMotion ? Animation.easeInOut(duration: 0.15) : AppAnimation.statusChange
-                withAnimation(animation) {
-                    book.status = .reading
-                    book.currentPage = 0
-                    book.lastReadDate = Date()
-                    book.updatedAt = Date()
-                    book.finishedDate = nil
-                }
-                BookProgressSyncHelper.clearAndMarkActiveRead(bookId: book.id)
-                HapticManager.notification(.success)
-                onStartSession?()
+                beginReading(restart: true)
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "arrow.counterclockwise")
@@ -139,15 +118,7 @@ struct BookDetailStatusSection: View {
             }
 
             Button {
-                let animation = reduceMotion ? Animation.easeInOut(duration: 0.15) : AppAnimation.statusChange
-                withAnimation(animation) {
-                    book.status = .reading
-                    book.lastReadDate = Date()
-                    book.updatedAt = Date()
-                }
-                BookProgressSyncHelper.clearAndMarkActiveRead(bookId: book.id)
-                HapticManager.notification(.success)
-                onStartSession?()
+                beginReading()
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "play.fill")
@@ -164,5 +135,15 @@ struct BookDetailStatusSection: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Yarım bırakılan kitabı okumaya devam et")
         }
+    }
+
+    /// Switches the book to reading with the status animation, then opens the session.
+    private func beginReading(restart: Bool = false) {
+        let animation = reduceMotion ? Animation.easeInOut(duration: 0.15) : AppAnimation.statusChange
+        withAnimation(animation) {
+            BookProgressSyncHelper.beginReading(book, restart: restart)
+        }
+        HapticManager.notification(.success)
+        onStartSession?()
     }
 }

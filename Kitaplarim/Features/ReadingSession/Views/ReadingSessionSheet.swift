@@ -42,7 +42,7 @@ struct ReadingSessionSheet: View {
                 ReadingSessionTimerView(
                     elapsedTime: engine.elapsedTime,
                     timerActive: engine.timerActive,
-                    formattedTimer: engine.formatTimer(engine.elapsedTime),
+                    formattedTimer: ReadingSessionActivityAttributes.clockString(engine.elapsedTime),
                     onToggleTimer: {
                         engine.toggleTimer(endPage: endPage)
                     },

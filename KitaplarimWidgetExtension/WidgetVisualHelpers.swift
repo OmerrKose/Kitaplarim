@@ -103,3 +103,68 @@ public struct WidgetCoverThumbnailView: View {
         .shadow(color: .black.opacity(0.18), radius: 3, x: 0, y: 2)
     }
 }
+
+public extension View {
+    /// Elevated card: surface fill, rounded clip and hairline border.
+    func widgetSurface(cornerRadius: CGFloat) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        return background(WidgetPalette.surface)
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(WidgetPalette.border, lineWidth: 0.75))
+    }
+
+    /// Capsule variant of `widgetSurface(cornerRadius:)`.
+    func widgetSurfaceCapsule() -> some View {
+        background(WidgetPalette.surface)
+            .clipShape(Capsule())
+            .overlay(Capsule().strokeBorder(WidgetPalette.border, lineWidth: 0.75))
+    }
+}
+
+public struct WidgetStatTile: View {
+    let icon: String
+    let color: Color
+    let title: String
+    let value: String
+    let padding: CGFloat
+    let cornerRadius: CGFloat
+
+    public init(
+        icon: String,
+        color: Color = WidgetPalette.accent,
+        title: String,
+        value: String,
+        padding: CGFloat,
+        cornerRadius: CGFloat
+    ) {
+        self.icon = icon
+        self.color = color
+        self.title = title
+        self.value = value
+        self.padding = padding
+        self.cornerRadius = cornerRadius
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 4) {
+                Image(systemName: icon)
+                    .font(.caption2)
+                    .foregroundStyle(color)
+                Text(title)
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Text(value)
+                .font(.system(.subheadline, design: .rounded).weight(.bold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .foregroundStyle(.primary)
+        }
+        .padding(padding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .widgetSurface(cornerRadius: cornerRadius)
+    }
+}

@@ -45,10 +45,7 @@ struct BadgesGridSection: View {
             }
         }
         .padding(AppSpacing.md)
-        .background(AppColors.card)
-        .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-        .appSubtleBorder(radius: AppRadius.card)
-        .appShadow(AppShadow.subtle)
+        .appCardSurface()
         .sheet(item: $selectedBadge) { badge in
             BadgeDetailSheet(badge: badge)
                 .appColorScheme()

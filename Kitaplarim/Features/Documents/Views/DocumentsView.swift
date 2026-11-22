@@ -53,11 +53,7 @@ struct DocumentsView: View {
                         Task { await store.reconcile(context: modelContext) }
                     }
                 }
-                .alert("Dosyalar", isPresented: alertBinding) {
-                    Button("Tamam", role: .cancel) {}
-                } message: {
-                    Text(alertMessage ?? "")
-                }
+                .messageAlert("Dosyalar", message: $alertMessage)
                 .alert("Yeniden Adlandır", isPresented: $showRename, presenting: documentToRename) { document in
                     TextField("Dosya adı", text: $renameText)
                     Button("İptal", role: .cancel) {}
@@ -214,9 +210,5 @@ struct DocumentsView: View {
                 alertMessage = errors.joined(separator: "\n\n")
             }
         }
-    }
-
-    private var alertBinding: Binding<Bool> {
-        Binding(get: { alertMessage != nil }, set: { if !$0 { alertMessage = nil } })
     }
 }

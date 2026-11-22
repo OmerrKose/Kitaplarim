@@ -98,4 +98,38 @@ final class LibraryViewModelTests: XCTestCase {
         vm.sortOption = .dateAdded
         XCTAssertFalse(vm.isFiltered)
     }
+
+    @MainActor
+    func test_groups_byAuthor_trimsNamesAndFallsBackForMissingAuthor() {
+        let tanpinar = Book(title: "Saatleri Ayarlama Enstitüsü", authors: ["  Ahmet Hamdi Tanpınar "])
+        let anonymous = Book(title: "Dede Korkut", authors: [])
+
+        let groups = LibraryViewModel.groups(for: .byAuthor, in: [anonymous, tanpinar])
+
+        XCTAssertEqual(groups.map(\.title), ["Ahmet Hamdi Tanpınar", "Belirtilmemiş Yazar"])
+        XCTAssertEqual(groups.map { $0.books.map(\.title) }, [["Saatleri Ayarlama Enstitüsü"], ["Dede Korkut"]])
+    }
+
+    @MainActor
+    func test_groups_bySeries_putsBooksWithoutSeriesLast() {
+        let standalone = Book(title: "Kürk Mantolu Madonna", authors: ["Sabahattin Ali"])
+        let second = Book(title: "İnce Memed 2", authors: ["Yaşar Kemal"], series: "İnce Memed", seriesNumber: "2")
+        let first = Book(title: "İnce Memed 1", authors: ["Yaşar Kemal"], series: " İnce Memed ", seriesNumber: "1")
+
+        let groups = LibraryViewModel.groups(for: .bySeries, in: [standalone, second, first])
+
+        XCTAssertEqual(groups.map(\.title), ["İnce Memed", "Serisiz"])
+        XCTAssertEqual(groups.first?.books.map(\.title), ["İnce Memed 1", "İnce Memed 2"])
+        XCTAssertTrue(LibraryViewModel.groups(for: .all, in: [standalone]).isEmpty)
+    }
+
+    @MainActor
+    func test_dashboardSectionOrder_roundTripsAndFallsBackToDefault() throws {
+        XCTAssertEqual(HomeDashboardSection.order(fromJSON: ""), HomeDashboardSection.allCases)
+        XCTAssertEqual(HomeDashboardSection.order(fromJSON: "[]"), HomeDashboardSection.allCases)
+
+        let custom: [HomeDashboardSection] = [.featuredQuote, .currentlyReading]
+        let json = try XCTUnwrap(HomeDashboardSection.json(for: custom))
+        XCTAssertEqual(HomeDashboardSection.order(fromJSON: json), custom)
+    }
 }

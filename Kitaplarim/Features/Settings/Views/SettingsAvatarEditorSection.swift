@@ -20,8 +20,6 @@ struct SettingsAvatarEditorSection: View {
     @State private var editedName = ""
     @State private var showPhotoPicker = false
     @State private var photoItem: PhotosPickerItem?
-    /// Decoded avatar cached from `profileAvatarBase64` so it isn't decoded on every render.
-    @State private var profileImage: UIImage? = nil
     @FocusState private var nameFieldFocused: Bool
 
     private var accentColor: Color {
@@ -132,22 +130,14 @@ struct SettingsAvatarEditorSection: View {
         .listRowBackground(Color.clear)
         .photosPicker(isPresented: $showPhotoPicker, selection: $photoItem, matching: .images)
         .onChange(of: photoItem) { _, newItem in
+            guard let newItem else { return }
             Task {
-                if let data = try? await newItem?.loadTransferable(type: Data.self),
-                   let ui = UIImage(data: data),
-                   let compressed = ui.jpegData(compressionQuality: 0.5) {
-                    await MainActor.run {
-                        profileAvatarBase64 = compressed.base64EncodedString()
-                        photoItem = nil
-                    }
+                if let data = try? await newItem.loadTransferable(type: Data.self),
+                   let encoded = await ProfileAvatar.encode(data) {
+                    profileAvatarBase64 = encoded
+                    photoItem = nil
                 }
             }
-        }
-        .onAppear {
-            updateProfileImage(from: profileAvatarBase64)
-        }
-        .onChange(of: profileAvatarBase64) { _, newBase64 in
-            updateProfileImage(from: newBase64)
         }
     }
 
@@ -163,7 +153,7 @@ struct SettingsAvatarEditorSection: View {
 
     private var avatarView: some View {
         ZStack {
-            if let img = profileImage {
+            if let img = ProfileAvatar.image(from: profileAvatarBase64) {
                 Image(uiImage: img)
                     .resizable()
                     .aspectRatio(contentMode: .fill)
@@ -185,15 +175,5 @@ struct SettingsAvatarEditorSection: View {
                 .overlay { Image(systemName: "pencil").font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary) }
                 .offset(x: 22, y: 22)
         }
-    }
-
-    /// Decodes the stored base64 avatar into `profileImage`, or clears it.
-    private func updateProfileImage(from base64: String) {
-        guard !base64.isEmpty,
-              let data = Data(base64Encoded: base64) else {
-            profileImage = nil
-            return
-        }
-        profileImage = UIImage(data: data)
     }
 }

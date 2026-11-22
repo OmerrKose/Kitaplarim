@@ -61,6 +61,39 @@ enum BookProgressSyncHelper {
         }
     }
 
+    /// Applies a quick page bump (e.g. "+10 sf") through the same side-effect path as the detail stepper,
+    /// so it counts toward the daily goal and updates widget and Live Activity.
+    static func quickIncrement(
+        _ book: Book,
+        by delta: Int,
+        context: ModelContext,
+        animation: Animation? = .default
+    ) {
+        var lastCommittedPage: Int? = book.currentPage ?? 0
+        let wasNotRead = book.status != .read
+        withAnimation(animation) {
+            book.incrementProgress(by: delta)
+        }
+        try? context.save()
+        performProgressSync(book: book, lastCommittedPage: &lastCommittedPage, wasNotRead: wasNotRead)
+        WidgetDataSyncService.shared.syncImmediately(context: context)
+    }
+
+    /// Moves the book into active reading (from page 0 when `restart`) and marks it as the widget's active book.
+    static func beginReading(_ book: Book, restart: Bool = false) {
+        let now = Date()
+        if restart {
+            book.currentPage = 0
+            book.finishedDate = nil
+        }
+        if book.status != .reading {
+            book.status = .reading
+        }
+        book.lastReadDate = now
+        book.updatedAt = now
+        clearAndMarkActiveRead(bookId: book.id)
+    }
+
     /// Clears any pending page sync in the widget and marks the book as active reading.
     static func clearAndMarkActiveRead(bookId: UUID) {
         WidgetDataSyncService.shared.clearPendingPage(for: bookId)

@@ -18,37 +18,25 @@ struct ListDetailView: View {
     @State private var selectedBook: Book? = nil
     @State private var workingBooks: [Book] = []
 
-    private var books: [Book] { list.orderedBooks }
-
-    private var displayedBooks: [Book] {
-        guard !searchText.isEmpty else { return books }
-        let q = searchText.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-        return books.filter {
-            $0.title.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q) ||
-            $0.authors.contains(where: {
-                $0.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q)
-            }) ||
-            ($0.publisher ?? "").folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q)
-        }
-    }
-
     var body: some View {
+        // `orderedBooks` sorts on every access, so read it once per render.
+        let books = list.orderedBooks
+        let displayedBooks = BookSearchQuery(searchText).map { query in books.filter { query.matches($0) } } ?? books
         Group {
             if isReordering {
-                ListDetailReorderView(
-                    workingBooks: $workingBooks,
-                    onMove: { source, destination in
-                        workingBooks.move(fromOffsets: source, toOffset: destination)
-                        persistBookOrder(workingBooks)
-                    },
+                ReorderableCardList(
+                    items: $workingBooks,
+                    onReorder: { persistBookOrder($0) },
                     onDismiss: {
                         withAnimation {
                             isReordering = false
                         }
                     }
-                )
+                ) { book in
+                    LibraryBookRow(book: book, searchText: "")
+                }
             } else {
-                normalScrollView
+                normalScrollView(displayedBooks)
             }
         }
         .paperBackground()
@@ -81,7 +69,7 @@ struct ListDetailView: View {
         .navigationDestination(item: $selectedBook) { book in
             BookDetailView(book: book)
         }
-        .toolbar { listToolbar }
+        .toolbar { listToolbar(hasBooks: !books.isEmpty) }
         .sheet(isPresented: $showEditSheet) {
             EditListView(list: list)
                 .appColorScheme()
@@ -98,7 +86,7 @@ struct ListDetailView: View {
         }
         .onChange(of: isReordering) { _, reordering in
             if reordering {
-                workingBooks = books
+                workingBooks = list.orderedBooks
             }
         }
         .onDisappear {
@@ -108,7 +96,7 @@ struct ListDetailView: View {
 
     // MARK: - Normal Scroll View
 
-    private var normalScrollView: some View {
+    private func normalScrollView(_ displayedBooks: [Book]) -> some View {
         ScrollView {
             VStack(spacing: 0) {
                 LazyVStack(spacing: 10) {
@@ -129,7 +117,7 @@ struct ListDetailView: View {
     // MARK: - Toolbar
 
     @ToolbarContentBuilder
-    private var listToolbar: some ToolbarContent {
+    private func listToolbar(hasBooks: Bool) -> some ToolbarContent {
         if isReordering {
             ToolbarItem(placement: .topBarLeading) {
                 Button("Bitti") {
@@ -141,13 +129,10 @@ struct ListDetailView: View {
                 .foregroundStyle(AppColors.primary)
             }
         } else {
-            if !books.isEmpty {
+            if hasBooks {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
-                        withAnimation {
-                            workingBooks = books
-                            isReordering = true
-                        }
+                        startReordering()
                     } label: {
                         Image(systemName: "arrow.up.arrow.down")
                     }
@@ -164,12 +149,9 @@ struct ListDetailView: View {
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
-                    if !books.isEmpty {
+                    if hasBooks {
                         Button {
-                            withAnimation {
-                                workingBooks = books
-                                isReordering = true
-                            }
+                            startReordering()
                         } label: {
                             Label("Sırala", systemImage: "arrow.up.arrow.down")
                         }
@@ -190,19 +172,12 @@ struct ListDetailView: View {
 
     // MARK: - Book Row Card
 
-    @ViewBuilder
     private func bookCardRow(_ book: Book) -> some View {
         HStack(spacing: AppSpacing.sm) {
             LibraryBookRow(book: book, searchText: searchText)
         }
         .listCardRowStyle()
-        .contentShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-        .onTapGesture {
-            selectedBook = book
-        }
-        .accessibilityAddTraits(.isButton)
-        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-        .contextMenu {
+        .tappableCard(action: { selectedBook = book }) {
             bookContextMenu(for: book)
         }
         .accessibilityElement(children: .combine)
@@ -218,10 +193,7 @@ struct ListDetailView: View {
             Label("Detayı Aç", systemImage: "book")
         }
         Button {
-            withAnimation {
-                workingBooks = books
-                isReordering = true
-            }
+            startReordering()
         } label: {
             Label("Sırala", systemImage: "arrow.up.arrow.down")
         }
@@ -234,6 +206,13 @@ struct ListDetailView: View {
     }
 
     // MARK: - Helpers
+
+    private func startReordering() {
+        withAnimation {
+            workingBooks = list.orderedBooks
+            isReordering = true
+        }
+    }
 
     private func removeBook(_ book: Book) {
         withAnimation {

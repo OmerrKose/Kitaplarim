@@ -67,7 +67,6 @@ final class Book {
     var safeTags: [String] { tags ?? [] }
     var safeTranslators: [String] { translators ?? [] }
     var safeLanguages: [String] { languages ?? [] }
-    var safeAuthors: [String] { authors.isEmpty ? [] : authors } // authors is non-optional already
     var safeQuotes: [BookQuote] { quotes ?? [] }
     var safeSessions: [ReadingSession] { sessions ?? [] }
 
@@ -78,39 +77,6 @@ final class Book {
     var isLoanOverdue: Bool {
         guard isLoaned, let loanDueDate else { return false }
         return Calendar.current.startOfDay(for: loanDueDate) < Calendar.current.startOfDay(for: Date())
-    }
-
-    /// Compact duration text representing how long the book has been loaned out (e.g. "12 gündür")
-    var daysLoanedText: String? {
-        guard let loanedAt else { return nil }
-        let calendar = Calendar.current
-        let start1 = calendar.startOfDay(for: loanedAt)
-        let start2 = calendar.startOfDay(for: Date())
-        let days = max(0, calendar.dateComponents([.day], from: start1, to: start2).day ?? 0)
-        return "\(days) gündür"
-    }
-
-    /// Formatted borrower name with Turkish locative apostrophe suffix (e.g. "Ali'de", "Ahmet'te")
-    var loanBorrowerDisplayText: String? {
-        guard let borrower = loanedTo?.trimmingCharacters(in: .whitespacesAndNewlines), !borrower.isEmpty else {
-            return nil
-        }
-        let vowels: [Character: Bool] = [
-            "e": true, "i": true, "ö": true, "ü": true, "E": true, "İ": true, "Ö": true, "Ü": true,
-            "a": false, "ı": false, "o": false, "u": false, "A": false, "I": false, "O": false, "U": false
-        ]
-        let hardConsonants: Set<Character> = ["f", "s", "t", "k", "ç", "ş", "h", "p", "F", "S", "T", "K", "Ç", "Ş", "H", "P"]
-        var isFront = true
-        for ch in borrower.reversed() {
-            if let front = vowels[ch] {
-                isFront = front
-                break
-            }
-        }
-        let lastChar = borrower.last ?? " "
-        let dOrT = hardConsonants.contains(lastChar) ? "t" : "d"
-        let eOrA = isFront ? "e" : "a"
-        return "\(borrower)'\(dOrT)\(eOrA)"
     }
 
     /// Marks the book as loaned to a specific borrower
@@ -138,22 +104,6 @@ final class Book {
         let totalPages = valid.reduce(0) { $0 + $1.pagesRead }
         guard totalPages > 0 else { return nil }
         return totalMins / Double(totalPages)
-    }
-
-    /// Estimated remaining reading time formatted (e.g. "2 sa 15 dk")
-    var estimatedRemainingReadingTimeText: String? {
-        guard let total = pageCount, let current = currentPage, total > current,
-              let pace = averageMinutesPerPage else { return nil }
-        let remainingPages = total - current
-        let totalMinutes = Int(Double(remainingPages) * pace)
-        guard totalMinutes > 0 else { return nil }
-        if totalMinutes >= 60 {
-            let hours = totalMinutes / 60
-            let mins = totalMinutes % 60
-            return "\(hours) sa \(mins) dk"
-        } else {
-            return "\(totalMinutes) dk"
-        }
     }
 
     /// Safely updates reading progress and automatically adjusts status and finishedDate

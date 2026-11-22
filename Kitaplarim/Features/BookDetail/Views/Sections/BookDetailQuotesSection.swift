@@ -55,9 +55,7 @@ struct BookDetailQuotesSection: View {
                             .foregroundStyle(AppColors.textSecondary)
                     }
                     .padding(AppSpacing.cardPadding)
-                    .background(AppColors.card)
-                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-                    .appSubtleBorder(radius: AppRadius.card)
+                    .appCardSurface(shadow: false)
                 }
                 .buttonStyle(.plain)
             } else {

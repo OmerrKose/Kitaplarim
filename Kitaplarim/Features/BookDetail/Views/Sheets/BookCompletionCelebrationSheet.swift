@@ -61,9 +61,7 @@ struct BookCompletionCelebrationSheet: View {
                         Spacer()
                     }
                     .padding(AppSpacing.cardPadding)
-                    .background(AppColors.card)
-                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-                    .appSubtleBorder(radius: AppRadius.card)
+                    .appCardSurface(shadow: false)
                     .padding(.horizontal, AppSpacing.screenHorizontal)
 
                     // Rating Section
@@ -82,9 +80,7 @@ struct BookCompletionCelebrationSheet: View {
                     }
                     .padding(AppSpacing.cardPadding)
                     .frame(maxWidth: .infinity)
-                    .background(AppColors.card)
-                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-                    .appSubtleBorder(radius: AppRadius.card)
+                    .appCardSurface(shadow: false)
                     .padding(.horizontal, AppSpacing.screenHorizontal)
 
                     // Notes Section
@@ -100,9 +96,7 @@ struct BookCompletionCelebrationSheet: View {
                             .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
                     }
                     .padding(AppSpacing.cardPadding)
-                    .background(AppColors.card)
-                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-                    .appSubtleBorder(radius: AppRadius.card)
+                    .appCardSurface(shadow: false)
                     .padding(.horizontal, AppSpacing.screenHorizontal)
 
                     // Action Buttons

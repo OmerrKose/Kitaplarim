@@ -19,28 +19,13 @@ struct DiagnosticReport: Codable, Identifiable, Sendable {
     let details: [String: String]
     let appVersion: String
     let osVersion: String
+}
 
-    var shareableText: String {
-        let formatter = AppDateFormatters.mediumDateTime
+struct StoredDiagnosticReport: Identifiable, Sendable {
+    let report: DiagnosticReport
+    let fileURL: URL
 
-        var lines = [
-            "=== Tanılama Raporu ===",
-            "Tür: \(type)",
-            "Tarih: \(formatter.string(from: timestamp))",
-            "Uygulama Sürümü: \(appVersion)",
-            "İşletim Sistemi: \(osVersion)",
-            "Özet: \(summary)"
-        ]
-
-        if !details.isEmpty {
-            lines.append("Detaylar:")
-            for (key, value) in details.sorted(by: { $0.key < $1.key }) {
-                lines.append("  • \(key): \(value)")
-            }
-        }
-        lines.append("=======================")
-        return lines.joined(separator: "\n")
-    }
+    var id: String { report.id }
 }
 
 // MARK: - Diagnostics Service
@@ -51,18 +36,17 @@ final class DiagnosticsService: NSObject, MXMetricManagerSubscriber, @unchecked 
     private let fileManager = FileManager.default
     private let queue = DispatchQueue(label: "com.omerkose.Kitaplarim.diagnostics", qos: .utility)
 
-    private var diagnosticsDirectory: URL? {
-        guard let documents = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first else {
-            return nil
-        }
-        let dir = documents.appendingPathComponent("Diagnostics", isDirectory: true)
-        if !fileManager.fileExists(atPath: dir.path) {
-            try? fileManager.createDirectory(at: dir, withIntermediateDirectories: true)
-        }
-        return dir
-    }
+    private let diagnosticsDirectory: URL?
+    private static let maxKeptReports = 20
 
     private override init() {
+        let fileManager = FileManager.default
+        let dir = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("Diagnostics", isDirectory: true)
+        if let dir {
+            try? fileManager.createDirectory(at: dir, withIntermediateDirectories: true)
+        }
+        diagnosticsDirectory = dir
         super.init()
     }
 
@@ -220,65 +204,27 @@ final class DiagnosticsService: NSObject, MXMetricManagerSubscriber, @unchecked 
 
     private func pruneOldReports() {
         guard let dir = diagnosticsDirectory else { return }
-        do {
-            let fileURLs = try fileManager.contentsOfDirectory(
-                at: dir,
-                includingPropertiesForKeys: [.contentModificationDateKey],
-                options: [.skipsHiddenFiles]
-            ).filter { $0.pathExtension == "json" }
-
-            guard fileURLs.count > 20 else { return }
-
-            let sorted = try fileURLs.map { url -> (URL, Date) in
-                let values = try url.resourceValues(forKeys: [.contentModificationDateKey])
-                return (url, values.contentModificationDate ?? Date.distantPast)
-            }.sorted { $0.1 > $1.1 } // newest first
-
-            for item in sorted.dropFirst(20) {
-                try? fileManager.removeItem(at: item.0)
-            }
-        } catch {
-            AppLog.diagnostics.error("Eski tanılama raporları temizlenemedi: \(error.localizedDescription)")
+        for old in fileManager.files(in: dir, extensions: ["json"]).dropFirst(Self.maxKeptReports) {
+            try? fileManager.removeItem(at: old.url)
         }
     }
 
     // MARK: - Query & Management
 
-    func loadReports() -> [DiagnosticReport] {
+    /// Decodes every stored report, newest first, paired with the file it was read from.
+    func loadReports() -> [StoredDiagnosticReport] {
         guard let dir = diagnosticsDirectory else { return [] }
-        do {
-            let fileURLs = try fileManager.contentsOfDirectory(
-                at: dir,
-                includingPropertiesForKeys: [.contentModificationDateKey],
-                options: [.skipsHiddenFiles]
-            ).filter { $0.pathExtension == "json" }
-
-            let decoder = JSONDecoder()
-            decoder.dateDecodingStrategy = .iso8601
-
-            var reports: [DiagnosticReport] = []
-            for url in fileURLs {
-                if let data = try? Data(contentsOf: url),
-                   let report = try? decoder.decode(DiagnosticReport.self, from: data) {
-                    reports.append(report)
-                }
+        return fileManager.files(in: dir, extensions: ["json"])
+            .compactMap { file in
+                guard let data = try? Data(contentsOf: file.url),
+                      let report = try? JSONCoders.iso8601Decoder.decode(DiagnosticReport.self, from: data) else { return nil }
+                return StoredDiagnosticReport(report: report, fileURL: file.url)
             }
-            return reports.sorted { $0.timestamp > $1.timestamp }
-        } catch {
-            AppLog.diagnostics.error("Raporlar okunamadı: \(error.localizedDescription)")
-            return []
-        }
+            .sorted { $0.report.timestamp > $1.report.timestamp }
     }
 
-    func fileURL(for reportId: String) -> URL? {
-        guard let dir = diagnosticsDirectory else { return nil }
-        let urls = (try? fileManager.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
-        return urls.first { $0.lastPathComponent.contains(reportId.prefix(8)) }
-    }
-
-    func deleteReport(id: String) {
-        guard let fileURL = fileURL(for: id) else { return }
-        try? fileManager.removeItem(at: fileURL)
+    func deleteReport(_ stored: StoredDiagnosticReport) {
+        try? fileManager.removeItem(at: stored.fileURL)
     }
 
     func clearAllReports() {

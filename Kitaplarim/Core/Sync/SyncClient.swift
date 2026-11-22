@@ -41,14 +41,7 @@ nonisolated public struct SyncClient: Sendable {
 
     /// Performs HTTP POST /api/v1/sync sending local changes and receiving remote server changes.
     public func sync(payload: SyncRequestPayload) async throws -> SyncResponsePayload {
-        var request = URLRequest(url: syncURL)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.timeoutInterval = 10.0
-
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        request.httpBody = try encoder.encode(payload)
+        let request = try URLRequest.jsonPOST(url: syncURL, body: payload, timeout: 10.0)
 
         AppLog.sync.debug("Syncing \(payload.changes.count, privacy: .public) books to \(syncURL.absoluteString, privacy: .public)...")
 
@@ -74,16 +67,13 @@ nonisolated public struct SyncClient: Sendable {
             throw SyncClientError.http(statusCode: httpResponse.statusCode, bodySnippet: snippet)
         }
 
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
         do {
-            return try decoder.decode(SyncResponsePayload.self, from: data)
+            return try JSONCoders.iso8601Decoder.decode(SyncResponsePayload.self, from: data)
         } catch let decError as DecodingError {
             let (details, codingPath) = SyncErrorClassifier.describeDecodingError(decError)
             throw SyncClientError.decoding(details: details, codingPath: codingPath)
         }
     }
-
 
     /// Checks if the backend server responds to /health with HTTP 200..299
     public func checkHealth(timeout: TimeInterval = 5.0) async -> Bool {

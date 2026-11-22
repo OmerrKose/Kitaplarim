@@ -146,30 +146,39 @@ struct ReadingGoalsDashboardView: View {
         .transparentNavigationBar()
         .onAppear {
             yearlyGoal = ReadingGoalStore.goal(for: selectedYear)
-            updateStats()
+            updateBookStats()
+            updateDailyStats()
         }
         .onChange(of: selectedYear) { _, newYear in
             yearlyGoal = ReadingGoalStore.goal(for: newYear)
-            updateStats()
+            updateBookStats()
         }
         .onChange(of: books) { _, _ in
-            updateStats()
+            updateBookStats()
+            // Books' finish and last-read dates also count as reading days for the streak.
+            updateDailyStats()
         }
         .onChange(of: dailyLogs) { _, _ in
-            updateStats()
+            updateDailyStats()
         }
         .onChange(of: sessions) { _, _ in
-            updateStats()
+            updateDailyStats()
         }
         .onChange(of: dailyPageGoal) { _, _ in
-            updateStats()
+            updateDailyStats()
         }
         .logViewAppearance("ReadingGoalsDashboardView")
     }
 
-    private func updateStats() {
+    /// Recomputes the selected year's summary and analytics from the books.
+    private func updateBookStats() {
         statsVM.selectedYear = selectedYear
-        statsVM.update(from: books)
+        statsVM.updateYearSummary(from: books)
+        statsVM.updateAnalytics(from: books)
+    }
+
+    /// Recomputes today's pages, the streak and the last-7-days bars.
+    private func updateDailyStats() {
         statsVM.updateDailyAndStreak(
             dailyLogs: dailyLogs,
             sessions: sessions,

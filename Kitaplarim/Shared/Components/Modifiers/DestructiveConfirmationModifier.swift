@@ -172,4 +172,15 @@ extension View {
             )
         )
     }
+
+    /// Standard "delete this book" confirmation shared by every screen that can delete a book.
+    func bookDeletionConfirmation(item: Binding<Book?>, onDelete: @escaping (Book) -> Void) -> some View {
+        destructiveConfirmation(
+            item: item,
+            title: { (book: Book) in "\"\(book.title)\" silinsin mi?" },
+            message: { (_: Book) in "Kitap, notları ve alıntılarıyla birlikte kalıcı olarak silinir." },
+            confirmTitle: "Kitabı Sil",
+            action: onDelete
+        )
+    }
 }

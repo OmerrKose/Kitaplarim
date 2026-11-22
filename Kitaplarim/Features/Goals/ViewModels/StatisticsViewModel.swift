@@ -48,17 +48,11 @@ struct AuthorDistribution: Identifiable, Equatable {
 
 @Observable
 final class StatisticsViewModel {
-    // Basic stats
-    private(set) var totalBooks: Int = 0
-    private(set) var readBooks: Int = 0
-    private(set) var readingBooks: Int = 0
-    private(set) var wantToReadBooks: Int = 0
-    private(set) var didNotFinishBooks: Int = 0
-
-    // Advanced analytics
-    private(set) var totalPagesRead: Int = 0
+    // Year summary
     private(set) var currentYearFinishedBooks: Int = 0
     private(set) var currentYearPagesRead: Int = 0
+
+    // Analytics
     private(set) var monthlyCounts: [MonthlyReadingCount] = []
     private(set) var monthlyPageCounts: [MonthlyPageCount] = []
     private(set) var topGenres: [GenreDistribution] = []
@@ -75,49 +69,23 @@ final class StatisticsViewModel {
     // Selected year for analytics dashboard
     var selectedYear: Int = Calendar.current.component(.year, from: Date())
 
-    func update(from books: [Book]) {
-        // Basic counts
-        totalBooks = books.count
-        let readList = books.filter { $0.status == .read }
-        readBooks = readList.count
-        readingBooks = books.filter { $0.status == .reading }.count
-        wantToReadBooks = books.filter { $0.status == .wantToRead }.count
-        didNotFinishBooks = books.filter { $0.status == .didNotFinish }.count
-
-        // Total pages read calculation:
-        totalPagesRead = books.reduce(0) { sum, book in
-            if book.status == .read {
-                return sum + (book.pageCount ?? 0)
-            } else if book.status == .reading {
-                return sum + (book.currentPage ?? 0)
-            }
-            return sum
-        }
-
-        // Current Year Finished Books & Pages
-        let calendar = Calendar.current
-        let yearBooks = readList.filter { book in
-            guard let finishedDate = book.finishedDate else { return false }
-            return calendar.component(.year, from: finishedDate) == selectedYear
-        }
+    /// Refreshes the selected year's finished-book and page totals (all the library dashboard shows).
+    func updateYearSummary(from books: [Book]) {
+        let yearBooks = finishedBooksInSelectedYear(books)
         currentYearFinishedBooks = yearBooks.count
+        currentYearPagesRead = yearBooks.reduce(0) { $0 + ($1.pageCount ?? 0) } + activeReadingPagesThisYear(books)
+    }
 
-        // Current Year Total Pages
-        let yearFinishedPages = yearBooks.reduce(0) { $0 + ($1.pageCount ?? 0) }
-        let currentYear = calendar.component(.year, from: Date())
-        let activeReadingPagesThisYear = (selectedYear == currentYear) ? books.filter { $0.status == .reading }.reduce(0) { $0 + ($1.currentPage ?? 0) } : 0
-        currentYearPagesRead = yearFinishedPages + activeReadingPagesThisYear
+    /// Refreshes the monthly charts, top genres and authors, rating distribution and badges.
+    func updateAnalytics(from books: [Book]) {
+        let calendar = Calendar.current
+        let readList = books.filter { $0.status == .read }
+        let yearBooks = finishedBooksInSelectedYear(books)
 
         // Monthly Breakdown for selected year
-        let monthSymbols = Calendar.current.shortMonthSymbols
-
+        let monthSymbols = calendar.shortMonthSymbols
         var monthlyBookMap = [Int: Int]()
         var monthlyPageMap = [Int: Int]()
-        for month in 1...12 {
-            monthlyBookMap[month] = 0
-            monthlyPageMap[month] = 0
-        }
-
         for book in yearBooks {
             if let finishedDate = book.finishedDate {
                 let month = calendar.component(.month, from: finishedDate)
@@ -125,39 +93,32 @@ final class StatisticsViewModel {
                 monthlyPageMap[month, default: 0] += (book.pageCount ?? 0)
             }
         }
-
-        // If currently in selected year, add active reading pages to current month
-        if selectedYear == currentYear {
-            let thisMonth = calendar.component(.month, from: Date())
-            monthlyPageMap[thisMonth, default: 0] += activeReadingPagesThisYear
-        }
+        // Pages of books in progress count toward the current month (zero unless the selected year is this year).
+        monthlyPageMap[calendar.component(.month, from: Date()), default: 0] += activeReadingPagesThisYear(books)
 
         monthlyCounts = (1...12).map { month in
-            let symbol = monthSymbols[month - 1].capitalized
-            return MonthlyReadingCount(month: month, monthName: symbol, count: monthlyBookMap[month] ?? 0)
+            MonthlyReadingCount(month: month, monthName: monthSymbols[month - 1].capitalized, count: monthlyBookMap[month] ?? 0)
         }
-
         monthlyPageCounts = (1...12).map { month in
-            let symbol = monthSymbols[month - 1].capitalized
-            return MonthlyPageCount(month: month, monthName: symbol, pages: monthlyPageMap[month] ?? 0)
+            MonthlyPageCount(month: month, monthName: monthSymbols[month - 1].capitalized, pages: monthlyPageMap[month] ?? 0)
         }
 
         // Top Genres / Categories
         // Prefer books read in the selected year, but fall back to all read books if none in this year
         let booksForGenres = yearBooks.isEmpty ? readList : yearBooks
         var categoryMap = [String: [Book]]()
+        var categoryBookIDs = [String: Set<UUID>]()
         for book in booksForGenres {
             let categories = !book.safeCategories.isEmpty ? book.safeCategories : (book.genre.map { [$0] } ?? [])
             for category in categories {
                 let trimmed = category.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !trimmed.isEmpty else { continue }
-                if !(categoryMap[trimmed]?.contains(where: { $0.id == book.id }) ?? false) {
+                if categoryBookIDs[trimmed, default: []].insert(book.id).inserted {
                     categoryMap[trimmed, default: []].append(book)
                 }
             }
         }
 
-        var colorIndex = 0
         topGenres = categoryMap.sorted(by: {
             if $0.value.count != $1.value.count {
                 return $0.value.count > $1.value.count
@@ -165,10 +126,9 @@ final class StatisticsViewModel {
             return $0.key.localizedCompare($1.key) == .orderedAscending
         })
         .prefix(5)
-        .map { key, bookList in
-            let index = colorIndex
-            colorIndex += 1
-            return GenreDistribution(name: key, count: bookList.count, paletteIndex: index, books: bookList)
+        .enumerated()
+        .map { index, entry in
+            GenreDistribution(name: entry.key, count: entry.value.count, paletteIndex: index, books: entry.value)
         }
 
         // Top Authors (deterministic ordering: count desc, then name localizedCompare asc)
@@ -194,9 +154,6 @@ final class StatisticsViewModel {
 
         // Rating Distribution (1 to 5 stars)
         var ratingMap = [Int: Int]()
-        for stars in 1...5 {
-            ratingMap[stars] = 0
-        }
         for book in readList {
             if let rating = book.rating, rating >= 1 && rating <= 5 {
                 ratingMap[rating, default: 0] += 1
@@ -206,8 +163,22 @@ final class StatisticsViewModel {
             RatingDistribution(stars: stars, count: ratingMap[stars] ?? 0)
         }
 
-        // Update Badges
         badges = Badge.allBadges(for: books)
+    }
+
+    /// Read books finished in `selectedYear`, in input order.
+    private func finishedBooksInSelectedYear(_ books: [Book]) -> [Book] {
+        let calendar = Calendar.current
+        return books.filter { book in
+            guard book.status == .read, let finishedDate = book.finishedDate else { return false }
+            return calendar.component(.year, from: finishedDate) == selectedYear
+        }
+    }
+
+    /// Current pages of books in progress, counted only when `selectedYear` is the current year.
+    private func activeReadingPagesThisYear(_ books: [Book]) -> Int {
+        guard selectedYear == Calendar.current.component(.year, from: Date()) else { return 0 }
+        return books.filter { $0.status == .reading }.reduce(0) { $0 + ($1.currentPage ?? 0) }
     }
 
     func updateDailyAndStreak(
@@ -237,16 +208,6 @@ final class StatisticsViewModel {
         )
     }
 
-    // Fraction helpers
-    var readFraction: Double {
-        totalBooks > 0 ? Double(readBooks) / Double(totalBooks) : 0
-    }
-    var readingFraction: Double {
-        totalBooks > 0 ? Double(readingBooks) / Double(totalBooks) : 0
-    }
-    var wantFraction: Double {
-        totalBooks > 0 ? Double(wantToReadBooks) / Double(totalBooks) : 0
-    }
     // Analytics & Habit Metrics
     var averageBookPages: Int {
         guard currentYearFinishedBooks > 0 else { return 0 }
@@ -258,10 +219,6 @@ final class StatisticsViewModel {
         let currentYear = calendar.component(.year, from: Date())
         let monthsElapsed = (selectedYear == currentYear) ? max(1, calendar.component(.month, from: Date())) : 12
         return Double(currentYearFinishedBooks) / Double(monthsElapsed)
-    }
-
-    var mostProductiveMonth: MonthlyReadingCount? {
-        monthlyCounts.filter { $0.count > 0 }.max(by: { $0.count < $1.count })
     }
 
     var averageRating: Double {

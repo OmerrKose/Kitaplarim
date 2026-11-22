@@ -45,9 +45,7 @@ final class ReadingSessionEngine {
         book.lastReadDate = Date()
         book.updatedAt = Date()
         WidgetDataSyncService.shared.markBookAsActiveRead(bookId: book.id)
-        let descriptor = FetchDescriptor<Book>()
-        let all = (try? modelContext.fetch(descriptor)) ?? [book]
-        WidgetDataSyncService.shared.syncImmediately(books: all)
+        WidgetDataSyncService.shared.syncImmediately(context: modelContext)
         ReadingLiveActivityService.shared.startActivity(
             bookId: book.id,
             bookTitle: book.title,
@@ -66,10 +64,7 @@ final class ReadingSessionEngine {
         HapticManager.impact(.medium)
 
         if timerActive {
-            if let pausedAt = lastPauseDate {
-                accumulatedPausedDuration += Date().timeIntervalSince(pausedAt)
-                lastPauseDate = nil
-            }
+            resumeClock()
             recalculateElapsedTime()
             lastObservedLiveActivityUpdate = Date()
             ReadingLiveActivityService.shared.updateActivity(
@@ -121,15 +116,19 @@ final class ReadingSessionEngine {
         if shouldBeActive != timerActive {
             timerActive = shouldBeActive
             if shouldBeActive {
-                if let pausedAt = lastPauseDate {
-                    accumulatedPausedDuration += Date().timeIntervalSince(pausedAt)
-                    lastPauseDate = nil
-                }
+                resumeClock()
             } else {
                 lastPauseDate = state.updatedAt
                 elapsedTime = state.currentElapsedSeconds
             }
         }
+    }
+
+    /// Folds the current pause into the accumulated paused duration.
+    private func resumeClock(now: Date = .now) {
+        guard let pausedAt = lastPauseDate else { return }
+        accumulatedPausedDuration += now.timeIntervalSince(pausedAt)
+        lastPauseDate = nil
     }
 
     /// Advances the book's progress if the page moved forward and updates the Live Activity.
@@ -181,9 +180,7 @@ final class ReadingSessionEngine {
         try? modelContext.save()
 
         WidgetDataSyncService.shared.markBookAsActiveRead(bookId: book.id)
-        let finishDescriptor = FetchDescriptor<Book>()
-        let allBooksAfterFinish = (try? modelContext.fetch(finishDescriptor)) ?? [book]
-        WidgetDataSyncService.shared.syncImmediately(books: allBooksAfterFinish)
+        WidgetDataSyncService.shared.syncImmediately(context: modelContext)
 
         let total = book.pageCount ?? 0
         let isBookCompleted = total > 0 && endPage >= total
@@ -216,9 +213,7 @@ final class ReadingSessionEngine {
 
         if didChange {
             try? modelContext.save()
-            let descriptor = FetchDescriptor<Book>()
-            let allBooks = (try? modelContext.fetch(descriptor)) ?? [book]
-            WidgetDataSyncService.shared.syncImmediately(books: allBooks)
+            WidgetDataSyncService.shared.syncImmediately(context: modelContext)
         }
     }
 
@@ -226,18 +221,5 @@ final class ReadingSessionEngine {
     func endActivityOnDisappear() {
         ReadingLiveActivityService.shared.endActivity()
         LiveActivitySyncState.clear()
-    }
-
-    /// Formats seconds as `mm:ss`, or `hh:mm:ss` past one hour.
-    func formatTimer(_ time: TimeInterval) -> String {
-        let hours = Int(time) / 3600
-        let minutes = (Int(time) % 3600) / 60
-        let seconds = Int(time) % 60
-
-        if hours > 0 {
-            return String(format: "%02d:%02d:%02d", hours, minutes, seconds)
-        } else {
-            return String(format: "%02d:%02d", minutes, seconds)
-        }
     }
 }

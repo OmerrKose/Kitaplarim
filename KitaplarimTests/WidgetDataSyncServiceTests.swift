@@ -95,6 +95,36 @@ final class WidgetDataSyncServiceTests: XCTestCase {
         let payload = WidgetDataSyncService.shared.loadPayload()
         XCTAssertEqual(payload.currentlyReading.first(where: { $0.id == book.id })?.currentPage, 110)
     }
+
+    @MainActor
+    func test_attachCoverFilename_updatesOnlyThatBookAndIgnoresUnknownIds() {
+        let book = Book(
+            title: "İnce Memed",
+            authors: ["Yaşar Kemal"],
+            pageCount: 400,
+            status: .reading,
+            currentPage: 120
+        )
+        WidgetDataSyncService.shared.syncImmediately(books: [book])
+        let before = WidgetDataSyncService.shared.loadPayload()
+
+        WidgetDataSyncService.shared.attachCoverFilename("unknown.jpg", for: UUID())
+        XCTAssertEqual(WidgetDataSyncService.shared.loadPayload().lastUpdated, before.lastUpdated)
+
+        WidgetDataSyncService.shared.attachCoverFilename("cover.jpg", for: book.id)
+        let item = WidgetDataSyncService.shared.loadPayload().currentlyReading.first(where: { $0.id == book.id })
+        XCTAssertEqual(item?.coverFilename, "cover.jpg")
+        XCTAssertEqual(item?.currentPage, 120)
+        XCTAssertEqual(item?.title, "İnce Memed")
+    }
+
+    func test_clockString_padsHoursOnlyWhenRequested() {
+        XCTAssertEqual(ReadingSessionActivityAttributes.clockString(65), "01:05")
+        XCTAssertEqual(ReadingSessionActivityAttributes.clockString(3_903), "01:05:03")
+        XCTAssertEqual(ReadingSessionActivityAttributes.clockString(3_903, padsHours: false), "1:05:03")
+        XCTAssertEqual(ReadingSessionActivityAttributes.clockString(-5), "00:00")
+    }
+
     func test_liveActivity_startsAndRemainsActive_overlay() async throws {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
 

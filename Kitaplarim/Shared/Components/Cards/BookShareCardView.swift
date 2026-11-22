@@ -58,7 +58,7 @@ struct BookShareSheet: View {
                                 )
                                 .shadow(color: theme.isLight && layoutStyle != .poster ? Color.black.opacity(0.12) : Color.black.opacity(0.35), radius: 20, x: 0, y: 10)
                         }
-                        .buttonStyle(PlainCardPressButtonStyle())
+                        .buttonStyle(CardPressButtonStyle(pressedOpacity: 1.0, pressedScale: 0.98))
                         .tag(theme)
                         .padding(.vertical, 6)
                     }
@@ -181,13 +181,5 @@ struct BookShareSheet: View {
                 .frame(width: 360, height: 540)
                 .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         )
-    }
-}
-
-private struct PlainCardPressButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.98 : 1.0)
-            .animation(.easeInOut(duration: 0.15), value: configuration.isPressed)
     }
 }

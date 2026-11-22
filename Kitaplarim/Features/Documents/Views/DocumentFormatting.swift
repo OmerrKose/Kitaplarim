@@ -38,6 +38,13 @@ enum DocumentFormatting {
         return "Sayfa \(document.position + 1)/\(document.totalUnits)"
     }
 
+    /// Percentage, plus the page position for PDFs, e.g. "%55 · Sayfa 134/240".
+    static func progressSummary(of document: ReaderDocument) -> String {
+        let percentText = percent(document.progress)
+        guard let positionText = position(of: document) else { return percentText }
+        return "\(percentText) · \(positionText)"
+    }
+
     /// Finished or last-opened time relative to `now`, or "Henüz açılmadı".
     static func status(of document: ReaderDocument, now: Date = .now) -> String {
         if let finishedAt = document.finishedAt {

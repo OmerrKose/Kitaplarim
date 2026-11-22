@@ -20,16 +20,13 @@ struct ScannedBooksView: View {
     /// The scanner ViewModel containing the list of scanned books
     let viewModel: ScannerViewModel
 
-    /// Set of book IDs that have already been added to the library during this session
-    @State private var addedBookIds: Set<String> = []
-
     /// Duplicate check state
     @State private var pendingDuplicateItem: BookItem?
     @State private var pendingDuplicateStatus: ReadingStatus = .wantToRead
     @State private var showDuplicateAlert = false
 
     /// Shared tab selection for post-add-all navigation
-    @AppStorage("selectedTab") private var selectedTab: Int = 0
+    @AppStorage("selectedTab") private var selectedTab: AppTab = .library
 
     /// Callback when view is dismissed to return to scanner
     var onDismiss: (() -> Void)?
@@ -112,7 +109,7 @@ struct ScannedBooksView: View {
                         addAllBooks()
                     }
                     .fontWeight(.semibold)
-                    .disabled(viewModel.scannedBooks.isEmpty || allBooksAdded)
+                    .disabled(viewModel.scannedBooks.isEmpty)
                 }
 
                 ToolbarItem(placement: .bottomBar) {
@@ -154,43 +151,21 @@ struct ScannedBooksView: View {
 
     // MARK: - Helpers
 
-    private var allBooksAdded: Bool {
-        viewModel.scannedBooks.isEmpty
-    }
-
     /// Returns true if a book is already known to exist in the library
     private func isDuplicate(_ item: BookItem) -> Bool {
         duplicateItemIDs.contains(item.id)
     }
 
+    /// Recomputes duplicates against one library fetch instead of fetching per scanned item.
     private func updateDuplicates() {
-        var duplicates = Set<String>()
-        for item in viewModel.scannedBooks {
-            if checkIsDuplicate(item) {
-                duplicates.insert(item.id)
-            }
+        guard !viewModel.scannedBooks.isEmpty else {
+            duplicateItemIDs = []
+            return
         }
-        duplicateItemIDs = duplicates
-    }
-
-    private func checkIsDuplicate(_ item: BookItem) -> Bool {
-        if let rawIsbn = item.isbn13, let descriptor = ISBN.fetchDescriptor(for: rawIsbn) {
-            if let matches = try? modelContext.fetch(descriptor), !matches.isEmpty {
-                return true
-            }
-        }
-        let targetTitle = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !targetTitle.isEmpty else { return false }
-        var descriptor = FetchDescriptor<Book>(
-            predicate: #Predicate<Book> { book in
-                book.title == targetTitle
-            }
-        )
-        descriptor.fetchLimit = 1
-        if let matches = try? modelContext.fetch(descriptor), !matches.isEmpty {
-            return true
-        }
-        return false
+        var descriptor = FetchDescriptor<Book>()
+        descriptor.propertiesToFetch = [\.title, \.isbn]
+        let index = LibraryBookIndex((try? modelContext.fetch(descriptor)) ?? [])
+        duplicateItemIDs = Set(viewModel.scannedBooks.filter { index.existing(for: $0) != nil }.map(\.id))
     }
 
     /// Adds a book, checking for duplicates first (shows alert if found)
@@ -230,7 +205,7 @@ struct ScannedBooksView: View {
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(300))
             dismiss()
-            selectedTab = 0
+            selectedTab = .library
         }
     }
 }

@@ -90,6 +90,35 @@ nonisolated public struct UserBookSyncDto: Codable, Sendable, Equatable {
     }
 }
 
+extension Book {
+    /// Creates a book from a server change; nil when the id is not a UUID. An unknown status falls back to `.wantToRead`.
+    nonisolated convenience init?(syncDto dto: UserBookSyncDto) {
+        guard let uuid = UUID(uuidString: dto.id) else { return nil }
+        self.init(id: uuid, title: dto.title, authors: dto.authors, status: ReadingStatus(rawValue: dto.status) ?? .wantToRead)
+        apply(dto)
+    }
+
+    /// Copies synced fields from `dto`; keeps the local ISBN, page count, status and cover URL when the server value is missing or invalid.
+    nonisolated func apply(_ dto: UserBookSyncDto) {
+        title = dto.title
+        authors = dto.authors
+        isbn = dto.isbn13 ?? isbn
+        currentPage = dto.currentPage
+        if let pageCount = dto.pageCount { self.pageCount = pageCount }
+        if let status = ReadingStatus(rawValue: dto.status) { self.status = status }
+        rating = dto.rating
+        personalNotes = dto.personalNotes
+        if let thumb = dto.thumbnailURL, let url = URL(string: thumb) {
+            thumbnailURL = url
+        }
+        lastReadDate = dto.lastReadDate
+        updatedAt = dto.updatedAt
+        loanedTo = dto.loanedTo
+        loanedAt = dto.loanedAt
+        loanDueDate = dto.loanDueDate
+    }
+}
+
 nonisolated public struct SyncRequestPayload: Codable, Sendable {
     public let deviceId: String
     public let since: Date?

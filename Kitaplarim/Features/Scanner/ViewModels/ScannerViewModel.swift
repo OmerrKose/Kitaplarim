@@ -22,13 +22,15 @@ final class ScannerViewModel {
     /// Error message from the last failed lookup
     var lastError: String?
     
-    /// Set of already-scanned ISBNs to prevent duplicates
+    /// Normalized keys (see `scanKey`) of already-scanned ISBNs to prevent duplicates
     private var scannedISBNs: Set<String> = []
+    /// Scan key that produced each looked-up book, since the returned ISBN may differ from the scanned one
+    private var scanKeyByBookID: [String: String] = [:]
     
-    private let searchService: BookSearchService
-    private var activeTasks: [String: Task<Void, Never>] = [:] // ISBN → Task
+    private let searchService: BookSearchServiceProtocol
+    private var activeTasks: [String: Task<Void, Never>] = [:] // scan key → Task
     
-    init(searchService: BookSearchService? = nil) {
+    init(searchService: BookSearchServiceProtocol? = nil) {
         self.searchService = searchService ?? BookSearchService()
     }
     
@@ -42,15 +44,16 @@ final class ScannerViewModel {
     /// - Parameter isbn: The ISBN barcode string to lookup
     func addScannedISBN(_ isbn: String) {
         // Prevent duplicate scans
-        guard !scannedISBNs.contains(isbn) else { return }
-        scannedISBNs.insert(isbn)
+        let key = Self.scanKey(isbn)
+        guard !scannedISBNs.contains(key) else { return }
+        scannedISBNs.insert(key)
         
         isLookingUp = true
         lastError = nil
         
         let task = Task {
             defer { 
-                self.activeTasks.removeValue(forKey: isbn)
+                self.activeTasks.removeValue(forKey: key)
                 if self.activeTasks.isEmpty {
                     self.isLookingUp = false
                 }
@@ -60,15 +63,16 @@ final class ScannerViewModel {
                 guard !Task.isCancelled else { return }
                 if let book { 
                     self.scannedBooks.append(book) 
+                    self.scanKeyByBookID[book.id] = key
                 } else {
                     self.lastError = "ISBN \(isbn) için kitap bulunamadı"
-                    self.scannedISBNs.remove(isbn)
+                    self.scannedISBNs.remove(key)
                 }
             } catch is CancellationError {
                 // Task cancelled; defer will clean up activeTasks and isLookingUp
             } catch let appError as AppError {
                 guard !Task.isCancelled else { return }
-                self.scannedISBNs.remove(isbn)
+                self.scannedISBNs.remove(key)
                 switch appError {
                 case .serverUnreachable:
                     self.lastError = "Sunucuya şu anda bağlanılamıyor"
@@ -79,21 +83,20 @@ final class ScannerViewModel {
                 }
             } catch {
                 guard !Task.isCancelled else { return }
-                self.scannedISBNs.remove(isbn)
+                self.scannedISBNs.remove(key)
                 self.lastError = "Sunucuya şu anda bağlanılamıyor"
             }
         }
-        activeTasks[isbn] = task
+        activeTasks[key] = task
     }
     
     /// Removes books at the specified indices from the scanned list.
-    /// Also removes their ISBNs from the scannedISBNs set.
+    /// Also releases the ISBNs they were scanned with, so they can be scanned again.
     /// - Parameter offsets: Index set of books to remove
     func removeBook(at offsets: IndexSet) {
-        let booksToRemove = offsets.map { scannedBooks[$0] }
-        for book in booksToRemove {
-            if let isbn = book.isbn13 {
-                scannedISBNs.remove(isbn)
+        for index in offsets {
+            if let key = scanKeyByBookID.removeValue(forKey: scannedBooks[index].id) {
+                scannedISBNs.remove(key)
             }
         }
         scannedBooks.remove(atOffsets: offsets)
@@ -105,7 +108,13 @@ final class ScannerViewModel {
         activeTasks.removeAll()
         scannedBooks.removeAll()
         scannedISBNs.removeAll()
+        scanKeyByBookID.removeAll()
         isLookingUp = false
         lastError = nil
+    }
+
+    /// Same key for ISBN-10/13 and formatting variants of one scan.
+    private static func scanKey(_ isbn: String) -> String {
+        ISBN.normalizeTo13(isbn) ?? ISBN.clean(isbn) ?? isbn
     }
 }

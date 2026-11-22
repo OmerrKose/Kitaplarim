@@ -83,10 +83,7 @@ struct ReadingSessionLiveActivity: Widget {
                                 .lineLimit(1)
                         }
                         .frame(maxWidth: .infinity)
-                        .frame(height: 36)
-                        .background(Color.white.opacity(0.16))
-                        .foregroundStyle(.white)
-                        .clipShape(Capsule())
+                        .liveActivityActionPill(height: 36, fill: Color.white.opacity(0.16))
                     }
                     .buttonStyle(.plain)
 
@@ -99,10 +96,7 @@ struct ReadingSessionLiveActivity: Widget {
                                 .lineLimit(1)
                         }
                         .padding(.horizontal, 14)
-                        .frame(height: 36)
-                        .background(accentBurgundy.opacity(0.32))
-                        .foregroundStyle(.white)
-                        .clipShape(Capsule())
+                        .liveActivityActionPill(height: 36, fill: accentBurgundy.opacity(0.32))
                     }
                     .buttonStyle(.plain)
 
@@ -115,10 +109,7 @@ struct ReadingSessionLiveActivity: Widget {
                                 .lineLimit(1)
                         }
                         .frame(maxWidth: .infinity)
-                        .frame(height: 36)
-                        .background(Color.green.opacity(0.28))
-                        .foregroundStyle(.white)
-                        .clipShape(Capsule())
+                        .liveActivityActionPill(height: 36, fill: Color.green.opacity(0.28))
                     }
                     .buttonStyle(.plain)
                 }
@@ -177,10 +168,7 @@ struct ReadingSessionLiveActivity: Widget {
                                 }
                                 .font(.caption2.bold())
                                 .frame(maxWidth: .infinity)
-                                .frame(height: 30)
-                                .background(Color.white.opacity(0.18))
-                                .foregroundStyle(.white)
-                                .clipShape(Capsule())
+                                .liveActivityActionPill(height: 30, fill: Color.white.opacity(0.18))
                             }
                             .buttonStyle(.plain)
 
@@ -188,10 +176,7 @@ struct ReadingSessionLiveActivity: Widget {
                                 Text("+10 sf")
                                     .font(.caption2.bold())
                                     .padding(.horizontal, 12)
-                                    .frame(height: 30)
-                                    .background(accentBurgundy.opacity(0.35))
-                                    .foregroundStyle(.white)
-                                    .clipShape(Capsule())
+                                    .liveActivityActionPill(height: 30, fill: accentBurgundy.opacity(0.35))
                             }
                             .buttonStyle(.plain)
 
@@ -202,10 +187,7 @@ struct ReadingSessionLiveActivity: Widget {
                                 }
                                 .font(.caption2.bold())
                                 .frame(maxWidth: .infinity)
-                                .frame(height: 30)
-                                .background(Color.green.opacity(0.28))
-                                .foregroundStyle(.white)
-                                .clipShape(Capsule())
+                                .liveActivityActionPill(height: 30, fill: Color.green.opacity(0.28))
                             }
                             .buttonStyle(.plain)
                         }
@@ -218,7 +200,7 @@ struct ReadingSessionLiveActivity: Widget {
                     .foregroundStyle(context.state.isPaused ? .orange : accentBurgundy)
             } compactTrailing: {
                 if context.state.isPaused {
-                    Text(formatDuration(context.state.currentElapsedSeconds))
+                    Text(ReadingSessionActivityAttributes.clockString(context.state.currentElapsedSeconds, padsHours: false))
                         .font(.system(size: 11, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(.orange)
@@ -280,7 +262,7 @@ struct ReadingSessionLiveActivity: Widget {
         width: CGFloat
     ) -> some View {
         if context.state.isPaused {
-            Text(formatDuration(context.state.currentElapsedSeconds))
+            Text(ReadingSessionActivityAttributes.clockString(context.state.currentElapsedSeconds, padsHours: false))
                 .font(.system(size: fontSize, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .lineLimit(1)
@@ -298,18 +280,15 @@ struct ReadingSessionLiveActivity: Widget {
                 .frame(width: width, alignment: .trailing)
         }
     }
+}
 
-    // MARK: - Duration Formatter
-    private func formatDuration(_ duration: TimeInterval) -> String {
-        let totalSeconds = Int(max(0, duration))
-        let hours = totalSeconds / 3600
-        let mins = (totalSeconds % 3600) / 60
-        let secs = totalSeconds % 60
-        if hours > 0 {
-            return String(format: "%d:%02d:%02d", hours, mins, secs)
-        } else {
-            return String(format: "%02d:%02d", mins, secs)
-        }
+private extension View {
+    /// White-on-`fill` capsule styling shared by the Live Activity action buttons.
+    func liveActivityActionPill(height: CGFloat, fill: Color) -> some View {
+        frame(height: height)
+            .background(fill)
+            .foregroundStyle(.white)
+            .clipShape(Capsule())
     }
 }
 #endif

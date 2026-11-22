@@ -31,13 +31,17 @@ public final class LibrarySyncService {
             case .offline:
                 return "Çevrimdışı (Eşitleme Bekliyor)"
             case .synced(let date):
-                let formatter = RelativeDateTimeFormatter()
-                formatter.unitsStyle = .short
-                return "Eşitlendi (\(formatter.localizedString(for: date, relativeTo: Date())))"
+                return "Eşitlendi (\(Self.relativeFormatter.localizedString(for: date, relativeTo: Date())))"
             case .error(let msg):
                 return "Hata: \(msg)"
             }
         }
+
+        private static let relativeFormatter: RelativeDateTimeFormatter = {
+            let formatter = RelativeDateTimeFormatter()
+            formatter.unitsStyle = .short
+            return formatter
+        }()
     }
 
     public enum ConnectionIssue: Equatable {

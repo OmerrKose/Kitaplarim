@@ -21,38 +21,46 @@ final class StatisticsViewModelTests: XCTestCase {
         super.tearDown()
     }
 
-    func test_update_calculatesBasicCountsCorrectly() {
+    func test_updateYearSummary_countsSelectedYearFinishedBooksAndPages() {
         // Given
-        let book1 = Book(title: "Book 1", authors: ["Author A"], status: .read)
-        let book2 = Book(title: "Book 2", authors: ["Author B"], status: .reading)
-        let book3 = Book(title: "Book 3", authors: ["Author C"], status: .wantToRead)
-        let books = [book1, book2, book3]
+        let lastYear = Calendar.current.date(byAdding: .year, value: -1, to: Date())!
+        let finishedThisYear = Book(title: "Finished", authors: ["A"], pageCount: 300, status: .read, finishedDate: Date())
+        let finishedLastYear = Book(title: "Old", authors: ["B"], pageCount: 500, status: .read, finishedDate: lastYear)
+        let readingBook = Book(title: "Reading", authors: ["C"], pageCount: 400, status: .reading, currentPage: 150)
+        let unreadBook = Book(title: "Unread", authors: ["D"], pageCount: 200, status: .wantToRead)
+        let books = [finishedThisYear, finishedLastYear, readingBook, unreadBook]
 
         // When
-        sut.update(from: books)
+        sut.updateYearSummary(from: books)
+
+        // Then: 300 (finished this year) + 150 (current page of the book in progress)
+        XCTAssertEqual(sut.currentYearFinishedBooks, 1)
+        XCTAssertEqual(sut.currentYearPagesRead, 450)
+
+        // When: a past year is selected, books in progress no longer count
+        sut.selectedYear = Calendar.current.component(.year, from: lastYear)
+        sut.updateYearSummary(from: books)
 
         // Then
-        XCTAssertEqual(sut.totalBooks, 3)
-        XCTAssertEqual(sut.readBooks, 1)
-        XCTAssertEqual(sut.readingBooks, 1)
-        XCTAssertEqual(sut.wantToReadBooks, 1)
+        XCTAssertEqual(sut.currentYearFinishedBooks, 1)
+        XCTAssertEqual(sut.currentYearPagesRead, 500)
     }
 
-    func test_update_calculatesTotalPagesReadCorrectly() {
-        // Given
-        let finishedBook = Book(title: "Finished", authors: ["A"], pageCount: 300, status: .read)
-        let readingBook = Book(title: "Reading", authors: ["B"], pageCount: 400, status: .reading, currentPage: 150)
-        let unreadBook = Book(title: "Unread", authors: ["C"], pageCount: 200, status: .wantToRead)
+    func test_updateAnalytics_countsEachBookOncePerGenre() {
+        // Given: " Roman " trims to a category the book already has
+        let book1 = Book(title: "Book 1", authors: ["A"], categories: ["Roman", " Roman ", "Tarih"], status: .read, finishedDate: Date())
+        let book2 = Book(title: "Book 2", authors: ["B"], categories: ["Roman"], status: .read, finishedDate: Date())
 
         // When
-        sut.update(from: [finishedBook, readingBook, unreadBook])
+        sut.updateAnalytics(from: [book1, book2])
 
         // Then
-        // 300 (finished) + 150 (current page of reading) = 450
-        XCTAssertEqual(sut.totalPagesRead, 450)
+        XCTAssertEqual(sut.topGenres.map(\.name), ["Roman", "Tarih"])
+        XCTAssertEqual(sut.topGenres.map(\.count), [2, 1])
+        XCTAssertEqual(sut.topGenres.map(\.paletteIndex), [0, 1])
     }
 
-    func test_update_evaluatesBadgesUnlocking() {
+    func test_updateAnalytics_evaluatesBadgesUnlocking() {
         // Given
         var readBooks: [Book] = []
         for i in 1...6 {
@@ -68,7 +76,7 @@ final class StatisticsViewModelTests: XCTestCase {
         }
 
         // When
-        sut.update(from: readBooks)
+        sut.updateAnalytics(from: readBooks)
 
         // Then
         let firstStepBadge = sut.badges.first(where: { $0.id == "first_step" })

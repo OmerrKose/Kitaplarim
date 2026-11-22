@@ -12,10 +12,10 @@ public struct CurrentlyReadingWidgetData: Codable, Identifiable, Sendable {
     public let id: UUID
     public let title: String
     public let author: String
-    public let currentPage: Int
+    public var currentPage: Int
     public let totalPages: Int
     public let coverImageData: Data?
-    public let coverFilename: String?
+    public var coverFilename: String?
     public let genre: String?
 
     public var coverFileURL: URL? {
@@ -137,10 +137,10 @@ public struct DailyQuoteWidgetData: Codable, Identifiable, Sendable {
 
 // MARK: - Shared Payload Container
 public struct WidgetSharedPayload: Codable, Sendable {
-    public let currentlyReading: [CurrentlyReadingWidgetData]
+    public var currentlyReading: [CurrentlyReadingWidgetData]
     public let goal: ReadingGoalWidgetData
     public let quotes: [DailyQuoteWidgetData]
-    public let lastUpdated: Date
+    public var lastUpdated: Date
 
     public init(
         currentlyReading: [CurrentlyReadingWidgetData],

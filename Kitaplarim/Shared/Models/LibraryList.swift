@@ -31,6 +31,11 @@ final class LibraryList {
     var orderedBooks: [Book] {
         Self.orderedBooks(from: safeBooks, order: bookOrder)
     }
+
+    /// First `limit` books that have a cover (remote thumbnail or stored image), in relationship order.
+    func coverBooks(limit: Int) -> [Book] {
+        Array(safeBooks.lazy.filter { $0.thumbnailURL != nil || $0.coverImageData != nil }.prefix(limit))
+    }
     
     /// Pure ordering function: places books matching `order` first (retaining only existing books),
     /// followed by any remaining books sorted chronologically by `addedDate`.

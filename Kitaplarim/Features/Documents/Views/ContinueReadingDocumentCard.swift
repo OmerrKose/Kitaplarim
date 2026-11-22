@@ -27,7 +27,7 @@ struct ContinueReadingDocumentCard: View {
                         .foregroundStyle(AppColors.textPrimary)
                         .lineLimit(2)
 
-                    Text(progressSummary)
+                    Text(DocumentFormatting.progressSummary(of: document))
                         .font(AppTypography.subheadline)
                         .monospacedDigit()
                         .foregroundStyle(AppColors.textSecondary)
@@ -50,12 +50,5 @@ struct ContinueReadingDocumentCard: View {
         }
         .padding(.vertical, AppSpacing.sm)
         .listCardRowStyle()
-    }
-
-    /// Percentage, plus the page position for PDFs.
-    private var progressSummary: String {
-        let percent = DocumentFormatting.percent(document.progress)
-        guard let position = DocumentFormatting.position(of: document) else { return percent }
-        return "\(percent) · \(position)"
     }
 }

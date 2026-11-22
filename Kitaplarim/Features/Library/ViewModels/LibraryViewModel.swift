@@ -112,9 +112,10 @@ final class LibraryViewModel {
     }
     
     func filteredBooks(_ books: [Book]) -> [Book] {
+        let query = BookSearchQuery(searchText)
         let filtered = books.filter { book in
             let statusMatch = selectedStatus == nil || book.status == selectedStatus
-            let searchMatch = book.matches(query: searchText)
+            let searchMatch = query?.matches(book) ?? true
             let loanMatch = !showOnlyLoaned || book.isLoaned
             return statusMatch && searchMatch && loanMatch
         }
@@ -152,57 +153,46 @@ final class LibraryViewModel {
 
     // MARK: - Grouping Helpers
 
-    func groupedByAuthor(_ books: [Book]) -> [(title: String, books: [Book])] {
-        let filtered = filteredBooks(books)
-        var groups = [String: [Book]]()
+    /// Groups already-filtered books for the given mode, groups sorted by title; `.all` yields no groups.
+    static func groups(for mode: GroupingMode, in books: [Book]) -> [(title: String, books: [Book])] {
+        switch mode {
+        case .all:
+            return []
+        case .byAuthor:
+            return titledGroups(books) { book in
+                (book.authors.isEmpty ? [""] : book.authors).map { label($0, fallback: "Belirtilmemiş Yazar") }
+            }
+        case .byPublisher:
+            return titledGroups(books) { book in [label(book.publisher, fallback: "Belirtilmemiş Yayınevi")] }
+        case .byCategory:
+            return titledGroups(books) { book in [label(book.genre ?? book.categories?.first, fallback: "Kategorisiz")] }
+        case .bySeries:
+            return seriesGroups(books)
+        }
+    }
 
-        for book in filtered {
-            let authorList = book.authors.isEmpty ? ["Belirtilmemiş Yazar"] : book.authors
-            for author in authorList {
-                let trimmed = author.trimmingCharacters(in: .whitespaces)
-                let name = trimmed.isEmpty ? "Belirtilmemiş Yazar" : trimmed
-                groups[name, default: []].append(book)
+    private static func label(_ raw: String?, fallback: String) -> String {
+        let trimmed = raw?.trimmingCharacters(in: .whitespaces) ?? ""
+        return trimmed.isEmpty ? fallback : trimmed
+    }
+
+    private static func titledGroups(_ books: [Book], keys: (Book) -> [String]) -> [(title: String, books: [Book])] {
+        var groups = [String: [Book]]()
+        for book in books {
+            for key in keys(book) {
+                groups[key, default: []].append(book)
             }
         }
-
         return groups.map { (title: $0.key, books: $0.value) }
             .sorted { $0.title.localizedCompare($1.title) == .orderedAscending }
     }
 
-    func groupedByPublisher(_ books: [Book]) -> [(title: String, books: [Book])] {
-        let filtered = filteredBooks(books)
-        var groups = [String: [Book]]()
-
-        for book in filtered {
-            let trimmed = book.publisher?.trimmingCharacters(in: .whitespaces) ?? ""
-            let name = trimmed.isEmpty ? "Belirtilmemiş Yayınevi" : trimmed
-            groups[name, default: []].append(book)
-        }
-
-        return groups.map { (title: $0.key, books: $0.value) }
-            .sorted { $0.title.localizedCompare($1.title) == .orderedAscending }
-    }
-
-    func groupedByCategory(_ books: [Book]) -> [(title: String, books: [Book])] {
-        let filtered = filteredBooks(books)
-        var groups = [String: [Book]]()
-
-        for book in filtered {
-            let trimmed = (book.genre ?? book.categories?.first)?.trimmingCharacters(in: .whitespaces) ?? ""
-            let name = trimmed.isEmpty ? "Kategorisiz" : trimmed
-            groups[name, default: []].append(book)
-        }
-
-        return groups.map { (title: $0.key, books: $0.value) }
-            .sorted { $0.title.localizedCompare($1.title) == .orderedAscending }
-    }
-
-    func groupedBySeries(_ books: [Book]) -> [(title: String, books: [Book])] {
-        let filtered = filteredBooks(books)
+    /// Series groups in reading order, followed by a "Serisiz" group for books without a series.
+    private static func seriesGroups(_ books: [Book]) -> [(title: String, books: [Book])] {
         var seriesGroups = [String: [Book]]()
         var nonSeriesBooks: [Book] = []
 
-        for book in filtered {
+        for book in books {
             let trimmed = book.series?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             if trimmed.isEmpty {
                 nonSeriesBooks.append(book)
@@ -212,8 +202,7 @@ final class LibraryViewModel {
         }
 
         var result: [(title: String, books: [Book])] = seriesGroups.map { key, groupBooks in
-            let sortedBooks = groupBooks.sorted { SeriesOrder.areBooksOrderedBefore($0, $1) }
-            return (title: key, books: sortedBooks)
+            (title: key, books: groupBooks.sorted { SeriesOrder.areBooksOrderedBefore($0, $1) })
         }.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
 
         if !nonSeriesBooks.isEmpty {

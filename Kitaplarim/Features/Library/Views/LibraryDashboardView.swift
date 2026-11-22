@@ -6,11 +6,10 @@
 //
 
 import SwiftUI
-import Charts
 
 struct LibraryDashboardView: View {
     let readingBooks: [Book]
-    let allQuotes: [(quote: BookQuote, book: Book)]
+    let books: [Book]
     let statsVM: StatisticsViewModel
     let readingGoal: Int
     let onSelectBook: (Book) -> Void
@@ -20,21 +19,18 @@ struct LibraryDashboardView: View {
     @AppStorage("showHomeReadingHero") private var showHomeReadingHero: Bool = true
     @AppStorage("showHomeGoalCard") private var showHomeGoalCard: Bool = false
     @AppStorage("showHomeQuoteCard") private var showHomeQuoteCard: Bool = false
-    @AppStorage("homeMiniChartMetric") private var homeMiniChartMetric: String = "pages"
     @AppStorage("homeSectionOrderJson") private var sectionOrderJson: String = ""
 
-    private var dashboardSections: [HomeDashboardSection] {
-        if let data = sectionOrderJson.data(using: .utf8),
-           let decoded = try? JSONDecoder().decode([HomeDashboardSection].self, from: data),
-           !decoded.isEmpty {
-            return decoded
-        }
-        return HomeDashboardSection.allCases
+    /// First quote of the most recently added book that has quotes; only evaluated when the quote card is shown.
+    private var featuredQuote: (quote: BookQuote, book: Book)? {
+        books.lazy
+            .compactMap { book in book.safeQuotes.first.map { (quote: $0, book: book) } }
+            .first
     }
 
     var body: some View {
         VStack(spacing: AppSpacing.md) {
-            ForEach(dashboardSections) { section in
+            ForEach(HomeDashboardSection.order(fromJSON: sectionOrderJson)) { section in
                 switch section {
                 case .currentlyReading:
                     if showHomeReadingHero && !readingBooks.isEmpty {
@@ -51,8 +47,8 @@ struct LibraryDashboardView: View {
                     }
 
                 case .featuredQuote:
-                    if showHomeQuoteCard && !allQuotes.isEmpty {
-                        featuredQuoteCard
+                    if showHomeQuoteCard, let item = featuredQuote {
+                        featuredQuoteCard(item)
                     }
                 }
             }
@@ -105,50 +101,40 @@ struct LibraryDashboardView: View {
             }
             .padding(.horizontal, AppSpacing.cardPadding)
             .padding(.vertical, 10)
-            .background(AppColors.card)
-            .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-            .appSubtleBorder(radius: AppRadius.card)
-            .appShadow(AppShadow.subtle)
+            .appCardSurface()
             .padding(.horizontal, AppSpacing.md)
         }
         .buttonStyle(.plain)
     }
 
     // MARK: - Featured Quote Card
-    private var featuredQuoteCard: some View {
-        Group {
-            if let item = allQuotes.first {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Label("Öne Çıkan Alıntı", systemImage: "quote.opening")
-                            .font(AppTypography.captionSmall.bold())
-                            .foregroundStyle(AppColors.textSecondary)
-                        Spacer()
-                        if let p = item.quote.pageNumber {
-                            Text("sf. \(p)")
-                                .font(AppTypography.captionSmall)
-                                .foregroundStyle(AppColors.textTertiary)
-                        }
-                    }
-
-                    Text("“\(item.quote.text)”")
-                        .font(.system(.subheadline, design: .serif))
-                        .italic()
-                        .foregroundStyle(AppColors.textPrimary)
-                        .lineLimit(2)
-
-                    Text(item.book.title)
-                        .font(AppTypography.captionBold)
-                        .foregroundStyle(AppColors.textSecondary)
+    private func featuredQuoteCard(_ item: (quote: BookQuote, book: Book)) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Label("Öne Çıkan Alıntı", systemImage: "quote.opening")
+                    .font(AppTypography.captionSmall.bold())
+                    .foregroundStyle(AppColors.textSecondary)
+                Spacer()
+                if let p = item.quote.pageNumber {
+                    Text("sf. \(p)")
+                        .font(AppTypography.captionSmall)
+                        .foregroundStyle(AppColors.textTertiary)
                 }
-                .padding(.horizontal, AppSpacing.cardPadding)
-                .padding(.vertical, 10)
-                .background(AppColors.card)
-                .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-                .appSubtleBorder(radius: AppRadius.card)
-                .appShadow(AppShadow.subtle)
-                .padding(.horizontal, AppSpacing.md)
             }
+
+            Text("“\(item.quote.text)”")
+                .font(.system(.subheadline, design: .serif))
+                .italic()
+                .foregroundStyle(AppColors.textPrimary)
+                .lineLimit(2)
+
+            Text(item.book.title)
+                .font(AppTypography.captionBold)
+                .foregroundStyle(AppColors.textSecondary)
         }
+        .padding(.horizontal, AppSpacing.cardPadding)
+        .padding(.vertical, 10)
+        .appCardSurface()
+        .padding(.horizontal, AppSpacing.md)
     }
 }

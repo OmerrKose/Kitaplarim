@@ -33,13 +33,14 @@ final class DiagnosticsServiceTests: XCTestCase {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
             let reports = service.loadReports()
             XCTAssertFalse(reports.isEmpty, "Should load at least one report")
-            if let report = reports.first {
+            if let stored = reports.first {
+                let report = stored.report
                 XCTAssertEqual(report.type, "Çökme (Crash)")
                 XCTAssertEqual(report.summary, "Signal: 11 (SIGSEGV)")
                 XCTAssertEqual(report.details["signal"], "11")
                 XCTAssertFalse(report.appVersion.isEmpty)
                 XCTAssertFalse(report.osVersion.isEmpty)
-                XCTAssertNotNil(service.fileURL(for: report.id))
+                XCTAssertTrue(FileManager.default.fileExists(atPath: stored.fileURL.path))
             }
             expectation.fulfill()
         }
@@ -88,7 +89,7 @@ final class DiagnosticsServiceTests: XCTestCase {
                 return
             }
 
-            service.deleteReport(id: first.id)
+            service.deleteReport(first)
             let remaining = service.loadReports()
             XCTAssertFalse(remaining.contains(where: { $0.id == first.id }))
             expectation.fulfill()
@@ -112,24 +113,5 @@ final class DiagnosticsServiceTests: XCTestCase {
         }
 
         wait(for: [expectation], timeout: 2.0)
-    }
-
-    func testReportShareableText() {
-        let report = DiagnosticReport(
-            id: "TEST-ID-1234",
-            timestamp: Date(timeIntervalSince1970: 1700000000),
-            type: "Takılma (Hang)",
-            summary: "UI donması 2 sn",
-            details: ["duration": "2.00s"],
-            appVersion: "1.0 (1)",
-            osVersion: "iOS 18.0"
-        )
-
-        let shareText = report.shareableText
-        XCTAssertTrue(shareText.contains("Takılma (Hang)"))
-        XCTAssertTrue(shareText.contains("UI donması 2 sn"))
-        XCTAssertTrue(shareText.contains("1.0 (1)"))
-        XCTAssertTrue(shareText.contains("iOS 18.0"))
-        XCTAssertTrue(shareText.contains("duration: 2.00s"))
     }
 }

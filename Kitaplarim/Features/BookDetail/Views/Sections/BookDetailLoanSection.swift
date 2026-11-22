@@ -106,10 +106,7 @@ struct BookDetailLoanSection: View {
             }
             .padding(.horizontal, AppSpacing.cardPadding)
             .padding(.vertical, 10)
-            .background(AppColors.card)
-            .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-            .appSubtleBorder(radius: AppRadius.card)
-            .appShadow(AppShadow.subtle)
+            .appCardSurface()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

@@ -55,22 +55,10 @@ extension WidgetDataSyncService {
 
     @MainActor
     func performSync(books: [Book], goalsYear: Int, goalTarget: Int) {
-        let defaults = userDefaults
-
         // Apply any un-reconciled widget page updates BEFORE building the payload so app sync never clobbers widget buttons
-        if var pending = defaults.dictionary(forKey: Self.pendingWidgetPagesKey) as? [String: Int], !pending.isEmpty {
-            for (bookIdStr, targetPage) in pending {
-                if let matched = books.first(where: { $0.id.uuidString == bookIdStr }) {
-                    if targetPage != (matched.currentPage ?? 0) {
-                        matched.setProgress(to: targetPage)
-                    }
-                    pending.removeValue(forKey: bookIdStr)
-                }
-            }
-            defaults.set(pending, forKey: Self.pendingWidgetPagesKey)
-        }
+        applyPendingPages(to: books)
 
-        let activeBookId = defaults.string(forKey: Self.lastReadBookIdKey)
+        let activeBookId = userDefaults.string(forKey: Self.lastReadBookIdKey)
 
         let payload = WidgetPayloadBuilder.buildPayload(
             books: books,
@@ -88,53 +76,41 @@ extension WidgetDataSyncService {
 
     /// Directly attaches cover filename to the shared payload
     public func attachCoverFilename(_ filename: String, for bookId: UUID) {
+        updateStoredReadingItem(bookId: bookId) { $0.coverFilename = filename }
+    }
+
+    /// Applies queued widget page taps to the matching books and drops them from the queue; returns the books whose progress changed.
+    @MainActor
+    @discardableResult
+    private func applyPendingPages(to books: [Book]) -> [(book: Book, page: Int)] {
         let defaults = userDefaults
-        guard let data = defaults.data(forKey: Self.storageKey),
-              let payload = try? JSONDecoder().decode(WidgetSharedPayload.self, from: data) else {
-            return
+        guard var pending = defaults.dictionary(forKey: Self.pendingWidgetPagesKey) as? [String: Int], !pending.isEmpty else {
+            return []
         }
-        var updatedReading = payload.currentlyReading
-        guard let idx = updatedReading.firstIndex(where: { $0.id == bookId }) else { return }
-        let item = updatedReading[idx]
-        updatedReading[idx] = CurrentlyReadingWidgetData(
-            id: item.id,
-            title: item.title,
-            author: item.author,
-            currentPage: item.currentPage,
-            totalPages: item.totalPages,
-            coverImageData: item.coverImageData,
-            coverFilename: filename,
-            genre: item.genre
-        )
-        savePayload(WidgetSharedPayload(
-            currentlyReading: updatedReading,
-            goal: payload.goal,
-            quotes: payload.quotes,
-            lastUpdated: Date()
-        ))
+
+        let booksByID = Dictionary(books.map { ($0.id.uuidString, $0) }, uniquingKeysWith: { first, _ in first })
+        var changed: [(book: Book, page: Int)] = []
+        for (bookIdStr, targetPage) in pending {
+            guard let matched = booksByID[bookIdStr] else { continue }
+            if targetPage != (matched.currentPage ?? 0) {
+                matched.setProgress(to: targetPage)
+                changed.append((matched, targetPage))
+            }
+            pending.removeValue(forKey: bookIdStr)
+        }
+        defaults.set(pending, forKey: Self.pendingWidgetPagesKey)
+        return changed
     }
 
     /// Reconciles widget page updates back to SwiftData books when the app is active or notified
     @MainActor
     func reconcileFromWidget(books: [Book], context: ModelContext? = nil) {
-        let defaults = userDefaults
-        var pending = (defaults.dictionary(forKey: Self.pendingWidgetPagesKey) as? [String: Int]) ?? [:]
         let payload = loadPayload()
-        var didChange = false
 
-        for (bookIdStr, targetPage) in pending {
-            if let matched = books.first(where: { $0.id.uuidString == bookIdStr }) {
-                if targetPage != (matched.currentPage ?? 0) {
-                    matched.setProgress(to: targetPage)
-                    didChange = true
-                    ReadingLiveActivityService.shared.syncCurrentPageIfMatching(bookId: matched.id, currentPage: targetPage)
-                }
-                pending.removeValue(forKey: bookIdStr)
-            }
-        }
-
-        if !pending.isEmpty || defaults.object(forKey: Self.pendingWidgetPagesKey) != nil {
-            defaults.set(pending, forKey: Self.pendingWidgetPagesKey)
+        let appliedPending = applyPendingPages(to: books)
+        var didChange = !appliedPending.isEmpty
+        for (book, page) in appliedPending {
+            ReadingLiveActivityService.shared.syncCurrentPageIfMatching(bookId: book.id, currentPage: page)
         }
 
         for widgetBook in payload.currentlyReading {

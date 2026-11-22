@@ -6,7 +6,6 @@
 //
 
 import Foundation
-import SwiftData
 
 enum ISBN {
     /// Cleans the raw ISBN string by removing whitespace, hyphens, and leading '=' or quotes.
@@ -105,18 +104,5 @@ enum ISBN {
             || clean.hasPrefix("978605")
             || clean.hasPrefix("975")
             || clean.hasPrefix("605")
-    }
-
-    /// Creates a FetchDescriptor for finding a book with the given ISBN.
-    static func fetchDescriptor(for rawIsbn: String) -> FetchDescriptor<Book>? {
-        let trimmed = rawIsbn.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return nil }
-        var descriptor = FetchDescriptor<Book>(
-            predicate: #Predicate<Book> { book in
-                book.isbn == trimmed
-            }
-        )
-        descriptor.fetchLimit = 1
-        return descriptor
     }
 }

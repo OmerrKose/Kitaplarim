@@ -49,48 +49,13 @@ actor LibraryBackgroundStore {
         for action in actions {
             switch action {
             case .insert(let change):
-                guard let uuid = UUID(uuidString: change.id) else { continue }
-                let status = ReadingStatus(rawValue: change.status) ?? .wantToRead
-                let newBook = Book(
-                    id: uuid,
-                    title: change.title,
-                    authors: change.authors,
-                    isbn: change.isbn13,
-                    pageCount: change.pageCount,
-                    status: status,
-                    rating: change.rating,
-                    personalNotes: change.personalNotes,
-                    currentPage: change.currentPage
-                )
-                newBook.lastReadDate = change.lastReadDate
-                newBook.updatedAt = change.updatedAt
-                if let thumb = change.thumbnailURL, let url = URL(string: thumb) {
-                    newBook.thumbnailURL = url
-                }
-                newBook.loanedTo = change.loanedTo
-                newBook.loanedAt = change.loanedAt
-                newBook.loanDueDate = change.loanDueDate
+                guard let newBook = Book(syncDto: change) else { continue }
                 modelContext.insert(newBook)
                 inserted += 1
 
             case .update(let change):
                 guard let localBook = bookMap[change.id] else { continue }
-                localBook.title = change.title
-                localBook.authors = change.authors
-                localBook.isbn = change.isbn13 ?? localBook.isbn
-                localBook.currentPage = change.currentPage
-                if let pCount = change.pageCount { localBook.pageCount = pCount }
-                if let status = ReadingStatus(rawValue: change.status) { localBook.status = status }
-                localBook.rating = change.rating
-                localBook.personalNotes = change.personalNotes
-                if let thumb = change.thumbnailURL, let url = URL(string: thumb) {
-                    localBook.thumbnailURL = url
-                }
-                localBook.lastReadDate = change.lastReadDate
-                localBook.updatedAt = change.updatedAt
-                localBook.loanedTo = change.loanedTo
-                localBook.loanedAt = change.loanedAt
-                localBook.loanDueDate = change.loanDueDate
+                localBook.apply(change)
                 updated += 1
 
             case .delete(let id):
@@ -122,82 +87,12 @@ actor LibraryBackgroundStore {
         let listsDescriptor = FetchDescriptor<LibraryList>()
         let lists = try modelContext.fetch(listsDescriptor)
 
-        let bookItems: [KitaplarimBackupData.BookBackupItem] = books.map { book in
-            let quoteItems: [KitaplarimBackupData.QuoteBackupItem]? = book.quotes?.map { q in
-                KitaplarimBackupData.QuoteBackupItem(
-                    id: q.id,
-                    text: q.text,
-                    pageNumber: q.pageNumber,
-                    dateAdded: q.dateAdded,
-                    note: q.note
-                )
-            }
-
-            let sessionItems: [KitaplarimBackupData.SessionBackupItem]? = book.sessions?.map { s in
-                KitaplarimBackupData.SessionBackupItem(
-                    id: s.id,
-                    date: s.date,
-                    durationSeconds: s.durationSeconds,
-                    startPage: s.startPage,
-                    endPage: s.endPage,
-                    notes: s.notes
-                )
-            }
-
-            let listNames = book.lists?.map { $0.name }
-
-            return KitaplarimBackupData.BookBackupItem(
-                id: book.id,
-                title: book.title,
-                authors: book.authors,
-                isbn: book.isbn,
-                pageCount: book.pageCount,
-                publisher: book.publisher,
-                publishedDate: book.publishedDate,
-                descriptionText: book.descriptionText,
-                genre: book.genre,
-                categories: book.categories,
-                tags: book.tags,
-                translators: book.translators,
-                series: book.series,
-                seriesNumber: book.seriesNumber,
-                languages: book.languages,
-                publicationPlace: book.publicationPlace,
-                originalPublishedDate: book.originalPublishedDate,
-                purchaseDate: book.purchaseDate,
-                purchasePrice: book.purchasePrice,
-                purchaseCurrency: book.purchaseCurrency,
-                statusRaw: book.status.rawValue,
-                addedDate: book.addedDate,
-                finishedDate: book.finishedDate,
-                rating: book.rating,
-                personalNotes: book.personalNotes,
-                currentPage: book.currentPage,
-                quotes: quoteItems,
-                sessions: sessionItems,
-                listNames: listNames,
-                thumbnailURL: book.thumbnailURL?.absoluteString,
-                coverImageBase64: book.coverImageData?.base64EncodedString()
-            )
-        }
-
-        let listItems: [KitaplarimBackupData.ListBackupItem] = lists.map { list in
-            KitaplarimBackupData.ListBackupItem(
-                id: list.id,
-                name: list.name,
-                symbolName: list.symbolName,
-                hexColor: list.hexColor,
-                createdDate: list.createdDate,
-                bookOrder: list.bookOrder
-            )
-        }
-
         let backupData = KitaplarimBackupData(
             version: "1.2.0",
             backupDate: Date(),
             deviceName: "iPhone",
-            books: bookItems,
-            lists: listItems
+            books: books.map { KitaplarimBackupData.BookBackupItem($0) },
+            lists: lists.map { KitaplarimBackupData.ListBackupItem($0) }
         )
 
         let encoder = JSONEncoder()
@@ -221,17 +116,13 @@ actor LibraryBackgroundStore {
 
     /// Restores a backup file in the background model context off the main actor.
     func restoreBackup(from data: Data) throws -> (booksAdded: Int, listsAdded: Int) {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        let backup = try decoder.decode(KitaplarimBackupData.self, from: data)
+        let backup = try JSONCoders.iso8601Decoder.decode(KitaplarimBackupData.self, from: data)
 
         // 1. Fetch existing to avoid duplicates
         let existingDescriptor = FetchDescriptor<Book>()
         let existingBooks = (try? modelContext.fetch(existingDescriptor)) ?? []
         let existingSignatures = Set(existingBooks.map {
-            let t = $0.title.lowercased().trimmingCharacters(in: .whitespaces)
-            let a = ($0.authors.first ?? "").lowercased().trimmingCharacters(in: .whitespaces)
-            return "\(t)|\(a)"
+            KitaplarimBackupData.dedupKey(title: $0.title, firstAuthor: $0.authors.first)
         })
         let existingISBNs = Set(existingBooks.compactMap { $0.isbn?.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty })
 
@@ -245,14 +136,7 @@ actor LibraryBackgroundStore {
         var listsAdded = 0
         for lItem in backup.lists {
             if listMap[lItem.name] == nil {
-                let newList = LibraryList(
-                    id: lItem.id,
-                    name: lItem.name,
-                    symbolName: lItem.symbolName,
-                    createdDate: lItem.createdDate,
-                    bookOrder: lItem.bookOrder ?? []
-                )
-                newList.hexColor = lItem.hexColor
+                let newList = LibraryList(backup: lItem)
                 modelContext.insert(newList)
                 listMap[lItem.name] = newList
                 listsAdded += 1
@@ -261,86 +145,14 @@ actor LibraryBackgroundStore {
 
         var booksAdded = 0
         for bItem in backup.books {
-            let t = bItem.title.lowercased().trimmingCharacters(in: .whitespaces)
-            let a = (bItem.authors.first ?? "").lowercased().trimmingCharacters(in: .whitespaces)
-            let sig = "\(t)|\(a)"
             if let isbn = bItem.isbn?.trimmingCharacters(in: .whitespaces), !isbn.isEmpty, existingISBNs.contains(isbn) {
                 continue
             }
-            if existingSignatures.contains(sig) {
+            if existingSignatures.contains(KitaplarimBackupData.dedupKey(title: bItem.title, firstAuthor: bItem.authors.first)) {
                 continue
             }
 
-            let status = ReadingStatus(rawValue: bItem.statusRaw) ?? .wantToRead
-            let newBook = Book(
-                id: bItem.id,
-                title: bItem.title,
-                authors: bItem.authors,
-                isbn: bItem.isbn,
-                pageCount: bItem.pageCount,
-                publisher: bItem.publisher,
-                publishedDate: bItem.publishedDate,
-                descriptionText: bItem.descriptionText,
-                genre: bItem.genre,
-                categories: bItem.categories,
-                tags: bItem.tags,
-                translators: bItem.translators,
-                series: bItem.series,
-                seriesNumber: bItem.seriesNumber,
-                languages: bItem.languages,
-                publicationPlace: bItem.publicationPlace,
-                originalPublishedDate: bItem.originalPublishedDate,
-                purchaseDate: bItem.purchaseDate,
-                purchasePrice: bItem.purchasePrice,
-                purchaseCurrency: bItem.purchaseCurrency,
-                status: status,
-                addedDate: bItem.addedDate,
-                finishedDate: bItem.finishedDate,
-                rating: bItem.rating,
-                personalNotes: bItem.personalNotes,
-                currentPage: bItem.currentPage
-            )
-
-            if let thumbString = bItem.thumbnailURL, let url = URL(string: thumbString) {
-                newBook.thumbnailURL = url
-            }
-            if let b64 = bItem.coverImageBase64, let data = Data(base64Encoded: b64) {
-                newBook.coverImageData = data
-            }
-
-            // Restore quotes
-            if let qItems = bItem.quotes {
-                newBook.quotes = qItems.map { q in
-                    BookQuote(
-                        id: q.id,
-                        text: q.text,
-                        pageNumber: q.pageNumber,
-                        dateAdded: q.dateAdded,
-                        note: q.note
-                    )
-                }
-            }
-
-            // Restore reading sessions
-            if let sItems = bItem.sessions {
-                newBook.sessions = sItems.map { s in
-                    ReadingSession(
-                        id: s.id,
-                        date: s.date,
-                        durationSeconds: s.durationSeconds,
-                        startPage: s.startPage,
-                        endPage: s.endPage,
-                        notes: s.notes,
-                        book: newBook
-                    )
-                }
-            }
-
-            // Restore lists
-            if let lNames = bItem.listNames {
-                newBook.lists = lNames.compactMap { listMap[$0] }
-            }
-
+            let newBook = Book(backup: bItem, lists: listMap)
             modelContext.insert(newBook)
             booksAdded += 1
         }

@@ -98,24 +98,16 @@ struct OCRScannerView: View {
     }
 
     private func processImage(_ image: UIImage) async {
-        await MainActor.run {
-            selectedImage = image
-            isProcessing = true
-            errorMessage = nil
-        }
+        selectedImage = image
+        isProcessing = true
+        errorMessage = nil
 
         do {
-            let extractedText = try await TextRecognitionService.shared.recognizeText(from: image)
-            await MainActor.run {
-                quoteText = extractedText
-                isProcessing = false
-            }
+            quoteText = try await TextRecognitionService.shared.recognizeText(from: image)
         } catch {
-            await MainActor.run {
-                errorMessage = error.localizedDescription
-                isProcessing = false
-            }
+            errorMessage = error.localizedDescription
         }
+        isProcessing = false
     }
 
     private func saveQuote() {

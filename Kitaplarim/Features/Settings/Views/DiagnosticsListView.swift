@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct DiagnosticsListView: View {
-    @State private var reports: [DiagnosticReport] = []
+    @State private var reports: [StoredDiagnosticReport] = []
     @State private var showClearConfirmation = false
 
     private var dateFormatter: DateFormatter { AppDateFormatters.shortDateTime }
@@ -19,13 +19,13 @@ struct DiagnosticsListView: View {
                 emptyStateView
             } else {
                 Section {
-                    ForEach(reports) { report in
-                        NavigationLink(destination: DiagnosticDetailView(report: report)) {
-                            reportRow(for: report)
+                    ForEach(reports) { stored in
+                        NavigationLink(destination: DiagnosticDetailView(stored: stored)) {
+                            reportRow(for: stored)
                         }
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                             Button(role: .destructive) {
-                                delete(report: report)
+                                delete(stored)
                             } label: {
                                 Label("Sil", systemImage: "trash")
                             }
@@ -79,8 +79,9 @@ struct DiagnosticsListView: View {
         .listRowBackground(Color.clear)
     }
 
-    private func reportRow(for report: DiagnosticReport) -> some View {
-        HStack(spacing: 12) {
+    private func reportRow(for stored: StoredDiagnosticReport) -> some View {
+        let report = stored.report
+        return HStack(spacing: 12) {
             ZStack {
                 RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
                     .fill(badgeColor(for: report.type).opacity(0.12))
@@ -107,23 +108,13 @@ struct DiagnosticsListView: View {
                     .lineLimit(2)
             }
 
-            if let fileURL = DiagnosticsService.shared.fileURL(for: report.id) {
-                ShareLink(item: fileURL) {
-                    Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(AppColors.primary)
-                        .frame(width: 30, height: 30)
-                }
-                .buttonStyle(.plain)
-            } else {
-                ShareLink(item: report.shareableText) {
-                    Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(AppColors.primary)
-                        .frame(width: 30, height: 30)
-                }
-                .buttonStyle(.plain)
+            ShareLink(item: stored.fileURL) {
+                Image(systemName: "square.and.arrow.up")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(AppColors.primary)
+                    .frame(width: 30, height: 30)
             }
+            .buttonStyle(.plain)
         }
         .padding(.vertical, 4)
     }
@@ -158,8 +149,8 @@ struct DiagnosticsListView: View {
         reports = DiagnosticsService.shared.loadReports()
     }
 
-    private func delete(report: DiagnosticReport) {
-        DiagnosticsService.shared.deleteReport(id: report.id)
+    private func delete(_ stored: StoredDiagnosticReport) {
+        DiagnosticsService.shared.deleteReport(stored)
         loadReports()
     }
 
@@ -173,7 +164,9 @@ struct DiagnosticsListView: View {
 // MARK: - Diagnostic Detail View
 
 struct DiagnosticDetailView: View {
-    let report: DiagnosticReport
+    let stored: StoredDiagnosticReport
+
+    private var report: DiagnosticReport { stored.report }
 
     private var dateFormatter: DateFormatter { AppDateFormatters.mediumDateTime }
 
@@ -205,14 +198,8 @@ struct DiagnosticDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                if let fileURL = DiagnosticsService.shared.fileURL(for: report.id) {
-                    ShareLink(item: fileURL) {
-                        Image(systemName: "square.and.arrow.up")
-                    }
-                } else {
-                    ShareLink(item: report.shareableText) {
-                        Image(systemName: "square.and.arrow.up")
-                    }
+                ShareLink(item: stored.fileURL) {
+                    Image(systemName: "square.and.arrow.up")
                 }
             }
         }

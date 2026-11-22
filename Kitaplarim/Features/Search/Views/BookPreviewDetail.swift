@@ -6,43 +6,12 @@
 //
 
 import SwiftUI
-import SwiftData
 
 struct BookPreviewDetail: View {
     let item: BookItem
+    let existingBook: Book?
     let onAdd: (ReadingStatus) -> Void
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.modelContext) private var modelContext
-    @State private var existingBook: Book? = nil
-    @State private var selectedStatus: ReadingStatus = .wantToRead
-
-    private func checkExistingBook() {
-        if let rawIsbn = item.isbn13, let descriptor = ISBN.fetchDescriptor(for: rawIsbn) {
-            if let match = try? modelContext.fetch(descriptor).first {
-                existingBook = match
-                return
-            }
-        }
-
-        let targetTitle = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !targetTitle.isEmpty else {
-            existingBook = nil
-            return
-        }
-
-        var descriptor = FetchDescriptor<Book>(
-            predicate: #Predicate<Book> { book in
-                book.title == targetTitle
-            }
-        )
-        descriptor.fetchLimit = 1
-        if let match = try? modelContext.fetch(descriptor).first {
-            existingBook = match
-            return
-        }
-
-        existingBook = nil
-    }
 
     var body: some View {
         ScrollView {
@@ -121,7 +90,6 @@ struct BookPreviewDetail: View {
                         ForEach(ReadingStatus.allCases) { status in
                             Button {
                                 onAdd(status)
-                                checkExistingBook()
                                 dismiss()
                             } label: {
                                 Label(status.localizedKey, systemImage: status.icon)
@@ -214,12 +182,6 @@ struct BookPreviewDetail: View {
         .navigationBarTitleDisplayMode(.inline)
         .paperBackground()
         .logViewAppearance("BookPreviewDetail")
-        .onAppear {
-            checkExistingBook()
-        }
-        .onChange(of: item.id) { _, _ in
-            checkExistingBook()
-        }
     }
 
 }

@@ -23,10 +23,8 @@ public struct LiveActivitySyncState: Codable, Sendable {
     public static var darwinNotificationName: String { WidgetSharedKeys.liveActivityUpdatedDarwinNotification }
 
     public static func save(_ state: LiveActivitySyncState) {
-        let defaults = WidgetSharedKeys.sharedUserDefaults
         if let data = try? JSONEncoder().encode(state) {
-            defaults.set(data, forKey: storageKey)
-            defaults.synchronize()
+            WidgetSharedKeys.sharedUserDefaults.set(data, forKey: storageKey)
         }
         let center = CFNotificationCenterGetDarwinNotifyCenter()
         CFNotificationCenterPostNotification(center, CFNotificationName(darwinNotificationName as CFString), nil, nil, true)

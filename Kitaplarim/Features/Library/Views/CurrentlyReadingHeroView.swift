@@ -12,6 +12,7 @@ struct CurrentlyReadingHeroView: View {
     let readingBooks: [Book]
     let onSelectBook: (Book) -> Void
     let onStartSession: (Book) -> Void
+    @Query(DailyReadingLog.paceWindowDescriptor) private var dailyLogs: [DailyReadingLog]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -21,6 +22,7 @@ struct CurrentlyReadingHeroView: View {
             if readingBooks.count == 1, let singleBook = readingBooks.first {
                 CurrentlyReadingCardView(
                     book: singleBook,
+                    dailyLogs: dailyLogs,
                     isCarousel: false,
                     onSelect: { onSelectBook(singleBook) },
                     onStartSession: { onStartSession(singleBook) }
@@ -32,6 +34,7 @@ struct CurrentlyReadingHeroView: View {
                         ForEach(readingBooks) { book in
                             CurrentlyReadingCardView(
                                 book: book,
+                                dailyLogs: dailyLogs,
                                 isCarousel: true,
                                 onSelect: { onSelectBook(book) },
                                 onStartSession: { onStartSession(book) }
@@ -45,22 +48,14 @@ struct CurrentlyReadingHeroView: View {
     }
 }
 
-private struct CardPressButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .opacity(configuration.isPressed ? 0.88 : 1.0)
-            .animation(.easeInOut(duration: 0.12), value: configuration.isPressed)
-    }
-}
-
 struct CurrentlyReadingCardView: View {
     @Bindable var book: Book
+    let dailyLogs: [DailyReadingLog]
     let isCarousel: Bool
     let onSelect: () -> Void
     let onStartSession: () -> Void
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Query private var dailyLogs: [DailyReadingLog]
 
     private var paceEstimate: ReadingPaceEstimate? {
         ReadingPaceEstimator.estimate(book: book, dailyLogs: dailyLogs)
@@ -164,12 +159,7 @@ struct CurrentlyReadingCardView: View {
                 // Secondary Action: Quick +10 pages
                 Button {
                     let animation = reduceMotion ? Animation.easeInOut(duration: 0.15) : AppAnimation.springSnappy
-                    withAnimation(animation) {
-                        WidgetDataSyncService.shared.clearPendingPage(for: book.id)
-                        book.incrementProgress(by: 10)
-                        try? modelContext.save()
-                    }
-                    ReadingLiveActivityService.shared.syncCurrentPageIfMatching(bookId: book.id, currentPage: book.currentPage ?? 0)
+                    BookProgressSyncHelper.quickIncrement(book, by: 10, context: modelContext, animation: animation)
                     HapticManager.impact(.light)
                 } label: {
                     HStack(spacing: 2) {
@@ -194,9 +184,6 @@ struct CurrentlyReadingCardView: View {
         }
         .frame(width: isCarousel ? 320 : nil)
         .frame(maxWidth: isCarousel ? nil : .infinity)
-        .background(AppColors.card)
-        .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-        .appSubtleBorder(radius: AppRadius.card)
-        .appShadow(AppShadow.subtle)
+        .appCardSurface()
     }
 }

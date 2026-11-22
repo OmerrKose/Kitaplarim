@@ -25,15 +25,8 @@ struct BookSelectionView: View {
     }
 
     private var filteredBooks: [Book] {
-        guard !searchText.isEmpty else { return allBooks }
-        let q = searchText.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-        return allBooks.filter { book in
-            book.title.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q) ||
-            book.authors.contains { author in
-                author.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q)
-            } ||
-            (book.publisher ?? "").folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q)
-        }
+        guard let query = BookSearchQuery(searchText) else { return allBooks }
+        return allBooks.filter { query.matches($0) }
     }
 
     init(
@@ -47,6 +40,8 @@ struct BookSelectionView: View {
     }
 
     var body: some View {
+        let filteredBooks = self.filteredBooks
+        let existingBookIDs = self.existingBookIDs
         NavigationStack {
             List {
                 ForEach(filteredBooks) { book in

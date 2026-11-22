@@ -67,6 +67,34 @@ extension View {
         )
     }
 
+    /// Standard card surface (card fill, continuous corners, subtle border, optional subtle shadow) without padding.
+    @ViewBuilder
+    func appCardSurface(shadow: Bool = true) -> some View {
+        let surface = self
+            .background(AppColors.card)
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+            .appSubtleBorder(radius: AppRadius.card)
+        if shadow {
+            surface.appShadow(AppShadow.subtle)
+        } else {
+            surface
+        }
+    }
+
+    /// Makes a card tappable as a button with a card-shaped context menu preview.
+    func tappableCard<MenuItems: View>(
+        action: @escaping () -> Void,
+        @ViewBuilder menu: () -> MenuItems
+    ) -> some View {
+        let shape = RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
+        return self
+            .contentShape(shape)
+            .onTapGesture(perform: action)
+            .accessibilityAddTraits(.isButton)
+            .contentShape(.contextMenuPreview, shape)
+            .contextMenu(menuItems: menu)
+    }
+
     /// Keeps the navigation bar background transparent while retaining the subtle iOS scroll-edge blur
     func transparentNavigationBar() -> some View {
         self

@@ -39,11 +39,7 @@ struct SeriesBooksView: View {
                 selectedBookForDetail = book
             },
             onIncrementProgress: { book, delta in
-                withAnimation {
-                    WidgetDataSyncService.shared.clearPendingPage(for: book.id)
-                    book.incrementProgress(by: delta)
-                    try? modelContext.save()
-                }
+                BookProgressSyncHelper.quickIncrement(book, by: delta, context: modelContext)
             }
         )
         .navigationDestination(item: $selectedBookForDetail) { book in

@@ -36,7 +36,8 @@ final class CloudBackupServiceTests: XCTestCase {
 
         let list = CloudBackupService.shared.listLocalBackups()
         XCTAssertEqual(list.count, 1)
-        XCTAssertEqual(list.first?.lastPathComponent, "Kitaplarim_Yedek_Test.kitaplarim")
+        XCTAssertEqual(list.first?.url.lastPathComponent, "Kitaplarim_Yedek_Test.kitaplarim")
+        XCTAssertEqual(list.first?.modifiedAt, mostRecent)
 
         // Clean up
         try CloudBackupService.shared.deleteBackup(at: testFile)

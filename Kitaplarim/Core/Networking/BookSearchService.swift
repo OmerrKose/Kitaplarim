@@ -25,7 +25,6 @@ extension BookSearchServiceProtocol {
 
 actor BookSearchService: BookSearchServiceProtocol {
     private let backend: BackendBookAPI
-    private let requestTimeout: TimeInterval
     private let backendCircuit = CircuitBreaker(threshold: 3, cooldown: 15)
     
     // In-memory query cache with 5-minute TTL keyed by (query, offset)
@@ -36,12 +35,8 @@ actor BookSearchService: BookSearchServiceProtocol {
     private var queryCache: [CacheKey: (results: [BookItem], timestamp: Date)] = [:]
     private let cacheTTL: TimeInterval = 300
     
-    init(
-        backend: BackendBookAPI = BackendBookAPI(),
-        timeout: TimeInterval = 12
-    ) {
+    init(backend: BackendBookAPI = BackendBookAPI()) {
         self.backend = backend
-        self.requestTimeout = timeout
     }
     
     func resetCircuits() async {
@@ -57,42 +52,21 @@ actor BookSearchService: BookSearchServiceProtocol {
             return cached.results
         }
 
-        if await !backendCircuit.isOpen {
-            do {
-                let backendResults = try await withTimeout(4, operation: {
-                    try await self.backend.searchBooks(query: query, limit: limit, offset: offset)
-                })
-                await backendCircuit.recordSuccess()
-                cache(results: backendResults, for: cacheKey)
-                return backendResults
-            } catch {
-                if error is CancellationError || (error as? URLError)?.code == .cancelled {
-                    throw CancellationError()
-                }
-                await backendCircuit.recordFailure()
-                AppLog.network.error("Backend query failed for '\(query)' (offset: \(offset, privacy: .public)): \(error.localizedDescription, privacy: .public)")
-                throw AppError.from(error)
-            }
+        let backendResults = try await guarded(timeout: 4) {
+            try await self.backend.searchBooks(query: query, limit: limit, offset: offset)
+        } onFailure: { error in
+            AppLog.network.error("Backend query failed for '\(query)' (offset: \(offset, privacy: .public)): \(error.localizedDescription, privacy: .public)")
         }
-        throw AppError.serverUnreachable
+        cache(results: backendResults, for: cacheKey)
+        return backendResults
     }
 
     func lookupISBN(_ isbn: String) async throws -> BookItem? {
-        if await !backendCircuit.isOpen {
-            do {
-                let book = try await withTimeout(5, operation: { try await self.backend.searchByISBN(isbn: isbn) })
-                await backendCircuit.recordSuccess()
-                return book
-            } catch {
-                if error is CancellationError || (error as? URLError)?.code == .cancelled {
-                    throw CancellationError()
-                }
-                await backendCircuit.recordFailure()
-                AppLog.network.error("Backend ISBN lookup failed for '\(isbn, privacy: .public)': \(error.localizedDescription, privacy: .public)")
-                throw AppError.from(error)
-            }
+        try await guarded(timeout: 5) {
+            try await self.backend.searchByISBN(isbn: isbn)
+        } onFailure: { error in
+            AppLog.network.error("Backend ISBN lookup failed for '\(isbn, privacy: .public)': \(error.localizedDescription, privacy: .public)")
         }
-        throw AppError.serverUnreachable
     }
 
     private func cache(results: [BookItem], for key: CacheKey) {
@@ -115,8 +89,25 @@ actor BookSearchService: BookSearchServiceProtocol {
     }
     
     // MARK: - Private helpers
-    
-    private func fetchWithTimeout<T>(_ operation: @escaping @Sendable () async throws -> T) async throws -> T {
-        try await withTimeout(requestTimeout, operation: operation)
+
+    /// Runs a backend call behind the circuit breaker and timeout, mapping failures to `AppError`.
+    private func guarded<T: Sendable>(
+        timeout: TimeInterval,
+        _ operation: @escaping @Sendable () async throws -> T,
+        onFailure: (Error) -> Void
+    ) async throws -> T {
+        guard await !backendCircuit.isOpen else { throw AppError.serverUnreachable }
+        do {
+            let result = try await withTimeout(timeout, operation: operation)
+            await backendCircuit.recordSuccess()
+            return result
+        } catch {
+            if error is CancellationError || (error as? URLError)?.code == .cancelled {
+                throw CancellationError()
+            }
+            await backendCircuit.recordFailure()
+            onFailure(error)
+            throw AppError.from(error)
+        }
     }
 }

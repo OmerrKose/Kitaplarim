@@ -35,42 +35,12 @@ struct LibraryView: View {
 
     private let homeRecentBooksLimit = 10
 
-    private var currentlyReadingBooks: [Book] {
-        books.filter { $0.status == .reading }
-    }
-
-    private var allQuotes: [(quote: BookQuote, book: Book)] {
-        books.flatMap { book in
-            book.safeQuotes.map { (quote: $0, book: book) }
-        }
-    }
-
-    private var filteredBooks: [Book] {
-        viewModel.filteredBooks(books)
-    }
-
     private var isDefaultHomeMode: Bool {
         viewModel.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && !viewModel.isFiltered
             && viewModel.groupingMode == .all
     }
 
-    private var isCurrentlyReadingSectionVisible: Bool {
-        showHomeReadingHero && !currentlyReadingBooks.isEmpty
-    }
-
-    private var homeRecentCandidateBooks: [Book] {
-        isCurrentlyReadingSectionVisible
-            ? filteredBooks.filter { $0.status != .reading }
-            : filteredBooks
-    }
-
-    private var homeDisplayedBooks: [Book] {
-        if isDefaultHomeMode {
-            return Array(homeRecentCandidateBooks.prefix(homeRecentBooksLimit))
-        }
-        return filteredBooks
-    }
     var body: some View {
         NavigationStack {
             Group {
@@ -107,17 +77,8 @@ struct LibraryView: View {
                     onDelete: { book in
                         BookDeletionHelper.delete(book: book, context: modelContext)
                     },
-                    onStartSession: { book in
-                        startReadingSession(for: book)
-                    },
-                    onIncrementProgress: { book, delta in
-                        withAnimation {
-                            book.incrementProgress(by: delta)
-                            try? modelContext.save()
-                        }
-                        markBookAsActiveAndSync(book)
-                        HapticManager.impact(.light)
-                    }
+                    onStartSession: { startReadingSession(for: $0) },
+                    onIncrementProgress: { quickIncrement($0, by: $1) }
                 )
             }
             .toolbar {
@@ -125,7 +86,7 @@ struct LibraryView: View {
                     Button {
                         activeSheet = .settings
                     } label: {
-                        if let data = Data(base64Encoded: profileAvatarBase64), let img = UIImage(data: data) {
+                        if let img = ProfileAvatar.image(from: profileAvatarBase64) {
                             Image(uiImage: img)
                                 .resizable()
                                 .scaledToFill()
@@ -143,8 +104,9 @@ struct LibraryView: View {
                 toolbarTrailingContent
             }
             .librarySheets(activeSheet: $activeSheet, scannerVM: scannerVM)
+            .cameraPermissionAlert(isPresented: $showCameraDeniedAlert)
             .onChange(of: books.widgetFingerprint, initial: true) { _, _ in
-                statsVM.update(from: books)
+                statsVM.updateYearSummary(from: books)
             }
             .logViewAppearance("LibraryView")
             .toast($toast)
@@ -153,7 +115,18 @@ struct LibraryView: View {
 
     // MARK: - Main ScrollView
     private var mainScrollView: some View {
-        ScrollView {
+        // Filter/sort once per render; every section below reads these snapshots.
+        let filteredBooks = viewModel.filteredBooks(books)
+        let readingBooks = books.filter { $0.status == .reading }
+        let isDefaultHome = isDefaultHomeMode
+        let recentCandidates = showHomeReadingHero && !readingBooks.isEmpty
+            ? filteredBooks.filter { $0.status != .reading }
+            : filteredBooks
+        let displayedBooks = isDefaultHome
+            ? Array(recentCandidates.prefix(homeRecentBooksLimit))
+            : filteredBooks
+
+        return ScrollView {
             VStack(spacing: AppSpacing.md) {
                 // 0. Persistent Connectivity / Server Status Banner (stays until online; backoff retry)
                 if let issue = syncService.connectionIssue {
@@ -172,20 +145,18 @@ struct LibraryView: View {
                     // 1. Dashboard Area (Only visible when not searching)
                     if viewModel.searchText.isEmpty && viewModel.groupingMode == .all {
                         LibraryDashboardView(
-                            readingBooks: currentlyReadingBooks,
-                            allQuotes: allQuotes,
+                            readingBooks: readingBooks,
+                            books: books,
                             statsVM: statsVM,
                             readingGoal: readingGoal,
                             onSelectBook: { selectedBookForDetail = $0 },
-                            onStartSession: { book in
-                                startReadingSession(for: book)
-                            },
+                            onStartSession: { startReadingSession(for: $0) },
                             onOpenAnalytics: { selectedTab = .reading }
                         )
                     }
 
                     // 2. Active Filter & Grouping Indicator (Subtle, dismissible)
-                    if (viewModel.selectedStatus != nil || viewModel.showOnlyLoaned) && !books.isEmpty {
+                    if viewModel.selectedStatus != nil || viewModel.showOnlyLoaned {
                         LibraryActiveFiltersView(
                             selectedStatus: $viewModel.selectedStatus,
                             showOnlyLoaned: $viewModel.showOnlyLoaned
@@ -193,11 +164,11 @@ struct LibraryView: View {
                     }
 
                     // 3. Section Header for Recent Books on Main Page
-                    if isDefaultHomeMode && !homeRecentCandidateBooks.isEmpty {
+                    if isDefaultHome && !recentCandidates.isEmpty {
                         SectionHeader(
                             title: "Kitaplarım",
                             count: filteredBooks.count,
-                            action: homeRecentCandidateBooks.count > homeRecentBooksLimit ? { showAllBooksCatalog = true } : nil
+                            action: recentCandidates.count > homeRecentBooksLimit ? { showAllBooksCatalog = true } : nil
                         )
                         .padding(.horizontal, AppSpacing.md)
                         .padding(.top, 4)
@@ -205,8 +176,7 @@ struct LibraryView: View {
 
                     // 4. Primary Book Content (Recent 10 on Home, or full filtered list when searching/filtering)
                     LibraryContentView(
-                        books: books,
-                        filteredBooks: homeDisplayedBooks,
+                        filteredBooks: displayedBooks,
                         searchText: viewModel.searchText,
                         displayMode: viewModel.displayMode,
                         groupingMode: viewModel.groupingMode,
@@ -215,21 +185,12 @@ struct LibraryView: View {
                         onDelete: { book in
                             BookDeletionHelper.delete(book: book, context: modelContext)
                         },
-                        onStartSession: { book in
-                            startReadingSession(for: book)
-                        },
-                        onIncrementProgress: { book, delta in
-                            withAnimation {
-                                book.incrementProgress(by: delta)
-                                try? modelContext.save()
-                            }
-                            markBookAsActiveAndSync(book)
-                            HapticManager.impact(.light)
-                        }
+                        onStartSession: { startReadingSession(for: $0) },
+                        onIncrementProgress: { quickIncrement($0, by: $1) }
                     )
 
                     // 5. Prominent "Tüm Kitapları Gör" Button when user has > 10 books
-                    if isDefaultHomeMode && filteredBooks.count > homeRecentBooksLimit {
+                    if isDefaultHome && filteredBooks.count > homeRecentBooksLimit {
                         Button {
                             showAllBooksCatalog = true
                         } label: {
@@ -284,13 +245,8 @@ struct LibraryView: View {
         .transparentNavigationBar()
     }
 
-
     func startReadingSession(for book: Book) {
-        if book.status != .reading {
-            book.status = .reading
-        }
-        book.lastReadDate = Date()
-        markBookAsActiveAndSync(book)
+        BookProgressSyncHelper.beginReading(book)
         activeSheet = .readingSession(book)
     }
 
@@ -301,9 +257,8 @@ struct LibraryView: View {
         )
     }
 
-    private func markBookAsActiveAndSync(_ book: Book) {
-        WidgetDataSyncService.shared.markBookAsActiveRead(bookId: book.id)
-        WidgetDataSyncService.shared.syncImmediately(books: books)
+    private func quickIncrement(_ book: Book, by delta: Int) {
+        BookProgressSyncHelper.quickIncrement(book, by: delta, context: modelContext)
+        HapticManager.impact(.light)
     }
 }
-

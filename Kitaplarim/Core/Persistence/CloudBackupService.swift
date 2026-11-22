@@ -8,91 +8,12 @@
 import Foundation
 import SwiftData
 
-// MARK: - Portable Backup Model
-nonisolated struct KitaplarimBackupData: Codable, Sendable {
-    let version: String
-    let backupDate: Date
-    let deviceName: String
-    let books: [BookBackupItem]
-    let lists: [ListBackupItem]
+nonisolated struct LocalBackup: Identifiable, Hashable, Sendable {
+    let url: URL
+    let modifiedAt: Date
 
-    struct BookBackupItem: Codable, Sendable {
-        let id: UUID
-        let title: String
-        let authors: [String]
-        let isbn: String?
-        let pageCount: Int?
-        let publisher: String?
-        let publishedDate: String?
-        let descriptionText: String?
-        let genre: String?
-        let categories: [String]?
-        let tags: [String]?
-        let translators: [String]?
-        let series: String?
-        let seriesNumber: String?
-        let languages: [String]?
-        let publicationPlace: String?
-        let originalPublishedDate: String?
-        let purchaseDate: Date?
-        let purchasePrice: Double?
-        let purchaseCurrency: String?
-        let statusRaw: String
-        let addedDate: Date
-        let finishedDate: Date?
-        let rating: Int?
-        let personalNotes: String?
-        let currentPage: Int?
-        let quotes: [QuoteBackupItem]?
-        let sessions: [SessionBackupItem]?
-        let listNames: [String]?
-        let thumbnailURL: String?
-        let coverImageBase64: String?
-    }
-
-    struct QuoteBackupItem: Codable, Sendable {
-        let id: UUID
-        let text: String
-        let pageNumber: Int?
-        let dateAdded: Date
-        let note: String?
-    }
-
-    struct SessionBackupItem: Codable, Sendable {
-        let id: UUID
-        let date: Date
-        let durationSeconds: Double
-        let startPage: Int
-        let endPage: Int
-        let notes: String?
-    }
-
-    struct ListBackupItem: Codable, Sendable {
-        let id: UUID
-        let name: String
-        let symbolName: String
-        let hexColor: String?
-        let createdDate: Date
-        let bookOrder: [UUID]?
-
-        init(
-            id: UUID,
-            name: String,
-            symbolName: String,
-            hexColor: String?,
-            createdDate: Date,
-            bookOrder: [UUID]? = nil
-        ) {
-            self.id = id
-            self.name = name
-            self.symbolName = symbolName
-            self.hexColor = hexColor
-            self.createdDate = createdDate
-            self.bookOrder = bookOrder
-        }
-    }
+    var id: URL { url }
 }
-
 
 // MARK: - Cloud Backup Service
 @MainActor
@@ -100,19 +21,13 @@ final class CloudBackupService {
     static let shared = CloudBackupService()
 
     private let fileManager = FileManager.default
-    private let backupDirectoryName = "Kitaplarim_Backups"
+    let localBackupFolderURL: URL
 
-    private init() {}
-
-
-// MARK: - Local Backup Directory
-    var localBackupFolderURL: URL {
+    private init() {
+        let fileManager = FileManager.default
         let documents = fileManager.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let folder = documents.appendingPathComponent(backupDirectoryName, isDirectory: true)
-        if !fileManager.fileExists(atPath: folder.path) {
-            try? fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
-        }
-        return folder
+        localBackupFolderURL = documents.appendingPathComponent("Kitaplarim_Backups", isDirectory: true)
+        try? fileManager.createDirectory(at: localBackupFolderURL, withIntermediateDirectories: true)
     }
 
     // MARK: - Create Backup (Background via @ModelActor)
@@ -139,19 +54,15 @@ final class CloudBackupService {
 
 
     // MARK: - List Existing Local Backups
-    func listLocalBackups() -> [URL] {
-        let contents = (try? fileManager.contentsOfDirectory(at: localBackupFolderURL, includingPropertiesForKeys: [.contentModificationDateKey], options: .skipsHiddenFiles)) ?? []
-        return contents.filter { $0.pathExtension == "kitaplarim" || $0.pathExtension == "json" }
-            .sorted(by: {
-                let date1 = (try? $0.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? Date.distantPast
-                let date2 = (try? $1.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? Date.distantPast
-                return date1 > date2
-            })
+    /// Local backups, newest first.
+    func listLocalBackups() -> [LocalBackup] {
+        fileManager.files(in: localBackupFolderURL, extensions: ["kitaplarim", "json"])
+            .map { LocalBackup(url: $0.url, modifiedAt: $0.modified) }
     }
+
     // MARK: - Most Recent Backup Date
     func mostRecentBackupDate() -> Date? {
-        guard let newest = listLocalBackups().first else { return nil }
-        return (try? newest.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+        listLocalBackups().first?.modifiedAt
     }
 
     // MARK: - Delete Backup
@@ -162,8 +73,8 @@ final class CloudBackupService {
     }
 
     func deleteAllBackups() throws {
-        for url in listLocalBackups() {
-            try deleteBackup(at: url)
+        for backup in listLocalBackups() {
+            try deleteBackup(at: backup.url)
         }
     }
 
@@ -173,7 +84,8 @@ final class CloudBackupService {
         let defaults = UserDefaults.standard
         let enabled = defaults.object(forKey: "autoCloudBackupEnabled") as? Bool ?? true
         guard enabled, !isAutoBackupRunning else { return }
-        if let last = mostRecentBackupDate() {
+        let existing = listLocalBackups()
+        if let last = existing.first?.modifiedAt {
             guard Date().timeIntervalSince(last) > 24 * 60 * 60 else { return }
         }
         defaults.removeObject(forKey: "lastSuccessfulBackupTimestamp")
@@ -182,8 +94,9 @@ final class CloudBackupService {
         defer { isAutoBackupRunning = false }
         do {
             _ = try await createBackup()
-            for old in listLocalBackups().dropFirst(Self.maxKeptBackups) {
-                try? deleteBackup(at: old)
+            // The new backup is the newest file, so keep one fewer of the previously listed ones.
+            for old in existing.dropFirst(Self.maxKeptBackups - 1) {
+                try? deleteBackup(at: old.url)
             }
         } catch {
             AppLog.persistence.error("Automatic backup failed: \(error.localizedDescription, privacy: .public)")

@@ -18,19 +18,17 @@ final class ListsViewModel {
     var listToEdit: LibraryList? = nil
     var listToDelete: LibraryList? = nil
     var listToAddBooks: LibraryList? = nil
-    var showDeleteConfirm = false
     var showDuplicateNameAlert = false
     
     init() {
         self.isGridMode = UserDefaults.standard.bool(forKey: "listsViewIsGrid")
     }
     
+    /// Lists whose name or any of whose books match the search text; all lists when the search is empty.
     func filteredLists(_ lists: [LibraryList]) -> [LibraryList] {
-        guard !searchText.isEmpty else { return lists }
-        let query = searchText.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+        guard let query = BookSearchQuery(searchText) else { return lists }
         return lists.filter { list in
-            if list.name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(query) { return true }
-            return list.books?.contains { $0.matches(query: searchText) } ?? false
+            list.name.searchFolded.contains(query.folded) || (list.books?.contains { query.matches($0) } ?? false)
         }
     }
     
@@ -77,11 +75,5 @@ final class ListsViewModel {
             list.sortOrder = index
         }
         try? context?.save()
-    }
-
-    func moveLists(_ lists: [LibraryList], from source: IndexSet, to destination: Int, context: ModelContext? = nil) {
-        var reordered = lists
-        reordered.move(fromOffsets: source, toOffset: destination)
-        persistOrder(reordered, context: context)
     }
 }

@@ -12,11 +12,6 @@ struct ListRow: View {
     let list: LibraryList
     var highlightText: String = ""
 
-    private var bookCovers: [Book] {
-        let books = list.books ?? []
-        return Array(books.filter { $0.thumbnailURL != nil || $0.coverImageData != nil }.prefix(3))
-    }
-
     private var matchingBooks: [Book] {
         guard !highlightText.isEmpty else { return [] }
         let query = highlightText.lowercased()
@@ -59,6 +54,7 @@ struct ListRow: View {
 
     @ViewBuilder
     private var coverThumbnail: some View {
+        let bookCovers = list.coverBooks(limit: 3)
         if let data = list.coverImageData, let img = UIImage(data: data) {
             Image(uiImage: img).resizable().aspectRatio(contentMode: .fill)
         } else if !bookCovers.isEmpty {

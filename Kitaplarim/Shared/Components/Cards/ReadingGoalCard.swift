@@ -132,10 +132,7 @@ public struct ReadingGoalCard: View {
             }
         }
         .padding(AppSpacing.md)
-        .background(AppColors.card)
-        .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-        .appSubtleBorder(radius: AppRadius.card)
-        .appShadow(AppShadow.subtle)
+        .appCardSurface()
         .sheet(isPresented: $showingEditSheet) {
             EditGoalSheet(yearlyGoal: $yearlyGoal, year: currentYear)
                 .appColorScheme()

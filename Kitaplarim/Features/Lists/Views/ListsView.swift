@@ -23,6 +23,7 @@ struct ListsView: View {
     @State private var editMode: EditMode = .inactive
 
     var body: some View {
+        let shownLists = viewModel.filteredLists(lists)
         NavigationStack {
             VStack(spacing: 0) {
                 if let issue = syncService.connectionIssue {
@@ -42,24 +43,23 @@ struct ListsView: View {
                         ) {
                             viewModel.showCreateAlert = true
                         }
-                    } else if viewModel.filteredLists(lists).isEmpty && !viewModel.searchText.isEmpty {
+                    } else if shownLists.isEmpty && !viewModel.searchText.isEmpty {
                         ContentUnavailableView.search(text: viewModel.searchText)
                     } else if editMode.isEditing {
-                        ListsReorderView(
-                            workingLists: $workingLists,
-                            onMove: { source, destination in
-                                workingLists.move(fromOffsets: source, toOffset: destination)
-                                viewModel.persistOrder(workingLists, context: modelContext)
-                            },
+                        ReorderableCardList(
+                            items: $workingLists,
+                            onReorder: { viewModel.persistOrder($0, context: modelContext) },
                             onDismiss: {
                                 withAnimation {
                                     editMode = .inactive
                                 }
                             }
-                        )
+                        ) { list in
+                            ListRow(list: list, highlightText: "")
+                        }
                     } else if viewModel.isGridMode {
                         ListsGridView(
-                            lists: displayedLists,
+                            lists: shownLists,
                             selectedList: $selectedList,
                             onEdit: { viewModel.listToEdit = $0 },
                             onAddBooks: { viewModel.listToAddBooks = $0 },
@@ -69,14 +69,11 @@ struct ListsView: View {
                                     editMode = .active
                                 }
                             },
-                            onDelete: {
-                                viewModel.listToDelete = $0
-                                viewModel.showDeleteConfirm = true
-                            }
+                            onDelete: { viewModel.listToDelete = $0 }
                         )
                     } else {
                         ListsListView(
-                            lists: displayedLists,
+                            lists: shownLists,
                             searchText: viewModel.searchText,
                             selectedList: $selectedList,
                             onEdit: { viewModel.listToEdit = $0 },
@@ -87,10 +84,7 @@ struct ListsView: View {
                                     editMode = .active
                                 }
                             },
-                            onDelete: {
-                                viewModel.listToDelete = $0
-                                viewModel.showDeleteConfirm = true
-                            }
+                            onDelete: { viewModel.listToDelete = $0 }
                         )
                     }
                 }
@@ -205,10 +199,6 @@ struct ListsView: View {
                 editMode = .inactive
             }
         }
-    }
-
-    private var displayedLists: [LibraryList] {
-        viewModel.searchText.isEmpty ? lists : viewModel.filteredLists(lists)
     }
 }
 

@@ -13,10 +13,6 @@ struct ListGridCard: View {
     @ScaledMetric(relativeTo: .largeTitle) private var emptySymbolSize: CGFloat = 40
     private let coverHeight: CGFloat = 216
     private let textHeight: CGFloat = 46
-    private var bookCovers: [Book] {
-        let books = list.books ?? []
-        return Array(books.filter { $0.thumbnailURL != nil || $0.coverImageData != nil }.prefix(4))
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -79,6 +75,7 @@ struct ListGridCard: View {
     @ViewBuilder
     private var coverArea: some View {
         let listColor = list.hexColor.flatMap { Color(hex: $0) } ?? AppColors.accent
+        let bookCovers = list.coverBooks(limit: 4)
         if let data = list.coverImageData, let img = UIImage(data: data) {
             Image(uiImage: img)
                 .resizable()

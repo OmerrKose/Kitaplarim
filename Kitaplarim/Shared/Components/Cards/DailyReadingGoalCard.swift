@@ -170,10 +170,7 @@ public struct DailyReadingGoalCard: View {
             }
         }
         .padding(AppSpacing.md)
-        .background(AppColors.card)
-        .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-        .appSubtleBorder(radius: AppRadius.card)
-        .appShadow(AppShadow.subtle)
+        .appCardSurface()
         .sheet(isPresented: $showingEditSheet) {
             EditDailyGoalSheet(dailyGoal: $dailyGoal)
                 .appColorScheme()

@@ -22,7 +22,6 @@ final class ImportExportViewModel {
     var isExporting = false
     var showShareSheet = false
     var exportErrorMessage: String? = nil
-    var showExportErrorAlert = false
 
     func exportLibraryToCSV(container: ModelContainer) {
         guard !isExporting else { return }
@@ -30,17 +29,12 @@ final class ImportExportViewModel {
         Task {
             do {
                 let fileURL = try await CSVImportExportService.exportLibraryToCSVFile(container: container)
-                await MainActor.run {
-                    self.exportFileURL = fileURL
-                    self.isExporting = false
-                    self.showShareSheet = true
-                }
+                exportFileURL = fileURL
+                isExporting = false
+                showShareSheet = true
             } catch {
-                await MainActor.run {
-                    self.isExporting = false
-                    self.exportErrorMessage = "CSV dosyası oluşturulamadı: \(error.localizedDescription)"
-                    self.showExportErrorAlert = true
-                }
+                isExporting = false
+                exportErrorMessage = "CSV dosyası oluşturulamadı: \(error.localizedDescription)"
             }
         }
     }
@@ -72,14 +66,10 @@ final class ImportExportViewModel {
                     do {
                         let api = BackendBookAPI()
                         let preview = try await api.previewCSVImport(csv: csvContent, existing: compactExisting)
-                        await MainActor.run {
-                            self.pendingPreview = preview
-                            self.showPreviewSheet = true
-                        }
+                        pendingPreview = preview
+                        showPreviewSheet = true
                     } catch {
-                        await MainActor.run {
-                            self.toastMessage = ToastMessage(message: "İçe aktarma için sunucu bağlantısı gerekli", type: .error)
-                        }
+                        toastMessage = ToastMessage(message: "İçe aktarma için sunucu bağlantısı gerekli", type: .error)
                     }
                 }
             } catch {
@@ -100,21 +90,17 @@ final class ImportExportViewModel {
             do {
                 let store = LibraryBackgroundStore(modelContainer: container)
                 let added = try await store.importBooks(books)
-                await MainActor.run {
-                    self.isImporting = false
-                    self.toastMessage = ToastMessage(
-                        message: "\(added) kitap kütüphanenize başarıyla eklendi.",
-                        type: .success
-                    )
-                }
+                isImporting = false
+                toastMessage = ToastMessage(
+                    message: "\(added) kitap kütüphanenize başarıyla eklendi.",
+                    type: .success
+                )
             } catch {
-                await MainActor.run {
-                    self.isImporting = false
-                    self.toastMessage = ToastMessage(
-                        message: "İçe aktarım başarısız oldu: \(error.localizedDescription)",
-                        type: .error
-                    )
-                }
+                isImporting = false
+                toastMessage = ToastMessage(
+                    message: "İçe aktarım başarısız oldu: \(error.localizedDescription)",
+                    type: .error
+                )
             }
         }
     }

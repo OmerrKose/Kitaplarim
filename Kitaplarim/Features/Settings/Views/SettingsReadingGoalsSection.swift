@@ -9,10 +9,10 @@ import SwiftUI
 
 struct SettingsReadingGoalsSection: View {
     @AppStorage("dailyPageGoal") private var dailyPageGoal: Int = 0
-    @AppStorage("dailyReminderEnabled") private var dailyReminderEnabled: Bool = false
-    @AppStorage("dailyReminderHour") private var dailyReminderHour: Int = 20
-    @AppStorage("dailyReminderMinute") private var dailyReminderMinute: Int = 0
-    @AppStorage("dailyReminderWeekdays") private var dailyReminderWeekdaysRaw: Int = ReminderWeekday.all.rawValue
+    @AppStorage(ReminderDefaultsKey.enabled) private var dailyReminderEnabled: Bool = false
+    @AppStorage(ReminderDefaultsKey.hour) private var dailyReminderHour: Int = 20
+    @AppStorage(ReminderDefaultsKey.minute) private var dailyReminderMinute: Int = 0
+    @AppStorage(ReminderDefaultsKey.weekdays) private var dailyReminderWeekdaysRaw: Int = ReminderWeekday.all.rawValue
 
     private var reminderWeekdays: ReminderWeekday {
         get {

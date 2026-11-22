@@ -13,7 +13,7 @@ struct BookDetailActiveReadingView: View {
     var onComplete: (() -> Void)? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Query private var dailyLogs: [DailyReadingLog]
+    @Query(DailyReadingLog.paceWindowDescriptor) private var dailyLogs: [DailyReadingLog]
 
     /// Finish-date estimate derived from the book's recent daily reading logs.
     private var paceEstimate: ReadingPaceEstimate? {

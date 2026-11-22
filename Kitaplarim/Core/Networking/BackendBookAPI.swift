@@ -87,16 +87,6 @@ public struct BackendBookAPI: Sendable {
         self.session = session
     }
 
-    /// Actively checks whether the backend /health endpoint returns HTTP 200..299
-    public func checkHealth(timeout: TimeInterval = 3.0) async throws -> Bool {
-        var request = URLRequest(url: Self.healthURL)
-        request.httpMethod = "GET"
-        request.timeoutInterval = timeout
-        let (_, response) = try await session.data(for: request)
-        guard let http = response as? HTTPURLResponse else { return false }
-        return (200...299).contains(http.statusCode)
-    }
-
     /// Searches your local PostgreSQL database catalog with trigram fuzzy matching.
     /// On cache miss, the backend fetches from Open Library, stores it, and returns it.
     func searchBooks(query: String, limit: Int = 20, offset: Int = 0) async throws -> [BookItem] {
@@ -112,17 +102,7 @@ public struct BackendBookAPI: Sendable {
 
         AppLog.network.debug("Requesting: \(url.absoluteString, privacy: .public)")
 
-        let (data, response) = try await session.data(from: url)
-        guard let httpResponse = response as? HTTPURLResponse else {
-            throw AppError.requestFailed
-        }
-
-        guard httpResponse.statusCode == 200 else {
-            AppLog.network.error("HTTP Error: \(httpResponse.statusCode, privacy: .public) for \(url.absoluteString, privacy: .public)")
-            throw AppError.httpError(httpResponse.statusCode)
-        }
-
-        let items = try JSONDecoder().decode([BookItem].self, from: data)
+        let items = try await decodedResponse([BookItem].self, from: session.data(from: url), context: url.absoluteString)
         AppLog.network.debug("Received \(items.count, privacy: .public) books from backend")
         return items
     }
@@ -139,21 +119,12 @@ public struct BackendBookAPI: Sendable {
         AppLog.network.debug("Looking up ISBN: \(url.absoluteString, privacy: .public)")
 
         let (data, response) = try await session.data(from: url)
-        guard let httpResponse = response as? HTTPURLResponse else {
-            throw AppError.requestFailed
-        }
-
-        if httpResponse.statusCode == 404 {
+        if (response as? HTTPURLResponse)?.statusCode == 404 {
             AppLog.network.info("ISBN \(cleanIsbn, privacy: .public) not found (404)")
             return nil
         }
 
-        guard httpResponse.statusCode == 200 else {
-            AppLog.network.error("HTTP Error: \(httpResponse.statusCode, privacy: .public) for ISBN \(cleanIsbn, privacy: .public)")
-            throw AppError.httpError(httpResponse.statusCode)
-        }
-
-        let item = try JSONDecoder().decode(BookItem.self, from: data)
+        let item = try decodedResponse(BookItem.self, from: (data, response), context: "ISBN \(cleanIsbn)")
         AppLog.network.debug("Found book for ISBN \(cleanIsbn, privacy: .public): \(item.title)")
         return item
     }
@@ -163,85 +134,57 @@ public struct BackendBookAPI: Sendable {
     func normalizeGenres(_ genres: [String]) async throws -> [String: String?] {
         guard !genres.isEmpty else { return [:] }
 
+        struct Payload: Encodable {
+            let genres: [String]
+        }
         let url = Self.genresNormalizeURL
-
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.timeoutInterval = 10
-
-        let bodyPayload = ["genres": genres]
-        request.httpBody = try JSONSerialization.data(withJSONObject: bodyPayload)
+        let request = try URLRequest.jsonPOST(url: url, body: Payload(genres: genres), timeout: 10)
 
         AppLog.network.debug("Normalizing \(genres.count, privacy: .public) genres via \(url.absoluteString, privacy: .public)")
 
-        let (data, response) = try await session.data(for: request)
-        guard let httpResponse = response as? HTTPURLResponse else {
-            throw AppError.requestFailed
-        }
-
-        guard httpResponse.statusCode == 200 else {
-            AppLog.network.error("HTTP Error: \(httpResponse.statusCode, privacy: .public) for normalize")
-            throw AppError.httpError(httpResponse.statusCode)
-        }
-
-        let result = try JSONDecoder().decode([String: String?].self, from: data)
+        let result = try await post(request, as: [String: String?].self, context: "normalize")
         AppLog.network.debug("Successfully normalized \(result.count, privacy: .public) genres")
         return result
     }
 
     /// Sends CSV file content and compact existing book list to backend for preview and deduplication.
     func previewCSVImport(csv: String, existing: [CSVImportExistingBookDto]) async throws -> CSVImportPreviewResponse {
-        var request = URLRequest(url: Self.csvImportPreviewURL)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.timeoutInterval = 30
-
         struct Payload: Encodable {
             let csv: String
             let existing: [CSVImportExistingBookDto]
         }
-        let encoder = JSONEncoder()
-        request.httpBody = try encoder.encode(Payload(csv: csv, existing: existing))
-
-        let (data, response) = try await session.data(for: request)
-        guard let httpResponse = response as? HTTPURLResponse else {
-            throw AppError.requestFailed
-        }
-        guard httpResponse.statusCode == 200 else {
-            throw AppError.httpError(httpResponse.statusCode)
-        }
-
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        return try decoder.decode(CSVImportPreviewResponse.self, from: data)
+        let request = try URLRequest.jsonPOST(url: Self.csvImportPreviewURL, body: Payload(csv: csv, existing: existing), timeout: 30)
+        return try await post(request, as: CSVImportPreviewResponse.self, context: "CSV import preview")
     }
 
     /// Batches title refresh lookups against the backend catalog in chunks of up to 500.
     func batchRefreshTitles(items: [TitleRefreshItem]) async throws -> [TitleRefreshResult] {
         guard !items.isEmpty else { return [] }
 
-        var request = URLRequest(url: Self.titlesRefreshURL)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.timeoutInterval = 15
-
         struct Payload: Encodable {
             let items: [TitleRefreshItem]
         }
-        let encoder = JSONEncoder()
-        request.httpBody = try encoder.encode(Payload(items: items))
+        let request = try URLRequest.jsonPOST(url: Self.titlesRefreshURL, body: Payload(items: items), timeout: 15)
+        return try await post(request, as: TitleRefreshResponse.self, context: "title refresh").updated
+    }
 
-        let (data, response) = try await session.data(for: request)
+    // MARK: - Private helpers
+
+    private func post<T: Decodable>(_ request: URLRequest, as type: T.Type, context: String) async throws -> T {
+        try await decodedResponse(type, from: session.data(for: request), context: context)
+    }
+
+    /// Requires an HTTP 200 response, then decodes its body; `context` only labels the error log.
+    private func decodedResponse<T: Decodable>(_ type: T.Type, from result: (Data, URLResponse), context: String) throws -> T {
+        let (data, response) = result
         guard let httpResponse = response as? HTTPURLResponse else {
             throw AppError.requestFailed
         }
         guard httpResponse.statusCode == 200 else {
+            AppLog.network.error("HTTP Error: \(httpResponse.statusCode, privacy: .public) for \(context, privacy: .public)")
             throw AppError.httpError(httpResponse.statusCode)
         }
-
-        let result = try JSONDecoder().decode(TitleRefreshResponse.self, from: data)
-        return result.updated
+        return try JSONCoders.iso8601Decoder.decode(type, from: data)
     }
 }
 

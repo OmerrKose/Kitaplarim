@@ -30,6 +30,22 @@ enum HomeDashboardSection: String, CaseIterable, Identifiable, Codable {
         case .featuredQuote: return "quote.opening"
         }
     }
+
+    /// Decodes the stored section order, falling back to the default order when missing or invalid.
+    static func order(fromJSON json: String) -> [HomeDashboardSection] {
+        guard let data = json.data(using: .utf8),
+              let decoded = try? JSONDecoder().decode([HomeDashboardSection].self, from: data),
+              !decoded.isEmpty else {
+            return allCases
+        }
+        return decoded
+    }
+
+    /// Encodes a section order for storage in `homeSectionOrderJson`.
+    static func json(for order: [HomeDashboardSection]) -> String? {
+        guard let data = try? JSONEncoder().encode(order) else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
 }
 
 // MARK: - Customize Dashboard Sheet with Section Reordering & Toggles
@@ -104,18 +120,11 @@ struct CustomizeDashboardSheetView: View {
     }
 
     private func loadSections() {
-        if let data = sectionOrderJson.data(using: .utf8),
-           let decoded = try? JSONDecoder().decode([HomeDashboardSection].self, from: data),
-           !decoded.isEmpty {
-            self.sections = decoded
-        } else {
-            self.sections = HomeDashboardSection.allCases
-        }
+        sections = HomeDashboardSection.order(fromJSON: sectionOrderJson)
     }
 
     private func saveSections() {
-        if let data = try? JSONEncoder().encode(sections),
-           let json = String(data: data, encoding: .utf8) {
+        if let json = HomeDashboardSection.json(for: sections) {
             sectionOrderJson = json
         }
     }

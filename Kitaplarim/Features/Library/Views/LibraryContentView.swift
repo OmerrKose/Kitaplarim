@@ -9,7 +9,6 @@ import SwiftUI
 import SwiftData
 
 struct LibraryContentView: View {
-    let books: [Book]
     let filteredBooks: [Book]
     let searchText: String
     let displayMode: LibraryViewModel.DisplayMode
@@ -24,13 +23,12 @@ struct LibraryContentView: View {
         GridItem(.adaptive(minimum: 150, maximum: 200), spacing: AppSpacing.md)
     ]
 
-    @State private var cachedGroups: [(title: String, books: [Book])] = []
     @State private var bookToDelete: Book? = nil
 
     var body: some View {
         Group {
             if groupingMode != .all {
-                groupedSectionsView
+                groupedSectionsView(LibraryViewModel.groups(for: groupingMode, in: filteredBooks))
             } else {
                 switch displayMode {
                 case .list:
@@ -44,26 +42,9 @@ struct LibraryContentView: View {
         }
         .animation(AppAnimation.spring, value: displayMode)
         .animation(AppAnimation.spring, value: groupingMode)
-        .onAppear {
-            cachedGroups = computeGroupedData()
-        }
-        .onChange(of: filteredBooks) { _, _ in
-            cachedGroups = computeGroupedData()
-        }
-        .onChange(of: groupingMode) { _, _ in
-            cachedGroups = computeGroupedData()
-        }
-        .destructiveConfirmation(
-            item: $bookToDelete,
-            title: { (b: Book) in "\"\(b.title)\" silinsin mi?" },
-            message: { (_: Book) in "Kitap, notları ve alıntılarıyla birlikte kalıcı olarak silinir." },
-            confirmTitle: "Kitabı Sil"
-        ) { book in
-            onDelete(book)
-        }
+        .bookDeletionConfirmation(item: $bookToDelete, onDelete: onDelete)
     }
 
-    // MARK: - List Mode
     // MARK: - List Mode (Unified List Container with Spaced Rows)
     private var scrollListView: some View {
         LazyVStack(spacing: 0) {
@@ -93,10 +74,7 @@ struct LibraryContentView: View {
             }
         }
         .padding(.vertical, 6)
-        .background(AppColors.card)
-        .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-        .appSubtleBorder(radius: AppRadius.card)
-        .appShadow(AppShadow.subtle)
+        .appCardSurface()
         .padding(.horizontal, AppSpacing.md)
     }
 
@@ -140,11 +118,8 @@ struct LibraryContentView: View {
     }
 
     // MARK: - Grouped View
-    private var groupedSectionsView: some View {
-        let groups = (cachedGroups.isEmpty && !filteredBooks.isEmpty && groupingMode != .all)
-            ? computeGroupedData()
-            : cachedGroups
-        return LazyVStack(spacing: AppSpacing.md) {
+    private func groupedSectionsView(_ groups: [(title: String, books: [Book])]) -> some View {
+        LazyVStack(spacing: AppSpacing.md) {
             ForEach(groups, id: \.title) { group in
                 VStack(alignment: .leading, spacing: 0) {
                     HStack {
@@ -191,63 +166,6 @@ struct LibraryContentView: View {
                 .padding(.horizontal, AppSpacing.md)
             }
         }
-    }
-
-    private func computeGroupedData() -> [(title: String, books: [Book])] {
-        var groups = [String: [Book]]()
-
-        switch groupingMode {
-        case .byAuthor:
-            for book in filteredBooks {
-                let authorList = book.authors.isEmpty ? ["Belirtilmemiş Yazar"] : book.authors
-                for author in authorList {
-                    let trimmed = author.trimmingCharacters(in: .whitespaces)
-                    let name = trimmed.isEmpty ? "Belirtilmemiş Yazar" : trimmed
-                    groups[name, default: []].append(book)
-                }
-            }
-        case .byPublisher:
-            for book in filteredBooks {
-                let trimmed = book.publisher?.trimmingCharacters(in: .whitespaces) ?? ""
-                let name = trimmed.isEmpty ? "Belirtilmemiş Yayınevi" : trimmed
-                groups[name, default: []].append(book)
-            }
-        case .byCategory:
-            for book in filteredBooks {
-                let trimmed = (book.genre ?? book.categories?.first)?.trimmingCharacters(in: .whitespaces) ?? ""
-                let name = trimmed.isEmpty ? "Kategorisiz" : trimmed
-                groups[name, default: []].append(book)
-            }
-        case .bySeries:
-            var seriesGroups = [String: [Book]]()
-            var nonSeriesBooks: [Book] = []
-
-            for book in filteredBooks {
-                let trimmed = book.series?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                if trimmed.isEmpty {
-                    nonSeriesBooks.append(book)
-                } else {
-                    seriesGroups[trimmed, default: []].append(book)
-                }
-            }
-
-            var result: [(title: String, books: [Book])] = seriesGroups.map { key, groupBooks in
-                let sortedBooks = groupBooks.sorted { SeriesOrder.areBooksOrderedBefore($0, $1) }
-                return (title: key, books: sortedBooks)
-            }.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
-
-            if !nonSeriesBooks.isEmpty {
-                let sortedNonSeries = nonSeriesBooks.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
-                result.append((title: "Serisiz", books: sortedNonSeries))
-            }
-
-            return result
-        case .all:
-            return []
-        }
-
-        return groups.map { (title: $0.key, books: $0.value) }
-            .sorted { $0.title.localizedCompare($1.title) == .orderedAscending }
     }
 
     // MARK: - Context Menu

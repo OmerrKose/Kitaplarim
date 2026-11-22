@@ -28,38 +28,22 @@ func withTimeout<T: Sendable>(
     }
 }
 
-// MARK: - Retry
+// MARK: - JSON POST
 
-/// Retries an async throwing operation up to maxAttempts times on retryable errors.
-func withRetry<T: Sendable>(
-    maxAttempts: Int = 2,
-    delay: TimeInterval = 0.5,
-    retryableError: @escaping @Sendable (Error) -> Bool = { error in
-        if let appError = error as? AppError {
-            switch appError {
-            case .timedOut, .requestFailed: return true
-            case .httpError(let code): return (500...599).contains(code)
-            default: return false
-            }
-        }
-        if let urlError = error as? URLError {
-            return urlError.code == .timedOut || urlError.code == .networkConnectionLost
-        }
-        return false
-    },
-    operation: @escaping @Sendable () async throws -> T
-) async throws -> T {
-    var lastError: Error = AppError.requestFailed
-    for attempt in 0..<maxAttempts {
-        do {
-            return try await operation()
-        } catch {
-            lastError = error
-            guard retryableError(error), attempt < maxAttempts - 1 else { break }
-            try? await Task.sleep(for: .seconds(delay))
-        }
+nonisolated extension URLRequest {
+    /// Builds a POST request with a JSON-encoded body and the given timeout.
+    static func jsonPOST<Body: Encodable>(
+        url: URL,
+        body: Body,
+        timeout: TimeInterval
+    ) throws -> URLRequest {
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.timeoutInterval = timeout
+        request.httpBody = try JSONCoders.iso8601Encoder.encode(body)
+        return request
     }
-    throw lastError
 }
 
 // MARK: - Circuit Breaker

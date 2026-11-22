@@ -7,32 +7,34 @@
 
 import Foundation
 
+extension String {
+    /// Case- and diacritic-insensitive form used for search comparisons.
+    nonisolated var searchFolded: String {
+        folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+    }
+}
+
+struct BookSearchQuery {
+    let folded: String
+
+    /// Returns nil for an empty query, which callers treat as "matches everything".
+    init?(_ raw: String) {
+        guard !raw.isEmpty else { return nil }
+        folded = raw.searchFolded
+    }
+
+    func matches(_ book: Book) -> Bool {
+        book.title.searchFolded.contains(folded)
+            || book.authors.contains { $0.searchFolded.contains(folded) }
+            || (book.publisher?.searchFolded.contains(folded) ?? false)
+    }
+}
+
 extension Book {
-    /// Kitabın verilen arama sorgusu ile eşleşip eşleşmediğini kontrol eder.
-    /// Başlık, yazar ve yayınevi alanlarında case-insensitive ve diacritic-insensitive arama yapar.
+    /// Case- and diacritic-insensitive match on title, authors and publisher; an empty query matches.
+    /// Prefer building one `BookSearchQuery` when filtering a collection.
     func matches(query: String) -> Bool {
-        guard !query.isEmpty else { return true }
-        
-        let q = query.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
-        
-        // Başlıkta arama
-        if title.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q) {
-            return true
-        }
-        
-        // Yazarlarda arama
-        if authors.contains(where: {
-            $0.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q)
-        }) {
-            return true
-        }
-        
-        // Yayınevinde arama
-        if let pub = publisher, pub.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q) {
-            return true
-        }
-        
-        return false
+        BookSearchQuery(query)?.matches(self) ?? true
     }
 }
 
