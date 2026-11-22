@@ -2,6 +2,8 @@
 //  DocumentsListQuery.swift
 //  Kitaplarim
 //
+//  Created by Ömer Köse on 21.11.2026.
+//
 
 import Foundation
 
@@ -19,6 +21,7 @@ enum DocumentsFilter: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Whether `document` belongs in this filter's list.
     func includes(_ document: ReaderDocument) -> Bool {
         switch self {
         case .all: true
@@ -44,6 +47,7 @@ enum DocumentsSort: String, CaseIterable, Identifiable {
 }
 
 enum DocumentsListQuery {
+    /// Filters by `filter` and title search, then orders by `sort`.
     static func apply(
         to documents: [ReaderDocument],
         filter: DocumentsFilter,

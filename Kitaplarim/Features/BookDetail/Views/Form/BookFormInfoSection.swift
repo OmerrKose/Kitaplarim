@@ -2,7 +2,7 @@
 //  BookFormInfoSection.swift
 //  Kitaplarim
 //
-//  Basic book info section: authors token field and total pages.
+//  Created by Ömer Köse on 09.11.2026.
 //
 
 import SwiftUI

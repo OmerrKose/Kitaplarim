@@ -2,8 +2,7 @@
 //  ReaderDocumentStore.swift
 //  Kitaplarim
 //
-//  Keeps the "Dosyalarım" folder and the ReaderDocument models in step: imports, deletes,
-//  and reconciles files the user added or removed through the Files app.
+//  Created by Ömer Köse on 21.11.2026.
 //
 
 import Foundation
@@ -32,6 +31,7 @@ struct ReaderDocumentStore {
             == directory.resolvingSymlinksInPath().standardizedFileURL.path
     }
 
+    /// Copies `source` into the storage folder and inserts its document, reusing an existing one for duplicate content.
     func importFile(from source: URL, context: ModelContext) async throws -> ReaderDocumentImportResult {
         let accessing = source.startAccessingSecurityScopedResource()
         defer { if accessing { source.stopAccessingSecurityScopedResource() } }
@@ -87,8 +87,7 @@ struct ReaderDocumentStore {
         return result.document
     }
 
-    /// Adds documents for files dropped into the folder from the Files app and removes documents
-    /// whose files were deleted there. File existence is re-checked on the main actor right before
+    /// Syncs documents with files added or deleted in the Files app. File existence is re-checked right before
     /// mutating, so an import finishing during the background scan is never mistaken for a missing file.
     func reconcile(context: ModelContext) async {
         let knownFileNames = Set(((try? context.fetch(FetchDescriptor<ReaderDocument>())) ?? []).map(\.fileName))
@@ -118,6 +117,7 @@ struct ReaderDocumentStore {
         if changed { try? context.save() }
     }
 
+    /// Deletes the document's file and its model.
     func delete(_ document: ReaderDocument, context: ModelContext) {
         try? FileManager.default.removeItem(at: url(for: document))
         context.delete(document)

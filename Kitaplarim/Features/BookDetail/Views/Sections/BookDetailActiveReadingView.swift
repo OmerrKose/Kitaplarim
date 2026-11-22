@@ -2,6 +2,8 @@
 //  BookDetailActiveReadingView.swift
 //  Kitaplarim
 //
+//  Created by Ömer Köse on 31.10.2026.
+//
 
 import SwiftUI
 import SwiftData
@@ -13,10 +15,12 @@ struct BookDetailActiveReadingView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query private var dailyLogs: [DailyReadingLog]
 
+    /// Finish-date estimate derived from the book's recent daily reading logs.
     private var paceEstimate: ReadingPaceEstimate? {
         ReadingPaceEstimator.estimate(book: book, dailyLogs: dailyLogs)
     }
 
+    /// Page count, or nil when unknown or zero.
     private var totalPages: Int? {
         guard let count = book.pageCount, count > 0 else { return nil }
         return count
@@ -126,6 +130,7 @@ struct BookDetailActiveReadingView: View {
         .accessibilityLabel((book.currentPage ?? 0) == 0 ? "Okuma seansı başlat" : "Okuma seansına devam et")
     }
 
+    /// Marks the book as finished through the shared progress sync helper.
     private func finishBook() {
         BookProgressSyncHelper.finishBook(
             book,

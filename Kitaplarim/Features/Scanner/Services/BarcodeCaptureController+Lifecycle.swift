@@ -2,7 +2,7 @@
 //  BarcodeCaptureController+Lifecycle.swift
 //  Kitaplarim
 //
-//  Notification observers and handlers for capture session interruptions, runtime errors, and app lifecycle.
+//  Created by Ömer Köse on 09.11.2026.
 //
 
 import AVFoundation
@@ -10,6 +10,7 @@ import UIKit
 
 extension BarcodeCaptureController {
 
+    /// Registers for capture session interruption/error and app background/foreground notifications.
     func setupNotificationObservers() {
         NotificationCenter.default.addObserver(
             self,
@@ -43,6 +44,7 @@ extension BarcodeCaptureController {
         )
     }
 
+    /// Turns the torch off and flags the session as interrupted.
     @objc func sessionWasInterrupted(notification: Notification) {
         sessionQueue.async { [weak self] in
             self?.turnOffTorchLocked()
@@ -53,6 +55,7 @@ extension BarcodeCaptureController {
         }
     }
 
+    /// Restarts the session if still requested and reapplies the rect of interest.
     @objc func sessionInterruptionEnded(notification: Notification) {
         sessionQueue.async { [weak self] in
             guard let self else { return }
@@ -68,6 +71,7 @@ extension BarcodeCaptureController {
         }
     }
 
+    /// Logs the runtime error and restarts the session if it should be running.
     @objc func sessionRuntimeError(notification: Notification) {
         guard let error = notification.userInfo?[AVCaptureSessionErrorKey] as? AVError else { return }
         AppLog.scanner.error("Session runtime error: \(error.localizedDescription, privacy: .public)")
@@ -84,6 +88,7 @@ extension BarcodeCaptureController {
         }
     }
 
+    /// Turns the torch off and stops the session when the app goes to background.
     @objc func appDidEnterBackground() {
         sessionQueue.async { [weak self] in
             guard let self else { return }
@@ -97,6 +102,7 @@ extension BarcodeCaptureController {
         }
     }
 
+    /// Restarts the session on foreground if it was requested.
     @objc func appWillEnterForeground() {
         sessionQueue.async { [weak self] in
             guard let self else { return }

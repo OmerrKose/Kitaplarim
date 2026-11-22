@@ -2,9 +2,7 @@
 //  BookProgressSyncHelper.swift
 //  Kitaplarim
 //
-//  Consolidated progress side-effects helper for BookDetail views:
-//  orchestrates widget synchronization, live activity page updates,
-//  reading activity recording, and completion celebration scheduling.
+//  Created by Ömer Köse on 09.11.2026.
 //
 
 import SwiftUI

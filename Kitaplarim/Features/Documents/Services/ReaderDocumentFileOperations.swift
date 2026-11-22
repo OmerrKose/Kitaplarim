@@ -2,8 +2,7 @@
 //  ReaderDocumentFileOperations.swift
 //  Kitaplarim
 //
-//  Blocking file work for reader documents (format detection, hashing, copying).
-//  Everything here is nonisolated and meant to run on a background task.
+//  Created by Ömer Köse on 21.11.2026.
 //
 
 import CryptoKit
@@ -24,9 +23,8 @@ nonisolated enum ReaderDocumentImportError: LocalizedError, Equatable {
     }
 }
 
-/// A file copied into the storage folder under a temporary (hidden) name, waiting to be
-/// either kept under its final name or discarded as a duplicate.
 nonisolated struct StagedReaderFile: Sendable {
+    /// Hidden temporary copy, later moved to its final name or discarded as a duplicate.
     let stagedURL: URL
     let originalFileName: String
     let format: ReaderDocumentFormat
@@ -34,7 +32,6 @@ nonisolated struct StagedReaderFile: Sendable {
     let contentHash: String
 }
 
-/// Metadata of a file found in the storage folder that no document points to yet.
 nonisolated struct ScannedReaderFile: Sendable {
     let fileName: String
     let format: ReaderDocumentFormat
@@ -43,9 +40,12 @@ nonisolated struct ScannedReaderFile: Sendable {
 }
 
 nonisolated enum ReaderDocumentFileOperations {
+    // Blocking file work; everything here is meant to run on a background task.
+
     /// Prefix of in-flight import copies; reconcile ignores them because they start with a dot.
     static let stagingPrefix = ".import-"
 
+    /// Detects the document format from the file extension; nil when unsupported.
     static func format(of url: URL) -> ReaderDocumentFormat? {
         guard let type = UTType(filenameExtension: url.pathExtension) else { return nil }
         if type.conforms(to: .pdf) { return .pdf }
@@ -140,6 +140,7 @@ nonisolated enum ReaderDocumentFileOperations {
         }
     }
 
+    /// File name without extension, falling back to the full name when that would be empty.
     static func title(forFileName fileName: String) -> String {
         let title = (fileName as NSString).deletingPathExtension
         return title.isEmpty ? fileName : title

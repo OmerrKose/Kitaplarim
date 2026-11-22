@@ -2,6 +2,8 @@
 //  BookDetailRow.swift
 //  Kitaplarim
 //
+//  Created by Ömer Köse on 25.10.2026.
+//
 
 import SwiftUI
 
@@ -18,6 +20,7 @@ struct BookDetailRow: View {
         self.hasNavigation = hasNavigation
     }
 
+    /// Compact variant without icon: label left, value pushed to the trailing edge.
     init(title: String, value: String) {
         self.icon = nil
         self.label = title

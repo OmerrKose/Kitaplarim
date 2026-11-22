@@ -2,20 +2,20 @@
 //  SpeechSegmenter.swift
 //  Kitaplarim
 //
+//  Created by Ömer Köse on 21.11.2026.
+//
 
 import Foundation
 import NaturalLanguage
 
-/// A piece of text spoken as one utterance, with its UTF-16 range in the source text.
 nonisolated struct SpeechChunk: Equatable, Sendable {
+    /// UTF-16 range of `text` in the source text.
     let range: NSRange
     let text: String
 }
 
-/// Splits text into sentence-sized chunks. One utterance per sentence keeps highlighting,
-/// skipping and resuming precise; tiny fragments are merged so the voice doesn't stutter,
-/// and very long "sentences" (lists, PDF line soup) are cut at whitespace.
 nonisolated enum SpeechSegmenter {
+    /// Splits text into sentence-sized chunks, merging tiny fragments and cutting overlong ones at whitespace.
     static func chunks(in text: String, minLength: Int = 40, maxLength: Int = 400) -> [SpeechChunk] {
         let nsText = text as NSString
         let tokenizer = NLTokenizer(unit: .sentence)
@@ -56,6 +56,7 @@ nonisolated enum SpeechSegmenter {
         return max(chunks.count - 1, 0)
     }
 
+    /// Cuts `range` into pieces of at most `maxLength`, breaking at whitespace where possible.
     private static func split(_ range: NSRange, in text: NSString, maxLength: Int) -> [NSRange] {
         guard range.length > maxLength else { return [range] }
         var pieces: [NSRange] = []
@@ -75,6 +76,7 @@ nonisolated enum SpeechSegmenter {
         return pieces
     }
 
+    /// Appends the chunk only if it contains at least one letter or digit.
     private static func appendIfSpeakable(_ range: NSRange, from text: NSString, to chunks: inout [SpeechChunk]) {
         let substring = text.substring(with: range)
         guard substring.rangeOfCharacter(from: .alphanumerics) != nil else { return }

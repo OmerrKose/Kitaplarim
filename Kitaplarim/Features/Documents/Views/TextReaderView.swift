@@ -2,9 +2,7 @@
 //  TextReaderView.swift
 //  Kitaplarim
 //
-//  Read-only UITextView for whole plain-text books (SwiftUI Text is too slow at this size).
-//  TextKit 1 is used on purpose: it maps scroll offsets <-> character offsets cheaply with
-//  non-contiguous layout and supports temporary highlight attributes.
+//  Created by Ömer Köse on 21.11.2026.
 //
 
 import SwiftUI
@@ -24,6 +22,8 @@ struct TextReaderView: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> ReaderTextView {
+        // UITextView because SwiftUI Text is too slow for whole books. TextKit 1 on purpose: with non-contiguous
+        // layout it maps scroll offsets <-> character offsets cheaply and supports temporary highlight attributes.
         let view = ReaderTextView(usingTextLayoutManager: false)
         view.isEditable = false
         view.isSelectable = true
@@ -56,6 +56,7 @@ struct TextReaderView: UIViewRepresentable {
         coordinator.apply(highlight, in: view)
     }
 
+    /// Builds the serif body text with spacing scaled to `fontSize`.
     private static func attributed(_ text: String, fontSize: CGFloat) -> NSAttributedString {
         let descriptor = UIFontDescriptor.preferredFontDescriptor(withTextStyle: .body).withDesign(.serif)
             ?? UIFontDescriptor.preferredFontDescriptor(withTextStyle: .body)
@@ -70,6 +71,7 @@ struct TextReaderView: UIViewRepresentable {
     }
 
     final class ReaderTextView: UITextView {
+        /// Runs once, on the first layout with a real width.
         var onFirstLayout: (() -> Void)?
 
         override func layoutSubviews() {
@@ -83,14 +85,18 @@ struct TextReaderView: UIViewRepresentable {
 
     final class Coordinator: NSObject, UITextViewDelegate {
         var onScroll: (NSRange, Bool) -> Void
+        /// Font size the current attributed text was built with.
         var fontSize: CGFloat = 0
+        /// Range currently carrying the highlight attribute.
         var highlighted: NSRange?
+        /// Throttles scroll reports while the user is scrolling.
         private var lastReport = Date.distantPast
 
         init(onScroll: @escaping (NSRange, Bool) -> Void) {
             self.onScroll = onScroll
         }
 
+        /// Scrolls so character `offset` sits at the top, clamped to the content.
         func scroll(_ view: UITextView, toCharacter offset: Int) {
             guard let rect = rect(ofCharacter: offset, in: view) else { return }
             let maxY = max(view.contentSize.height - view.bounds.height + view.adjustedContentInset.bottom, -view.adjustedContentInset.top)
@@ -98,10 +104,12 @@ struct TextReaderView: UIViewRepresentable {
             view.setContentOffset(CGPoint(x: 0, y: max(y, -view.adjustedContentInset.top)), animated: false)
         }
 
+        /// Offset of the first character at the top of the visible area.
         func firstVisibleCharacter(in view: UITextView) -> Int {
             character(atY: view.contentOffset.y + view.adjustedContentInset.top, in: view)
         }
 
+        /// Reports the visible character range and whether the end of the text is reached.
         func report(_ view: UITextView) {
             lastReport = .now
             let first = firstVisibleCharacter(in: view)
@@ -111,6 +119,7 @@ struct TextReaderView: UIViewRepresentable {
             onScroll(NSRange(location: first, length: max(last - first, 0)), atEnd)
         }
 
+        /// Moves the highlight attribute to `highlight` and scrolls to follow it when it leaves the screen.
         func apply(_ highlight: NSRange?, in view: UITextView) {
             guard highlight != highlighted else { return }
             // Attribute-only edits: glyphs and line breaks stay, so this doesn't re-lay out the book.
@@ -160,6 +169,7 @@ struct TextReaderView: UIViewRepresentable {
 
         // MARK: Layout helpers
 
+        /// Bounding rect of character `offset` in text-container coordinates.
         private func rect(ofCharacter offset: Int, in view: UITextView) -> CGRect? {
             let length = view.textStorage.length
             guard length > 0 else { return nil }
@@ -170,6 +180,7 @@ struct TextReaderView: UIViewRepresentable {
             return layoutManager.boundingRect(forGlyphRange: glyphRange, in: view.textContainer)
         }
 
+        /// Character index at vertical content position `contentY`.
         private func character(atY contentY: CGFloat, in view: UITextView) -> Int {
             let layoutManager = view.layoutManager
             let point = CGPoint(x: 0, y: max(contentY - view.textContainerInset.top, 0))

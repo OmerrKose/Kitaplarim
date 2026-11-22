@@ -2,6 +2,8 @@
 //  SpeechVoicePicker.swift
 //  Kitaplarim
 //
+//  Created by Ömer Köse on 21.11.2026.
+//
 
 import AVFoundation
 import NaturalLanguage
@@ -16,8 +18,8 @@ nonisolated enum SpeechVoicePicker {
         return recognizer.dominantLanguage?.rawValue
     }
 
-    /// Highest-quality installed voice for `language` (premium > enhanced > default), preferring
-    /// the language's main region (tr-TR for Turkish). Novelty and personal voices are skipped.
+    /// Highest-quality installed voice for `language`, preferring its main region (tr-TR for Turkish).
+    /// Novelty and personal voices are skipped.
     static func bestVoice(for language: String?) -> AVSpeechSynthesisVoice? {
         let code = language ?? String(fallbackLanguage.prefix(2))
         let candidates = AVSpeechSynthesisVoice.speechVoices().filter { voice in

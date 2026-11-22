@@ -2,6 +2,8 @@
 //  ReadingSessionEngine.swift
 //  Kitaplarim
 //
+//  Created by Ömer Köse on 25.10.2026.
+//
 
 import SwiftUI
 import SwiftData
@@ -17,14 +19,17 @@ final class ReadingSessionEngine {
     var elapsedTime: TimeInterval = 0
     var timerActive: Bool = true
 
-    // Wall-clock tracking state
+    // Wall-clock tracking state; elapsed time is derived from these so it survives backgrounding.
     var sessionStartDate: Date = Date()
     var accumulatedPausedDuration: TimeInterval = 0
     var lastPauseDate: Date? = nil
+    /// Timestamp of the last Live Activity state change seen; newer external states are applied.
     var lastObservedLiveActivityUpdate: Date = .distantPast
+    /// Page and status at session start, restored when the session is discarded.
     var initialPage: Int = 0
     var initialStatus: ReadingStatus = .reading
 
+    /// Resets timing state, marks the book as reading, syncs widgets and starts the Live Activity.
     func startSession(for book: Book, startPage: Int, modelContext: ModelContext) {
         sessionStartDate = Date()
         accumulatedPausedDuration = 0
@@ -53,6 +58,7 @@ final class ReadingSessionEngine {
         )
     }
 
+    /// Pauses or resumes the timer, tracking paused duration and updating the Live Activity.
     func toggleTimer(endPage: Int) {
         withAnimation(.spring(response: 0.3)) {
             timerActive.toggle()
@@ -83,6 +89,7 @@ final class ReadingSessionEngine {
         }
     }
 
+    /// Recomputes elapsed time from wall clock minus paused duration while the timer runs.
     func recalculateElapsedTime() {
         if timerActive {
             let totalSeconds = Date().timeIntervalSince(sessionStartDate) - accumulatedPausedDuration
@@ -90,6 +97,7 @@ final class ReadingSessionEngine {
         }
     }
 
+    /// Applies newer page, pause and end-request changes made from the Live Activity.
     func reconcileExternalLiveActivityState(for book: Book, endPage: inout Int, onEndRequested: () -> Void) {
         guard let state = LiveActivitySyncState.load(),
               state.bookIdString == book.id.uuidString,
@@ -124,6 +132,7 @@ final class ReadingSessionEngine {
         }
     }
 
+    /// Advances the book's progress if the page moved forward and updates the Live Activity.
     func updatePage(newPage: Int, for book: Book) {
         if newPage > (book.currentPage ?? 0) {
             WidgetDataSyncService.shared.clearPendingPage(for: book.id)
@@ -136,6 +145,7 @@ final class ReadingSessionEngine {
         )
     }
 
+    /// Ends the session, persists a ReadingSession and progress, syncs widgets and returns the outcome.
     func finishSession(book: Book, startPage: Int, endPage: Int, modelContext: ModelContext) -> SessionFinishResult {
         timerActive = false
         recalculateElapsedTime()
@@ -185,6 +195,7 @@ final class ReadingSessionEngine {
         }
     }
 
+    /// Cancels the session and restores the book's starting page and status.
     func discardSession(book: Book, initialPage: Int? = nil, initialStatus: ReadingStatus? = nil, modelContext: ModelContext) {
         timerActive = false
         ReadingLiveActivityService.shared.endActivity()
@@ -211,11 +222,13 @@ final class ReadingSessionEngine {
         }
     }
 
+    /// Ends the Live Activity and clears its shared sync state.
     func endActivityOnDisappear() {
         ReadingLiveActivityService.shared.endActivity()
         LiveActivitySyncState.clear()
     }
 
+    /// Formats seconds as `mm:ss`, or `hh:mm:ss` past one hour.
     func formatTimer(_ time: TimeInterval) -> String {
         let hours = Int(time) / 3600
         let minutes = (Int(time) % 3600) / 60

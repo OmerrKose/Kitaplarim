@@ -2,7 +2,7 @@
 //  OCRImageSourceSection.swift
 //  Kitaplarim
 //
-//  Image input selection (gallery photos picker, camera trigger), processing status, and image preview.
+//  Created by Ömer Köse on 09.11.2026.
 //
 
 import SwiftUI

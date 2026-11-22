@@ -2,7 +2,7 @@
 //  BarcodeCaptureController+Configuration.swift
 //  Kitaplarim
 //
-//  AVCaptureSession device setup, optics configuration, torch observation, and rect of interest.
+//  Created by Ömer Köse on 09.11.2026.
 //
 
 import AVFoundation
@@ -12,14 +12,14 @@ extension BarcodeCaptureController {
 
     // MARK: - Viewfinder Rect of Interest
 
-    /// Updates the metadata output rect of interest corresponding to the given viewfinder rect in preview layer coordinates.
-    /// Replaces manual bounding box checks by filtering barcodes at the AVFoundation output level.
+    /// Stores the viewfinder rect and restricts barcode detection to it at the AVFoundation output level.
     func updateRectOfInterest(viewfinderRect: CGRect, in previewLayer: AVCaptureVideoPreviewLayer) {
         self.currentViewfinderRect = viewfinderRect
         self.currentPreviewLayer = previewLayer
         applyRectOfInterest()
     }
 
+    /// Converts the stored viewfinder rect to normalized metadata coordinates and applies it on the session queue.
     func applyRectOfInterest() {
         guard let previewLayer = currentPreviewLayer,
               previewLayer.bounds.width > 0, previewLayer.bounds.height > 0,
@@ -54,6 +54,7 @@ extension BarcodeCaptureController {
 
     // MARK: - Private Configuration
 
+    /// One-time session setup: preset, back camera input, focus/zoom optics, EAN-13 metadata output and torch observation.
     func configureSession() {
         guard !isConfigured else { return }
 
@@ -142,6 +143,7 @@ extension BarcodeCaptureController {
         setupTorchObservation(for: device)
     }
 
+    /// Observes torch availability (it changes with thermal state) and mirrors it to published state.
     func setupTorchObservation(for device: AVCaptureDevice) {
         torchObservation?.invalidate()
         torchObservation = device.observe(\.isTorchAvailable, options: [.initial, .new]) { [weak self] dev, _ in

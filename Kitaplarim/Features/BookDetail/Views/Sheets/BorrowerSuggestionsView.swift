@@ -2,7 +2,7 @@
 //  BorrowerSuggestionsView.swift
 //  Kitaplarim
 //
-//  Horizontal scrollable chip list of previous borrowers for quick selection.
+//  Created by Ömer Köse on 09.11.2026.
 //
 
 import SwiftUI

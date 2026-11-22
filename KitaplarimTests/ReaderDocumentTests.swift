@@ -2,11 +2,14 @@
 //  ReaderDocumentTests.swift
 //  KitaplarimTests
 //
+//  Created by Ömer Köse on 21.11.2026.
+//
 
 import XCTest
 @testable import Kitaplarim
 
 final class ReaderDocumentTests: XCTestCase {
+    /// Builds an unsaved document of the given format.
     private func makeDocument(_ format: ReaderDocumentFormat) -> ReaderDocument {
         ReaderDocument(title: "Belge", fileName: "belge", format: format, byteSize: 1, contentHash: "h")
     }

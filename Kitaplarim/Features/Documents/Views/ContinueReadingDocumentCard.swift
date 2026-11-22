@@ -2,6 +2,8 @@
 //  ContinueReadingDocumentCard.swift
 //  Kitaplarim
 //
+//  Created by Ömer Köse on 21.11.2026.
+//
 
 import SwiftUI
 
@@ -50,6 +52,7 @@ struct ContinueReadingDocumentCard: View {
         .listCardRowStyle()
     }
 
+    /// Percentage, plus the page position for PDFs.
     private var progressSummary: String {
         let percent = DocumentFormatting.percent(document.progress)
         guard let position = DocumentFormatting.position(of: document) else { return percent }

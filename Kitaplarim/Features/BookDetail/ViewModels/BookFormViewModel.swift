@@ -2,7 +2,7 @@
 //  BookFormViewModel.swift
 //  Kitaplarim
 //
-//  ViewModel managing form state, suggestions, validation, and persistence for adding/editing a Book.
+//  Created by Ömer Köse on 09.11.2026.
 //
 
 import SwiftUI
@@ -47,6 +47,7 @@ final class BookFormViewModel {
     var purchasePrice: String = ""
     var purchaseCurrency: String = ""
 
+    /// Whether the progressive-disclosure "additional info" section is open.
     var isAdditionalInfoExpanded: Bool = false
 
     // MARK: - Photo State
@@ -56,6 +57,7 @@ final class BookFormViewModel {
 
     // MARK: - Suggestions
 
+    /// Autocomplete sources collected from existing books in the library.
     var allAuthors: [String] = []
     var allTranslators: [String] = []
     var allCategories: [String] = []
@@ -75,6 +77,7 @@ final class BookFormViewModel {
 
     // MARK: - Computed Properties
 
+    /// Remote cover URL of the edited book, used when no local cover data exists.
     var initialThumbnailURL: URL? {
         if case .edit(let book) = mode { return book.thumbnailURL }
         return nil
@@ -87,10 +90,12 @@ final class BookFormViewModel {
         }
     }
 
+    /// True when the title is non-empty.
     var canSave: Bool {
         !title.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
+    /// True when any field in the additional info section has a value.
     var hasAdditionalInfoValues: Bool {
         !series.trimmingCharacters(in: .whitespaces).isEmpty ||
         !seriesNumber.trimmingCharacters(in: .whitespaces).isEmpty ||
@@ -106,6 +111,7 @@ final class BookFormViewModel {
 
     // MARK: - Suggestions Loader
 
+    /// Fetches all books and collects unique authors, translators, categories, tags, publishers and languages for autocomplete.
     func loadSuggestions(in modelContext: ModelContext) async {
         var descriptor = FetchDescriptor<Book>()
         descriptor.propertiesToFetch = [
@@ -146,6 +152,7 @@ final class BookFormViewModel {
 
     // MARK: - Photo Selection Handler
 
+    /// Loads the picked photo, validates it as a cover and stores it JPEG-compressed.
     func handlePhotoSelection(_ item: PhotosPickerItem?) async {
         guard let item else { return }
         if let data = try? await item.loadTransferable(type: Data.self),
@@ -158,6 +165,7 @@ final class BookFormViewModel {
 
     // MARK: - Populate (edit mode only)
 
+    /// Fills the form fields from the edited book; no-op in add mode.
     func populateIfEditing() {
         guard case .edit(let book) = mode else { return }
 
@@ -211,6 +219,7 @@ final class BookFormViewModel {
 
     // MARK: - Save
 
+    /// Inserts a new book or writes form values back to the edited book.
     func save(in modelContext: ModelContext) {
         let cleanTitle    = title.trimmingCharacters(in: .whitespaces)
         let publisherVal  = publishers.first.flatMap { $0.isEmpty ? nil : $0 }

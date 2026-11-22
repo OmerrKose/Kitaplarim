@@ -2,7 +2,7 @@
 //  BookFormAdditionalInfoSection.swift
 //  Kitaplarim
 //
-//  Progressive disclosure section for series, translators, languages, publication place, and purchase details.
+//  Created by Ömer Köse on 09.11.2026.
 //
 
 import SwiftUI

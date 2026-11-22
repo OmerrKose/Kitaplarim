@@ -2,6 +2,8 @@
 //  SettingsSyncHealthSection.swift
 //  Kitaplarim
 //
+//  Created by Ömer Köse on 25.10.2026.
+//
 
 import SwiftUI
 import SwiftData
@@ -81,6 +83,7 @@ struct SettingsSyncHealthSection: View {
         }
     }
 
+    /// Syncs all books with the backend and shows the resulting status as a toast.
     private func performManualSync() {
         guard !isManualSyncing else { return }
         isManualSyncing = true

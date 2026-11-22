@@ -2,6 +2,8 @@
 //  SettingsThemePickerSection.swift
 //  Kitaplarim
 //
+//  Created by Ömer Köse on 25.10.2026.
+//
 
 import SwiftUI
 
@@ -47,6 +49,7 @@ struct SettingsThemePickerSection: View {
         }
     }
 
+    /// Selectable theme tile that writes its id to `appColorScheme`.
     @ViewBuilder
     private func themeOption(id: String, icon: String, label: String) -> some View {
         let isSelected = colorSchemeRaw == id

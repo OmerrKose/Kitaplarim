@@ -2,6 +2,8 @@
 //  SettingsDataPurgeSection.swift
 //  Kitaplarim
 //
+//  Created by Ömer Köse on 25.10.2026.
+//
 
 import SwiftUI
 import SwiftData
@@ -40,6 +42,7 @@ struct SettingsDataPurgeSection: View {
         }
     }
 
+    /// Deletes every book, records each deletion for sync, and reports the result via toast.
     private func deleteAllBooks() {
         do {
             let fetchedBooks = try modelContext.fetch(FetchDescriptor<Book>())

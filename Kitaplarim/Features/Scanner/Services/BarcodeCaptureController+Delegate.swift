@@ -2,13 +2,14 @@
 //  BarcodeCaptureController+Delegate.swift
 //  Kitaplarim
 //
-//  AVCaptureMetadataOutputObjectsDelegate implementation for barcode detection.
+//  Created by Ömer Köse on 09.11.2026.
 //
 
 import AVFoundation
 
 extension BarcodeCaptureController: AVCaptureMetadataOutputObjectsDelegate {
 
+    /// Forwards the first detected EAN-13 value to `onBarcodeDetected` on the main thread when detection is enabled.
     func metadataOutput(
         _ output: AVCaptureMetadataOutput,
         didOutput metadataObjects: [AVMetadataObject],

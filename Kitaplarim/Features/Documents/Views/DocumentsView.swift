@@ -2,7 +2,7 @@
 //  DocumentsView.swift
 //  Kitaplarim
 //
-//  "Dosyalar" tab: the user's own PDF/TXT files, stored only on this device, with reading progress.
+//  Created by Ömer Köse on 21.11.2026.
 //
 
 import SwiftData
@@ -182,6 +182,7 @@ struct DocumentsView: View {
 
     // MARK: - Import
 
+    /// Imports picked files, opens a single pick in the reader and reports errors and duplicates.
     private func importFiles(_ result: Result<[URL], Error>) {
         guard case .success(let urls) = result, !urls.isEmpty else {
             if case .failure(let error) = result {

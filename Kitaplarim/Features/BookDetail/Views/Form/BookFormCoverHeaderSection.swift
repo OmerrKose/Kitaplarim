@@ -2,7 +2,7 @@
 //  BookFormCoverHeaderSection.swift
 //  Kitaplarim
 //
-//  Cover image picker, preview card with spine effect, and title input field.
+//  Created by Ömer Köse on 09.11.2026.
 //
 
 import SwiftUI

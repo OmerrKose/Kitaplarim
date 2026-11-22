@@ -2,7 +2,7 @@
 //  BookFormOptionalDateRow.swift
 //  Kitaplarim
 //
-//  Optional date selection row with clear button and compact DatePicker.
+//  Created by Ömer Köse on 09.11.2026.
 //
 
 import SwiftUI

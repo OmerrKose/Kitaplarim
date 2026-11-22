@@ -2,7 +2,7 @@
 //  BookDetailProgressInputView.swift
 //  Kitaplarim
 //
-//  Inline reading progress editor with numeric input, stepper buttons, and synchronized side effects.
+//  Created by Ömer Köse on 31.10.2026.
 //
 
 import SwiftUI
@@ -18,11 +18,12 @@ struct BookDetailProgressInputView: View {
     @FocusState private var isFieldFocused: Bool
     @State private var isInvalidInput: Bool = false
 
+    /// Pending debounced side-effect flush while the stepper is being tapped.
     @State private var syncDebounceTask: Task<Void, Never>? = nil
+    /// Last page flushed to side effects; base for the recorded reading delta.
     @State private var lastCommittedPage: Int? = nil
-    /// True when a step of the current debounce burst moved the book to `.read` (last page).
-    /// That step removes this row, so the flush in onDisappear must still celebrate — but only
-    /// for completions caused by the stepper, not by the status picker or "Bitirdim".
+    /// True when a stepper step in the current debounce burst finished the book; the row then
+    /// disappears, so the onDisappear flush must still celebrate (stepper completions only).
     @State private var burstCompletedBook = false
 
     private var totalPages: Int? {
@@ -184,6 +185,7 @@ struct BookDetailProgressInputView: View {
 
     // MARK: - Step Actions
 
+    /// Moves back one page, committing any in-progress text edit first.
     private func decrement() {
         if isFieldFocused {
             commitPageEdit()
@@ -195,6 +197,7 @@ struct BookDetailProgressInputView: View {
         stepToPage(next)
     }
 
+    /// Moves forward one page (capped at the total), committing any in-progress text edit first.
     private func increment() {
         if isFieldFocused {
             commitPageEdit()
@@ -207,6 +210,7 @@ struct BookDetailProgressInputView: View {
         stepToPage(next)
     }
 
+    /// Applies a stepper page change immediately and debounces the sync side effects.
     private func stepToPage(_ next: Int) {
         let unreadBefore = book.status != .read
         pageEditText = String(next)
@@ -231,6 +235,7 @@ struct BookDetailProgressInputView: View {
 
     // MARK: - Commit & Validation
 
+    /// Validates the typed page number and applies it, or reverts on invalid input.
     private func commitPageEdit() {
         let raw = pageEditText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let newPage = Int(raw) else {
@@ -258,6 +263,7 @@ struct BookDetailProgressInputView: View {
         performSyncSideEffects(wasNotRead: wasNotRead)
     }
 
+    /// Flags the field as invalid with haptic feedback and restores the current page after a short delay.
     private func revertInvalidPage() {
         isInvalidInput = true
         HapticManager.notification(.error)
@@ -270,6 +276,7 @@ struct BookDetailProgressInputView: View {
         }
     }
 
+    /// Runs progress recording, widget/live activity sync and completion celebration.
     private func performSyncSideEffects(wasNotRead: Bool) {
         BookProgressSyncHelper.performProgressSync(
             book: book,

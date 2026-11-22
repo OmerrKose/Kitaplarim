@@ -2,6 +2,8 @@
 //  DocumentRowView.swift
 //  Kitaplarim
 //
+//  Created by Ömer Köse on 21.11.2026.
+//
 
 import SwiftUI
 
@@ -30,7 +32,6 @@ struct DocumentRowView: View {
     }
 }
 
-/// Progress bar with percentage and last-opened information.
 struct DocumentProgressLine: View {
     let document: ReaderDocument
 

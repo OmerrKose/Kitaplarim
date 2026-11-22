@@ -2,9 +2,7 @@
 //  ReaderDocument.swift
 //  Kitaplarim
 //
-//  A file (PDF, plain text) the user brought into the app to read or listen to.
-//  The file itself stays on the device under `storageDirectory`; only metadata and
-//  reading position live in SwiftData.
+//  Created by Ömer Köse on 21.11.2026.
 //
 
 import Foundation
@@ -32,8 +30,7 @@ final class ReaderDocument {
     var position: Int
     /// PDF: page count. Text: UTF-16 length of the decoded text. 0 until first opened.
     var totalUnits: Int
-    /// Where text-to-speech resumes, as a UTF-16 offset inside the current unit
-    /// (current page text for PDF, whole text for plain text).
+    /// Where text-to-speech resumes, as a UTF-16 offset in the current unit (page text for PDF, whole text otherwise).
     var speechOffset: Int
     /// Reading progress 0...1, derived from `position` / `totalUnits`.
     var progress: Double
@@ -62,6 +59,7 @@ final class ReaderDocument {
         self.progress = 0
     }
 
+    /// Decoded `formatRaw`, falling back to `.text` for unknown values.
     var format: ReaderDocumentFormat {
         ReaderDocumentFormat(rawValue: formatRaw) ?? .text
     }
@@ -95,6 +93,7 @@ final class ReaderDocument {
         }
     }
 
+    /// Marks the document finished, or un-finishes it and restores progress from the current position.
     func setFinished(_ finished: Bool, now: Date = .now) {
         if finished {
             finishedAt = finishedAt ?? now
@@ -109,6 +108,7 @@ final class ReaderDocument {
         }
     }
 
+    /// Clears position, speech offset, progress and the finished date.
     func resetProgress() {
         position = 0
         speechOffset = 0

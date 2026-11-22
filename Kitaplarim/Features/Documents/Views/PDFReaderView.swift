@@ -2,13 +2,15 @@
 //  PDFReaderView.swift
 //  Kitaplarim
 //
+//  Created by Ömer Köse on 21.11.2026.
+//
 
 import PDFKit
 import SwiftUI
 
-/// Word being read aloud inside a PDF page (range in `PDFPage.string`).
 struct PDFHighlight: Equatable {
     let page: Int
+    /// Word being read aloud, as a range in `PDFPage.string`.
     let range: NSRange
 }
 
@@ -59,6 +61,7 @@ struct PDFReaderView: UIViewRepresentable {
             self.onPageChange = onPageChange
         }
 
+        /// Observes page changes and jumps to `initialPage` once the view has laid out.
         func attach(to view: PDFView, initialPage: Int) {
             NotificationCenter.default.addObserver(self, selector: #selector(pageChanged(_:)), name: .PDFViewPageChanged, object: view)
             DispatchQueue.main.async { [weak self, weak view] in
@@ -69,6 +72,7 @@ struct PDFReaderView: UIViewRepresentable {
             }
         }
 
+        /// Shows page `index` (clamped), unless it is already the current page.
         func go(toPage index: Int, in view: PDFView) {
             guard let document = view.document, document.pageCount > 0 else { return }
             let clamped = min(max(index, 0), document.pageCount - 1)
@@ -76,6 +80,7 @@ struct PDFReaderView: UIViewRepresentable {
             view.go(to: page)
         }
 
+        /// Highlights the spoken word and scrolls to it when it leaves the visible area.
         func apply(_ highlight: PDFHighlight?, in view: PDFView) {
             guard highlight != lastHighlight else { return }
             lastHighlight = highlight
@@ -101,6 +106,7 @@ struct PDFReaderView: UIViewRepresentable {
             reportCurrentPage(of: view)
         }
 
+        /// Reports the index of the page currently shown.
         private func reportCurrentPage(of view: PDFView) {
             guard let page = view.currentPage, let index = view.document?.index(for: page) else { return }
             onPageChange(index)

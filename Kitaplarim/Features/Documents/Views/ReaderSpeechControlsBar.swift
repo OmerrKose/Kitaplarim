@@ -2,6 +2,8 @@
 //  ReaderSpeechControlsBar.swift
 //  Kitaplarim
 //
+//  Created by Ömer Köse on 21.11.2026.
+//
 
 import SwiftUI
 
@@ -55,6 +57,7 @@ struct ReaderSpeechControlsBar: View {
         .glassEffect(.regular, in: .capsule)
     }
 
+    /// Formats a rate multiplier for display, e.g. "1,25×".
     static func rateLabel(_ rate: Double) -> String {
         rate.formatted(.number.precision(.fractionLength(0...2)).locale(Locale(identifier: "tr_TR"))) + "×"
     }

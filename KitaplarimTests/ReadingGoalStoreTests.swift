@@ -1,3 +1,10 @@
+//
+//  ReadingGoalStoreTests.swift
+//  KitaplarimTests
+//
+//  Created by Ömer Köse on 09.11.2026.
+//
+
 import XCTest
 @testable import Kitaplarim
 

@@ -2,7 +2,7 @@
 //  OCRQuoteEditorSection.swift
 //  Kitaplarim
 //
-//  Quote text editor, page number input, and personal note field for OCR scanned quotes.
+//  Created by Ömer Köse on 09.11.2026.
 //
 
 import SwiftUI

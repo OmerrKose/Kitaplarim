@@ -2,6 +2,8 @@
 //  BookDetailStatusPickerView.swift
 //  Kitaplarim
 //
+//  Created by Ömer Köse on 25.10.2026.
+//
 
 import SwiftUI
 

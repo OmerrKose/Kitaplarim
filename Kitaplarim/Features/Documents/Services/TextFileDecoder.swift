@@ -2,12 +2,13 @@
 //  TextFileDecoder.swift
 //  Kitaplarim
 //
+//  Created by Ömer Köse on 21.11.2026.
+//
 
 import Foundation
 
-/// Decodes plain-text files of unknown encoding. Turkish texts are often saved as Windows-1254
-/// or ISO-8859-9 by older editors, so those are tried before falling back to lossy UTF-8.
 nonisolated enum TextFileDecoder {
+    /// Decodes text of unknown encoding: BOM, UTF-8, then Turkish legacy encodings, finally lossy UTF-8.
     static func decode(_ data: Data) -> String {
         if data.starts(with: [0xEF, 0xBB, 0xBF]),
            let text = String(data: data.dropFirst(3), encoding: .utf8) {
@@ -20,6 +21,7 @@ nonisolated enum TextFileDecoder {
         if let text = String(data: data, encoding: .utf8) {
             return text
         }
+        // Older editors often save Turkish text as Windows-1254 or ISO-8859-9.
         for encoding in [windows1254, .isoLatin9Turkish] {
             if let text = String(data: data, encoding: encoding) {
                 return text

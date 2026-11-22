@@ -2,6 +2,8 @@
 //  SettingsAvatarEditorSection.swift
 //  Kitaplarim
 //
+//  Created by Ömer Köse on 25.10.2026.
+//
 
 import SwiftUI
 import PhotosUI
@@ -18,6 +20,7 @@ struct SettingsAvatarEditorSection: View {
     @State private var editedName = ""
     @State private var showPhotoPicker = false
     @State private var photoItem: PhotosPickerItem?
+    /// Decoded avatar cached from `profileAvatarBase64` so it isn't decoded on every render.
     @State private var profileImage: UIImage? = nil
     @FocusState private var nameFieldFocused: Bool
 
@@ -148,6 +151,7 @@ struct SettingsAvatarEditorSection: View {
         }
     }
 
+    /// Saves the trimmed name if non-empty and exits edit mode.
     private func commitName() {
         let trimmed = editedName.trimmingCharacters(in: .whitespaces)
         if !trimmed.isEmpty {
@@ -183,6 +187,7 @@ struct SettingsAvatarEditorSection: View {
         }
     }
 
+    /// Decodes the stored base64 avatar into `profileImage`, or clears it.
     private func updateProfileImage(from base64: String) {
         guard !base64.isEmpty,
               let data = Data(base64Encoded: base64) else {

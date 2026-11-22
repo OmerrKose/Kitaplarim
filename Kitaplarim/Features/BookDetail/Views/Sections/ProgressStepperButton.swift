@@ -2,7 +2,7 @@
 //  ProgressStepperButton.swift
 //  Kitaplarim
 //
-//  Reusable stepper button with repeating drag gesture for continuous page increment/decrement.
+//  Created by Ömer Köse on 09.11.2026.
 //
 
 import SwiftUI
@@ -19,6 +19,7 @@ struct ProgressStepperButton: View {
     let canStep: () -> Bool
     let stepAction: () -> Void
 
+    /// Drives press-and-hold auto-repeat: an initial delay timer, then a fast repeating one.
     @State private var stepTimer: Timer?
     @State private var isPressed = false
 
@@ -55,6 +56,7 @@ struct ProgressStepperButton: View {
             .onDisappear { stopRepeating() }
     }
 
+    /// Steps once, then after a 0.35s hold keeps stepping every 0.08s while pressed.
     private func startRepeating() {
         stepAction()
         stepTimer?.invalidate()
@@ -74,6 +76,7 @@ struct ProgressStepperButton: View {
         }
     }
 
+    /// Ends the press state and cancels any auto-repeat timer.
     private func stopRepeating() {
         isPressed = false
         stepTimer?.invalidate()

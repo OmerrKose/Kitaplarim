@@ -2,6 +2,8 @@
 //  ReadingSessionSummaryView.swift
 //  Kitaplarim
 //
+//  Created by Ömer Köse on 25.10.2026.
+//
 
 import SwiftUI
 
@@ -12,6 +14,7 @@ struct ReadingSessionSummaryView: View {
     let elapsedTime: TimeInterval
     let onDismiss: () -> Void
 
+    /// Motivational title, subtitle, icon and color chosen by pages read and completion.
     private var motivationData: (title: String, subtitle: String, icon: String, color: Color) {
         let pages = max(0, endPage - startPage)
         let total = book.pageCount ?? 0

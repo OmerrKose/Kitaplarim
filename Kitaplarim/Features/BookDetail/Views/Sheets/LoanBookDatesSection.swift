@@ -2,7 +2,7 @@
 //  LoanBookDatesSection.swift
 //  Kitaplarim
 //
-//  Dates configuration section for book lending, including optional due date and notification reminder toggle.
+//  Created by Ömer Köse on 09.11.2026.
 //
 
 import SwiftUI
@@ -14,6 +14,7 @@ struct LoanBookDatesSection: View {
     @Binding var enableReminder: Bool
     @Binding var showPermissionAlert: Bool
 
+    /// Toggle binding that requests notification permission before enabling the reminder.
     private var reminderToggleBinding: Binding<Bool> {
         Binding(
             get: { enableReminder },

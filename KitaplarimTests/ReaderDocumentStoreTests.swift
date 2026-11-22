@@ -2,6 +2,8 @@
 //  ReaderDocumentStoreTests.swift
 //  KitaplarimTests
 //
+//  Created by Ömer Köse on 21.11.2026.
+//
 
 import SwiftData
 import XCTest
@@ -30,6 +32,7 @@ final class ReaderDocumentStoreTests: XCTestCase {
         container = nil
     }
 
+    /// Writes `contents` to a file named `name` in a fresh folder outside storage.
     private func makeSourceFile(_ name: String, contents: String) throws -> URL {
         let folder = root.appending(path: "source-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -38,6 +41,7 @@ final class ReaderDocumentStoreTests: XCTestCase {
         return url
     }
 
+    /// Fetches every stored `ReaderDocument`.
     private func allDocuments() throws -> [ReaderDocument] {
         try context.fetch(FetchDescriptor<ReaderDocument>())
     }

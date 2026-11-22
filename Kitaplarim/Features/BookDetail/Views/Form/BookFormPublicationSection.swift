@@ -2,7 +2,7 @@
 //  BookFormPublicationSection.swift
 //  Kitaplarim
 //
-//  Publication, publisher, categories, and ISBN form section.
+//  Created by Ömer Köse on 09.11.2026.
 //
 
 import SwiftUI

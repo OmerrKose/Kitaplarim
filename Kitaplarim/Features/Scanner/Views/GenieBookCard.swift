@@ -2,7 +2,7 @@
 //  GenieBookCard.swift
 //  Kitaplarim
 //
-//  Genie flight animation card and model representing a scanned book flying toward the badge.
+//  Created by Ömer Köse on 09.11.2026.
 //
 
 import SwiftUI

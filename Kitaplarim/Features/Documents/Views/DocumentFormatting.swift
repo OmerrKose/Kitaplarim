@@ -2,6 +2,8 @@
 //  DocumentFormatting.swift
 //  Kitaplarim
 //
+//  Created by Ömer Köse on 21.11.2026.
+//
 
 import Foundation
 
@@ -21,7 +23,7 @@ enum DocumentFormatting {
         "%\(Int((progress * 100).rounded(.down)))"
     }
 
-    /// "PDF · 2,4 MB · 240 sayfa"
+    /// Format, size and page count, e.g. "PDF · 2,4 MB · 240 sayfa".
     static func details(of document: ReaderDocument) -> String {
         var parts = [document.format == .pdf ? "PDF" : "TXT", size(document.byteSize)]
         if document.format == .pdf, document.totalUnits > 0 {
@@ -30,12 +32,13 @@ enum DocumentFormatting {
         return parts.joined(separator: " · ")
     }
 
-    /// "Sayfa 134/240" for PDFs once their page count is known.
+    /// Page position, e.g. "Sayfa 134/240", for PDFs once their page count is known.
     static func position(of document: ReaderDocument) -> String? {
         guard document.format == .pdf, document.totalUnits > 0 else { return nil }
         return "Sayfa \(document.position + 1)/\(document.totalUnits)"
     }
 
+    /// Finished or last-opened time relative to `now`, or "Henüz açılmadı".
     static func status(of document: ReaderDocument, now: Date = .now) -> String {
         if let finishedAt = document.finishedAt {
             return "Bitti · \(relativeFormatter.localizedString(for: finishedAt, relativeTo: now))"

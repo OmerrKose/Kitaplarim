@@ -2,8 +2,7 @@
 //  ReaderSpeechController.swift
 //  Kitaplarim
 //
-//  Reads a document aloud with the on-device speech synthesizer, one sentence-sized chunk per
-//  utterance, so the current sentence/word can be highlighted and playback resumes precisely.
+//  Created by Ömer Köse on 21.11.2026.
 //
 
 import AVFoundation
@@ -11,11 +10,12 @@ import MediaPlayer
 import Observation
 import UIKit
 
-/// What the controller reads: one unit for plain text, one unit per page for PDF.
 struct SpeechSource {
     let title: String
+    /// One unit for plain text, one unit per page for PDF.
     let unitCount: Int
     let artwork: UIImage?
+    /// Returns the text of the given unit.
     let text: (Int) -> String
 }
 
@@ -53,6 +53,7 @@ final class ReaderSpeechController: NSObject {
     @ObservationIgnored private var source: SpeechSource?
     @ObservationIgnored private var chunks: [SpeechChunk] = []
     @ObservationIgnored private var chunkIndex = 0
+    /// Index of the next chunk to hand to the synthesizer.
     @ObservationIgnored private var nextToEnqueue = 0
     /// Bumped whenever queued speech is discarded, so late callbacks of cancelled utterances are ignored.
     @ObservationIgnored private var generation = 0
@@ -72,7 +73,7 @@ final class ReaderSpeechController: NSObject {
 
     // MARK: - Controls
 
-    /// Starts reading `source` at `offset` inside `unit`. Units without speakable text are skipped.
+    /// Starts reading `source` at `offset` inside `unit`, skipping units without speakable text.
     /// Returns false when nothing from `unit` onward has text (e.g. a scanned, image-only PDF).
     func start(_ source: SpeechSource, unit: Int, offset: Int) -> Bool {
         stopSynthesizer()
@@ -101,6 +102,7 @@ final class ReaderSpeechController: NSObject {
         isPlaying ? pause() : resume()
     }
 
+    /// Pauses at the end of the current word.
     func pause() {
         guard isPlaying else { return }
         synthesizer.pauseSpeaking(at: .word)
@@ -108,6 +110,7 @@ final class ReaderSpeechController: NSObject {
         updateNowPlaying()
     }
 
+    /// Continues paused speech, or re-queues from the current sentence if the queue was dropped.
     func resume() {
         guard isActive, !isPlaying else { return }
         if synthesizer.isPaused {
@@ -130,6 +133,7 @@ final class ReaderSpeechController: NSObject {
         }
     }
 
+    /// Stops reading and releases the audio session, remote commands and owner callbacks.
     func stop() {
         stopSynthesizer()
         source = nil
@@ -144,6 +148,7 @@ final class ReaderSpeechController: NSObject {
         onProgress = nil
     }
 
+    /// Maps the user's rate multiplier to a clamped `AVSpeechUtterance` rate.
     static func utteranceRate(for multiplier: Double) -> Float {
         let rate = AVSpeechUtteranceDefaultSpeechRate + Float(multiplier - 1) * 0.2
         return min(max(rate, AVSpeechUtteranceMinimumSpeechRate), AVSpeechUtteranceMaximumSpeechRate)
@@ -173,6 +178,7 @@ final class ReaderSpeechController: NSObject {
         return false
     }
 
+    /// Discards queued speech and starts speaking from chunk `index`.
     private func restart(at index: Int) {
         stopSynthesizer()
         chunkIndex = index
@@ -182,6 +188,7 @@ final class ReaderSpeechController: NSObject {
         updateNowPlaying()
     }
 
+    /// Queues utterances up to `lookahead` chunks past the one being spoken.
     private func enqueueAhead() {
         while nextToEnqueue < chunks.count, nextToEnqueue <= chunkIndex + lookahead {
             let utterance = ChunkUtterance(chunk: chunks[nextToEnqueue], index: nextToEnqueue, generation: generation)
@@ -192,6 +199,7 @@ final class ReaderSpeechController: NSObject {
         }
     }
 
+    /// Moves to the next unit with text, or finishes at the end of the source.
     private func advanceUnit() {
         guard load(unit: currentUnit + 1, offset: 0) else {
             finish()
@@ -200,11 +208,13 @@ final class ReaderSpeechController: NSObject {
         restart(at: chunkIndex)
     }
 
+    /// Saves the end of the last chunk as progress, then stops.
     private func finish() {
         onProgress?(currentUnit, chunks.last.map { NSMaxRange($0.range) } ?? 0)
         stop()
     }
 
+    /// Invalidates queued utterances and stops the synthesizer immediately.
     private func stopSynthesizer() {
         generation += 1
         if synthesizer.isSpeaking || synthesizer.isPaused {
@@ -212,6 +222,7 @@ final class ReaderSpeechController: NSObject {
         }
     }
 
+    /// Refreshes the lock-screen info for the current source.
     private func updateNowPlaying() {
         guard let source else { return }
         updateNowPlaying(title: source.title, artwork: source.artwork)
@@ -219,17 +230,20 @@ final class ReaderSpeechController: NSObject {
 
     // MARK: - Synthesizer events (main actor)
 
+    /// Marks chunk `index` as current and reports its start as progress.
     private func didStart(index: Int, generation: Int) {
         guard generation == self.generation, chunks.indices.contains(index) else { return }
         chunkIndex = index
         onProgress?(currentUnit, chunks[index].range.location)
     }
 
+    /// Highlights the word being spoken, translated into the unit's text coordinates.
     private func willSpeak(index: Int, generation: Int, range: NSRange) {
         guard generation == self.generation, chunks.indices.contains(index) else { return }
         highlight = NSRange(location: chunks[index].range.location + range.location, length: range.length)
     }
 
+    /// Queues the next chunk, or moves to the next unit after the last one.
     private func didFinish(index: Int, generation: Int) {
         guard generation == self.generation else { return }
         if index >= chunks.count - 1 {
@@ -241,8 +255,8 @@ final class ReaderSpeechController: NSObject {
     }
 }
 
-/// Carries its chunk index and queue generation so delegate callbacks can be matched safely.
 nonisolated final class ChunkUtterance: AVSpeechUtterance {
+    // Delegate callbacks match these against the controller so cancelled utterances are ignored.
     let index: Int
     let generation: Int
 

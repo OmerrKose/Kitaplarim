@@ -2,7 +2,7 @@
 //  ScannerViewfinderOverlay.swift
 //  Kitaplarim
 //
-//  Dimmed overlay with rounded cutout and animated border for the camera viewfinder.
+//  Created by Ömer Köse on 09.11.2026.
 //
 
 import SwiftUI

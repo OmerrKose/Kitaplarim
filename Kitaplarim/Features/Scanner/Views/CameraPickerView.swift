@@ -2,7 +2,7 @@
 //  CameraPickerView.swift
 //  Kitaplarim
 //
-//  UIKit UIImagePickerController wrapper for taking photos with the device camera.
+//  Created by Ömer Köse on 09.11.2026.
 //
 
 import SwiftUI
@@ -32,6 +32,7 @@ struct CameraPickerView: UIViewControllerRepresentable {
             self.parent = parent
         }
 
+        /// Passes the captured photo to `onImagePicked` and dismisses the picker.
         func imagePickerController(
             _ picker: UIImagePickerController,
             didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]

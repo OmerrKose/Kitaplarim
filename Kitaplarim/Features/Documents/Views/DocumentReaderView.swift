@@ -2,8 +2,7 @@
 //  DocumentReaderView.swift
 //  Kitaplarim
 //
-//  Opens a ReaderDocument at its saved position, tracks progress while reading, and reads it
-//  aloud on demand.
+//  Created by Ömer Köse on 21.11.2026.
 //
 
 import PDFKit
@@ -107,6 +106,7 @@ struct DocumentReaderView: View {
         }
     }
 
+    /// Loads the PDF or decodes the text file off the main thread, recording its size in units.
     private func load() async {
         let url = document.fileURL
         switch document.format {
@@ -228,6 +228,7 @@ struct DocumentReaderView: View {
         .glassEffect(.regular, in: .rect(cornerRadius: 16))
     }
 
+    /// Percentage, plus the page position for PDFs.
     private var progressText: String {
         let percent = DocumentFormatting.percent(document.progress)
         guard let position = DocumentFormatting.position(of: document) else { return percent }
@@ -243,6 +244,7 @@ struct DocumentReaderView: View {
 
     // MARK: - Speech
 
+    /// Stops speech, or starts it from the saved spot (text: from the visible area if that spot is off screen).
     private func toggleSpeech() {
         if speech.isActive {
             speech.stop()

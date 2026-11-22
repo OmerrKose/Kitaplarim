@@ -2,7 +2,7 @@
 //  LoanBookSheet.swift
 //  Kitaplarim
 //
-//  Sheet modal for lending a book to a person, managing due dates, reminders, and historical borrower suggestions.
+//  Created by Ömer Köse on 09.11.2026.
 //
 
 import SwiftUI
@@ -21,6 +21,7 @@ struct LoanBookSheet: View {
     @State private var showPermissionAlert: Bool = false
     @State private var previousBorrowers: [String] = []
 
+    /// Previous borrowers matching the typed name, excluding an exact match.
     private var filteredSuggestions: [String] {
         let trimmed = borrowerName.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {
@@ -127,6 +128,7 @@ struct LoanBookSheet: View {
 
     // MARK: - Actions
 
+    /// Loads unique, sorted names of everyone a book has been lent to before.
     private func fetchPreviousBorrowers() {
         let descriptor = FetchDescriptor<Book>(
             predicate: #Predicate<Book> { $0.loanedTo != nil }
@@ -140,6 +142,7 @@ struct LoanBookSheet: View {
         }
     }
 
+    /// Lends the book, schedules the due-date reminder if enabled, and dismisses the sheet.
     private func saveLoan() {
         let trimmed = borrowerName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }

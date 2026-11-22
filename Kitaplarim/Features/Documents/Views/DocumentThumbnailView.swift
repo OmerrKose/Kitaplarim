@@ -2,6 +2,8 @@
 //  DocumentThumbnailView.swift
 //  Kitaplarim
 //
+//  Created by Ömer Köse on 21.11.2026.
+//
 
 import SwiftUI
 

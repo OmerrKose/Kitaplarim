@@ -2,7 +2,7 @@
 //  BookFormStatusSection.swift
 //  Kitaplarim
 //
-//  Reading status grid picker section for BookFormView.
+//  Created by Ömer Köse on 09.11.2026.
 //
 
 import SwiftUI
