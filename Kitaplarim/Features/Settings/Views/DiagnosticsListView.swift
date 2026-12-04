@@ -15,6 +15,7 @@ struct DiagnosticsListView: View {
 
     var body: some View {
         List {
+            Group {
             if reports.isEmpty {
                 emptyStateView
             } else {
@@ -37,7 +38,11 @@ struct DiagnosticsListView: View {
                     Text("MetricKit çökme, takılma ve kaynak aşımı raporları cihazınızda en fazla 20 adet olarak saklanır.")
                 }
             }
+            }
+            // Warm card rows instead of the cool system gray.
+            .listRowBackground(AppColors.card)
         }
+        .paperListBackground()
         .navigationTitle("Tanılama Raporları")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -112,9 +117,11 @@ struct DiagnosticsListView: View {
                 Image(systemName: "square.and.arrow.up")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(AppColors.primary)
-                    .frame(width: 30, height: 30)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Raporu paylaş")
         }
         .padding(.vertical, 4)
     }
@@ -172,6 +179,7 @@ struct DiagnosticDetailView: View {
 
     var body: some View {
         List {
+            Group {
             Section("Genel Bilgiler") {
                 detailRow("Tür", report.type)
                 detailRow("Tarih", dateFormatter.string(from: report.timestamp))
@@ -193,7 +201,11 @@ struct DiagnosticDetailView: View {
                     }
                 }
             }
+            }
+            // Warm card rows instead of the cool system gray.
+            .listRowBackground(AppColors.card)
         }
+        .paperListBackground()
         .navigationTitle(report.type)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

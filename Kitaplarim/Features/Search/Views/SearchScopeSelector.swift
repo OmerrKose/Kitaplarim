@@ -16,7 +16,7 @@ struct SearchScopeSelector: View {
         HStack(spacing: 0) {
             ForEach(SearchScope.allCases) { scope in
                 Button {
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+                    withAnimation(AppAnimation.springSnappy) {
                         selectedScope = scope
                     }
                     onSelect?()

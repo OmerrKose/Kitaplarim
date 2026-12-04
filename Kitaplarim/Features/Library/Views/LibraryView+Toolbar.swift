@@ -26,7 +26,7 @@ extension LibraryView {
 
             // Add Book Menu
             Menu {
-                Button { activeSheet = .search } label: {
+                Button { selectedTab = .search } label: {
                     Label("Kitap Ara", systemImage: "magnifyingglass")
                 }
                 Button { requestCameraAndOpenScanner() } label: {

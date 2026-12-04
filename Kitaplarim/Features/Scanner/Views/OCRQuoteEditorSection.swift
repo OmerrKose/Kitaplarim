@@ -33,7 +33,7 @@ struct OCRQuoteEditorSection: View {
                         .font(.system(.body, design: .serif))
                         .frame(minHeight: 130)
                         .padding(8)
-                        .background(Color(.secondarySystemGroupedBackground))
+                        .background(AppColors.secondarySurface)
                         .clipShape(RoundedRectangle(cornerRadius: 12))
 
                     if quoteText.isEmpty && !isProcessing {
@@ -71,7 +71,7 @@ struct OCRQuoteEditorSection: View {
                             .frame(width: 90)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
-                            .background(Color(.tertiarySystemGroupedBackground))
+                            .background(AppColors.secondarySurface)
                             .clipShape(RoundedRectangle(cornerRadius: 8))
                     }
 
@@ -79,7 +79,7 @@ struct OCRQuoteEditorSection: View {
 
                     HStack(alignment: .top) {
                         Image(systemName: "note.text")
-                            .foregroundStyle(.indigo)
+                            .foregroundStyle(AppColors.primary)
                             .frame(width: 24)
                             .padding(.top, 4)
                         TextField("Kişisel Not (İsteğe bağlı)", text: $noteInput, axis: .vertical)
@@ -90,7 +90,7 @@ struct OCRQuoteEditorSection: View {
                 .padding(AppSpacing.md)
                 .background(
                     RoundedRectangle(cornerRadius: 16)
-                        .fill(Color(.secondarySystemGroupedBackground))
+                        .fill(AppColors.secondarySurface)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 16)

@@ -142,7 +142,8 @@ struct ReadingSessionSheet: View {
                 Image(systemName: "xmark")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(AppColors.textSecondary)
-                    .frame(width: 32, height: 32)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .accessibilityLabel("Kapat")
         }

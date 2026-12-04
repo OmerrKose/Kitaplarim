@@ -53,7 +53,8 @@ struct BookDetailToolbarModifier: ViewModifier {
                             Image(systemName: "pencil")
                                 .font(.system(size: 14, weight: .semibold))
                                 .foregroundStyle(AppColors.primaryText)
-                                .frame(width: 32, height: 32)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
                         }
                         .accessibilityLabel("Düzenle")
 
@@ -73,7 +74,8 @@ struct BookDetailToolbarModifier: ViewModifier {
                             Image(systemName: "ellipsis")
                                 .font(.system(size: 14, weight: .semibold))
                                 .foregroundStyle(AppColors.primaryText)
-                                .frame(width: 32, height: 32)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
                         }
                         .accessibilityLabel("Daha fazla işlem")
                     }

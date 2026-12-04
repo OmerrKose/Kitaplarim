@@ -31,7 +31,7 @@ struct EditListView: View {
         _symbolName = State(initialValue: list.symbolName)
         // Load saved color from UserDefaults (fallback: indigo)
         let savedHex = UserDefaults.standard.string(forKey: "listColor_\(list.id.uuidString)")
-        _symbolColor = State(initialValue: savedHex.flatMap { Color(hex: $0) } ?? .indigo)
+        _symbolColor = State(initialValue: savedHex.flatMap { Color(hex: $0) } ?? AppColors.primary)
         // We don't need to precisely match the saved color to a name on init;
         // selectedColorName is only used for the checkmark and will update when user taps a swatch.
         _selectedColorName = State(initialValue: "Indigo")
@@ -43,6 +43,7 @@ struct EditListView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 // MARK: Cover Preview
                 EditListCoverSection(
                     coverMode: $coverMode,
@@ -65,7 +66,7 @@ struct EditListView: View {
                 // MARK: List Details
                 Section("Liste Detayları") {
                     HStack(spacing: 12) {
-                        Image(systemName: "text.cursor").foregroundStyle(.indigo).frame(width: 22)
+                        Image(systemName: "text.cursor").foregroundStyle(AppColors.primary).frame(width: 22)
                         TextField("Liste Adı", text: $name)
                     }
                 }
@@ -100,9 +101,11 @@ struct EditListView: View {
                         Label("Kitap Ekle", systemImage: "plus.circle")
                     }
                 }
+                }
+                // Warm card rows instead of the cool system gray.
+                .listRowBackground(AppColors.card)
             }
-            .scrollContentBackground(.hidden)
-            .paperBackground()
+            .paperListBackground()
             .navigationTitle("Listeyi Düzenle")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

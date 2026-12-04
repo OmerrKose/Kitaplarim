@@ -36,3 +36,10 @@ extension View {
         self.modifier(PaperBackgroundModifier())
     }
 }
+
+extension View {
+    /// Paper background for `Form` / `List` screens: hides the system grouped gray so the warm canvas shows through.
+    func paperListBackground() -> some View {
+        scrollContentBackground(.hidden).paperBackground()
+    }
+}

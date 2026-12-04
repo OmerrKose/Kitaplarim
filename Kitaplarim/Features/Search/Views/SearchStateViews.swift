@@ -43,7 +43,7 @@ struct SearchErrorView: View {
         VStack(spacing: 16) {
             Image(systemName: iconName)
                 .font(.system(size: 48, weight: .light))
-                .foregroundStyle(isOffline ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.orange))
+                .foregroundStyle(isOffline ? AnyShapeStyle(AppColors.textSecondary) : AnyShapeStyle(AppColors.warning))
 
             VStack(spacing: 6) {
                 Text(title)

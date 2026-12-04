@@ -20,7 +20,7 @@ struct SettingsSyncHealthSection: View {
         Section {
             HStack(spacing: 12) {
                 Image(systemName: "server.rack")
-                    .foregroundStyle(.indigo)
+                    .foregroundStyle(AppColors.primary)
                     .frame(width: 28)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Sunucu Adresi (IP)")
@@ -37,7 +37,7 @@ struct SettingsSyncHealthSection: View {
 
             HStack(spacing: 12) {
                 Image(systemName: "arrow.triangle.2.circlepath")
-                    .foregroundStyle(.indigo)
+                    .foregroundStyle(AppColors.primary)
                     .frame(width: 28)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Senkronizasyon")
@@ -45,7 +45,7 @@ struct SettingsSyncHealthSection: View {
                         .fontWeight(.medium)
                     Text(syncService.status.displayText)
                         .font(.caption)
-                        .foregroundStyle(syncService.isOnline ? Color.secondary : Color.orange)
+                        .foregroundStyle(syncService.isOnline ? AppColors.textSecondary : AppColors.warning)
                 }
                 Spacer()
                 if syncService.status == .syncing || isManualSyncing {
@@ -57,7 +57,7 @@ struct SettingsSyncHealthSection: View {
                     }
                     .font(.caption.bold())
                     .buttonStyle(.bordered)
-                    .tint(.indigo)
+                    .tint(AppColors.primary)
                     .disabled(!syncService.isOnline || isManualSyncing)
                 }
             }
@@ -65,7 +65,7 @@ struct SettingsSyncHealthSection: View {
             NavigationLink(destination: DiagnosticsListView()) {
                 HStack(spacing: 12) {
                     Image(systemName: "waveform.path.ecg")
-                        .foregroundStyle(.indigo)
+                        .foregroundStyle(AppColors.primary)
                         .frame(width: 28)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Tanılama Raporları")

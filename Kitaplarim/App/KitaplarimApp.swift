@@ -17,6 +17,9 @@ struct KitaplarimApp: App {
         ReadingGoalStore.migrateLegacyKeys()
         DiagnosticsService.shared.start()
         NotificationScheduler.shared.configureDelegate()
+        #if DEBUG
+        DemoDataSeeder.seedIfRequested(into: AppModelContainer.shared)
+        #endif
     }
     var sharedModelContainer: ModelContainer = AppModelContainer.shared
 

@@ -103,13 +103,13 @@ struct BadgeItemCell: View {
 
                 if !badge.isUnlocked {
                     ProgressView(value: badge.progressFraction)
-                        .tint(.orange)
+                        .tint(AppColors.brass)
                         .scaleEffect(y: 0.6, anchor: .center)
                         .padding(.horizontal, 4)
                 } else {
                     Text("Kazanıldı")
                         .font(AppTypography.statusBadgeSmall)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(AppColors.brass)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -134,11 +134,11 @@ struct BadgeDetailSheet: View {
                     Circle()
                         .fill(
                             badge.isUnlocked
-                                ? LinearGradient(colors: [.amber, .orange], startPoint: .topLeading, endPoint: .bottomTrailing)
-                                : LinearGradient(colors: [Color(.systemGray5), Color(.systemGray4)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                                ? LinearGradient(colors: [AppColors.brass.opacity(0.75), AppColors.brass], startPoint: .topLeading, endPoint: .bottomTrailing)
+                                : LinearGradient(colors: [AppColors.secondarySurface, AppColors.border], startPoint: .topLeading, endPoint: .bottomTrailing)
                         )
                         .frame(width: 100, height: 100)
-                        .shadow(color: badge.isUnlocked ? .orange.opacity(0.4) : .clear, radius: 12, x: 0, y: 6)
+                        .shadow(color: badge.isUnlocked ? AppColors.brass.opacity(0.4) : .clear, radius: 12, x: 0, y: 6)
 
                     Image(systemName: badge.iconName)
                         .font(.system(size: detailIconSize, weight: .bold))
@@ -177,10 +177,10 @@ struct BadgeDetailSheet: View {
                     }
 
                     ProgressView(value: badge.progressFraction)
-                        .tint(badge.isUnlocked ? .orange : AppColors.primary)
+                        .tint(badge.isUnlocked ? AppColors.brass : AppColors.primary)
                 }
                 .padding()
-                .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemGroupedBackground)))
+                .background(RoundedRectangle(cornerRadius: 12).fill(AppColors.secondarySurface))
                 .padding(.horizontal, 24)
 
                 Spacer()

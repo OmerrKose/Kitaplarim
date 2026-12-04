@@ -8,9 +8,8 @@
 import SwiftUI
 
 extension GenreDistribution {
-    private static let palette: [Color] = [.indigo, .purple, .teal, .blue, .orange, .pink, .green, .mint]
     var color: Color {
-        Self.palette[paletteIndex % Self.palette.count]
+        AppColors.chartSeries[paletteIndex % AppColors.chartSeries.count]
     }
 }
 

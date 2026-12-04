@@ -13,6 +13,9 @@ struct BookCompletionCelebrationSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var personalNotes: String = ""
+    /// Drives the one-time seal entrance; the only celebratory motion in the app.
+    @State private var sealShown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationStack {
@@ -23,6 +26,10 @@ struct BookCompletionCelebrationSheet: View {
                         Image(systemName: "checkmark.seal.fill")
                             .font(.system(size: 48))
                             .foregroundStyle(AppColors.success)
+                            .scaleEffect(sealShown || reduceMotion ? 1 : 0.6)
+                            .rotationEffect(.degrees(sealShown || reduceMotion ? 0 : -18))
+                            .opacity(sealShown ? 1 : 0)
+                            .symbolEffect(.bounce, value: sealShown)
 
                         Text("Tebrikler!")
                             .font(AppTypography.title)
@@ -110,32 +117,17 @@ struct BookCompletionCelebrationSheet: View {
                                     onShare()
                                 }
                             } label: {
-                                HStack(spacing: 6) {
-                                    Image(systemName: "sparkles.rectangle.stack")
-                                    Text("Bitirdim Kartı Paylaş")
-                                }
-                                .font(AppTypography.subheadlineBold)
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 44)
-                                .background(AppColors.secondarySurface)
-                                .foregroundStyle(AppColors.accent)
-                                .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+                                Label("Bitirdim Kartı Paylaş", systemImage: "sparkles.rectangle.stack")
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(ActionButtonStyle(prominence: .tinted, height: 44))
                         }
                         Button {
                             saveNotes()
                             dismiss()
                         } label: {
                             Text("Tamamla")
-                                .font(AppTypography.headline)
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 48)
-                                .background(AppColors.primaryFill)
-                                .foregroundStyle(AppColors.onPrimaryFill)
-                                .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(ActionButtonStyle())
                     }
                     .padding(.horizontal, AppSpacing.screenHorizontal)
                     .padding(.top, AppSpacing.xs)
@@ -164,6 +156,9 @@ struct BookCompletionCelebrationSheet: View {
             .onAppear {
                 personalNotes = book.personalNotes ?? ""
                 HapticManager.notification(.success)
+                withAnimation(reduceMotion ? AppAnimation.easeOut : .spring(duration: 0.5, bounce: 0.3).delay(0.15)) {
+                    sealShown = true
+                }
             }
         }
     }

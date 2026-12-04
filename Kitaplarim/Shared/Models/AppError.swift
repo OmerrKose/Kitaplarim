@@ -13,6 +13,7 @@ enum AppError: LocalizedError {
     case requestFailed
     case decodingFailed(underlying: Error?)
     case httpError(Int)
+    case serverError(statusCode: Int, message: String)
     case networkUnavailable
     case timedOut
     case serverUnreachable
@@ -32,6 +33,8 @@ enum AppError: LocalizedError {
             case 500...599: return "Sunucu hatası (HTTP \(code)). Lütfen tekrar deneyin."
             default: return "HTTP Hata \(code). Lütfen tekrar deneyin."
             }
+        case .serverError(_, let message):
+            return message
         case .networkUnavailable:   return "İnternet bağlantısı yok."
         case .timedOut:             return "Bağlantı zaman aşımına uğradı."
         case .serverUnreachable:    return "Sunucuya şu anda bağlanılamıyor. Lütfen daha sonra tekrar deneyin."

@@ -16,7 +16,7 @@ struct LibraryView: View {
     @AppStorage("profileAvatarBase64") private var profileAvatarBase64: String = ""
     @AppStorage("profileIconName") private var profileIconName: String = "books.vertical.fill"
     @AppStorage(ReadingGoalStore.key(for: ReadingGoalStore.currentYear)) private var readingGoal: Int = ReadingGoalStore.defaultGoal
-    @AppStorage("selectedTab") private var selectedTab: AppTab = .library
+    @AppStorage("selectedTab") var selectedTab: AppTab = .library
     @AppStorage("showHomeReadingHero") private var showHomeReadingHero: Bool = true
 
     @State var viewModel = LibraryViewModel()
@@ -104,6 +104,23 @@ struct LibraryView: View {
                 toolbarTrailingContent
             }
             .librarySheets(activeSheet: $activeSheet, scannerVM: scannerVM)
+            #if DEBUG
+            .task {
+                guard let readingBook = books.first(where: { $0.status == .reading }) ?? books.first else { return }
+                switch DebugRoute.current {
+                case "settings": activeSheet = .settings
+                case "customize": activeSheet = .customize
+                case "manualEntry": activeSheet = .manualEntry
+                case "session": activeSheet = .readingSession(readingBook)
+                case "celebration": activeSheet = .celebration(readingBook)
+                case "book": selectedBookForDetail = readingBook
+                case "bookOther": selectedBookForDetail = books.first(where: { $0.status == .read && !$0.safeQuotes.isEmpty })
+                case "edit": selectedBookForEdit = readingBook
+                case "allBooks": showAllBooksCatalog = true
+                default: break
+                }
+            }
+            #endif
             .cameraPermissionAlert(isPresented: $showCameraDeniedAlert)
             .onChange(of: books.widgetFingerprint, initial: true) { _, _ in
                 statsVM.updateYearSummary(from: books)
@@ -128,14 +145,10 @@ struct LibraryView: View {
 
         return ScrollView {
             VStack(spacing: AppSpacing.md) {
-                // 0. Persistent Connectivity / Server Status Banner (stays until online; backoff retry)
+                // 0. Connectivity / server status strip (auto-polls; disappears once online)
                 if let issue = syncService.connectionIssue {
-                    ConnectionStatusBanner(issue: issue) {
-                        if await syncService.manualRetry() == nil {
-                            await syncService.sync(books: books, context: modelContext)
-                        }
-                    }
-                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                    ConnectionStatusBanner(issue: issue)
+                        .transition(.opacity)
                 }
 
                 if filteredBooks.isEmpty {

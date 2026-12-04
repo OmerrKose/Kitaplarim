@@ -83,16 +83,7 @@ struct ListRow: View {
 
     @ViewBuilder
     private func bookCoverView(for book: Book) -> some View {
-        if let data = book.coverImageData, let img = UIImage(data: data) {
-            Image(uiImage: img).resizable().aspectRatio(contentMode: .fill)
-        } else if let url = book.thumbnailURL {
-            CachedAsyncImage(url: url) { img in
-                img.resizable().aspectRatio(contentMode: .fill)
-            } placeholder: {
-                Rectangle().foregroundStyle(.gray.opacity(0.3))
-            }
-        } else {
-            Rectangle().foregroundStyle(.gray.opacity(0.3))
-        }
+        // Same lettered placeholder as everywhere else, instead of a flat gray block.
+        BookCoverView(book: book, width: 36, height: 52, cornerRadius: 5, shadowRadius: 0, shadowY: 0)
     }
 }

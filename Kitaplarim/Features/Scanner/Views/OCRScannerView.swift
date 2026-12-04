@@ -48,7 +48,7 @@ struct OCRScannerView: View {
                 }
                 .padding(AppSpacing.md)
             }
-            .background(Color(.systemGroupedBackground))
+            .background(AppColors.background)
             .navigationTitle("Alıntı Tara & Ekle")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -35,6 +35,7 @@ struct LoanBookSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 bookHeaderSection
                 borrowerSection
                 LoanBookDatesSection(
@@ -44,7 +45,11 @@ struct LoanBookSheet: View {
                     enableReminder: $enableReminder,
                     showPermissionAlert: $showPermissionAlert
                 )
+                }
+                // Warm card rows instead of the cool system gray.
+                .listRowBackground(AppColors.card)
             }
+            .paperListBackground()
             .navigationTitle("Ödünç Ver")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

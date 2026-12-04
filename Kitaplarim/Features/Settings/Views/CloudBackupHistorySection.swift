@@ -35,7 +35,7 @@ struct CloudBackupHistorySection: View {
                 let url = backup.url
                 HStack {
                     Image(systemName: "doc.zipper")
-                        .foregroundStyle(.indigo)
+                        .foregroundStyle(AppColors.primary)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(url.lastPathComponent)
                             .font(.caption.bold())
@@ -52,10 +52,10 @@ struct CloudBackupHistorySection: View {
                     } label: {
                         Text("Yükle")
                             .font(.caption.bold())
-                            .foregroundStyle(.indigo)
+                            .foregroundStyle(AppColors.primary)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
-                            .background(Color.indigo.opacity(0.12))
+                            .background(AppColors.primary.opacity(0.12))
                             .clipShape(Capsule())
                     }
                     .buttonStyle(.plain)
@@ -68,7 +68,7 @@ struct CloudBackupHistorySection: View {
                             .font(.caption)
                             .foregroundStyle(.red)
                             .padding(6)
-                            .background(Color.red.opacity(0.10))
+                            .background(AppColors.destructive.opacity(0.10))
                             .clipShape(Circle())
                     }
                     .buttonStyle(.plain)

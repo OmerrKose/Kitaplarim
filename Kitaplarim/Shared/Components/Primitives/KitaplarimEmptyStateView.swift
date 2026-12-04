@@ -34,7 +34,7 @@ public struct EmptyStateActionButton: View {
             .clipShape(RoundedRectangle(cornerRadius: AppRadius.button))
             .appShadow(AppShadow.card)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(CardPressButtonStyle())
     }
 }
 

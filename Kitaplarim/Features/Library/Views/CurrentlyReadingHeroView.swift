@@ -23,26 +23,28 @@ struct CurrentlyReadingHeroView: View {
                 CurrentlyReadingCardView(
                     book: singleBook,
                     dailyLogs: dailyLogs,
-                    isCarousel: false,
                     onSelect: { onSelectBook(singleBook) },
                     onStartSession: { onStartSession(singleBook) }
                 )
                 .padding(.horizontal, 16)
             } else {
+                // Cards take 86% of the visible width (so the next one peeks) and snap card by card.
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 14) {
+                    LazyHStack(spacing: 14) {
                         ForEach(readingBooks) { book in
                             CurrentlyReadingCardView(
                                 book: book,
                                 dailyLogs: dailyLogs,
-                                isCarousel: true,
                                 onSelect: { onSelectBook(book) },
                                 onStartSession: { onStartSession(book) }
                             )
+                            .containerRelativeFrame(.horizontal) { width, _ in min(width * 0.86, 380) }
                         }
                     }
-                    .padding(.horizontal, 16)
+                    .scrollTargetLayout()
                 }
+                .scrollTargetBehavior(.viewAligned)
+                .safeAreaPadding(.horizontal, 16)
             }
         }
     }
@@ -51,7 +53,6 @@ struct CurrentlyReadingHeroView: View {
 struct CurrentlyReadingCardView: View {
     @Bindable var book: Book
     let dailyLogs: [DailyReadingLog]
-    let isCarousel: Bool
     let onSelect: () -> Void
     let onStartSession: () -> Void
     @Environment(\.modelContext) private var modelContext
@@ -154,7 +155,7 @@ struct CurrentlyReadingCardView: View {
                     .foregroundStyle(AppColors.onPrimaryFill)
                     .clipShape(Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(CardPressButtonStyle())
 
                 // Secondary Action: Quick +10 pages
                 Button {
@@ -176,14 +177,13 @@ struct CurrentlyReadingCardView: View {
                     .clipShape(Capsule())
                     .appCapsuleBorder()
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(CardPressButtonStyle())
             }
             .padding(.horizontal, 14)
             .padding(.top, 10)
             .padding(.bottom, 14)
         }
-        .frame(width: isCarousel ? 320 : nil)
-        .frame(maxWidth: isCarousel ? nil : .infinity)
+        .frame(maxWidth: .infinity)
         .appCardSurface()
     }
 }

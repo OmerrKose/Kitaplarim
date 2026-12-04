@@ -20,7 +20,7 @@ struct IconColorPickerSheet: View {
     ]
 
     private let colors: [(name: String, color: Color)] = [
-        ("indigo", .indigo), ("purple", .purple), ("blue", .blue),
+        ("library", AppColors.primaryFill), ("brass", AppColors.brass), ("indigo", .indigo), ("purple", .purple), ("blue", .blue),
         ("teal", .teal), ("green", .green), ("orange", .orange),
         ("red", .red), ("pink", .pink), ("brown", .brown), ("gray", .gray)
     ]
@@ -28,6 +28,7 @@ struct IconColorPickerSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 // Preview
                 Section {
                     HStack {
@@ -89,7 +90,11 @@ struct IconColorPickerSheet: View {
                     }
                     .padding(.vertical, 4)
                 }
+                }
+                // Warm card rows instead of the cool system gray.
+                .listRowBackground(AppColors.card)
             }
+            .paperListBackground()
             .navigationTitle("İkon & Renk")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

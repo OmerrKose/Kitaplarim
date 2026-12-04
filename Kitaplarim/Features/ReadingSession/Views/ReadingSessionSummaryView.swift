@@ -22,7 +22,7 @@ struct ReadingSessionSummaryView: View {
         if total > 0 && endPage >= total {
             return ("Kitabı Bitirdin! 🏆", "Tebrikler! Bu harika eseri tamamladın. Kütüphanene yeni bir başarı ekledin.", "sparkles", .yellow)
         } else if pages == 0 {
-            return ("Kısa Bir Mola! ☕", "Okumaya zaman ayırmak bile güzel bir alışkanlıktır. Bir dahaki sefere daha odaklı devam edebilirsin!", "cup.and.saucer.fill", .orange)
+            return ("Kısa Bir Mola! ☕", "Okumaya zaman ayırmak bile güzel bir alışkanlıktır. Bir dahaki sefere daha odaklı devam edebilirsin!", "cup.and.saucer.fill", AppColors.brass)
         } else if pages <= 10 {
             return ("Güzel Bir Başlangıç! 🌱", "Her sayfa hedefine giden bir adımdır. Yarın hedefini biraz daha artırmayı deneyebilirsin!", "leaf.fill", .green)
         } else if pages <= 30 {
@@ -83,12 +83,12 @@ struct ReadingSessionSummaryView: View {
                             Label("Okuma Hızı", systemImage: "bolt.fill")
                                 .foregroundStyle(.secondary)
                             Spacer()
-                            Text("\(String(format: "%.1f", Double(mins) / Double(pagesRead))) dk / sayfa").bold().foregroundStyle(.orange)
+                            Text("\(String(format: "%.1f", Double(mins) / Double(pagesRead))) dk / sayfa").bold().foregroundStyle(AppColors.statusRead)
                         }
                     }
                 }
                 .padding(18)
-                .background(Color(.secondarySystemGroupedBackground))
+                .background(AppColors.secondarySurface)
                 .clipShape(RoundedRectangle(cornerRadius: 18))
                 .padding(.horizontal, 20)
 

@@ -22,6 +22,7 @@ struct GenieBookCard: View {
     @State private var scale: CGFloat = 1.0
     @State private var opacity: Double = 1.0
     @State private var rotation: Double = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 8) {
@@ -30,10 +31,10 @@ struct GenieBookCard: View {
                     CachedAsyncImage(url: url) { img in
                         img.resizable().aspectRatio(contentMode: .fill)
                     } placeholder: {
-                        Color.gray.opacity(0.4)
+                        AppColors.secondarySurface
                     }
                 } else {
-                    Color.gray.opacity(0.4)
+                    AppColors.secondarySurface
                         .overlay(Image(systemName: "book.closed").foregroundStyle(.white))
                 }
             }
@@ -67,16 +68,22 @@ struct GenieBookCard: View {
             let dx = endPosition.x - startPosition.x
             let dy = endPosition.y - startPosition.y
 
-            withAnimation(.spring(response: 0.25, dampingFraction: 0.6)) {
-                scale = 1.1
-            }
-            withAnimation(.spring(response: 0.55, dampingFraction: 0.8).delay(0.15)) {
-                offset = CGSize(width: dx, height: dy)
-                scale = 0.15
-                rotation = Double.random(in: -20...20)
-            }
-            withAnimation(.easeIn(duration: 0.15).delay(0.55)) {
-                opacity = 0
+            if reduceMotion {
+                // No flight: a short fade where it was scanned.
+                withAnimation(AppAnimation.easeOut.delay(0.35)) { opacity = 0 }
+            } else {
+                withAnimation(.spring(response: 0.25, dampingFraction: 0.6)) {
+                    scale = 1.1
+                }
+                withAnimation(.spring(response: 0.55, dampingFraction: 0.8).delay(0.15)) {
+                    offset = CGSize(width: dx, height: dy)
+                    scale = 0.15
+                    rotation = Double.random(in: -20...20)
+                }
+                // Fade as it lands; ease-out so it starts disappearing immediately instead of lingering.
+                withAnimation(.easeOut(duration: 0.15).delay(0.55)) {
+                    opacity = 0
+                }
             }
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(750))

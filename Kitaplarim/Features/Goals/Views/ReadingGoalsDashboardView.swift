@@ -100,14 +100,14 @@ struct ReadingGoalsDashboardView: View {
                         value: String(format: "%.1f", statsVM.averageBooksPerMonth),
                         unit: "kitap/ay",
                         icon: "calendar.badge.clock",
-                        color: .purple
+                        color: AppColors.statusWantToRead
                     )
                     DashboardMetricTileView(
                         title: "Ort. Sayfa Boyutu",
                         value: statsVM.averageBookPages > 0 ? "\(statsVM.averageBookPages)" : "—",
                         unit: "sayfa",
                         icon: "book.pages.fill",
-                        color: .teal
+                        color: AppColors.brass
                     )
                 }
 

@@ -12,7 +12,7 @@ struct SettingsAvatarEditorSection: View {
     @AppStorage("profileName") private var profileName: String = "Kitaplığım"
     @AppStorage("profileAvatarBase64") private var profileAvatarBase64: String = ""
     @AppStorage("profileIconName") private var profileIconName: String = "books.vertical.fill"
-    @AppStorage("profileIconColor") private var profileIconColorName: String = "indigo"
+    @AppStorage("profileIconColor") private var profileIconColorName: String = "library"
 
     @Binding var showIconPicker: Bool
 
@@ -23,7 +23,7 @@ struct SettingsAvatarEditorSection: View {
     @FocusState private var nameFieldFocused: Bool
 
     private var accentColor: Color {
-        Color.named(profileIconColorName) ?? .indigo
+        Color.named(profileIconColorName) ?? AppColors.primaryFill
     }
 
     var body: some View {
@@ -108,7 +108,8 @@ struct SettingsAvatarEditorSection: View {
                             Button {
                                 editedName = profileName
                                 isEditingName = true
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                                Task { @MainActor in
+                                    try? await Task.sleep(for: .milliseconds(100))
                                     nameFieldFocused = true
                                 }
                             } label: {
@@ -170,7 +171,7 @@ struct SettingsAvatarEditorSection: View {
                     .foregroundStyle(.white)
             }
             Circle()
-                .fill(Color(.systemBackground))
+                .fill(AppColors.card)
                 .frame(width: 20, height: 20)
                 .overlay { Image(systemName: "pencil").font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary) }
                 .offset(x: 22, y: 22)

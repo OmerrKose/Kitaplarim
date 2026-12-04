@@ -101,6 +101,13 @@ struct ListsView: View {
             .navigationDestination(item: $selectedList) { list in
                 ListDetailView(list: list)
             }
+            #if DEBUG
+            .task {
+                if DebugRoute.current == "list" {
+                    selectedList = lists.max { $0.safeBooks.count < $1.safeBooks.count }
+                }
+            }
+            #endif
             .navigationTitle("Listelerim")
             .navigationBarTitleDisplayMode(.inline)
             .transparentNavigationBar()

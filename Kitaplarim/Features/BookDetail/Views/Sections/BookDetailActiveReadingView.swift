@@ -113,20 +113,12 @@ struct BookDetailActiveReadingView: View {
         Button {
             onStartSession?()
         } label: {
-            HStack(spacing: 6) {
-                Image(systemName: (book.currentPage ?? 0) == 0 ? "play.fill" : "timer")
-                    .font(AppTypography.subheadlineBold)
-                Text((book.currentPage ?? 0) == 0 ? "Okumaya Başla" : "Okumaya Devam Et")
-                    .font(AppTypography.headline)
-                    .lineLimit(1)
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: 46)
-            .background(AppColors.primaryFill)
-            .foregroundStyle(AppColors.onPrimaryFill)
-            .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+            Label(
+                (book.currentPage ?? 0) == 0 ? "Okumaya Başla" : "Okumaya Devam Et",
+                systemImage: (book.currentPage ?? 0) == 0 ? "play.fill" : "timer"
+            )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ActionButtonStyle(height: 46))
         .accessibilityLabel((book.currentPage ?? 0) == 0 ? "Okuma seansı başlat" : "Okuma seansına devam et")
     }
 

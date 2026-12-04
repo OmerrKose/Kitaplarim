@@ -25,7 +25,7 @@ struct ReadingSessionPageTrackingSection: View {
                         .foregroundStyle(.green)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
-                        .background(Color.green.opacity(0.12))
+                        .background(AppColors.primary.opacity(0.12))
                         .clipShape(Capsule())
                 }
             }
@@ -41,7 +41,7 @@ struct ReadingSessionPageTrackingSection: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
-                .background(Color(.secondarySystemGroupedBackground))
+                .background(AppColors.secondarySurface)
                 .clipShape(RoundedRectangle(cornerRadius: 14))
 
                 VStack(alignment: .leading, spacing: 4) {
@@ -60,7 +60,7 @@ struct ReadingSessionPageTrackingSection: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
-                .background(Color(.secondarySystemGroupedBackground))
+                .background(AppColors.secondarySurface)
                 .clipShape(RoundedRectangle(cornerRadius: 14))
             }
 
@@ -82,7 +82,7 @@ struct ReadingSessionPageTrackingSection: View {
                             .font(.subheadline.bold())
                             .padding(.horizontal, 14)
                             .padding(.vertical, 8)
-                            .background(Color(.tertiarySystemGroupedBackground))
+                            .background(AppColors.secondarySurface)
                             .foregroundStyle(.primary)
                             .clipShape(Capsule())
                             .overlay(Capsule().stroke(AppColors.accent.opacity(0.3), lineWidth: 1))
@@ -99,7 +99,7 @@ struct ReadingSessionPageTrackingSection: View {
                 let pace = minutes / Double(pagesRead)
                 HStack {
                     Image(systemName: "bolt.fill")
-                        .foregroundStyle(.indigo)
+                        .foregroundStyle(AppColors.primary)
                     Text("\(pagesRead) sayfa okundu • Ortalama Hız: \(String(format: "%.1f", pace)) dk / sayfa")
                         .font(.caption.bold())
                         .foregroundStyle(.secondary)
@@ -109,7 +109,7 @@ struct ReadingSessionPageTrackingSection: View {
             }
         }
         .padding(16)
-        .background(Color(.secondarySystemGroupedBackground))
+        .background(AppColors.secondarySurface)
         .clipShape(RoundedRectangle(cornerRadius: 18))
     }
 }

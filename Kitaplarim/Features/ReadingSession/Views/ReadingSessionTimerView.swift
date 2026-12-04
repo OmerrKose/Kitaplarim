@@ -39,7 +39,7 @@ struct ReadingSessionTimerView: View {
 
                     HStack(spacing: 6) {
                         Circle()
-                            .fill(timerActive ? Color.green : Color.orange)
+                            .fill(timerActive ? AppColors.primary : AppColors.statusReading)
                             .frame(width: 8, height: 8)
                         Text(timerActive ? "Okunuyor..." : "Duraklatıldı")
                             .font(.caption.bold())
@@ -54,36 +54,17 @@ struct ReadingSessionTimerView: View {
                 Button {
                     onToggleTimer()
                 } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: timerActive ? "pause.fill" : "play.fill")
-                            .font(.headline)
-                        Text(timerActive ? "Duraklat" : "Devam Et")
-                            .font(.headline)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 54)
-                    .background(AppColors.accent.opacity(0.14))
-                    .foregroundStyle(AppColors.accent)
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    Label(timerActive ? "Duraklat" : "Devam Et", systemImage: timerActive ? "pause.fill" : "play.fill")
+                        .contentTransition(.symbolEffect(.replace))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(ActionButtonStyle(prominence: .tinted, height: 54))
 
                 Button {
                     onFinishSession()
                 } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.headline)
-                        Text("Bitir")
-                            .font(.headline)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 54)
-                    .background(AppColors.accent)
-                    .foregroundStyle(.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    Label("Bitir", systemImage: "checkmark.circle.fill")
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(ActionButtonStyle(height: 54))
             }
         }
     }

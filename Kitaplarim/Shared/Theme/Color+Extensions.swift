@@ -44,6 +44,8 @@ extension Color {
     /// Resolves standard theme palette names to SwiftUI Color
     static func named(_ name: String) -> Color? {
         switch name.lowercased() {
+        case "library": return AppColors.primaryFill
+        case "brass":   return AppColors.brass
         case "indigo":  return .indigo
         case "purple":  return .purple
         case "blue":    return .blue

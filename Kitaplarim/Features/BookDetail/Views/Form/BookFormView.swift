@@ -29,14 +29,19 @@ struct BookFormView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 BookFormCoverHeaderSection(viewModel: viewModel)
                 BookFormStatusSection(viewModel: viewModel)
                 BookFormInfoSection(viewModel: viewModel)
                 BookFormPublicationSection(viewModel: viewModel)
                 BookFormAdditionalInfoSection(viewModel: viewModel)
+                }
+                // Warm card rows instead of the cool system gray.
+                .listRowBackground(AppColors.card)
             }
             .scrollDismissesKeyboard(.interactively)
             .dismissKeyboardOnTap()
+            .paperListBackground()
             .navigationTitle(viewModel.navTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

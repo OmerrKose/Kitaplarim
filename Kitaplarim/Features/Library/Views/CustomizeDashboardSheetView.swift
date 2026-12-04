@@ -62,11 +62,12 @@ struct CustomizeDashboardSheetView: View {
     var body: some View {
         NavigationStack {
             List {
+                Group {
                 Section {
                     ForEach(sections) { section in
                         HStack(spacing: 12) {
                             Image(systemName: section.icon)
-                                .foregroundStyle(.indigo)
+                                .foregroundStyle(AppColors.primary)
                                 .frame(width: 24)
 
                             Text(section.title)
@@ -86,10 +87,20 @@ struct CustomizeDashboardSheetView: View {
                 }
 
                 Section("Kütüphane İsmi") {
-                    HStack {
+                    HStack(spacing: 10) {
                         Text("Başlık:")
+                            .foregroundStyle(AppColors.textSecondary)
                         TextField("Kitaplığım", text: $profileName)
-                            .textFieldStyle(.roundedBorder)
+                            .textFieldStyle(.plain)
+                            .foregroundStyle(AppColors.textPrimary)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 7)
+                            .background(AppColors.secondarySurface)
+                            .clipShape(RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
+                                    .strokeBorder(AppColors.border, lineWidth: 1)
+                            )
                     }
                 }
 
@@ -104,8 +115,12 @@ struct CustomizeDashboardSheetView: View {
                         }
                     }
                 }
+                }
+                // Warm card rows instead of the cool system gray.
+                .listRowBackground(AppColors.card)
             }
             .environment(\.editMode, .constant(.active))
+            .paperListBackground()
             .navigationTitle("Ana Sayfayı Özelleştir")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

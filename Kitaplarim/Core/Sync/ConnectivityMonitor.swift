@@ -18,18 +18,17 @@ public final class ConnectivityMonitor {
     public var isWiFiConnected: Bool = true
     public private(set) var isServerReachable: Bool = true
     public var isCheckingConnection: Bool = false
-    public private(set) var currentRetryInterval: TimeInterval = 5.0
     public private(set) var isAppActive: Bool = true
 
     public private(set) var healthStateMachine = ServerHealthStateMachine(flappingThresholdSeconds: 5.0)
     private var gracePeriodTask: Task<Void, Never>?
 
-    private static let baseRetryInterval: TimeInterval = 5.0
-    private static let maxRetryInterval: TimeInterval = 60.0
+    /// While a connection issue is shown, the server is re-checked at this fixed interval.
+    private static let pollInterval: TimeInterval = 10.0
 
     private let monitor = NWPathMonitor()
     private let monitorQueue = DispatchQueue(label: "com.omerkose.kitaplarim.networkMonitor")
-    private var backoffTask: Task<Void, Never>?
+    private var pollingTask: Task<Void, Never>?
     private let syncClient: SyncClient
 
     public var connectionIssue: LibrarySyncService.ConnectionIssue? {
@@ -62,8 +61,7 @@ public final class ConnectivityMonitor {
                 self.isOnline = reachable
                 self.isWiFiConnected = wifiOn
 
-                self.resetBackoff()
-                self.stopBackoffPolling()
+                self.stopPolling()
 
                 if reachable && wifiOn {
                     // Re-check whenever we came back online OR an issue is still pending
@@ -75,7 +73,7 @@ public final class ConnectivityMonitor {
                     }
                 } else {
                     if self.isAppActive {
-                        self.startBackoffPollingIfNeeded()
+                        self.startPollingIfNeeded()
                     }
                 }
             }
@@ -88,7 +86,7 @@ public final class ConnectivityMonitor {
     public func checkConnectivityAndServer(isFromPolling: Bool = false) async -> LibrarySyncService.ConnectionIssue? {
         guard isOnline && isWiFiConnected else {
             if !isFromPolling {
-                startBackoffPollingIfNeeded()
+                startPollingIfNeeded()
             }
             return .wifiOff
         }
@@ -106,8 +104,7 @@ public final class ConnectivityMonitor {
             self.isServerReachable = true
 
             if !isFromPolling {
-                resetBackoff()
-                stopBackoffPolling()
+                stopPolling()
             }
             return nil
         } else {
@@ -119,63 +116,52 @@ public final class ConnectivityMonitor {
             }
 
             if !isFromPolling {
-                startBackoffPollingIfNeeded()
+                startPollingIfNeeded()
             }
             return connectionIssue
         }
     }
 
-    public func resetBackoff() {
-        currentRetryInterval = Self.baseRetryInterval
-    }
-
-    public func stopBackoffPolling() {
-        backoffTask?.cancel()
-        backoffTask = nil
+    public func stopPolling() {
+        pollingTask?.cancel()
+        pollingTask = nil
     }
 
     public func handleSceneActive() {
         isAppActive = true
-        resetBackoff()
-        stopBackoffPolling()
+        stopPolling()
     }
 
     public func handleSceneBackground() {
         isAppActive = false
-        stopBackoffPolling()
+        stopPolling()
     }
 
-    public func startBackoffPollingIfNeeded() {
+    public func startPollingIfNeeded() {
         guard isAppActive else { return }
         guard connectionIssue != nil else { return }
-        guard backoffTask == nil else { return }
+        guard pollingTask == nil else { return }
 
-        backoffTask = Task { [weak self] in
+        pollingTask = Task { [weak self] in
             while !Task.isCancelled {
-                guard let self else { return }
-                let interval = self.currentRetryInterval
                 do {
-                    try await Task.sleep(for: .seconds(interval))
+                    try await Task.sleep(for: .seconds(Self.pollInterval))
                 } catch {
                     return
                 }
 
-                guard !Task.isCancelled else { return }
-                guard self.isAppActive else { return }
+                guard let self, !Task.isCancelled, self.isAppActive else { return }
 
                 let hadIssue = self.connectionIssue != nil
                 let issue = await self.checkConnectivityAndServer(isFromPolling: true)
                 guard !Task.isCancelled else { return }
 
                 if issue == nil {
-                    self.resetBackoff()
-                    self.stopBackoffPolling()
+                    self.stopPolling()
                     if hadIssue {
                         NotificationCenter.default.post(name: LibrarySyncService.connectivityRestoredNotification, object: nil)
                     }
                     return
-                } else {
-                    self.currentRetryInterval = min(self.currentRetryInterval * 2, Self.maxRetryInterval)
                 }
             }
         }
@@ -183,8 +169,7 @@ public final class ConnectivityMonitor {
 
     @discardableResult
     public func manualRetry() async -> LibrarySyncService.ConnectionIssue? {
-        resetBackoff()
-        stopBackoffPolling()
+        stopPolling()
         let hadIssue = connectionIssue != nil
         let issue = await checkConnectivityAndServer(isFromPolling: false)
         if hadIssue && issue == nil {
@@ -200,7 +185,7 @@ public final class ConnectivityMonitor {
         if !healthStateMachine.isBannerVisible && healthStateMachine.consecutiveFailures == 1 {
             scheduleGracePeriodTimer()
         }
-        startBackoffPollingIfNeeded()
+        startPollingIfNeeded()
     }
 
     public func markServerReachable() {
@@ -208,8 +193,7 @@ public final class ConnectivityMonitor {
         gracePeriodTask = nil
         healthStateMachine.recordSuccess()
         self.isServerReachable = true
-        resetBackoff()
-        stopBackoffPolling()
+        stopPolling()
     }
 
     private func scheduleGracePeriodTimer() {
@@ -225,7 +209,7 @@ public final class ConnectivityMonitor {
         healthStateMachine.evaluateTimer(now: Date())
         self.isServerReachable = !healthStateMachine.isBannerVisible
         if connectionIssue != nil {
-            startBackoffPollingIfNeeded()
+            startPollingIfNeeded()
         }
     }
 }

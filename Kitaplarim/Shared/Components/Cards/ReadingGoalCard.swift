@@ -81,7 +81,7 @@ public struct ReadingGoalCard: View {
                             style: StrokeStyle(lineWidth: 10, lineCap: .round)
                         )
                         .rotationEffect(.degrees(-90))
-                        .animation(.spring(response: 0.8, dampingFraction: 0.7), value: progressFraction)
+                        .animation(AppAnimation.progressFill, value: progressFraction)
 
                     VStack(spacing: 2) {
                         Text(percentageText)

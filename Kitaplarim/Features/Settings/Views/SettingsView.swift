@@ -9,7 +9,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @AppStorage("profileIconName") private var profileIconName: String = "books.vertical.fill"
-    @AppStorage("profileIconColor") private var profileIconColorName: String = "indigo"
+    @AppStorage("profileIconColor") private var profileIconColorName: String = "library"
     @Environment(\.dismiss) private var dismiss
 
     @AppStorage("developerModeUnlocked") private var developerModeUnlocked: Bool = false
@@ -43,6 +43,7 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
+                Group {
                 // ─── Profile / Avatar ─────────────────────────────
                 SettingsAvatarEditorSection(showIconPicker: $showIconPicker)
 
@@ -57,7 +58,7 @@ struct SettingsView: View {
                     NavigationLink(value: SettingsDestination.cloudSync) {
                         HStack {
                             Image(systemName: "externaldrive.fill")
-                                .foregroundStyle(.blue)
+                                .foregroundStyle(AppColors.primary)
                                 .frame(width: 28)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Yedekleme")
@@ -73,7 +74,7 @@ struct SettingsView: View {
                     NavigationLink(value: SettingsDestination.importExport) {
                         HStack {
                             Image(systemName: "arrow.triangle.2.circlepath")
-                                .foregroundStyle(.indigo)
+                                .foregroundStyle(AppColors.primary)
                                 .frame(width: 28)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("İçe & Dışa Aktarma")
@@ -92,7 +93,7 @@ struct SettingsView: View {
                 } footer: {
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: "lock.shield.fill")
-                            .foregroundStyle(.indigo)
+                            .foregroundStyle(AppColors.primary)
                             .font(.caption)
                         Text("Kitaplığın bu cihazda saklanır ve Kitaplarım sunucusuyla eşitlenir.")
                             .foregroundStyle(.secondary)
@@ -110,9 +111,9 @@ struct SettingsView: View {
 
                 // ─── About ────────────────────────────────────────
                 Section("Hakkında") {
-                    infoRow("info.circle", .blue, "Sürüm",     appVersion)
-                    infoRow("hammer",      .gray, "Build",      buildNumber)
-                    infoRow("heart.fill",  .pink, "Geliştirici", "Ömer Köse")
+                    infoRow("info.circle", AppColors.primary, "Sürüm",     appVersion)
+                    infoRow("hammer",      AppColors.textSecondary, "Build",      buildNumber)
+                    infoRow("heart.fill",  AppColors.brass, "Geliştirici", "Ömer Köse")
                         .contentShape(Rectangle())
                         .onTapGesture {
                             developerTapCount += 1
@@ -123,9 +124,11 @@ struct SettingsView: View {
                             }
                         }
                 }
+                }
+                // Warm card rows instead of the cool system gray.
+                .listRowBackground(AppColors.card)
             }
-            .scrollContentBackground(.hidden)
-            .paperBackground()
+            .paperListBackground()
             .navigationTitle("Ayarlar")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -136,7 +139,7 @@ struct SettingsView: View {
                         Image(systemName: "xmark")
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(AppColors.textSecondary)
-                            .frame(width: 32, height: 32)
+                            .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)

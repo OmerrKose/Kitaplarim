@@ -171,7 +171,7 @@ struct SettingsReadingGoalsSection: View {
             Toggle(isOn: reminderToggleBinding) {
                 HStack(spacing: AppSpacing.sm) {
                     Image(systemName: "bell.fill")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(AppColors.brass)
                         .frame(width: 28)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Günlük Hatırlatıcı")

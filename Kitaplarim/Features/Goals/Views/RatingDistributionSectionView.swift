@@ -28,7 +28,7 @@ struct RatingDistributionSectionView: View {
                     }
                     Spacer()
                     Image(systemName: "star.leadinghalf.filled")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(AppColors.brass)
                 }
 
                 VStack(spacing: 8) {
@@ -41,7 +41,7 @@ struct RatingDistributionSectionView: View {
                                     .foregroundStyle(AppColors.textPrimary)
                                 Image(systemName: "star.fill")
                                     .font(.system(size: 9))
-                                    .foregroundStyle(.orange)
+                                    .foregroundStyle(AppColors.brass)
                             }
                             .frame(width: 26, alignment: .trailing)
 
@@ -50,7 +50,7 @@ struct RatingDistributionSectionView: View {
                                     Capsule()
                                         .fill(Color(.tertiarySystemFill))
                                     Capsule()
-                                        .fill(Color.orange)
+                                        .fill(AppColors.brass)
                                         .frame(width: max(ratio > 0 ? 6 : 0, geo.size.width * CGFloat(ratio)))
                                 }
                             }

@@ -12,7 +12,7 @@ import ActivityKit
 import AppIntents
 
 struct ReadingSessionLiveActivity: Widget {
-    private let accentBurgundy = Color(red: 0.788, green: 0.447, blue: 0.486) // #C9727C high-contrast on dark banner
+    private let accentGreen = Color(red: 0.525, green: 0.741, blue: 0.635) // #86BDA2 high-contrast on dark banner
 
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: ReadingSessionActivityAttributes.self) { context in
@@ -30,7 +30,7 @@ struct ReadingSessionLiveActivity: Widget {
                             Text(context.state.isPaused ? "DURAKLATILDI" : "OKUMA SEANSI")
                                 .font(.system(size: 9, weight: .bold))
                                 .tracking(0.6)
-                                .foregroundStyle(context.state.isPaused ? Color.orange : accentBurgundy)
+                                .foregroundStyle(context.state.isPaused ? Color.orange : accentGreen)
                         }
 
                         Text(context.attributes.bookTitle)
@@ -56,7 +56,7 @@ struct ReadingSessionLiveActivity: Widget {
                     VStack(spacing: 4) {
                         ProgressView(value: ratio)
                             .progressViewStyle(.linear)
-                            .tint(accentBurgundy)
+                            .tint(accentGreen)
 
                         HStack {
                             Text("Sayfa \(context.state.currentPage) / \(context.attributes.totalPages)")
@@ -67,7 +67,7 @@ struct ReadingSessionLiveActivity: Widget {
                             Text("%\(Int(ratio * 100)) tamamlandı")
                                 .font(.system(size: 11, weight: .bold, design: .rounded))
                                 .monospacedDigit()
-                                .foregroundStyle(accentBurgundy)
+                                .foregroundStyle(accentGreen)
                         }
                     }
                 }
@@ -96,7 +96,7 @@ struct ReadingSessionLiveActivity: Widget {
                                 .lineLimit(1)
                         }
                         .padding(.horizontal, 14)
-                        .liveActivityActionPill(height: 36, fill: accentBurgundy.opacity(0.32))
+                        .liveActivityActionPill(height: 36, fill: accentGreen.opacity(0.32))
                     }
                     .buttonStyle(.plain)
 
@@ -116,7 +116,7 @@ struct ReadingSessionLiveActivity: Widget {
             }
             .frame(maxWidth: .infinity)
             .padding(14)
-            .activityBackgroundTint(Color(red: 0.10, green: 0.09, blue: 0.08).opacity(0.94))
+            .activityBackgroundTint(Color(red: 0.059, green: 0.071, blue: 0.063).opacity(0.94))
             .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             DynamicIsland {
@@ -126,7 +126,7 @@ struct ReadingSessionLiveActivity: Widget {
                         coverOrBadgeView(context: context, width: 24, height: 34)
                         Text(context.state.isPaused ? "Duraklatıldı" : "Okunuyor")
                             .font(.caption2.weight(.semibold))
-                            .foregroundStyle(context.state.isPaused ? .orange : accentBurgundy)
+                            .foregroundStyle(context.state.isPaused ? .orange : accentGreen)
                             .lineLimit(1)
                     }
                     .padding(.leading, 2)
@@ -157,7 +157,7 @@ struct ReadingSessionLiveActivity: Widget {
                             let ratio = min(1.0, max(0.0, Double(context.state.currentPage) / Double(context.attributes.totalPages)))
                             ProgressView(value: ratio)
                                 .progressViewStyle(.linear)
-                                .tint(accentBurgundy)
+                                .tint(accentGreen)
                         }
 
                         HStack(spacing: 8) {
@@ -176,7 +176,7 @@ struct ReadingSessionLiveActivity: Widget {
                                 Text("+10 sf")
                                     .font(.caption2.bold())
                                     .padding(.horizontal, 12)
-                                    .liveActivityActionPill(height: 30, fill: accentBurgundy.opacity(0.35))
+                                    .liveActivityActionPill(height: 30, fill: accentGreen.opacity(0.35))
                             }
                             .buttonStyle(.plain)
 
@@ -197,7 +197,7 @@ struct ReadingSessionLiveActivity: Widget {
             } compactLeading: {
                 Image(systemName: context.state.isPaused ? "pause.fill" : "book.pages.fill")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(context.state.isPaused ? .orange : accentBurgundy)
+                    .foregroundStyle(context.state.isPaused ? .orange : accentGreen)
             } compactTrailing: {
                 if context.state.isPaused {
                     Text(ReadingSessionActivityAttributes.clockString(context.state.currentElapsedSeconds, padsHours: false))
@@ -215,7 +215,7 @@ struct ReadingSessionLiveActivity: Widget {
             } minimal: {
                 Image(systemName: context.state.isPaused ? "pause.fill" : "book.pages.fill")
                     .font(.caption2)
-                    .foregroundStyle(context.state.isPaused ? .orange : accentBurgundy)
+                    .foregroundStyle(context.state.isPaused ? .orange : accentGreen)
             }
         }
     }
@@ -244,12 +244,12 @@ struct ReadingSessionLiveActivity: Widget {
         } else {
             ZStack {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(accentBurgundy.opacity(0.24))
+                    .fill(accentGreen.opacity(0.24))
                     .frame(width: height * 0.78, height: height * 0.78)
 
                 Image(systemName: context.state.isPaused ? "pause.fill" : "book.pages.fill")
                     .font(.system(size: height * 0.36, weight: .semibold))
-                    .foregroundStyle(accentBurgundy)
+                    .foregroundStyle(accentGreen)
             }
         }
     }

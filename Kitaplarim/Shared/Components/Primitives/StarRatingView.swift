@@ -25,7 +25,7 @@ struct StarRatingView: View {
                 } label: {
                     Image(systemName: isFilled ? "star.fill" : "star")
                         .font(.system(size: starSize, weight: .semibold))
-                        .foregroundStyle(isFilled ? Color.orange : Color(.systemGray3))
+                        .foregroundStyle(isFilled ? AppColors.brass : AppColors.border)
                         .frame(width: 36, height: 36)
                         .contentShape(Rectangle())
                         .scaleEffect(isFilled && star == rating && !reduceMotion ? 1.15 : 1.0)
@@ -38,7 +38,7 @@ struct StarRatingView: View {
         .accessibilityElement(children: .contain)
         .padding(.horizontal, 10)
         .padding(.vertical, 4)
-        .background(Color(.secondarySystemBackground).opacity(0.7))
+        .background(AppColors.secondarySurface.opacity(0.7))
         .clipShape(Capsule())
     }
 }
@@ -48,16 +48,16 @@ struct StarRatingDisplayView: View {
     let rating: Int
     var maxRating: Int = 5
     var font: Font = .caption2
-    var unselectedColor: Color = Color(.systemGray4)
+    var unselectedColor: Color = AppColors.border
 
-    init(rating: Int, maxRating: Int = 5, font: Font = .caption2, unselectedColor: Color = Color(.systemGray4)) {
+    init(rating: Int, maxRating: Int = 5, font: Font = .caption2, unselectedColor: Color = AppColors.border) {
         self.rating = rating
         self.maxRating = maxRating
         self.font = font
         self.unselectedColor = unselectedColor
     }
 
-    init(rating: Int, maxRating: Int = 5, size: CGFloat, unselectedColor: Color = Color(.systemGray4)) {
+    init(rating: Int, maxRating: Int = 5, size: CGFloat, unselectedColor: Color = AppColors.border) {
         self.rating = rating
         self.maxRating = maxRating
         self.font = .system(size: size)
@@ -69,7 +69,7 @@ struct StarRatingDisplayView: View {
             ForEach(1...maxRating, id: \.self) { star in
                 Image(systemName: star <= rating ? "star.fill" : "star")
                     .font(font)
-                    .foregroundStyle(star <= rating ? Color.orange : unselectedColor)
+                    .foregroundStyle(star <= rating ? AppColors.brass : unselectedColor)
             }
         }
         .accessibilityElement(children: .ignore)

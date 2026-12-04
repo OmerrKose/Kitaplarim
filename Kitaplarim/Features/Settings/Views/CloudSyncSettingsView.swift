@@ -102,7 +102,7 @@ struct CloudSyncSettingsView: View {
             HStack {
                 Label("Kütüphane Yedeği Al", systemImage: "arrow.down.doc.fill")
                     .font(.headline)
-                    .foregroundStyle(.indigo)
+                    .foregroundStyle(AppColors.primary)
                 Spacer()
             }
 
@@ -112,7 +112,7 @@ struct CloudSyncSettingsView: View {
 
             Toggle("Günlük otomatik yedek", isOn: $autoCloudBackupEnabled)
                 .font(.subheadline.bold())
-                .tint(.indigo)
+                .tint(AppColors.primary)
 
             Button {
                 viewModel.triggerCreateBackup(container: modelContext.container)
@@ -131,7 +131,7 @@ struct CloudSyncSettingsView: View {
                 .padding(.vertical, 12)
             }
             .buttonStyle(.borderedProminent)
-            .tint(.indigo)
+            .tint(AppColors.primary)
             .disabled(viewModel.isCreatingBackup || books.isEmpty)
         }
         .appCardStyle()
@@ -143,7 +143,7 @@ struct CloudSyncSettingsView: View {
             HStack {
                 Label("Yedekten Geri Yükle", systemImage: "arrow.triangle.2.circlepath.doc.on.clipboard")
                     .font(.headline)
-                    .foregroundStyle(.purple)
+                    .foregroundStyle(AppColors.primary)
                 Spacer()
             }
 
@@ -163,7 +163,7 @@ struct CloudSyncSettingsView: View {
                 .padding(.vertical, 12)
             }
             .buttonStyle(.bordered)
-            .tint(.purple)
+            .tint(AppColors.primary)
         }
         .appCardStyle()
     }
@@ -173,7 +173,7 @@ struct CloudSyncSettingsView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: "info.circle.fill")
-                    .foregroundStyle(.indigo)
+                    .foregroundStyle(AppColors.primary)
                     .font(.title3)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Yedekleme ve Senkronizasyon")
@@ -187,6 +187,6 @@ struct CloudSyncSettingsView: View {
             }
         }
         .padding(AppSpacing.md)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Color.indigo.opacity(0.07)))
+        .background(RoundedRectangle(cornerRadius: 14).fill(AppColors.primary.opacity(0.07)))
     }
 }

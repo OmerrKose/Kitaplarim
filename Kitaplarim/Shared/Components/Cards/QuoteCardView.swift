@@ -100,7 +100,7 @@ struct QuoteCardView: View {
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .background(Color(.tertiarySystemGroupedBackground))
+                    .background(AppColors.secondarySurface)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                 }
 
@@ -124,7 +124,7 @@ struct QuoteCardView: View {
         .padding(14)
         .background(
             RoundedRectangle(cornerRadius: 14)
-                .fill(Color(.secondarySystemGroupedBackground))
+                .fill(AppColors.secondarySurface)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 14)

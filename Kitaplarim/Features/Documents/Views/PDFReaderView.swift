@@ -33,7 +33,7 @@ struct PDFReaderView: UIViewRepresentable {
         view.displayDirection = .vertical
         view.usePageViewController(false)
         view.autoScales = true
-        view.backgroundColor = .secondarySystemBackground
+        view.backgroundColor = UIColor(AppColors.background)
         context.coordinator.attach(to: view, initialPage: initialPage)
         return view
     }

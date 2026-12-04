@@ -81,7 +81,7 @@ struct DocumentsView: View {
             KitaplarimEmptyStateView(
                 title: "Henüz dosya yok",
                 systemImage: "doc.text",
-                description: "Elindeki PDF ve TXT dosyalarını ekle; okurken ya da dinlerken kaldığın yer kaydedilir. Dosyalar yalnızca bu cihazda saklanır.\n\nDosyalar uygulamasında Kitaplarım › Dosyalarım klasörüne ya da Paylaş menüsünden \"Kitaplarım\"a göndererek de ekleyebilirsin."
+                description: "PDF ve TXT dosyalarını ekle; kaldığın yer kaydedilir, dosyalar yalnızca bu cihazda kalır. Paylaş menüsünden \"Kitaplarım\"a da gönderebilirsin."
             ) {
                 EmptyStateActionButton(title: "Dosya Ekle", systemImage: "plus") {
                     showImporter = true

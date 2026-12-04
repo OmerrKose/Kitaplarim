@@ -60,7 +60,7 @@ struct BookSearchView: View {
                     ConnectionStatusBanner(issue: issue)
                         .padding(.top, 8)
                         .padding(.bottom, 4)
-                        .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                        .transition(.opacity)
                 }
 
                 // ── Scope switcher ──────

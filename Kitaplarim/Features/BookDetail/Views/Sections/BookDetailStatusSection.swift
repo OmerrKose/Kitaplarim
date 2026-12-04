@@ -46,19 +46,9 @@ struct BookDetailStatusSection: View {
         Button {
             beginReading()
         } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "play.fill")
-                    .font(AppTypography.subheadlineBold)
-                Text("Okumaya Başla")
-                    .font(AppTypography.headline)
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: 46)
-            .background(AppColors.primaryFill)
-            .foregroundStyle(AppColors.onPrimaryFill)
-            .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+            Label("Okumaya Başla", systemImage: "play.fill")
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ActionButtonStyle(height: 46))
         .accessibilityLabel("Okuma seansı başlat")
         .padding(.top, 2)
     }

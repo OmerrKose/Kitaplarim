@@ -61,10 +61,14 @@ struct ToastView: View {
                 Image(systemName: "xmark")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(.secondary)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
+            .accessibilityLabel("Kapat")
         }
-        .padding(.horizontal, AppSpacing.md)
-        .padding(.vertical, AppSpacing.sm + 2)
+        .padding(.leading, AppSpacing.md)
+        .padding(.trailing, AppSpacing.xs)
+        .padding(.vertical, AppSpacing.xxs)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: AppRadius.md))
         .shadow(color: .black.opacity(0.12), radius: 8, x: 0, y: 4)
         .padding(.horizontal, AppSpacing.md)
@@ -83,12 +87,13 @@ struct ToastModifier: ViewModifier {
                     ToastView(toast: toast) {
                         withAnimation(AppAnimation.easeOut) { self.toast = nil }
                     }
+                    .id(toast.id)
                     .transition(.move(edge: .top).combined(with: .opacity))
-                    .onAppear {
-                        Task { @MainActor in
-                            try? await Task.sleep(for: .seconds(3))
-                            withAnimation(AppAnimation.easeOut) { self.toast = nil }
-                        }
+                    // Keyed by id: a newer toast restarts the 3 s timer instead of being cut short by the old one.
+                    .task(id: toast.id) {
+                        try? await Task.sleep(for: .seconds(3))
+                        guard !Task.isCancelled, self.toast?.id == toast.id else { return }
+                        withAnimation(AppAnimation.easeOut) { self.toast = nil }
                     }
                     .padding(.top, 8)
                 }

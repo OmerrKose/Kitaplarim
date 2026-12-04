@@ -74,7 +74,6 @@ public final class LibrarySyncService {
     public var isWiFiConnected: Bool { connectivityMonitor.isWiFiConnected }
     public var isServerReachable: Bool { connectivityMonitor.isServerReachable }
     public var isCheckingConnection: Bool { connectivityMonitor.isCheckingConnection }
-    public var currentRetryInterval: TimeInterval { connectivityMonitor.currentRetryInterval }
     public var isAppActive: Bool { connectivityMonitor.isAppActive }
     public var connectionIssue: ConnectionIssue? { connectivityMonitor.connectionIssue }
 
@@ -146,24 +145,12 @@ public final class LibrarySyncService {
         return issue
     }
 
-    public func resetBackoff() {
-        connectivityMonitor.resetBackoff()
-    }
-
-    public func stopBackoffPolling() {
-        connectivityMonitor.stopBackoffPolling()
-    }
-
     public func handleSceneActive() {
         connectivityMonitor.handleSceneActive()
     }
 
     public func handleSceneBackground() {
         connectivityMonitor.handleSceneBackground()
-    }
-
-    public func startBackoffPollingIfNeeded() {
-        connectivityMonitor.startBackoffPollingIfNeeded()
     }
 
     @discardableResult
@@ -240,7 +227,6 @@ public final class LibrarySyncService {
                 AppLog.sync.error("Sync transport failure: \(code.rawValue, privacy: .public) - \(error.localizedDescription, privacy: .public)")
                 connectivityMonitor.markServerUnreachable()
                 self.status = .error(userMessage)
-                connectivityMonitor.startBackoffPollingIfNeeded()
 
             case .http(let statusCode, let bodySnippet):
                 AppLog.sync.error("Sync HTTP failure: status \(statusCode, privacy: .public), body: \(bodySnippet, privacy: .public)")

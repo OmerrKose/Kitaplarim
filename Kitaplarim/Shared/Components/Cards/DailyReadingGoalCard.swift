@@ -42,7 +42,7 @@ public struct DailyReadingGoalCard: View {
             HStack {
                 HStack(spacing: AppSpacing.xs) {
                     Image(systemName: "flame.fill")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(AppColors.brass)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Günlük Hedef & Seri")
                             .font(AppTypography.cardTitle)
@@ -85,7 +85,7 @@ public struct DailyReadingGoalCard: View {
                             style: StrokeStyle(lineWidth: 10, lineCap: .round)
                         )
                         .rotationEffect(.degrees(-90))
-                        .animation(.spring(response: 0.8, dampingFraction: 0.7), value: progress.fraction)
+                        .animation(AppAnimation.progressFill, value: progress.fraction)
 
                     VStack(spacing: 2) {
                         Text("\(todayPages)")
@@ -106,7 +106,7 @@ public struct DailyReadingGoalCard: View {
                     // Current Streak
                     HStack {
                         Image(systemName: "flame.fill")
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(AppColors.brass)
                         Text("Mevcut:")
                             .font(AppTypography.subheadline)
                             .foregroundStyle(AppColors.textSecondary)
@@ -142,7 +142,7 @@ public struct DailyReadingGoalCard: View {
                         } else {
                             Label("Bugün henüz okunmadı", systemImage: "clock.arrow.circlepath")
                                 .font(AppTypography.captionSmall)
-                                .foregroundStyle(.orange)
+                                .foregroundStyle(AppColors.brass)
                         }
                         Spacer()
                     }
@@ -230,7 +230,7 @@ public struct DailyReadingGoalCard: View {
         } else if item.pages > 0 {
             return AppColors.primary
         } else {
-            return AppColors.tertiaryFill
+            return AppColors.secondarySurface
         }
     }
 }

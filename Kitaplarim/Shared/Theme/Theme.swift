@@ -8,49 +8,51 @@
 import SwiftUI
 
 // MARK: - AppColors
-/// Semantic palette designed for a warm, literary Old Bookshop / Library Card aesthetic.
+/// "Kütüphane yeşili": deep bookcloth green on warm paper, brass for stars and achievements.
+/// Contrast targets (WCAG, on `card`): body text ≥ 4.5 incl. `textTertiary`; card vs background ≈ 1.15 so cards read as raised.
 enum AppColors {
-    // Primary Brand & Accent (Burgundy)
-    static let primary = Color.dynamic(light: Color(hex: "#7A2632", fallback: .red), dark: Color(hex: "#C06B75", fallback: .pink))
-    static let primaryFill = Color.dynamic(light: Color(hex: "#7A2632", fallback: .red), dark: Color(hex: "#8E3641", fallback: .red))
-    static let onPrimary = Color.dynamic(light: .white, dark: Color(hex: "#1A1714", fallback: .black))
+    // Primary Brand (Bookcloth Green). `primary` is for text/icons/tints; `primaryFill` is for filled buttons under white text.
+    static let primary = Color.dynamic(light: Color(hex: "#2F5D4A", fallback: .green), dark: Color(hex: "#86BDA2", fallback: .green))
+    static let primaryFill = Color.dynamic(light: Color(hex: "#2F5D4A", fallback: .green), dark: Color(hex: "#2E6A51", fallback: .green))
+    static let onPrimary = Color.dynamic(light: .white, dark: Color(hex: "#0F1210", fallback: .black))
     static let onPrimaryFill = Color.white
     static let primaryLight = primary.opacity(0.12)
-    static let secondary = Color(uiColor: .secondaryLabel)
-    static let accent = Color.dynamic(light: Color(hex: "#7A2632", fallback: .red), dark: Color(hex: "#E0939B", fallback: .pink))
+    static let accent = primary
+    /// Brass: ratings, streak flames, unlocked badges. Decorative only; never body text in light mode.
+    static let brass = Color.dynamic(light: Color(hex: "#B8862B", fallback: .orange), dark: Color(hex: "#E0B455", fallback: .yellow))
 
-    // Canvas & Surfaces (Warm Paper & Crisp Reading Surfaces)
-    static let background = Color.dynamic(light: Color(hex: "#F9F7F2", fallback: .white), dark: Color(hex: "#16120F", fallback: .black))
+    // Canvas & Surfaces (Warm Paper)
+    static let background = Color.dynamic(light: Color(hex: "#F0ECE2", fallback: .white), dark: Color(hex: "#0F1210", fallback: .black))
     static let groupedBackground = background
-    static let surface = Color.dynamic(light: Color(hex: "#FFFDF8", fallback: .white), dark: Color(hex: "#211B16", fallback: .black))
+    static let surface = Color.dynamic(light: Color(hex: "#FFFCF5", fallback: .white), dark: Color(hex: "#1B211D", fallback: .black))
     static let card = surface
-    static let cardBackground = surface
-    static let secondarySurface = Color.dynamic(light: Color(hex: "#F4F0E8", fallback: .gray), dark: Color(hex: "#28241F", fallback: .gray))
-    static let border = Color.dynamic(light: Color(hex: "#E8E2D6", fallback: .gray), dark: Color(hex: "#3A2F26", fallback: .gray))
+    static let secondarySurface = Color.dynamic(light: Color(hex: "#E9E4D6", fallback: .gray), dark: Color(hex: "#28302A", fallback: .gray))
+    static let border = Color.dynamic(light: Color(hex: "#D9D1BE", fallback: .gray), dark: Color(hex: "#34403A", fallback: .gray))
     // Typography Labels
-    static let textPrimary = Color.dynamic(light: Color(hex: "#2B2520", fallback: .black), dark: Color(hex: "#EDE6DA", fallback: .white))
-    static let textSecondary = Color.dynamic(light: Color(hex: "#6B6258", fallback: .gray), dark: Color(hex: "#A89E92", fallback: .gray))
-    static let textTertiary = Color.dynamic(light: Color(hex: "#948B7E", fallback: .gray), dark: Color(hex: "#7A7268", fallback: .gray))
+    static let textPrimary = Color.dynamic(light: Color(hex: "#22261F", fallback: .black), dark: Color(hex: "#E8EAE0", fallback: .white))
+    static let textSecondary = Color.dynamic(light: Color(hex: "#565A4E", fallback: .gray), dark: Color(hex: "#A9AFA3", fallback: .gray))
+    static let textTertiary = Color.dynamic(light: Color(hex: "#686B5E", fallback: .gray), dark: Color(hex: "#8A9085", fallback: .gray))
     static let primaryText = textPrimary
     static let secondaryText = textSecondary
     static let tertiaryText = textTertiary
 
-    // Reading Status Semantic Colors
+    // Reading Status Semantic Colors (kept apart from the green brand: read = brass seal, reading = copper)
     static let statusWantToRead = Color.dynamic(light: Color(hex: "#4E6478", fallback: .gray), dark: Color(hex: "#9AA8B8", fallback: .gray))
-    static let statusReading = Color.dynamic(light: Color(hex: "#946018", fallback: .orange), dark: Color(hex: "#D9A04A", fallback: .yellow))
-    static let statusRead = Color.dynamic(light: Color(hex: "#4D6B4A", fallback: .green), dark: Color(hex: "#8FAF89", fallback: .green))
+    static let statusReading = Color.dynamic(light: Color(hex: "#A0561E", fallback: .orange), dark: Color(hex: "#E3A06A", fallback: .orange))
+    static let statusRead = Color.dynamic(light: Color(hex: "#8A6A1F", fallback: .yellow), dark: Color(hex: "#D6B65F", fallback: .yellow))
     static let statusDidNotFinish = Color.dynamic(light: Color(hex: "#7B4F6A", fallback: .purple), dark: Color(hex: "#C08AAA", fallback: .purple))
 
     // Status fallbacks
-    static let success = statusRead
+    static let success = primary
     static let warning = statusReading
-    static let destructive = Color.dynamic(light: Color(hex: "#C62828", fallback: .red), dark: Color(hex: "#FF6B6B", fallback: .red))
+    static let destructive = Color.dynamic(light: Color(hex: "#B3261E", fallback: .red), dark: Color(hex: "#FF8A80", fallback: .red))
     static let info = statusWantToRead
 
-    // Dividers & Fills
+    /// Categorical series for charts (genres etc.): earthy, distinct in both themes.
+    static let chartSeries: [Color] = [primary, brass, statusReading, statusWantToRead, statusDidNotFinish, Color.dynamic(light: Color(hex: "#3F7A7A", fallback: .teal), dark: Color(hex: "#7FC4C1", fallback: .teal))]
+
+    // Dividers
     static let separator = border
-    static let tertiaryFill = Color(uiColor: .tertiarySystemFill)
-    static let quaternaryFill = Color(uiColor: .quaternarySystemFill)
 }
 
 // MARK: - AppTypography
@@ -145,14 +147,19 @@ struct AppShadow {
 }
 
 // MARK: - AppAnimation
-/// Restrained, organic system spring animations that provide feedback without distracting.
+/// Restrained motion tokens. Curves follow the strong ease-out / ease-in-out used across the app;
+/// UI motion stays under 300 ms, sheets and progress fills may run longer.
 enum AppAnimation {
     static let spring = Animation.spring(response: 0.35, dampingFraction: 0.8)
     static let springSnappy = Animation.spring(response: 0.25, dampingFraction: 0.85)
     static let springBouncy = Animation.spring(response: 0.45, dampingFraction: 0.75)
-    static let easeOut = Animation.easeOut(duration: 0.25)
-    static let easeInOut = Animation.easeInOut(duration: 0.2)
+    static let easeOut = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.25)
+    static let easeInOut = Animation.timingCurve(0.77, 0, 0.175, 1, duration: 0.3)
     static let statusChange = Animation.spring(response: 0.3, dampingFraction: 0.8)
+    /// Press feedback: fast in, so the control answers the finger immediately.
+    static let press = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.16)
+    /// Data fills (progress rings, bars): settle without overshoot, values must not bounce past their real number.
+    static let progressFill = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.6)
 }
 
 // MARK: - View Extension

@@ -232,21 +232,15 @@ final class StatisticsViewModel {
         ratingDistribution.reduce(0) { $0 + $1.count }
     }
 
-    // Goal calculation helper
-    func goalStatusText(current: Int, target: Int) -> String {
+    /// Goal status line: how far ahead/behind the month-by-month pace the reader is, in books.
+    func goalStatusText(current: Int, target: Int, now: Date = Date()) -> String {
         guard target > 0 else { return "Hedef Belirlenmedi" }
-        let progressFraction = Double(current) / Double(target)
-        let currentMonth = Calendar.current.component(.month, from: Date())
-        let expectedFraction = Double(currentMonth) / 12.0
-
-        if progressFraction >= 1.0 {
-            return "Hedef Tamamlandı! 🎉"
-        } else if progressFraction >= expectedFraction {
-            return "Harika İlerliyorsun 🚀"
-        } else if progressFraction >= expectedFraction * 0.7 {
-            return "Hedefe Yakın 📈"
-        } else {
-            return "Vites Artırma Zamanı 📖"
-        }
+        guard current < target else { return "Hedef Tamamlandı" }
+        let month = Calendar.current.component(.month, from: now)
+        let expected = Int((Double(target) * Double(month) / 12.0).rounded(.up))
+        let difference = current - expected
+        if difference > 0 { return "Planın \(difference) kitap önündesin" }
+        if difference == 0 { return "Plana göre tam yerindesin" }
+        return "Plana göre \(-difference) kitap geridesin"
     }
 }

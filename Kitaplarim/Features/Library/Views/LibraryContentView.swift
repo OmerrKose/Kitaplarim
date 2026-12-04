@@ -24,11 +24,24 @@ struct LibraryContentView: View {
     ]
 
     @State private var bookToDelete: Book? = nil
+    @State private var cachedGroups: [(title: String, books: [Book])] = []
+
+    private var groupingCacheKey: Int {
+        guard groupingMode != .all else { return 0 }
+        var hasher = Hasher()
+        hasher.combine(groupingMode)
+        hasher.combine(filteredBooks.count)
+        for book in filteredBooks {
+            hasher.combine(book.id)
+            hasher.combine(book.updatedAt)
+        }
+        return hasher.finalize()
+    }
 
     var body: some View {
         Group {
             if groupingMode != .all {
-                groupedSectionsView(LibraryViewModel.groups(for: groupingMode, in: filteredBooks))
+                groupedSectionsView(cachedGroups)
             } else {
                 switch displayMode {
                 case .list:
@@ -39,6 +52,11 @@ struct LibraryContentView: View {
                     scrollCoversView
                 }
             }
+        }
+        .onChange(of: groupingCacheKey, initial: true) { _, _ in
+            cachedGroups = groupingMode == .all
+                ? []
+                : LibraryViewModel.groups(for: groupingMode, in: filteredBooks)
         }
         .animation(AppAnimation.spring, value: displayMode)
         .animation(AppAnimation.spring, value: groupingMode)

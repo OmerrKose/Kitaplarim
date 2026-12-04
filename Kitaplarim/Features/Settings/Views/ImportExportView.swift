@@ -22,11 +22,11 @@ struct ImportExportView: View {
                 VStack(spacing: 8) {
                     ZStack {
                         Circle()
-                            .fill(Color.indigo.opacity(0.12))
+                            .fill(AppColors.primary.opacity(0.12))
                             .frame(width: 64, height: 64)
                         Image(systemName: "arrow.triangle.2.circlepath")
                             .font(.system(size: 28, weight: .semibold))
-                            .foregroundStyle(.indigo)
+                            .foregroundStyle(AppColors.primary)
                     }
 
                     Text("Yedekleme & İçe Aktarma")
@@ -46,7 +46,7 @@ struct ImportExportView: View {
                     HStack {
                         Image(systemName: "square.and.arrow.down.fill")
                             .font(.headline)
-                            .foregroundStyle(.indigo)
+                            .foregroundStyle(AppColors.primary)
                         Text("İçe Aktar (Goodreads & StoryGraph)")
                             .font(.headline)
                         Spacer()
@@ -74,13 +74,13 @@ struct ImportExportView: View {
                         .padding(.vertical, 12)
                     }
                     .buttonStyle(.borderedProminent)
-                    .tint(.indigo)
+                    .tint(AppColors.primary)
                     .disabled(viewModel.isImporting)
                 }
                 .padding(AppSpacing.md)
                 .background(
                     RoundedRectangle(cornerRadius: 16)
-                        .fill(Color(.secondarySystemGroupedBackground))
+                        .fill(AppColors.secondarySurface)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 16)
@@ -92,7 +92,7 @@ struct ImportExportView: View {
                     HStack {
                         Image(systemName: "square.and.arrow.up.fill")
                             .font(.headline)
-                            .foregroundStyle(.purple)
+                            .foregroundStyle(AppColors.primary)
                         Text("Dışa Aktar (Yedek Al)")
                             .font(.headline)
                         Spacer()
@@ -108,7 +108,7 @@ struct ImportExportView: View {
                         HStack {
                             if viewModel.isExporting {
                                 ProgressView()
-                                    .tint(.purple)
+                                    .tint(AppColors.primary)
                                 Text("Hazırlanıyor...")
                             } else {
                                 Image(systemName: "arrow.up.doc")
@@ -120,13 +120,13 @@ struct ImportExportView: View {
                         .padding(.vertical, 12)
                     }
                     .buttonStyle(.bordered)
-                    .tint(.purple)
+                    .tint(AppColors.primary)
                     .disabled(viewModel.isExporting || viewModel.isImporting)
                 }
                 .padding(AppSpacing.md)
                 .background(
                     RoundedRectangle(cornerRadius: 16)
-                        .fill(Color(.secondarySystemGroupedBackground))
+                        .fill(AppColors.secondarySurface)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 16)

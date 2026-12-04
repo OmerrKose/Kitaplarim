@@ -34,6 +34,7 @@ struct ScannedBooksView: View {
     var body: some View {
         NavigationStack {
             List {
+                Group {
                 if viewModel.scannedBooks.isEmpty {
                     KitaplarimEmptyStateView(
                         title: "Henüz Kitap Taranmadı",
@@ -94,7 +95,11 @@ struct ScannedBooksView: View {
                         withAnimation { viewModel.removeBook(at: offsets) }
                     }
                 }
+                }
+                // Warm card rows instead of the cool system gray.
+                .listRowBackground(AppColors.card)
             }
+            .paperListBackground()
             .navigationTitle("Taranan Kitaplar (\(viewModel.scannedCount))")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

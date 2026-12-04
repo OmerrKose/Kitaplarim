@@ -54,27 +54,28 @@ struct SettingsThemePickerSection: View {
     private func themeOption(id: String, icon: String, label: String) -> some View {
         let isSelected = colorSchemeRaw == id
         Button {
-            withAnimation(.easeInOut(duration: 0.2)) {
+            withAnimation(AppAnimation.easeOut) {
                 colorSchemeRaw = id
             }
         } label: {
             VStack(spacing: 6) {
                 Image(systemName: icon)
                     .font(.title2)
-                    .foregroundStyle(isSelected ? Color.white : AppColors.primaryText)
+                    .foregroundStyle(isSelected ? AppColors.onPrimaryFill : AppColors.primaryText)
                 Text(label)
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(isSelected ? Color.white : AppColors.secondaryText)
+                    .foregroundStyle(isSelected ? AppColors.onPrimaryFill : AppColors.secondaryText)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
-            .background(isSelected ? AppColors.accent : Color(.secondarySystemGroupedBackground))
+            .background(isSelected ? AppColors.primaryFill : AppColors.secondarySurface)
             .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous)
                     .stroke(isSelected ? Color.clear : AppColors.separator.opacity(0.35), lineWidth: 0.5)
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(CardPressButtonStyle())
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

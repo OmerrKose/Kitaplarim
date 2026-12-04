@@ -31,11 +31,11 @@ struct OCRImageSourceSection: View {
                         VStack(spacing: 8) {
                             ZStack {
                                 Circle()
-                                    .fill(Color.indigo.opacity(0.12))
+                                    .fill(AppColors.primary.opacity(0.12))
                                     .frame(width: 44, height: 44)
                                 Image(systemName: "photo.stack.fill")
                                     .font(.title3)
-                                    .foregroundStyle(.indigo)
+                                    .foregroundStyle(AppColors.primary)
                             }
 
                             Text("Fotoğraf Seç")
@@ -50,7 +50,7 @@ struct OCRImageSourceSection: View {
                         .padding(.vertical, 14)
                         .background(
                             RoundedRectangle(cornerRadius: 16)
-                                .fill(Color(.secondarySystemGroupedBackground))
+                                .fill(AppColors.secondarySurface)
                         )
                         .overlay(
                             RoundedRectangle(cornerRadius: 16)
@@ -64,11 +64,11 @@ struct OCRImageSourceSection: View {
                         VStack(spacing: 8) {
                             ZStack {
                                 Circle()
-                                    .fill(Color.purple.opacity(0.12))
+                                    .fill(AppColors.primary.opacity(0.12))
                                     .frame(width: 44, height: 44)
                                 Image(systemName: "camera.viewfinder")
                                     .font(.title3)
-                                    .foregroundStyle(.purple)
+                                    .foregroundStyle(AppColors.primary)
                             }
 
                             Text("Kamera ile Tara")
@@ -83,7 +83,7 @@ struct OCRImageSourceSection: View {
                         .padding(.vertical, 14)
                         .background(
                             RoundedRectangle(cornerRadius: 16)
-                                .fill(Color(.secondarySystemGroupedBackground))
+                                .fill(AppColors.secondarySurface)
                         )
                         .overlay(
                             RoundedRectangle(cornerRadius: 16)
@@ -98,16 +98,16 @@ struct OCRImageSourceSection: View {
             if isProcessing {
                 HStack(spacing: 12) {
                     ProgressView()
-                        .tint(.indigo)
+                        .tint(AppColors.primary)
                     Text("Görüntüdeki metin taranıyor...")
                         .font(.subheadline.bold())
-                        .foregroundStyle(.indigo)
+                        .foregroundStyle(AppColors.primary)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(AppSpacing.md)
                 .background(
                     RoundedRectangle(cornerRadius: 14)
-                        .fill(Color.indigo.opacity(0.08))
+                        .fill(AppColors.primary.opacity(0.08))
                 )
             }
 
@@ -121,7 +121,7 @@ struct OCRImageSourceSection: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(AppSpacing.md)
-                .background(RoundedRectangle(cornerRadius: 14).fill(Color.red.opacity(0.08)))
+                .background(RoundedRectangle(cornerRadius: 14).fill(AppColors.destructive.opacity(0.08)))
             }
 
             // MARK: - Image Preview

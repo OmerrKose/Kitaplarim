@@ -16,11 +16,11 @@ struct CloudSyncStatusHeaderCard: View {
         HStack(spacing: 14) {
             ZStack {
                 Circle()
-                    .fill(Color.indigo.opacity(0.12))
+                    .fill(AppColors.primary.opacity(0.12))
                     .frame(width: 48, height: 48)
                 Image(systemName: "externaldrive.fill")
                     .font(.title3.bold())
-                    .foregroundStyle(.indigo)
+                    .foregroundStyle(AppColors.primary)
             }
 
             VStack(alignment: .leading, spacing: 2) {
@@ -38,7 +38,7 @@ struct CloudSyncStatusHeaderCard: View {
                     .foregroundStyle(.secondary)
                 Text(lastBackupDateString)
                     .font(.caption.bold())
-                    .foregroundStyle(.indigo)
+                    .foregroundStyle(AppColors.primary)
             }
         }
         .appCardStyle()
