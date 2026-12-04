@@ -12,16 +12,6 @@ extension Date {
     var appFormattedMedium: String {
         self.formatted(Date.FormatStyle().day().month(.wide).year())
     }
-
-    /// Formats Date into localized month and year format (e.g. "Ağustos 2026")
-    var appFormattedMonthYear: String {
-        self.formatted(Date.FormatStyle().month(.wide).year())
-    }
-
-    /// Formats Date into a 4-digit year string (e.g. "2026")
-    var appFormattedYear: String {
-        self.formatted(Date.FormatStyle().year())
-    }
 }
 
 enum AppDateFormatters {

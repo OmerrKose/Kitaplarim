@@ -71,10 +71,7 @@ public final class LibrarySyncService {
 
     // MARK: - Delegated Connectivity Properties
     public var isOnline: Bool { connectivityMonitor.isOnline }
-    public var isWiFiConnected: Bool { connectivityMonitor.isWiFiConnected }
-    public var isServerReachable: Bool { connectivityMonitor.isServerReachable }
     public var isCheckingConnection: Bool { connectivityMonitor.isCheckingConnection }
-    public var isAppActive: Bool { connectivityMonitor.isAppActive }
     public var connectionIssue: ConnectionIssue? { connectivityMonitor.connectionIssue }
 
     public var lastSyncedAt: Date? {
