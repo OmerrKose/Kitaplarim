@@ -147,4 +147,43 @@ final class SyncErrorClassificationTests: XCTestCase {
             "Eşitleme başarısız: Veritabanı kilitlendi"
         )
     }
+
+    // MARK: - BackendBookAPI RFC 7807 ProblemDetails Decoding
+
+    func testProblemDetailsJsonMapsDetailToServerError() {
+        let body = #"{"type":"about:blank","title":"Bad Request","status":400,"detail":"Query parameter 'q' must be at least 2 characters."}"#.data(using: .utf8)!
+        let error = BackendBookAPI.mapHTTPError(statusCode: 400, data: body)
+
+        guard case .serverError(let code, let message) = error else {
+            return XCTFail("Expected .serverError, got \(error)")
+        }
+        XCTAssertEqual(code, 400)
+        XCTAssertEqual(message, "Query parameter 'q' must be at least 2 characters.")
+        XCTAssertEqual(error.errorDescription, "Query parameter 'q' must be at least 2 characters.")
+    }
+
+    func testLegacyErrorBodyAndTitleFallback() {
+        let legacyBody = #"{"error":"Invalid ISBN."}"#.data(using: .utf8)!
+        let legacyErr = BackendBookAPI.mapHTTPError(statusCode: 400, data: legacyBody)
+        XCTAssertEqual(legacyErr.errorDescription, "Invalid ISBN.")
+
+        let titleOnlyBody = #"{"title":"Not Found","status":404}"#.data(using: .utf8)!
+        let titleErr = BackendBookAPI.mapHTTPError(statusCode: 404, data: titleOnlyBody)
+        XCTAssertEqual(titleErr.errorDescription, "Not Found")
+    }
+
+    func testEmptyOrNonJsonErrorBodyFallsBackToHttpError() {
+        let emptyErr = BackendBookAPI.mapHTTPError(statusCode: 500, data: Data())
+        guard case .httpError(let code) = emptyErr else {
+            return XCTFail("Expected .httpError for empty body, got \(emptyErr)")
+        }
+        XCTAssertEqual(code, 500)
+        XCTAssertEqual(emptyErr.errorDescription, "Sunucu hatası (HTTP 500). Lütfen tekrar deneyin.")
+
+        let htmlErr = BackendBookAPI.mapHTTPError(statusCode: 502, data: Data("<html>Bad Gateway</html>".utf8))
+        guard case .httpError(let code2) = htmlErr else {
+            return XCTFail("Expected .httpError for non-JSON body, got \(htmlErr)")
+        }
+        XCTAssertEqual(code2, 502)
+    }
 }

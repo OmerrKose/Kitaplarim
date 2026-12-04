@@ -181,12 +181,9 @@ public struct BackendBookAPI: Sendable {
             throw AppError.requestFailed
         }
         guard httpResponse.statusCode == 200 else {
-            let problemDetail = Self.extractProblemDetail(from: data)
-            AppLog.network.error("HTTP Error: \(httpResponse.statusCode, privacy: .public) for \(context, privacy: .public) — \(problemDetail ?? "no detail", privacy: .public)")
-            if let problemDetail, !problemDetail.isEmpty {
-                throw AppError.serverError(statusCode: httpResponse.statusCode, message: problemDetail)
-            }
-            throw AppError.httpError(httpResponse.statusCode)
+            let error = Self.mapHTTPError(statusCode: httpResponse.statusCode, data: data)
+            AppLog.network.error("HTTP Error: \(httpResponse.statusCode, privacy: .public) for \(context, privacy: .public) — \(error.errorDescription ?? "no detail", privacy: .public)")
+            throw error
         }
         return try JSONCoders.iso8601Decoder.decode(type, from: data)
     }
@@ -197,7 +194,14 @@ public struct BackendBookAPI: Sendable {
         let error: String?
     }
 
-    private static func extractProblemDetail(from data: Data) -> String? {
+    nonisolated static func mapHTTPError(statusCode: Int, data: Data) -> AppError {
+        if let message = extractProblemDetail(from: data), !message.isEmpty {
+            return .serverError(statusCode: statusCode, message: message)
+        }
+        return .httpError(statusCode)
+    }
+
+    nonisolated static func extractProblemDetail(from data: Data) -> String? {
         guard !data.isEmpty,
               let payload = try? JSONDecoder().decode(ProblemDetailsPayload.self, from: data) else {
             return nil
