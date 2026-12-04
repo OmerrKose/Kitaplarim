@@ -17,7 +17,7 @@ struct LibraryBookRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            rowContentButton
+            rowMain
             // Trailing: actions for reading book or rating
             if book.status == .reading {
                 HStack(spacing: 6) {
@@ -66,56 +66,64 @@ struct LibraryBookRow: View {
         }
     }
 
+    /// Wraps the row in a Button only when `onSelect` is set; otherwise a Button with no
+    /// action would swallow taps meant for the caller's NavigationLink or tap gesture.
     @ViewBuilder
-    private var rowContentButton: some View {
-        let baseButton = Button {
-            onSelect?()
-        } label: {
-            HStack(spacing: 14) {
-                // Cover
-                BookCoverView(book: book, width: 54, height: 78, cornerRadius: 2, statusRibbon: book.status)
-
-                // Info & In-Row Progress
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(book.title)
-                        .font(AppTypography.bookTitle)
-                        .foregroundStyle(AppColors.textPrimary)
-                        .lineLimit(2)
-                        .lineSpacing(1.5)
-
-                    if let author = book.authors.first {
-                        Text(author)
-                            .font(AppTypography.bookAuthor)
-                            .foregroundStyle(AppColors.textSecondary)
-                            .lineLimit(1)
-                    }
-
-                    infoLine
-
-                    if book.status == .reading, let pageCount = book.pageCount, let currentPage = book.currentPage, pageCount > 0 {
-                        BookmarkProgressBar(
-                            progress: Double(currentPage) / Double(pageCount),
-                            height: 2,
-                            ribbonSize: CGSize(width: 5, height: 8)
-                        )
-                        .padding(.top, 2)
-                    }
+    private var rowMain: some View {
+        let accessibilityText = "\(book.title), \(book.authors.first ?? ""), \(book.status.localizedTitle)"
+        if let onSelect {
+            let button = Button(action: onSelect) { rowContent }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(accessibilityText)
+            if book.status == .reading, let onStartSession {
+                button.accessibilityAction(named: "Okumayı başlat") {
+                    onStartSession()
                 }
-                Spacer(minLength: 0)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(book.title), \(book.authors.first ?? ""), \(book.status.localizedTitle)")
-
-        if book.status == .reading, let onStartSession {
-            baseButton.accessibilityAction(named: "Okumayı başlat") {
-                onStartSession()
+            } else {
+                button
             }
         } else {
-            baseButton
+            rowContent
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(accessibilityText)
         }
+    }
+
+    private var rowContent: some View {
+        HStack(spacing: 14) {
+            // Cover
+            BookCoverView(book: book, width: 54, height: 78, cornerRadius: 2, statusRibbon: book.status)
+
+            // Info & In-Row Progress
+            VStack(alignment: .leading, spacing: 4) {
+                Text(book.title)
+                    .font(AppTypography.bookTitle)
+                    .foregroundStyle(AppColors.textPrimary)
+                    .lineLimit(2)
+                    .lineSpacing(1.5)
+
+                if let author = book.authors.first {
+                    Text(author)
+                        .font(AppTypography.bookAuthor)
+                        .foregroundStyle(AppColors.textSecondary)
+                        .lineLimit(1)
+                }
+
+                infoLine
+
+                if book.status == .reading, let pageCount = book.pageCount, let currentPage = book.currentPage, pageCount > 0 {
+                    BookmarkProgressBar(
+                        progress: Double(currentPage) / Double(pageCount),
+                        height: 2,
+                        ribbonSize: CGSize(width: 5, height: 8)
+                    )
+                    .padding(.top, 2)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .contentShape(Rectangle())
     }
 
     // MARK: - Info Line (Genre · Pages · Status)

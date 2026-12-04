@@ -188,7 +188,7 @@ public struct BackendBookAPI: Sendable {
         return try JSONCoders.iso8601Decoder.decode(type, from: data)
     }
 
-    private struct ProblemDetailsPayload: Decodable {
+    private nonisolated struct ProblemDetailsPayload: Decodable {
         let detail: String?
         let title: String?
         let error: String?
