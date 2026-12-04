@@ -9,32 +9,39 @@ import Foundation
 
 extension String {
     /// Case- and diacritic-insensitive form used for search comparisons.
+    /// Uses fixed POSIX locale + Turkish dotless-i mapping so `İ`, `I`, `ı`, `i` all fold to `i` regardless of device locale.
     nonisolated var searchFolded: String {
-        folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+        folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+            .replacingOccurrences(of: "ı", with: "i")
     }
 }
 
 struct BookSearchQuery {
-    let folded: String
+    let tokens: [String]
 
-    /// Returns nil for an empty query, which callers treat as "matches everything".
+    /// Returns nil for an empty or whitespace-only query, which callers treat as "matches everything".
     init?(_ raw: String) {
-        guard !raw.isEmpty else { return nil }
-        folded = raw.searchFolded
+        let parts = raw.searchFolded
+            .split(whereSeparator: \.isWhitespace)
+            .map(String.init)
+        guard !parts.isEmpty else { return nil }
+        self.tokens = parts
+    }
+
+    func matchesText(_ text: String) -> Bool {
+        let foldedText = text.searchFolded
+        return tokens.allSatisfy { foldedText.contains($0) }
     }
 
     func matches(_ book: Book) -> Bool {
-        book.title.searchFolded.contains(folded)
-            || book.authors.contains { $0.searchFolded.contains(folded) }
-            || (book.publisher?.searchFolded.contains(folded) ?? false)
-    }
-}
-
-extension Book {
-    /// Case- and diacritic-insensitive match on title, authors and publisher; an empty query matches.
-    /// Prefer building one `BookSearchQuery` when filtering a collection.
-    func matches(query: String) -> Bool {
-        BookSearchQuery(query)?.matches(self) ?? true
+        var haystack = book.title
+        if !book.authors.isEmpty {
+            haystack += " " + book.authors.joined(separator: " ")
+        }
+        if let publisher = book.publisher, !publisher.isEmpty {
+            haystack += " " + publisher
+        }
+        return matchesText(haystack)
     }
 }
 

@@ -28,7 +28,7 @@ final class ListsViewModel {
     func filteredLists(_ lists: [LibraryList]) -> [LibraryList] {
         guard let query = BookSearchQuery(searchText) else { return lists }
         return lists.filter { list in
-            list.name.searchFolded.contains(query.folded) || (list.books?.contains { query.matches($0) } ?? false)
+            query.matchesText(list.name) || (list.books?.contains { query.matches($0) } ?? false)
         }
     }
     

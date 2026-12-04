@@ -44,4 +44,26 @@ final class LibraryBookIndexTests: XCTestCase {
         XCTAssertNil(index.existing(for: BookItem(id: "1", title: "Tutunamayanlar", authors: [], isbn13: "9786050000000")))
         XCTAssertNil(index.existing(for: BookItem(id: "2", title: " ", authors: [])))
     }
+
+    // MARK: - BookSearchQuery (T-8: Turkish İ/ı & Multi-Word Cross-Field)
+
+    func test_bookSearchQuery_turkishDottedAndDotlessI_localeIndependent() {
+        let ince = Book(title: "İnce Memed", authors: ["Yaşar Kemal"])
+        let isik = Book(title: "Işık Doğudan Gelir", authors: ["Alev Alatlı"])
+
+        XCTAssertTrue(BookSearchQuery("ince")?.matches(ince) == true)
+        XCTAssertTrue(BookSearchQuery("INCE")?.matches(ince) == true)
+        XCTAssertTrue(BookSearchQuery("isik")?.matches(isik) == true)
+        XCTAssertTrue(BookSearchQuery("ISIK")?.matches(isik) == true)
+    }
+
+    func test_bookSearchQuery_multiWordOrderIndependentAcrossFields() {
+        let book = Book(title: "Kürk Mantolu Madonna", authors: ["Sabahattin Ali"], publisher: "Yapı Kredi Yayınları")
+
+        XCTAssertTrue(BookSearchQuery("kurk sabahattin")?.matches(book) == true)
+        XCTAssertTrue(BookSearchQuery("sabahattin madonna")?.matches(book) == true)
+        XCTAssertTrue(BookSearchQuery("yapi kurk")?.matches(book) == true)
+        XCTAssertFalse(BookSearchQuery("kurk dostoyevski")?.matches(book) == true)
+        XCTAssertNil(BookSearchQuery("   "))
+    }
 }

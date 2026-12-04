@@ -13,12 +13,8 @@ struct ListRow: View {
     var highlightText: String = ""
 
     private var matchingBooks: [Book] {
-        guard !highlightText.isEmpty else { return [] }
-        let query = highlightText.lowercased()
-        return (list.books ?? []).filter { book in
-            book.title.lowercased().contains(query) ||
-            book.authors.contains { $0.lowercased().contains(query) }
-        }
+        guard let query = BookSearchQuery(highlightText) else { return [] }
+        return (list.books ?? []).filter { query.matches($0) }
     }
 
     var body: some View {
