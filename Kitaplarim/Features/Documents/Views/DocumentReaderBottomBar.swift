@@ -16,7 +16,7 @@ struct DocumentReaderBottomBar: View {
 
     var body: some View {
         VStack(spacing: AppSpacing.sm) {
-            if speech.isActive, speech.hasOnlyBasicVoice, !voiceTipDismissed {
+            if speech.hasOnlyBasicVoice, !voiceTipDismissed {
                 voiceTip
             }
             if speech.isActive {
@@ -52,7 +52,8 @@ struct DocumentReaderBottomBar: View {
         HStack(alignment: .top, spacing: AppSpacing.sm) {
             Image(systemName: "waveform")
                 .foregroundStyle(AppColors.primary)
-            Text("Daha doğal bir ses için: Ayarlar › Erişilebilirlik › Sesli İçerik › Sesler › Türkçe bölümünden \"Gelişmiş\" bir ses indirebilirsin.")
+                .padding(.top, 2)
+            Text("Sesli okuma şu an cihazın varsayılan sesini kullanıyor. Daha doğal bir ses için Ayarlar › Erişilebilirlik › Sesli İçerik › Sesler › Türkçe bölümünden \"Ses 1\" ya da \"Ses 2\"yi indirebilirsin.")
                 .font(AppTypography.caption)
                 .foregroundStyle(AppColors.textSecondary)
             Button {
@@ -61,10 +62,15 @@ struct DocumentReaderBottomBar: View {
                 Image(systemName: "xmark")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(AppColors.textTertiary)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
             .accessibilityLabel("İpucunu kapat")
         }
-        .padding(AppSpacing.md)
+        .padding(.leading, AppSpacing.md)
+        .padding(.trailing, AppSpacing.xs)
+        .padding(.vertical, AppSpacing.sm)
         .glassEffect(.regular, in: .rect(cornerRadius: AppRadius.card))
     }
 }

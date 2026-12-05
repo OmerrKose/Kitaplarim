@@ -27,7 +27,7 @@ struct PDFReaderView: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> PDFView {
-        let view = PDFView()
+        let view = FittedPDFView()
         view.document = pdf
         view.displayMode = .singlePageContinuous
         view.displayDirection = .vertical
@@ -110,6 +110,24 @@ struct PDFReaderView: UIViewRepresentable {
         private func reportCurrentPage(of view: PDFView) {
             guard let page = view.currentPage, let index = view.document?.index(for: page) else { return }
             onPageChange(index)
+        }
+    }
+}
+
+/// PDFView subclass that keeps `minScaleFactor` aligned with `scaleFactorForSizeToFit` on layout/rotation,
+/// preventing pinch-out below screen width while preserving any active zoom-in.
+private final class FittedPDFView: PDFView {
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard bounds.width > 0, bounds.height > 0, document != nil else { return }
+        let fit = scaleFactorForSizeToFit
+        guard fit > 0 else { return }
+        if abs(minScaleFactor - fit) > 0.001 {
+            minScaleFactor = fit
+            maxScaleFactor = fit * 5
+        }
+        if scaleFactor < minScaleFactor {
+            scaleFactor = minScaleFactor
         }
     }
 }

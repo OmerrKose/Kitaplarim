@@ -59,4 +59,18 @@ final class SpeechSegmenterTests: XCTestCase {
         XCTAssertTrue(SpeechSegmenter.chunks(in: "").isEmpty)
         XCTAssertTrue(SpeechSegmenter.chunks(in: "  \n\n ... ").isEmpty)
     }
+
+    // MARK: - PDF Text Normalization (T-15)
+
+    func test_normalizePDFText_joinsHyphenatedWordsAndInParagraphNewlines() {
+        let raw = "Uzun bir kelime-\nsi burada devam\nediyor.\n\nİkinci paragraf\nayrı kalmalı."
+        let normalized = SpeechSegmenter.normalizePDFText(raw)
+        XCTAssertEqual(normalized, "Uzun bir kelimesi burada devam ediyor.\n\nİkinci paragraf ayrı kalmalı.")
+    }
+
+    func test_normalizePDFText_stripsStandalonePageNumbers() {
+        let raw = "Birinci satır.\n\n- 42 -\n\nİkinci satır.\n123\n"
+        let normalized = SpeechSegmenter.normalizePDFText(raw)
+        XCTAssertEqual(normalized, "Birinci satır.\n\nİkinci satır.")
+    }
 }

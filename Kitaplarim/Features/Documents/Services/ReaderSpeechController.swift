@@ -49,6 +49,8 @@ final class ReaderSpeechController: NSObject {
     /// Bumped whenever queued speech is discarded, so late callbacks of cancelled utterances are ignored.
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var voice: AVSpeechSynthesisVoice?
+    @ObservationIgnored private var activeLanguage: String?
+    @ObservationIgnored private var voicesObserver: NSObjectProtocol?
     @ObservationIgnored var remoteCommandTokens: [(MPRemoteCommand, Any)] = []
     @ObservationIgnored var audioSessionObservers: [NSObjectProtocol] = []
     /// Last activate/deactivate request; the next one waits for it.
@@ -60,6 +62,29 @@ final class ReaderSpeechController: NSObject {
     override init() {
         super.init()
         synthesizer.delegate = self
+        refreshVoice(for: nil)
+        voicesObserver = NotificationCenter.default.addObserver(
+            forName: AVSpeechSynthesizer.availableVoicesDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.refreshVoice(for: self.activeLanguage)
+            }
+        }
+    }
+
+    deinit {
+        if let voicesObserver {
+            NotificationCenter.default.removeObserver(voicesObserver)
+        }
+    }
+
+    private func refreshVoice(for language: String?) {
+        let best = SpeechVoicePicker.bestVoice(for: language)
+        voice = best
+        hasOnlyBasicVoice = best?.quality == .default
     }
 
     // MARK: - Controls
@@ -80,8 +105,8 @@ final class ReaderSpeechController: NSObject {
             stop()
             return false
         }
-        voice = SpeechVoicePicker.bestVoice(for: language)
-        hasOnlyBasicVoice = voice?.quality == .default
+        activeLanguage = language
+        refreshVoice(for: language)
         apply(segment)
         isActive = true
         isPlaying = true
@@ -236,9 +261,15 @@ final class ReaderSpeechController: NSObject {
     }
 
     /// Highlights the word being spoken, translated into the unit's text coordinates.
-    private func willSpeak(index: Int, generation: Int, range: NSRange) {
+    /// Falls back to highlighting the full chunk when speech normalization changed string length.
+    private func willSpeak(index: Int, generation: Int, range: NSRange, spokenLength: Int) {
         guard generation == self.generation, chunks.indices.contains(index) else { return }
-        highlight = NSRange(location: chunks[index].range.location + range.location, length: range.length)
+        let chunkRange = chunks[index].range
+        if spokenLength == chunkRange.length {
+            highlight = NSRange(location: chunkRange.location + range.location, length: range.length)
+        } else {
+            highlight = chunkRange
+        }
     }
 
     /// Queues the next chunk, or moves to the next unit after the last one.
@@ -261,7 +292,8 @@ nonisolated final class ChunkUtterance: AVSpeechUtterance {
     init(chunk: SpeechChunk, index: Int, generation: Int) {
         self.index = index
         self.generation = generation
-        super.init(string: chunk.text)
+        let spoken = SpeechSegmenter.normalizePDFText(chunk.text)
+        super.init(string: spoken.isEmpty ? chunk.text : spoken)
     }
 
     required init?(coder: NSCoder) {
@@ -283,9 +315,9 @@ extension ReaderSpeechController: AVSpeechSynthesizerDelegate {
         utterance: AVSpeechUtterance
     ) {
         guard let utterance = utterance as? ChunkUtterance else { return }
-        let (index, generation) = (utterance.index, utterance.generation)
+        let (index, generation, spokenLength) = (utterance.index, utterance.generation, utterance.speechString.utf16.count)
         DispatchQueue.main.async {
-            MainActor.assumeIsolated { self.willSpeak(index: index, generation: generation, range: characterRange) }
+            MainActor.assumeIsolated { self.willSpeak(index: index, generation: generation, range: characterRange, spokenLength: spokenLength) }
         }
     }
 

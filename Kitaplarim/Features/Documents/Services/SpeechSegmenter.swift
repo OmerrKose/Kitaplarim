@@ -15,6 +15,40 @@ nonisolated struct SpeechChunk: Equatable, Sendable {
 }
 
 nonisolated enum SpeechSegmenter {
+    /// Normalizes PDF-extracted text for natural speech and flowing transcript display:
+    /// joins line-end hyphenations ("kelime-\nsi" -> "kelimesi"), strips standalone page-number lines,
+    /// and collapses single in-paragraph line breaks to spaces while keeping paragraph breaks.
+    static func normalizePDFText(_ raw: String) -> String {
+        guard !raw.isEmpty else { return "" }
+        var text = raw.replacingOccurrences(of: "\r\n", with: "\n")
+            .replacingOccurrences(of: "\r", with: "\n")
+
+        // 1. Remove standalone page-number lines (e.g. "12", "- 12 -", "— 45 —")
+        let filteredLines = text.split(separator: "\n", omittingEmptySubsequences: false).filter { line in
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            guard !trimmed.isEmpty else { return true }
+            let stripped = trimmed.trimmingCharacters(in: CharacterSet(charactersIn: "-–—• "))
+            return stripped.isEmpty || !stripped.allSatisfy(\.isNumber)
+        }
+        text = filteredLines.joined(separator: "\n")
+
+        // 2. Join line-end hyphenated words across line breaks (Unicode letters)
+        if let hyphenRegex = try? NSRegularExpression(pattern: #"(\p{L})-\s*\n\s*(\p{L})"#) {
+            let fullRange = NSRange(location: 0, length: (text as NSString).length)
+            text = hyphenRegex.stringByReplacingMatches(in: text, range: fullRange, withTemplate: "$1$2")
+        }
+
+        // 3. Preserve paragraph breaks (\n\n+), turn single newlines into spaces
+        let paragraphs = text.components(separatedBy: "\n\n").compactMap { para -> String? in
+            let joined = para
+                .replacingOccurrences(of: "\n", with: " ")
+                .replacingOccurrences(of: #"[ \t]{2,}"#, with: " ", options: .regularExpression)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            return joined.isEmpty ? nil : joined
+        }
+        return paragraphs.joined(separator: "\n\n")
+    }
+
     /// Splits text into sentence-sized chunks, merging tiny fragments and cutting overlong ones at whitespace.
     static func chunks(in text: String, minLength: Int = 40, maxLength: Int = 400) -> [SpeechChunk] {
         let nsText = text as NSString
