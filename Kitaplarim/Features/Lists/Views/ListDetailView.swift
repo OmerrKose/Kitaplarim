@@ -129,26 +129,14 @@ struct ListDetailView: View {
                 .foregroundStyle(AppColors.primary)
             }
         } else {
-            if hasBooks {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        startReordering()
-                    } label: {
-                        Image(systemName: "arrow.up.arrow.down")
-                    }
-                    .accessibilityLabel("Sırala")
-                }
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    showBookPicker = true
-                } label: {
-                    Image(systemName: "plus")
-                }
-                .accessibilityLabel("Kitap Ekle")
-            }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
+                    Button {
+                        showBookPicker = true
+                    } label: {
+                        Label("Kitap Ekle", systemImage: "plus")
+                    }
+
                     if hasBooks {
                         Button {
                             startReordering()
@@ -157,15 +145,18 @@ struct ListDetailView: View {
                         }
                     }
 
+                    Divider()
+
                     Button {
                         showEditSheet = true
                     } label: {
                         Label("Liste Ayarları", systemImage: "slider.horizontal.3")
                     }
                 } label: {
-                    Image(systemName: "ellipsis.circle")
+                    Image(systemName: "ellipsis")
+                        .foregroundStyle(AppColors.primary)
                 }
-                .accessibilityLabel("Daha Fazla Seçenek")
+                .accessibilityLabel("Seçenekler")
             }
         }
     }

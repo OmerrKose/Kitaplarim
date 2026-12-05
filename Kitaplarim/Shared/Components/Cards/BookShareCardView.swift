@@ -21,23 +21,15 @@ struct BookShareSheet: View {
         self.book = book
     }
 
-    private var deepLinkURLText: String {
-        "kitaplarim://book/\(book.id.uuidString)"
-    }
-
     private var shareText: String {
-        var text = "📖 \(book.title)"
+        var parts = "📖 \(book.title)"
         if !book.authors.isEmpty {
-            text += "\n✍️ \(book.authors.joined(separator: ", "))"
+            parts += " — \(book.authors.joined(separator: ", "))"
         }
         if let rating = book.rating, rating > 0 {
-            text += "\n⭐️ \(rating)/5 Yıldız"
+            parts += " (⭐️ \(rating)/5)"
         }
-        if let pages = book.pageCount {
-            text += "\n📄 \(pages) Sayfa"
-        }
-        text += "\n\n📲 \(profileName.isEmpty ? "Kitaplarım" : profileName) uygulamasında görüntüle: \(deepLinkURLText)"
-        return text
+        return parts
     }
 
     public var body: some View {
@@ -127,8 +119,7 @@ struct BookShareSheet: View {
 
                 // Horizontal Action Buttons (Pinned cleanly to bottom)
                 ShareCardActionButtons(
-                    previewTitle: book.title,
-                    shareDeepLinkText: shareText,
+                    previewTitle: shareText,
                     toast: $toast,
                     showPhotoDeniedAlert: $showPhotoDeniedAlert,
                     onRenderImage: {

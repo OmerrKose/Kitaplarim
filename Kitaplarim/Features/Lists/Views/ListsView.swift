@@ -123,40 +123,43 @@ struct ListsView: View {
                         .foregroundStyle(AppColors.primary)
                     }
                 } else {
-                    if !lists.isEmpty {
-                        ToolbarItem(placement: .topBarTrailing) {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Menu {
                             Button {
-                                withAnimation {
-                                    workingLists = lists
-                                    editMode = .active
-                                }
+                                viewModel.showCreateAlert = true
                             } label: {
-                                Image(systemName: "arrow.up.arrow.down")
-                                    .font(.system(size: 17))
-                                    .foregroundStyle(AppColors.primary)
+                                Label("Yeni Liste", systemImage: "plus")
                             }
-                            .accessibilityLabel("Sırala")
-                        }
-                    }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button {
-                            viewModel.toggleGridMode()
+
+                            if !lists.isEmpty {
+                                Button {
+                                    withAnimation {
+                                        workingLists = lists
+                                        editMode = .active
+                                    }
+                                } label: {
+                                    Label("Sırala", systemImage: "arrow.up.arrow.down")
+                                }
+                            }
+
+                            Divider()
+
+                            Picker("Görünüm", selection: Binding(
+                                get: { viewModel.isGridMode },
+                                set: { isGrid in
+                                    if isGrid != viewModel.isGridMode {
+                                        viewModel.toggleGridMode()
+                                    }
+                                }
+                            )) {
+                                Label("Liste", systemImage: "list.bullet").tag(false)
+                                Label("Izgara", systemImage: "square.grid.2x2").tag(true)
+                            }
                         } label: {
-                            Image(systemName: viewModel.isGridMode ? "list.bullet" : "square.grid.2x2")
-                                .font(.system(size: 17))
+                            Image(systemName: "ellipsis")
                                 .foregroundStyle(AppColors.primary)
                         }
-                        .accessibilityLabel(viewModel.isGridMode ? "Liste görünümüne geç" : "Izgara görünümüne geç")
-                    }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button {
-                            viewModel.showCreateAlert = true
-                        } label: {
-                            Image(systemName: "plus")
-                                .font(.system(size: 17))
-                                .foregroundStyle(AppColors.primary)
-                        }
-                        .accessibilityLabel("Yeni liste oluştur")
+                        .accessibilityLabel("Seçenekler")
                     }
                 }
             }

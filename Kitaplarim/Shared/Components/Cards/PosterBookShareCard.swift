@@ -50,35 +50,6 @@ struct PosterBookShareCard: View {
 
             // Foreground Content
             VStack(spacing: 0) {
-                // Top Header Badges
-                HStack {
-                    HStack(spacing: 5) {
-                        Image(systemName: book.status.icon)
-                        Text(book.status.localizedKey)
-                    }
-                    .font(.caption2.bold())
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(Color.white.opacity(0.2))
-                    .clipShape(Capsule())
-
-                    Spacer()
-
-                    HStack(spacing: 4) {
-                        Image(systemName: "rectangle.portrait.fill")
-                        Text("Tam Kapak")
-                    }
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.85))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(Color.black.opacity(0.35))
-                    .clipShape(Capsule())
-                }
-                .padding(.horizontal, 20)
-                .padding(.top, 20)
-
                 Spacer()
 
                 // Bottom Typography Overlay

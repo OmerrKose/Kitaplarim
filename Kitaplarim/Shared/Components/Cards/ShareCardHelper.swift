@@ -21,7 +21,6 @@ enum ShareCardHelper {
 struct ShareCardActionButtons: View {
     var image: UIImage? = nil
     var previewTitle: String = ""
-    var shareDeepLinkText: String? = nil
     @Binding var toast: ToastMessage?
     @Binding var showPhotoDeniedAlert: Bool
     var onRenderImage: (() -> UIImage?)? = nil
@@ -109,22 +108,6 @@ struct ShareCardActionButtons: View {
             .buttonStyle(.bordered)
             .tint(.primary)
             .disabled(isRendering)
-
-            if let shareDeepLinkText {
-                ShareLink(item: shareDeepLinkText) {
-                    VStack(spacing: 4) {
-                        Image(systemName: "link")
-                            .font(.system(size: 16, weight: .semibold))
-                        Text("Bağlantı")
-                            .font(.caption.bold())
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 52)
-                }
-                .buttonStyle(.bordered)
-                .tint(AppColors.accent)
-                .disabled(isRendering)
-            }
         }
         .sheet(isPresented: $showShareSheet) {
             if let shareSheetItem {

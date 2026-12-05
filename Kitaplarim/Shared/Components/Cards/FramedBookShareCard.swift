@@ -37,32 +37,7 @@ struct FramedBookShareCard: View {
             )
 
             VStack(spacing: layout == .compact ? 12 : 14) {
-                // Header badge
-                HStack {
-                    HStack(spacing: 6) {
-                        Image(systemName: book.status.icon)
-                        Text(book.status.localizedKey)
-                    }
-                    .font(.caption2.bold())
-                    .foregroundStyle(theme.badgeForeground)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(theme.badgeBackground)
-                    .clipShape(Capsule())
-
-                    Spacer()
-
-                    HStack(spacing: 4) {
-                        Image(systemName: layout.icon)
-                        Text(layout.rawValue)
-                    }
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(theme.secondaryTextColor)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(theme.badgeBackground)
-                    .clipShape(Capsule())
-                }
+                Spacer(minLength: 8)
 
                 Spacer(minLength: 0)
 
@@ -100,11 +75,6 @@ struct FramedBookShareCard: View {
                                 unselectedColor: theme.secondaryTextColor.opacity(0.3)
                             )
                             .padding(.top, 2)
-                        } else if let pages = book.pageCount, pages > 0 {
-                            Text("\(pages) sayfa")
-                                .font(.caption2)
-                                .foregroundStyle(theme.secondaryTextColor)
-                                .padding(.top, 2)
                         }
                     }
                 } else {
@@ -130,15 +100,6 @@ struct FramedBookShareCard: View {
                                     .font(.system(size: 12, weight: .medium, design: .serif))
                                     .foregroundStyle(theme.secondaryTextColor)
                                     .lineLimit(1)
-                            }
-
-                            if let pages = book.pageCount, pages > 0 {
-                                HStack(spacing: 4) {
-                                    Image(systemName: "book.pages")
-                                    Text("\(pages) sayfa")
-                                }
-                                .font(.caption2)
-                                .foregroundStyle(theme.secondaryTextColor)
                             }
 
                             if let rating = book.rating, rating > 0 {

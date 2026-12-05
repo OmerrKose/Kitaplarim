@@ -113,6 +113,7 @@ struct LibraryView: View {
                 case "manualEntry": activeSheet = .manualEntry
                 case "session": activeSheet = .readingSession(readingBook)
                 case "celebration": activeSheet = .celebration(readingBook)
+                case "share": activeSheet = .share(readingBook)
                 case "book": selectedBookForDetail = readingBook
                 case "bookOther": selectedBookForDetail = books.first(where: { $0.status == .read && !$0.safeQuotes.isEmpty })
                 case "edit": selectedBookForEdit = readingBook

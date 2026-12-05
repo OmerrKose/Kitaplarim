@@ -17,6 +17,7 @@ enum LibrarySheet: Identifiable {
     case settings
     case readingSession(Book)
     case celebration(Book)
+    case share(Book)
 
     var id: String {
         switch self {
@@ -36,6 +37,8 @@ enum LibrarySheet: Identifiable {
             return "readingSession_\(book.id)"
         case .celebration(let book):
             return "celebration_\(book.id)"
+        case .share(let book):
+            return "share_\(book.id)"
         }
     }
 }
@@ -75,6 +78,8 @@ struct LibrarySheetModifier: ViewModifier {
                         })
                     case .celebration(let book):
                         BookCompletionCelebrationSheet(book: book, onShare: nil)
+                    case .share(let book):
+                        BookShareSheet(book: book)
                     }
                 }
                 .appColorScheme()
