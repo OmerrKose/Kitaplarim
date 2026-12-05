@@ -23,12 +23,15 @@ public final class ConnectivityMonitor {
     public private(set) var healthStateMachine = ServerHealthStateMachine(flappingThresholdSeconds: 5.0)
     private var gracePeriodTask: Task<Void, Never>?
 
-    /// While a connection issue is shown, the server is re-checked at this fixed interval.
+    /// Fast retry delays after an initial failure before settling into steady polling.
+    private static let fastRetryDelays: [TimeInterval] = [1.0, 3.0]
+    /// While a connection issue persists, the server is re-checked at this fixed interval.
     private static let pollInterval: TimeInterval = 10.0
 
     private let monitor = NWPathMonitor()
     private let monitorQueue = DispatchQueue(label: "com.omerkose.kitaplarim.networkMonitor")
     private var pollingTask: Task<Void, Never>?
+    private var inFlightHealthCheckTask: Task<LibrarySyncService.ConnectionIssue?, Never>?
     private let syncClient: SyncClient
 
     public var connectionIssue: LibrarySyncService.ConnectionIssue? {
@@ -81,7 +84,9 @@ public final class ConnectivityMonitor {
         monitor.start(queue: monitorQueue)
     }
 
-    /// Actively checks 1) network interface status, and 2) backend /health endpoint
+    /// Actively checks 1) network interface status, and 2) backend /health endpoint.
+    /// Concurrent callers share the same in-flight request (single-flight) so startup
+    /// bursts cannot count a single transient blip as multiple consecutive failures.
     @discardableResult
     public func checkConnectivityAndServer(isFromPolling: Bool = false) async -> LibrarySyncService.ConnectionIssue? {
         guard isOnline && isWiFiConnected else {
@@ -91,35 +96,47 @@ public final class ConnectivityMonitor {
             return .wifiOff
         }
 
-        isCheckingConnection = true
-        defer { isCheckingConnection = false }
-
-        let reachable = await syncClient.checkHealth(timeout: 5.0)
-        let now = Date()
-
-        if reachable {
-            gracePeriodTask?.cancel()
-            gracePeriodTask = nil
-            healthStateMachine.recordSuccess()
-            self.isServerReachable = true
-
-            if !isFromPolling {
-                stopPolling()
-            }
-            return nil
-        } else {
-            healthStateMachine.recordFailure(at: now)
-            self.isServerReachable = !healthStateMachine.isBannerVisible
-
-            if !healthStateMachine.isBannerVisible && healthStateMachine.consecutiveFailures == 1 {
-                scheduleGracePeriodTimer()
-            }
-
-            if !isFromPolling {
-                startPollingIfNeeded()
-            }
-            return connectionIssue
+        if let existingTask = inFlightHealthCheckTask {
+            return await existingTask.value
         }
+
+        let task = Task<LibrarySyncService.ConnectionIssue?, Never> { [weak self] in
+            guard let self else { return nil }
+            self.isCheckingConnection = true
+            defer {
+                self.isCheckingConnection = false
+                self.inFlightHealthCheckTask = nil
+            }
+
+            let reachable = await self.syncClient.checkHealth(timeout: 5.0)
+            let now = Date()
+
+            if reachable {
+                self.gracePeriodTask?.cancel()
+                self.gracePeriodTask = nil
+                self.healthStateMachine.recordSuccess()
+                self.isServerReachable = true
+
+                if !isFromPolling {
+                    self.stopPolling()
+                }
+                return nil
+            } else {
+                self.healthStateMachine.recordFailure(at: now)
+                self.isServerReachable = !self.healthStateMachine.isBannerVisible
+
+                if !self.healthStateMachine.isBannerVisible && self.healthStateMachine.consecutiveFailures == 1 {
+                    self.scheduleGracePeriodTimer()
+                }
+
+                if !isFromPolling {
+                    self.startPollingIfNeeded()
+                }
+                return self.connectionIssue
+            }
+        }
+        inFlightHealthCheckTask = task
+        return await task.value
     }
 
     public func stopPolling() {
@@ -139,13 +156,19 @@ public final class ConnectivityMonitor {
 
     public func startPollingIfNeeded() {
         guard isAppActive else { return }
-        guard connectionIssue != nil else { return }
+        guard connectionIssue != nil || healthStateMachine.consecutiveFailures > 0 else { return }
         guard pollingTask == nil else { return }
 
         pollingTask = Task { [weak self] in
+            var attempt = 0
             while !Task.isCancelled {
+                let delay = attempt < Self.fastRetryDelays.count
+                    ? Self.fastRetryDelays[attempt]
+                    : Self.pollInterval
+                attempt += 1
+
                 do {
-                    try await Task.sleep(for: .seconds(Self.pollInterval))
+                    try await Task.sleep(for: .seconds(delay))
                 } catch {
                     return
                 }
@@ -156,7 +179,7 @@ public final class ConnectivityMonitor {
                 let issue = await self.checkConnectivityAndServer(isFromPolling: true)
                 guard !Task.isCancelled else { return }
 
-                if issue == nil {
+                if issue == nil && self.healthStateMachine.consecutiveFailures == 0 {
                     self.stopPolling()
                     if hadIssue {
                         NotificationCenter.default.post(name: LibrarySyncService.connectivityRestoredNotification, object: nil)

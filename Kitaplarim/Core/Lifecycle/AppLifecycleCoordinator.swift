@@ -16,6 +16,8 @@ final class AppLifecycleCoordinator {
         nonisolated(unsafe) static var isRegistered = false
     }
 
+    private var lastForegroundHealthCheckAt: Date?
+
     private init() {}
 
     /// Registers the Darwin notify observer once so widget background page updates bridge into NotificationCenter.
@@ -47,6 +49,7 @@ final class AppLifecycleCoordinator {
         BookGenreMigrationService.shared.migrateIfNeeded(books: books, context: context)
         BookTitleRefreshService.shared.refreshIfNeeded(books: books, context: context)
 
+        lastForegroundHealthCheckAt = Date()
         Task {
             let issue = await LibrarySyncService.shared.checkConnectivityAndServer()
             if issue == nil {
@@ -64,10 +67,14 @@ final class AppLifecycleCoordinator {
             LibrarySyncService.shared.handleSceneActive()
             WidgetDataSyncService.shared.reconcileFromWidget(books: books, context: context)
             WidgetDataSyncService.shared.sync(books: books)
-            Task {
-                let issue = await LibrarySyncService.shared.checkConnectivityAndServer()
-                if issue == nil {
-                    await LibrarySyncService.shared.sync(books: books, context: context)
+            let recentlyChecked = lastForegroundHealthCheckAt.map { Date().timeIntervalSince($0) < 2.0 } ?? false
+            if !recentlyChecked {
+                lastForegroundHealthCheckAt = Date()
+                Task {
+                    let issue = await LibrarySyncService.shared.checkConnectivityAndServer()
+                    if issue == nil {
+                        await LibrarySyncService.shared.sync(books: books, context: context)
+                    }
                 }
             }
             Task {
