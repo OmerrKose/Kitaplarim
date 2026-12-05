@@ -79,11 +79,11 @@ struct ImportExportView: View {
                 }
                 .padding(AppSpacing.md)
                 .background(
-                    RoundedRectangle(cornerRadius: 16)
+                    RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
                         .fill(AppColors.secondarySurface)
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: 16)
+                    RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
                         .stroke(Color(.separator).opacity(0.5), lineWidth: 1)
                 )
 
@@ -125,11 +125,11 @@ struct ImportExportView: View {
                 }
                 .padding(AppSpacing.md)
                 .background(
-                    RoundedRectangle(cornerRadius: 16)
+                    RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
                         .fill(AppColors.secondarySurface)
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: 16)
+                    RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
                         .stroke(Color(.separator).opacity(0.5), lineWidth: 1)
                 )
 

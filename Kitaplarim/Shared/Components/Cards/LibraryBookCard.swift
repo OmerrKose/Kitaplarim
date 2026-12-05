@@ -20,13 +20,13 @@ struct LibraryBookCard: View {
                 book: book,
                 width: nil,
                 height: coverHeight,
-                cornerRadius: 2,
+                cornerRadius: AppRadius.cover,
                 shadowRadius: 0,
                 statusRibbon: book.status
             )
             .frame(maxWidth: .infinity)
             .frame(height: coverHeight)
-            .clipShape(RoundedRectangle(cornerRadius: 2, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.cover, style: .continuous))
             // ─── Title, Author & Metadata ───────────────────────────────────
             VStack(alignment: .leading, spacing: 4) {
                 Text(book.title)

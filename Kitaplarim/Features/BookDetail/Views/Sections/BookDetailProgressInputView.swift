@@ -146,13 +146,13 @@ struct BookDetailProgressInputView: View {
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
                 .background(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppRadius.field, style: .continuous)
                         .strokeBorder(
                             isFieldFocused ? (isInvalidInput ? AppColors.destructive : AppColors.primary) : Color.clear,
                             lineWidth: 1.5
                         )
                         .background(
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            RoundedRectangle(cornerRadius: AppRadius.field, style: .continuous)
                                 .fill(isFieldFocused ? AppColors.secondarySurface : AppColors.secondarySurface.opacity(0.6))
                         )
                 )

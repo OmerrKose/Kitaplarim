@@ -95,7 +95,7 @@ struct LoanBookSheet: View {
                     book: book,
                     width: 44,
                     height: 64,
-                    cornerRadius: 6,
+                    cornerRadius: AppRadius.cover,
                     shadowRadius: 4
                 )
                 VStack(alignment: .leading, spacing: 3) {

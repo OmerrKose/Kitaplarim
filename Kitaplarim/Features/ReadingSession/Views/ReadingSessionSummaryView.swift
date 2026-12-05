@@ -89,7 +89,7 @@ struct ReadingSessionSummaryView: View {
                 }
                 .padding(18)
                 .background(AppColors.secondarySurface)
-                .clipShape(RoundedRectangle(cornerRadius: 18))
+                .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
                 .padding(.horizontal, 20)
 
                 Spacer()

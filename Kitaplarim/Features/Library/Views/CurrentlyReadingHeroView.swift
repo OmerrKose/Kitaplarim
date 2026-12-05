@@ -73,7 +73,7 @@ struct CurrentlyReadingCardView: View {
                 onSelect()
             } label: {
                 HStack(spacing: 14) {
-                    BookCoverView(book: book, width: 64, height: 96, cornerRadius: 2)
+                    BookCoverView(book: book, width: 64, height: 96)
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text(book.title)

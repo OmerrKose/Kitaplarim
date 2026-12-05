@@ -62,7 +62,7 @@ struct IconColorPickerSheet: View {
                                     .foregroundStyle(iconName == icon ? (Color.named(colorName) ?? .indigo) : .primary)
                                     .frame(width: 40, height: 40)
                                     .background(iconName == icon ? (Color.named(colorName) ?? .indigo).opacity(0.15) : Color.clear)
-                                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
                             }
                             .buttonStyle(.plain)
                         }

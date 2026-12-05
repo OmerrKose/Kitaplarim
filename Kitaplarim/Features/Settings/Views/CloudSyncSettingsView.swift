@@ -187,6 +187,6 @@ struct CloudSyncSettingsView: View {
             }
         }
         .padding(AppSpacing.md)
-        .background(RoundedRectangle(cornerRadius: 14).fill(AppColors.primary.opacity(0.07)))
+        .background(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous).fill(AppColors.primary.opacity(0.07)))
     }
 }

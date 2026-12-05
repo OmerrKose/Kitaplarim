@@ -16,7 +16,7 @@ struct BookFormCoverHeaderSection: View {
             VStack(spacing: 14) {
                 // Centered Hero Cover with Spine Effect & soft shadow
                 ZStack {
-                    RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous)
                         .fill(AppColors.primary.opacity(0.10))
                         .frame(width: 138, height: 202)
                         .blur(radius: 14)
@@ -27,7 +27,7 @@ struct BookFormCoverHeaderSection: View {
                         thumbnailURL: viewModel.initialThumbnailURL,
                         width: 130,
                         height: 195,
-                        cornerRadius: 2,
+                        cornerRadius: AppRadius.cover,
                         shadowRadius: 10,
                         shadowY: 5,
                         statusRibbon: viewModel.status
@@ -70,11 +70,11 @@ struct BookFormCoverHeaderSection: View {
                         .padding(.horizontal, AppSpacing.screenHorizontal)
                         .padding(.vertical, 10)
                         .background(
-                            RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous)
+                            RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous)
                                 .fill(AppColors.secondarySurface)
                         )
                         .overlay(
-                            RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous)
+                            RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous)
                                 .strokeBorder(AppColors.border, lineWidth: 0.75)
                         )
                 }

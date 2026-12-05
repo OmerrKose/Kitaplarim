@@ -70,7 +70,7 @@ struct ReadingSessionSheet: View {
                 book: book,
                 width: 54,
                 height: 80,
-                cornerRadius: 8,
+                cornerRadius: AppRadius.cover,
                 shadowRadius: 8
             )
 

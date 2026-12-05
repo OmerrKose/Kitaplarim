@@ -42,7 +42,7 @@ struct ActionButtonStyle: ButtonStyle {
                 .padding(.horizontal, AppSpacing.md)
                 .background(prominence == .filled ? AppColors.primaryFill : AppColors.primaryLight)
                 .foregroundStyle(prominence == .filled ? AppColors.onPrimaryFill : AppColors.primary)
-                .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+                .clipShape(Capsule())
                 .opacity(isEnabled ? 1 : 0.45)
         }
     }

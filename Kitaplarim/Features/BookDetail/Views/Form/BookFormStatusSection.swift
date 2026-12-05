@@ -49,11 +49,11 @@ struct BookFormStatusSection: View {
                         .padding(.vertical, 10)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .background(
-                            RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous)
+                            RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous)
                                 .fill(isSelected ? s.color.opacity(0.12) : AppColors.secondarySurface)
                         )
                         .overlay(
-                            RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous)
+                            RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous)
                                 .strokeBorder(
                                     isSelected ? s.color : AppColors.border,
                                     lineWidth: isSelected ? 1.5 : 0.75

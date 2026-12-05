@@ -23,7 +23,7 @@ struct PosterBookShareCard: View {
                 book: book,
                 width: nil,
                 height: nil,
-                cornerRadius: 0,
+                cornerRadius: 0, // full-bleed share poster
                 shadowRadius: 0
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -43,7 +43,7 @@ struct BookCompletionCelebrationSheet: View {
 
                     // Book Cover & Summary
                     HStack(spacing: 16) {
-                        BookCoverView(book: book, width: 68, height: 102, cornerRadius: AppRadius.medium)
+                        BookCoverView(book: book, width: 68, height: 102)
 
                         VStack(alignment: .leading, spacing: 4) {
                             Text(book.title)
@@ -100,7 +100,7 @@ struct BookCompletionCelebrationSheet: View {
                             .lineLimit(3...5)
                             .padding(10)
                             .background(AppColors.secondarySurface)
-                            .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
                     }
                     .padding(AppSpacing.cardPadding)
                     .appCardSurface(shadow: false)

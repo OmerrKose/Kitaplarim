@@ -137,7 +137,7 @@ struct BlockingLoadingModifier: ViewModifier {
                                 .controlSize(.regular)
                         }
                         .padding(20)
-                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
                         .accessibilityElement(children: .combine)
                         .accessibilityLabel("Yükleniyor")
                     }

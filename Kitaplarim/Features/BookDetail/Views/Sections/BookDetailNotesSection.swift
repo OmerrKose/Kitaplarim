@@ -53,8 +53,8 @@ struct BookDetailNotesSection: View {
                     .padding(8)
                     .scrollContentBackground(.hidden)
                     .background(AppColors.secondarySurface)
-                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
-                    .appSubtleBorder(radius: AppRadius.medium, color: AppColors.primary.opacity(0.4))
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
+                    .appSubtleBorder(radius: AppRadius.md, color: AppColors.primary.opacity(0.4))
                     .toolbar {
                         ToolbarItemGroup(placement: .keyboard) {
                             Spacer()
@@ -101,7 +101,7 @@ struct BookDetailNotesSection: View {
                     }
                     .padding(12)
                     .background(AppColors.secondarySurface.opacity(0.7))
-                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
                 }
                 .buttonStyle(.plain)
             }

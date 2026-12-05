@@ -21,7 +21,7 @@ struct BookSearchRow: View {
                 item: item,
                 width: 52,
                 height: 76,
-                cornerRadius: 2,
+                cornerRadius: AppRadius.cover,
                 statusRibbon: existingBook?.status
             )
             // ── Metadata ───────────────────────────────────────────────

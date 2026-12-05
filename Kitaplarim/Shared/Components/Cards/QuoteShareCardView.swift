@@ -47,7 +47,7 @@ struct QuoteShareSheet: View {
                     ForEach(ShareCardTheme.allCases) { theme in
                         cardRenderView(for: theme)
                             .frame(maxWidth: 330, maxHeight: 480)
-                            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous)) // share card export frame
                             .shadow(color: .black.opacity(0.35), radius: 18, x: 0, y: 10)
                             .tag(theme)
                             .padding(.vertical, 4)
@@ -160,7 +160,7 @@ struct QuoteShareSheet: View {
                         book: book,
                         width: 44,
                         height: 64,
-                        cornerRadius: 6,
+                        cornerRadius: AppRadius.cover,
                         shadowRadius: 6
                     )
 
@@ -203,7 +203,7 @@ struct QuoteShareSheet: View {
         ShareCardHelper.render(
             content: cardRenderView(for: theme)
                 .frame(width: 360, height: 540)
-                .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous)) // share card export frame
         )
     }
 }

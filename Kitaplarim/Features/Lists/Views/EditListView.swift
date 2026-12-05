@@ -76,7 +76,7 @@ struct EditListView: View {
                     if let books = list.books, !books.isEmpty {
                         ForEach(books) { book in
                             HStack(spacing: 12) {
-                                BookCoverView(book: book, width: 34, height: 50, cornerRadius: 2, shadowRadius: 2, statusRibbon: book.status)
+                                BookCoverView(book: book, width: 34, height: 50, shadowRadius: 2, statusRibbon: book.status)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(book.title)
                                         .font(.subheadline.bold())

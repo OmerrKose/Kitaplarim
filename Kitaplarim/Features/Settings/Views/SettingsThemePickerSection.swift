@@ -69,9 +69,9 @@ struct SettingsThemePickerSection: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
             .background(isSelected ? AppColors.primaryFill : AppColors.secondarySurface)
-            .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous)
+                RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous)
                     .stroke(isSelected ? Color.clear : AppColors.separator.opacity(0.35), lineWidth: 0.5)
             )
         }

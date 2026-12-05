@@ -93,7 +93,7 @@ struct LibraryBookRow: View {
     private var rowContent: some View {
         HStack(spacing: 14) {
             // Cover
-            BookCoverView(book: book, width: 54, height: 78, cornerRadius: 2, statusRibbon: book.status)
+            BookCoverView(book: book, width: 54, height: 78, statusRibbon: book.status)
 
             // Info & In-Row Progress
             VStack(alignment: .leading, spacing: 4) {

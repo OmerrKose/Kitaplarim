@@ -42,7 +42,7 @@ struct ReadingSessionPageTrackingSection: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
                 .background(AppColors.secondarySurface)
-                .clipShape(RoundedRectangle(cornerRadius: 14))
+                .clipShape(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Şu Anki / Bitiş Sayfası")
@@ -61,7 +61,7 @@ struct ReadingSessionPageTrackingSection: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
                 .background(AppColors.secondarySurface)
-                .clipShape(RoundedRectangle(cornerRadius: 14))
+                .clipShape(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
             }
 
             // Quick Add Page Chips (+1, +5, +10, +20)
@@ -110,6 +110,6 @@ struct ReadingSessionPageTrackingSection: View {
         }
         .padding(16)
         .background(AppColors.secondarySurface)
-        .clipShape(RoundedRectangle(cornerRadius: 18))
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
     }
 }

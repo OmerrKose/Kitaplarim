@@ -192,7 +192,7 @@ struct BookDetailView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
             .background(AppColors.destructive.opacity(0.10))
-            .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
         }
         .buttonStyle(.plain)
     }

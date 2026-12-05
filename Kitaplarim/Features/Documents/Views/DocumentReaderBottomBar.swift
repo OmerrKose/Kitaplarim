@@ -65,6 +65,6 @@ struct DocumentReaderBottomBar: View {
             .accessibilityLabel("İpucunu kapat")
         }
         .padding(AppSpacing.md)
-        .glassEffect(.regular, in: .rect(cornerRadius: 16))
+        .glassEffect(.regular, in: .rect(cornerRadius: AppRadius.card))
     }
 }

@@ -151,9 +151,9 @@ struct EditListIconPickerSection: View {
                 .frame(width: 44, height: 44)
                 .foregroundStyle(isSelected ? .white : symbolColor)
                 .background(isSelected ? symbolColor : symbolColor.opacity(0.12))
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .clipShape(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 10)
+                    RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous)
                         .stroke(symbolColor.opacity(isSelected ? 0 : 0.2), lineWidth: 1)
                 )
                 .scaleEffect(isSelected ? 1.1 : 1.0)

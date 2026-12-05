@@ -88,7 +88,7 @@ struct DiagnosticsListView: View {
         let report = stored.report
         return HStack(spacing: 12) {
             ZStack {
-                RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
+                RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous)
                     .fill(badgeColor(for: report.type).opacity(0.12))
                     .frame(width: 36, height: 36)
                 Image(systemName: badgeIcon(for: report.type))

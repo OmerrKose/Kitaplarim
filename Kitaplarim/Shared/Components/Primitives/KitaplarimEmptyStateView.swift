@@ -31,7 +31,7 @@ public struct EmptyStateActionButton: View {
             .padding(.vertical, 10)
             .background(AppColors.primaryFill)
             .foregroundStyle(AppColors.onPrimaryFill)
-            .clipShape(RoundedRectangle(cornerRadius: AppRadius.button))
+            .clipShape(Capsule())
             .appShadow(AppShadow.card)
         }
         .buttonStyle(CardPressButtonStyle())
@@ -60,7 +60,7 @@ public struct EmptyStateActionLabel: View {
         .padding(.vertical, 12)
         .background(AppColors.primaryFill)
         .foregroundStyle(AppColors.onPrimaryFill)
-        .clipShape(RoundedRectangle(cornerRadius: AppRadius.button))
+        .clipShape(Capsule())
         .appShadow(AppShadow.card)
     }
 }

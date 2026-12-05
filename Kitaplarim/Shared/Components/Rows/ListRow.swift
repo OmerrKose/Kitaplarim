@@ -22,7 +22,7 @@ struct ListRow: View {
             // Cover thumbnail
             coverThumbnail
                 .frame(width: 52, height: 52)
-                .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: AppRadius.thumbnail, style: .continuous))
                 .shadow(color: .black.opacity(0.12), radius: 3, x: 0, y: 1.5)
 
             VStack(alignment: .leading, spacing: 4) {
@@ -59,7 +59,7 @@ struct ListRow: View {
                 ForEach(Array(bookCovers.enumerated()), id: \.element.id) { index, book in
                     bookCoverView(for: book)
                         .frame(width: 36, height: 52)
-                        .clipShape(RoundedRectangle(cornerRadius: 5))
+                        .clipShape(RoundedRectangle(cornerRadius: AppRadius.cover, style: .continuous))
                         .shadow(radius: 1)
                         .offset(x: CGFloat(index) * 7, y: CGFloat(index) * -1)
                 }
@@ -80,6 +80,6 @@ struct ListRow: View {
     @ViewBuilder
     private func bookCoverView(for book: Book) -> some View {
         // Same lettered placeholder as everywhere else, instead of a flat gray block.
-        BookCoverView(book: book, width: 36, height: 52, cornerRadius: 5, shadowRadius: 0, shadowY: 0)
+        BookCoverView(book: book, width: 36, height: 52, cornerRadius: AppRadius.cover, shadowRadius: 0, shadowY: 0)
     }
 }

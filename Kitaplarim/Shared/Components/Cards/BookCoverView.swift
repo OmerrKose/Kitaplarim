@@ -14,7 +14,7 @@ struct BookCoverView: View {
     var author: String? = nil
     var width: CGFloat? = 52
     var height: CGFloat? = 76
-    var cornerRadius: CGFloat = 2
+    var cornerRadius: CGFloat = AppRadius.cover
     var shadowRadius: CGFloat = AppShadow.card.radius
     var shadowY: CGFloat = AppShadow.card.y
     var statusRibbon: ReadingStatus? = nil
@@ -24,7 +24,7 @@ struct BookCoverView: View {
         book: Book,
         width: CGFloat? = 52,
         height: CGFloat? = 76,
-        cornerRadius: CGFloat = 2,
+        cornerRadius: CGFloat = AppRadius.cover,
         shadowRadius: CGFloat = AppShadow.card.radius,
         shadowY: CGFloat = AppShadow.card.y,
         statusRibbon: ReadingStatus? = nil
@@ -46,7 +46,7 @@ struct BookCoverView: View {
         item: BookItem,
         width: CGFloat? = 52,
         height: CGFloat? = 76,
-        cornerRadius: CGFloat = 2,
+        cornerRadius: CGFloat = AppRadius.cover,
         shadowRadius: CGFloat = AppShadow.card.radius,
         shadowY: CGFloat = AppShadow.card.y,
         statusRibbon: ReadingStatus? = nil
@@ -71,7 +71,7 @@ struct BookCoverView: View {
         author: String? = nil,
         width: CGFloat? = 52,
         height: CGFloat? = 76,
-        cornerRadius: CGFloat = 2,
+        cornerRadius: CGFloat = AppRadius.cover,
         shadowRadius: CGFloat = AppShadow.card.radius,
         shadowY: CGFloat = AppShadow.card.y,
         statusRibbon: ReadingStatus? = nil

@@ -204,7 +204,7 @@ public struct DailyReadingGoalCard: View {
                 .foregroundStyle(item.isToday ? AppColors.primary : AppColors.textSecondary)
 
             // Bar
-            RoundedRectangle(cornerRadius: 3)
+            RoundedRectangle(cornerRadius: AppRadius.xs, style: .continuous)
                 .fill(barFillColor(for: item))
                 .frame(height: barHeight)
                 .frame(maxWidth: .infinity)

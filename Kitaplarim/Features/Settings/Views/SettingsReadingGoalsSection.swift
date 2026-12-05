@@ -222,9 +222,9 @@ struct SettingsReadingGoalsSection: View {
                                     .padding(.vertical, 7)
                                     .background(isSelected ? AppColors.primaryFill : AppColors.surface)
                                     .foregroundStyle(isSelected ? AppColors.onPrimaryFill : AppColors.textPrimary)
-                                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.field, style: .continuous))
                                     .overlay(
-                                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                        RoundedRectangle(cornerRadius: AppRadius.field, style: .continuous)
                                             .stroke(isSelected ? Color.clear : AppColors.border, lineWidth: 1)
                                     )
                             }

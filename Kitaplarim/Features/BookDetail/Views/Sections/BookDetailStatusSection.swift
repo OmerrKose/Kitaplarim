@@ -120,7 +120,7 @@ struct BookDetailStatusSection: View {
                 .frame(height: 46)
                 .background(AppColors.primaryFill)
                 .foregroundStyle(AppColors.onPrimaryFill)
-                .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Yarım bırakılan kitabı okumaya devam et")

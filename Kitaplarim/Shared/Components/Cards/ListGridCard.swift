@@ -100,7 +100,7 @@ struct ListGridCard: View {
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous)
                     .strokeBorder(listColor.opacity(0.28), lineWidth: 1)
                     .padding(14)
                 VStack(spacing: 10) {

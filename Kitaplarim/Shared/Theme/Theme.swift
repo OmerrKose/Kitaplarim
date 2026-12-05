@@ -108,20 +108,14 @@ enum AppSpacing {
 
 // MARK: - AppRadius
 enum AppRadius {
-    static let small: CGFloat = 4
-    static let medium: CGFloat = 6
-    static let large: CGFloat = 8
-    static let extraLarge: CGFloat = 10
-    static let capsule: CGFloat = 9999
-
-    static let xs: CGFloat = 3
-    static let sm: CGFloat = 4
-    static let md: CGFloat = 6
-    static let lg: CGFloat = 8
-    static let xl: CGFloat = 10
-    static let card: CGFloat = 6
-    static let button: CGFloat = 6
-    static let badge: CGFloat = 2
+    static let xs: CGFloat = 4      // küçük iç öğe, ince şerit
+    static let sm: CGFloat = 8      // küçük thumbnail, çip içi
+    static let md: CGFloat = 12     // kart içindeki iç yüzey, alan, segment, toast
+    static let lg: CGFloat = 16     // kart
+    static let card: CGFloat = lg
+    static let field: CGFloat = md
+    static let thumbnail: CGFloat = sm
+    static let cover: CGFloat = xs  // kitap kapağı (BookCoverView varsayılanı)
 }
 
 // MARK: - AppShadow
@@ -137,6 +131,7 @@ struct AppShadow {
     /// Subtle elevation for cards and buttons
     static let subtle = Config(color: .black.opacity(0.04), radius: 6, x: 0, y: 2)
     static let card = Config(color: .black.opacity(0.05), radius: 8, x: 0, y: 3)
+    static let softCard = Config(color: .black.opacity(0.06), radius: 12, x: 0, y: 4)
     static let floating = Config(color: .black.opacity(0.10), radius: 16, x: 0, y: 6)
 
     // Legacy compatibility configs (softened)

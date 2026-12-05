@@ -51,9 +51,9 @@ struct BookShareSheet: View {
                         } label: {
                             bookCardRenderView(for: theme, layout: layoutStyle)
                                 .frame(maxWidth: 320, maxHeight: 470)
-                                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous)) // share card export frame
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: 24, style: .continuous)
+                                    RoundedRectangle(cornerRadius: 24, style: .continuous) // share card export frame
                                         .stroke(theme.isLight && layoutStyle != .poster ? Color.black.opacity(0.08) : Color.white.opacity(0.14), lineWidth: 1)
                                 )
                                 .shadow(color: theme.isLight && layoutStyle != .poster ? Color.black.opacity(0.12) : Color.black.opacity(0.35), radius: 20, x: 0, y: 10)
@@ -179,7 +179,7 @@ struct BookShareSheet: View {
         ShareCardHelper.render(
             content: bookCardRenderView(for: theme, layout: layoutStyle)
                 .frame(width: 360, height: 540)
-                .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous)) // share card export frame
         )
     }
 }

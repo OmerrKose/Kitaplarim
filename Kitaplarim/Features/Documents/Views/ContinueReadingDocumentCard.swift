@@ -44,7 +44,7 @@ struct ContinueReadingDocumentCard: View {
                     .padding(.vertical, 10)
                     .background(AppColors.primaryFill)
                     .foregroundStyle(AppColors.onPrimaryFill)
-                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.button, style: .continuous))
+                    .clipShape(Capsule())
             }
             .buttonStyle(.plain)
         }

@@ -70,7 +70,7 @@ struct BookshelfRowView: View {
                 book: book,
                 width: 98,
                 height: 146,
-                cornerRadius: 2,
+                cornerRadius: AppRadius.cover,
                 statusRibbon: book.status
             )
 
@@ -91,7 +91,7 @@ struct BookshelfRowView: View {
     private var minimalShelfLedge: some View {
         VStack(spacing: 0) {
             // Clean floating shelf bar
-            RoundedRectangle(cornerRadius: 3)
+            RoundedRectangle(cornerRadius: AppRadius.xs, style: .continuous)
                 .fill(Color(.separator).opacity(0.65))
                 .frame(height: 5)
 

@@ -96,9 +96,9 @@ struct CustomizeDashboardSheetView: View {
                             .padding(.horizontal, 10)
                             .padding(.vertical, 7)
                             .background(AppColors.secondarySurface)
-                            .clipShape(RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: AppRadius.field, style: .continuous))
                             .overlay(
-                                RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
+                                RoundedRectangle(cornerRadius: AppRadius.field, style: .continuous)
                                     .strokeBorder(AppColors.border, lineWidth: 1)
                             )
                     }

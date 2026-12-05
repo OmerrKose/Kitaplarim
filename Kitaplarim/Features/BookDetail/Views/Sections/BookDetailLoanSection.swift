@@ -20,7 +20,7 @@ struct BookDetailLoanSection: View {
 
             HStack(alignment: .center, spacing: AppSpacing.sm) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: AppRadius.small, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous)
                         .fill(book.isLoaned ? AppColors.warning.opacity(0.12) : AppColors.primary.opacity(0.10))
                         .frame(width: 32, height: 32)
                     Image(systemName: book.isLoaned ? "person.crop.circle.badge.clock" : "arrow.up.forward.square")

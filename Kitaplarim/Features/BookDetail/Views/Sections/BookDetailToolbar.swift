@@ -26,7 +26,7 @@ struct BookDetailToolbarModifier: ViewModifier {
                                 book: book,
                                 width: 16,
                                 height: 24,
-                                cornerRadius: 3,
+                                cornerRadius: AppRadius.cover,
                                 shadowRadius: 1,
                                 shadowY: 1
                             )

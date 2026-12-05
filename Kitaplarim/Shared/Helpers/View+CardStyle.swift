@@ -10,31 +10,62 @@ import SwiftUI
 struct AppCardModifier: ViewModifier {
     var cornerRadius: CGFloat = AppRadius.card
     var padding: CGFloat = AppSpacing.cardPadding
-    var strokeColor: Color = AppColors.border
+    var strokeColor: Color? = nil
     var backgroundColor: Color = AppColors.card
+    @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         content
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(padding)
-            .background(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(backgroundColor)
+            .background(shape.fill(backgroundColor))
+            .overlay {
+                if let strokeColor {
+                    shape.stroke(strokeColor, lineWidth: 0.75)
+                } else if colorScheme == .dark {
+                    shape.stroke(AppColors.border.opacity(0.45), lineWidth: 0.75)
+                }
+            }
+            .shadow(
+                color: colorScheme == .light ? AppShadow.softCard.color : .clear,
+                radius: AppShadow.softCard.radius,
+                x: AppShadow.softCard.x,
+                y: AppShadow.softCard.y
             )
-            .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .stroke(strokeColor, lineWidth: 0.75)
+    }
+}
+
+private struct AppCardSurfaceModifier: ViewModifier {
+    let shadow: Bool
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
+        content
+            .background(AppColors.card)
+            .clipShape(shape)
+            .overlay {
+                if colorScheme == .dark {
+                    shape.stroke(AppColors.border.opacity(0.45), lineWidth: 0.75)
+                }
+            }
+            .shadow(
+                color: (shadow && colorScheme == .light) ? AppShadow.softCard.color : .clear,
+                radius: AppShadow.softCard.radius,
+                x: AppShadow.softCard.x,
+                y: AppShadow.softCard.y
             )
     }
 }
 
 extension View {
-    /// Applies the standard modern rounded card container style with subtle border and padding
+    /// Applies the standard modern rounded card container style with soft light-mode shadow and subtle dark-mode border
     func appCardStyle(
         cornerRadius: CGFloat = AppRadius.card,
         padding: CGFloat = AppSpacing.cardPadding,
         backgroundColor: Color = AppColors.card,
-        strokeColor: Color = AppColors.border
+        strokeColor: Color? = nil
     ) -> some View {
         self.modifier(AppCardModifier(
             cornerRadius: cornerRadius,
@@ -67,18 +98,9 @@ extension View {
         )
     }
 
-    /// Standard card surface (card fill, continuous corners, subtle border, optional subtle shadow) without padding.
-    @ViewBuilder
+    /// Standard card surface (card fill, continuous corners, light soft shadow / dark subtle border) without padding.
     func appCardSurface(shadow: Bool = true) -> some View {
-        let surface = self
-            .background(AppColors.card)
-            .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-            .appSubtleBorder(radius: AppRadius.card)
-        if shadow {
-            surface.appShadow(AppShadow.subtle)
-        } else {
-            surface
-        }
+        self.modifier(AppCardSurfaceModifier(shadow: shadow))
     }
 
     /// Makes a card tappable as a button with a card-shaped context menu preview.

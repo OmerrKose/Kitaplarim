@@ -49,11 +49,11 @@ struct OCRImageSourceSection: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
                         .background(
-                            RoundedRectangle(cornerRadius: 16)
+                            RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
                                 .fill(AppColors.secondarySurface)
                         )
                         .overlay(
-                            RoundedRectangle(cornerRadius: 16)
+                            RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
                                 .stroke(Color(.separator).opacity(0.4), lineWidth: 1)
                         )
                     }
@@ -82,11 +82,11 @@ struct OCRImageSourceSection: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
                         .background(
-                            RoundedRectangle(cornerRadius: 16)
+                            RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
                                 .fill(AppColors.secondarySurface)
                         )
                         .overlay(
-                            RoundedRectangle(cornerRadius: 16)
+                            RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
                                 .stroke(Color(.separator).opacity(0.4), lineWidth: 1)
                         )
                     }
@@ -106,7 +106,7 @@ struct OCRImageSourceSection: View {
                 .frame(maxWidth: .infinity)
                 .padding(AppSpacing.md)
                 .background(
-                    RoundedRectangle(cornerRadius: 14)
+                    RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous)
                         .fill(AppColors.primary.opacity(0.08))
                 )
             }
@@ -121,7 +121,7 @@ struct OCRImageSourceSection: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(AppSpacing.md)
-                .background(RoundedRectangle(cornerRadius: 14).fill(AppColors.destructive.opacity(0.08)))
+                .background(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous).fill(AppColors.destructive.opacity(0.08)))
             }
 
             // MARK: - Image Preview
@@ -136,7 +136,7 @@ struct OCRImageSourceSection: View {
                             .resizable()
                             .aspectRatio(contentMode: .fit)
                             .frame(maxHeight: 180)
-                            .clipShape(RoundedRectangle(cornerRadius: 14))
+                            .clipShape(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
 
                         Button {
                             withAnimation {

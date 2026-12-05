@@ -72,7 +72,7 @@ struct FramedBookShareCard: View {
                         book: book,
                         width: 122,
                         height: 182,
-                        cornerRadius: 8,
+                        cornerRadius: AppRadius.sm,
                         shadowRadius: 18,
                         shadowY: 8
                     )
@@ -114,7 +114,7 @@ struct FramedBookShareCard: View {
                             book: book,
                             width: 84,
                             height: 126,
-                            cornerRadius: 6,
+                            cornerRadius: AppRadius.cover,
                             shadowRadius: 10,
                             shadowY: 4
                         )

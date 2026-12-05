@@ -23,7 +23,7 @@ struct BookPreviewDetail: View {
                         item: item,
                         width: 140,
                         height: 210,
-                        cornerRadius: 2,
+                        cornerRadius: AppRadius.cover,
                         shadowRadius: 12,
                         shadowY: 6,
                         statusRibbon: existingBook?.status
@@ -107,7 +107,7 @@ struct BookPreviewDetail: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(AppColors.primaryFill)
-                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.medium, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
                     .padding(.horizontal, AppSpacing.screenHorizontal)
                 }
 

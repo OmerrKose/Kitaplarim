@@ -54,10 +54,10 @@ struct EditListCoverSection: View {
                 Image(uiImage: ui)
                     .resizable().aspectRatio(contentMode: .fill)
                     .frame(width: 120, height: 120)
-                    .clipShape(RoundedRectangle(cornerRadius: 20))
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
                     .shadow(radius: 6)
             } else {
-                RoundedRectangle(cornerRadius: 20)
+                RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
                     .fill(symbolColor.opacity(0.15))
                     .frame(width: 120, height: 120)
                     .shadow(radius: 4)

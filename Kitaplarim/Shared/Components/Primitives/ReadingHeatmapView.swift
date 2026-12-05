@@ -147,11 +147,11 @@ struct ReadingHeatmapView: View {
             LazyVGrid(columns: columns, spacing: 6) {
                 ForEach(daysData) { day in
                     ZStack {
-                        RoundedRectangle(cornerRadius: 6)
+                        RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous)
                             .fill(colorForPages(day.pagesRead))
                             .aspectRatio(1, contentMode: .fit)
                             .overlay(
-                                RoundedRectangle(cornerRadius: 6)
+                                RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous)
                                     .stroke(day.isToday ? AppColors.primary : Color.clear, lineWidth: 2)
                             )
 
@@ -185,7 +185,7 @@ struct ReadingHeatmapView: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
                 .background(AppColors.primary.opacity(0.08))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
                 .transition(.opacity.combined(with: .scale(scale: 0.95)))
             }
 
@@ -195,16 +195,16 @@ struct ReadingHeatmapView: View {
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
 
-                RoundedRectangle(cornerRadius: 3)
+                RoundedRectangle(cornerRadius: AppRadius.xs, style: .continuous)
                     .fill(Color.gray.opacity(0.15))
                     .frame(width: 12, height: 12)
-                RoundedRectangle(cornerRadius: 3)
+                RoundedRectangle(cornerRadius: AppRadius.xs, style: .continuous)
                     .fill(AppColors.primary.opacity(0.35))
                     .frame(width: 12, height: 12)
-                RoundedRectangle(cornerRadius: 3)
+                RoundedRectangle(cornerRadius: AppRadius.xs, style: .continuous)
                     .fill(AppColors.primary.opacity(0.65))
                     .frame(width: 12, height: 12)
-                RoundedRectangle(cornerRadius: 3)
+                RoundedRectangle(cornerRadius: AppRadius.xs, style: .continuous)
                     .fill(AppColors.primary)
                     .frame(width: 12, height: 12)
 

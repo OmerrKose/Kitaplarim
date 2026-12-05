@@ -180,7 +180,7 @@ struct BadgeDetailSheet: View {
                         .tint(badge.isUnlocked ? AppColors.brass : AppColors.primary)
                 }
                 .padding()
-                .background(RoundedRectangle(cornerRadius: 12).fill(AppColors.secondarySurface))
+                .background(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous).fill(AppColors.secondarySurface))
                 .padding(.horizontal, 24)
 
                 Spacer()

@@ -18,7 +18,7 @@ struct QuoteCardView: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             // Left Accent Line
-            RoundedRectangle(cornerRadius: 2)
+            RoundedRectangle(cornerRadius: AppRadius.xs, style: .continuous)
                 .fill(AppColors.accent)
                 .frame(width: 4)
                 .padding(.vertical, 2)
@@ -101,7 +101,7 @@ struct QuoteCardView: View {
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
                     .background(AppColors.secondarySurface)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
                 }
 
                 // Footer: Date & Copy Toast Status
@@ -123,11 +123,11 @@ struct QuoteCardView: View {
         }
         .padding(14)
         .background(
-            RoundedRectangle(cornerRadius: 14)
+            RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
                 .fill(AppColors.secondarySurface)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 14)
+            RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
                 .stroke(Color(.separator).opacity(0.4), lineWidth: 1)
         )
     }

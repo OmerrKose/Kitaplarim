@@ -44,7 +44,7 @@ struct BookDetailHeaderView: View {
         VStack(spacing: AppSpacing.md) {
             // Large Hero Cover (~240pt tall, aspect correct, rounded, shadow) centered over backdrop
             ZStack {
-                RoundedRectangle(cornerRadius: AppRadius.large, style: .continuous)
+                RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
                     .fill(AppColors.primary.opacity(0.12))
                     .frame(width: 172, height: 252)
                     .blur(radius: 20)
@@ -54,7 +54,7 @@ struct BookDetailHeaderView: View {
                     book: book,
                     width: 160,
                     height: 240,
-                    cornerRadius: 2,
+                    cornerRadius: AppRadius.cover,
                     shadowRadius: 16,
                     shadowY: 8,
                     statusRibbon: book.status

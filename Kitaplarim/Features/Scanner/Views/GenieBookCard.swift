@@ -39,7 +39,7 @@ struct GenieBookCard: View {
                 }
             }
             .frame(width: 28, height: 40)
-            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.cover, style: .continuous))
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title)
@@ -57,7 +57,7 @@ struct GenieBookCard: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .background(.regularMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
         .shadow(radius: 6)
         .scaleEffect(scale)
         .opacity(opacity)

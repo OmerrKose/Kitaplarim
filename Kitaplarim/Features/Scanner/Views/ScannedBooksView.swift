@@ -46,7 +46,7 @@ struct ScannedBooksView: View {
                     ForEach(viewModel.scannedBooks) { item in
                         HStack(spacing: 12) {
                             // Cover
-                            BookCoverView(item: item, width: 44, height: 64, cornerRadius: 6)
+                            BookCoverView(item: item, width: 44, height: 64)
 
                             // Info
                             VStack(alignment: .leading, spacing: 2) {

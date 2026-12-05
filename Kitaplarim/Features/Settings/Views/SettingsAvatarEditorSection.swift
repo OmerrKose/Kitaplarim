@@ -60,10 +60,10 @@ struct SettingsAvatarEditorSection: View {
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 6)
                                 .background(
-                                    RoundedRectangle(cornerRadius: 8)
+                                    RoundedRectangle(cornerRadius: AppRadius.field, style: .continuous)
                                         .stroke(accentColor, lineWidth: 1.5)
                                         .background(
-                                            RoundedRectangle(cornerRadius: 8)
+                                            RoundedRectangle(cornerRadius: AppRadius.field, style: .continuous)
                                                 .fill(accentColor.opacity(0.06))
                                         )
                                 )

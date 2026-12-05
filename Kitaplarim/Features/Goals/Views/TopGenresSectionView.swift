@@ -73,7 +73,7 @@ struct TopGenresSectionView: View {
                                     ForEach(genre.books) { book in
                                         NavigationLink(destination: BookDetailView(book: book)) {
                                             HStack(spacing: 10) {
-                                                BookCoverView(book: book, width: 32, height: 48, cornerRadius: 4, shadowRadius: 2)
+                                                BookCoverView(book: book, width: 32, height: 48, shadowRadius: 2)
                                                 VStack(alignment: .leading, spacing: 2) {
                                                     Text(book.title)
                                                         .font(.caption.bold())

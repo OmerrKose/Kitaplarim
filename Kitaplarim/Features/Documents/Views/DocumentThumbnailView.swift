@@ -27,9 +27,9 @@ struct DocumentThumbnailView: View {
             }
         }
         .frame(width: size.width, height: size.height)
-        .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.thumbnail, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous)
+            RoundedRectangle(cornerRadius: AppRadius.thumbnail, style: .continuous)
                 .strokeBorder(AppColors.border, lineWidth: 0.5)
         )
         .task(id: document.id) {

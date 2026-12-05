@@ -31,7 +31,7 @@ struct BookDetailRow: View {
         HStack(alignment: .center, spacing: 12) {
             if let icon {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous)
                         .fill(AppColors.primary.opacity(0.10))
                         .frame(width: 28, height: 28)
                     Image(systemName: icon)

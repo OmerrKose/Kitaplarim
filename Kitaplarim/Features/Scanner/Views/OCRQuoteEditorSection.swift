@@ -34,7 +34,7 @@ struct OCRQuoteEditorSection: View {
                         .frame(minHeight: 130)
                         .padding(8)
                         .background(AppColors.secondarySurface)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .clipShape(RoundedRectangle(cornerRadius: AppRadius.field, style: .continuous))
 
                     if quoteText.isEmpty && !isProcessing {
                         Text("Kitaptan bir alıntı yazın veya sayfayı tarayın...")
@@ -46,7 +46,7 @@ struct OCRQuoteEditorSection: View {
                     }
                 }
                 .overlay(
-                    RoundedRectangle(cornerRadius: 12)
+                    RoundedRectangle(cornerRadius: AppRadius.field, style: .continuous)
                         .stroke(Color(.separator).opacity(0.5), lineWidth: 1)
                 )
             }
@@ -72,7 +72,7 @@ struct OCRQuoteEditorSection: View {
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
                             .background(AppColors.secondarySurface)
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                            .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
                     }
 
                     Divider()
@@ -89,11 +89,11 @@ struct OCRQuoteEditorSection: View {
                 }
                 .padding(AppSpacing.md)
                 .background(
-                    RoundedRectangle(cornerRadius: 16)
+                    RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
                         .fill(AppColors.secondarySurface)
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: 16)
+                    RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
                         .stroke(Color(.separator).opacity(0.4), lineWidth: 1)
                 )
             }
