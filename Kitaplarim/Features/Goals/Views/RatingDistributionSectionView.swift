@@ -48,13 +48,13 @@ struct RatingDistributionSectionView: View {
                             GeometryReader { geo in
                                 ZStack(alignment: .leading) {
                                     Capsule()
-                                        .fill(Color(.tertiarySystemFill))
+                                        .fill(AppColors.secondarySurface)
                                     Capsule()
-                                        .fill(AppColors.brass)
+                                        .fill(AppColors.primary)
                                         .frame(width: max(ratio > 0 ? 6 : 0, geo.size.width * CGFloat(ratio)))
                                 }
                             }
-                            .frame(height: 7)
+                            .frame(height: 8)
 
                             Text("\(item.count)")
                                 .font(AppTypography.captionSmall)

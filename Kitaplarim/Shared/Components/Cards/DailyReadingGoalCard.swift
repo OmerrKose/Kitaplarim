@@ -72,34 +72,53 @@ public struct DailyReadingGoalCard: View {
                 .accessibilityLabel("Günlük sayfa hedefini düzenle")
             }
 
-            // Main Progress Section: Ring + Streak Counters
+            // Main Progress Section: Ring (only when goal is enabled) + Streak Counters
             HStack(spacing: AppSpacing.lg) {
-                // Circular Progress Ring
-                ZStack {
-                    Circle()
-                        .stroke(AppColors.primaryLight, lineWidth: 10)
-                    Circle()
-                        .trim(from: 0, to: progress.isGoalEnabled ? progress.fraction : (todayPages > 0 ? 1.0 : 0))
-                        .stroke(
-                            progress.isGoalAchieved ? AppColors.success : AppColors.primary,
-                            style: StrokeStyle(lineWidth: 10, lineCap: .round)
-                        )
-                        .rotationEffect(.degrees(-90))
-                        .animation(AppAnimation.progressFill, value: progress.fraction)
+                if progress.isGoalEnabled {
+                    // Circular Progress Ring
+                    ZStack {
+                        Circle()
+                            .stroke(AppColors.primaryLight, lineWidth: 10)
+                        Circle()
+                            .trim(from: 0, to: progress.fraction)
+                            .stroke(
+                                progress.isGoalAchieved ? AppColors.success : AppColors.primary,
+                                style: StrokeStyle(lineWidth: 10, lineCap: .round)
+                            )
+                            .rotationEffect(.degrees(-90))
+                            .animation(AppAnimation.progressFill, value: progress.fraction)
 
+                        VStack(spacing: 2) {
+                            Text("\(todayPages)")
+                                .font(.system(.title, design: .serif).bold())
+                                .foregroundStyle(AppColors.textPrimary)
+                            Text("/ \(dailyGoal) s.")
+                                .font(AppTypography.captionSmall)
+                                .foregroundStyle(AppColors.textSecondary)
+                        }
+                    }
+                    .frame(width: 88, height: 88)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("Bugünkü okunan sayfa")
+                    .accessibilityValue("\(todayPages) / \(dailyGoal) sayfa")
+                } else {
+                    // Goal off: show plain count without a misleading filled ring
                     VStack(spacing: 2) {
                         Text("\(todayPages)")
-                            .font(.system(.title, design: .serif).bold())
+                            .font(.system(.largeTitle, design: .serif).bold())
                             .foregroundStyle(AppColors.textPrimary)
-                        Text(progress.isGoalEnabled ? "/ \(dailyGoal) s." : "sayfa")
+                            .monospacedDigit()
+                        Text("sayfa")
                             .font(AppTypography.captionSmall)
                             .foregroundStyle(AppColors.textSecondary)
                     }
+                    .frame(width: 88, height: 88)
+                    .background(AppColors.secondarySurface)
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("Bugünkü okunan sayfa")
+                    .accessibilityValue("\(todayPages) sayfa")
                 }
-                .frame(width: 88, height: 88)
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel("Bugünkü okunan sayfa")
-                .accessibilityValue(progress.isGoalEnabled ? "\(todayPages) / \(dailyGoal) sayfa" : "\(todayPages) sayfa")
 
                 // Streak & Metric Rows
                 VStack(alignment: .leading, spacing: 8) {

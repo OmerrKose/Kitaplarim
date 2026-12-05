@@ -44,22 +44,6 @@ struct ReadingGoalsDashboardView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: AppSpacing.lg) {
-                // ─── Year Selector Picker ──────────────────────────────────────
-                HStack {
-                    Text("Yıl Seçimi")
-                        .font(.headline)
-                        .foregroundStyle(AppColors.primaryText)
-                    Spacer()
-                    Picker("Yıl", selection: $selectedYear) {
-                        ForEach(availableYears, id: \.self) { year in
-                            Text(String(year)).tag(year)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    .tint(AppColors.primary)
-                }
-                .padding(.horizontal, AppSpacing.sm)
-
                 // ─── Daily Reading Goal & Streak Card ──────────────────────────
                 DailyReadingGoalCard(
                     todayPages: statsVM.todayPages,
@@ -79,69 +63,70 @@ struct ReadingGoalsDashboardView: View {
                     )
                 )
 
-                // ─── 4-Tile Quick Metrics Grid ─────────────────────────────────
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: AppSpacing.md), GridItem(.flexible(), spacing: AppSpacing.md)], spacing: AppSpacing.md) {
-                    DashboardMetricTileView(
-                        title: "Okunan Sayfa",
-                        value: "\(statsVM.currentYearPagesRead)",
-                        unit: "sayfa",
-                        icon: "doc.text.fill",
-                        color: AppColors.primary
-                    )
-                    DashboardMetricTileView(
-                        title: "Tamamlanan",
-                        value: "\(statsVM.currentYearFinishedBooks)",
-                        unit: "kitap",
-                        icon: "checkmark.seal.fill",
-                        color: AppColors.success
-                    )
-                    DashboardMetricTileView(
-                        title: "Aylık Ortalama",
-                        value: String(format: "%.1f", statsVM.averageBooksPerMonth),
-                        unit: "kitap/ay",
-                        icon: "calendar.badge.clock",
-                        color: AppColors.statusWantToRead
-                    )
-                    DashboardMetricTileView(
-                        title: "Ort. Sayfa Boyutu",
-                        value: statsVM.averageBookPages > 0 ? "\(statsVM.averageBookPages)" : "—",
-                        unit: "sayfa",
-                        icon: "book.pages.fill",
-                        color: AppColors.brass
-                    )
-                }
-
                 // ─── Reading Streak & Activity Heatmap ─────────────────────────
                 ReadingHeatmapView()
 
-                // ─── Monthly Reading Chart ─────────────────────────────────────
-                MonthlyReadingChartSection(
-                    selectedYear: selectedYear,
-                    monthlyCounts: statsVM.monthlyCounts,
-                    monthlyPageCounts: statsVM.monthlyPageCounts
-                )
+                // ─── Summary Links to Dedicated Statistics & Badges Pages ──────
+                VStack(spacing: 0) {
+                    summaryRow(
+                        title: "Aylık Okuma",
+                        value: "\(statsVM.currentYearFinishedBooks) kitap · \(statsVM.currentYearPagesRead) sf",
+                        icon: "chart.bar.fill"
+                    ) {
+                        ReadingStatisticsView(
+                            selectedYear: $selectedYear,
+                            availableYears: availableYears,
+                            statsVM: statsVM,
+                            initialSection: .monthly
+                        )
+                    }
 
-                // ─── Top Genres Breakdown with Book Reveal ─────────────────────
-                TopGenresSectionView(topGenres: statsVM.topGenres)
+                    summaryDivider
 
-                // ─── Top Authors Section ───────────────────────────────────────
-                TopAuthorsSectionView(topAuthors: statsVM.topAuthors)
+                    summaryRow(
+                        title: "Türler ve Yazarlar",
+                        value: topGenreSummary,
+                        icon: "books.vertical.fill"
+                    ) {
+                        ReadingStatisticsView(
+                            selectedYear: $selectedYear,
+                            availableYears: availableYears,
+                            statsVM: statsVM,
+                            initialSection: .genresAndAuthors
+                        )
+                    }
 
-                // ─── Rating Distribution Section ───────────────────────────────
-                RatingDistributionSectionView(
-                    ratingDistribution: statsVM.ratingDistribution,
-                    totalRatedBooksCount: statsVM.totalRatedBooksCount,
-                    averageRating: statsVM.averageRating
-                )
+                    summaryDivider
 
-                // ─── Badges & Achievements Section ─────────────────────────────
-                BadgesGridSection(badges: statsVM.badges)
+                    summaryRow(
+                        title: "Puanlar",
+                        value: ratingSummary,
+                        icon: "star.fill"
+                    ) {
+                        ReadingStatisticsView(
+                            selectedYear: $selectedYear,
+                            availableYears: availableYears,
+                            statsVM: statsVM,
+                            initialSection: .ratings
+                        )
+                    }
 
+                    summaryDivider
+
+                    summaryRow(
+                        title: "Rozetler",
+                        value: "\(statsVM.badges.filter(\.isUnlocked).count) / \(statsVM.badges.count)",
+                        icon: "trophy.fill"
+                    ) {
+                        ReadingBadgesView(badges: statsVM.badges)
+                    }
+                }
+                .appCardSurface()
             }
             .padding(AppSpacing.md)
         }
         .paperBackground()
-        .navigationTitle("Okuma Analizi & Hedefler")
+        .navigationTitle("Okuma")
         .navigationBarTitleDisplayMode(.inline)
         .transparentNavigationBar()
         .onAppear {
@@ -185,5 +170,60 @@ struct ReadingGoalsDashboardView: View {
             books: books,
             dailyGoal: dailyPageGoal
         )
+    }
+
+    // MARK: - Summary Links
+
+    private var topGenreSummary: String {
+        if let first = statsVM.topGenres.first {
+            return first.name
+        }
+        return "Henüz yok"
+    }
+
+    private var ratingSummary: String {
+        guard statsVM.totalRatedBooksCount > 0 else { return "Henüz yok" }
+        return String(format: "%.1f ★ · %d kitap", statsVM.averageRating, statsVM.totalRatedBooksCount)
+    }
+
+    private var summaryDivider: some View {
+        Divider()
+            .overlay(AppColors.border.opacity(0.6))
+            .padding(.leading, 46)
+    }
+
+    private func summaryRow<Destination: View>(
+        title: String,
+        value: String,
+        icon: String,
+        @ViewBuilder destination: () -> Destination
+    ) -> some View {
+        NavigationLink(destination: destination) {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(AppColors.primary)
+                    .frame(width: 24)
+
+                Text(title)
+                    .font(AppTypography.subheadlineBold)
+                    .foregroundStyle(AppColors.textPrimary)
+
+                Spacer(minLength: 8)
+
+                Text(value)
+                    .font(AppTypography.caption)
+                    .foregroundStyle(AppColors.textSecondary)
+                    .lineLimit(1)
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(AppColors.textTertiary)
+            }
+            .padding(.horizontal, AppSpacing.md)
+            .padding(.vertical, 13)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
