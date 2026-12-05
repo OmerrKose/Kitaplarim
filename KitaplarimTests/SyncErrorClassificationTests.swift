@@ -186,4 +186,22 @@ final class SyncErrorClassificationTests: XCTestCase {
         }
         XCTAssertEqual(code2, 502)
     }
+
+    // MARK: - UserBookSyncDto Rating Sanitization (T-18c)
+
+    func testSyncDtoSanitizesOutOfRangeAndZeroRatingsToNil() {
+        let zeroRated = Book(title: "Sıfır Puan", authors: ["Yazar"], rating: 0)
+        XCTAssertNil(UserBookSyncDto(from: zeroRated).rating)
+
+        let negativeRated = Book(title: "Eksi Puan", authors: ["Yazar"], rating: -2)
+        XCTAssertNil(UserBookSyncDto(from: negativeRated).rating)
+
+        let overRated = Book(title: "Altı Puan", authors: ["Yazar"], rating: 6)
+        XCTAssertNil(UserBookSyncDto(from: overRated).rating)
+
+        for valid in 1...5 {
+            let rated = Book(title: "Geçerli \(valid)", authors: ["Yazar"], rating: valid)
+            XCTAssertEqual(UserBookSyncDto(from: rated).rating, valid)
+        }
+    }
 }

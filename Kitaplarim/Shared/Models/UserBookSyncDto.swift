@@ -68,7 +68,7 @@ nonisolated public struct UserBookSyncDto: Codable, Sendable, Equatable {
         self.currentPage = book.currentPage ?? 0
         self.pageCount = book.pageCount
         self.status = book.status.rawValue
-        self.rating = book.rating
+        self.rating = book.rating.flatMap { (1...5).contains($0) ? $0 : nil }
         self.personalNotes = book.personalNotes
         self.thumbnailURL = book.thumbnailURL?.absoluteString
         self.lastReadDate = book.lastReadDate

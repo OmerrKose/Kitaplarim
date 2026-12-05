@@ -88,7 +88,7 @@ struct BookDetailHeaderView: View {
                     StarRatingView(rating: Binding(
                         get: { book.rating ?? 0 },
                         set: {
-                            book.rating = $0 == book.rating ? nil : $0
+                            book.rating = $0 > 0 ? $0 : nil
                             book.updatedAt = Date()
                         }
                     ))

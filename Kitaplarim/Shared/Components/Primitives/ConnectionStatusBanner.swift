@@ -52,3 +52,38 @@ struct ConnectionStatusBanner: View {
             : "Sunucuya bağlanılamadı · Yeniden deneniyor"
     }
 }
+
+/// Calm single-line strip surfaced on the home screen when sync fails persistently
+/// (3+ consecutive attempts or >24h) even while the server is reachable.
+struct SyncFailureStatusBanner: View {
+    let onTapDetails: () -> Void
+
+    var body: some View {
+        Button(action: onTapDetails) {
+            HStack(spacing: 8) {
+                Image(systemName: "exclamationmark.icloud")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(AppColors.warning)
+
+                Text("Senkronizasyon başarısız")
+                    .font(AppTypography.caption)
+                    .foregroundStyle(AppColors.textSecondary)
+                    .lineLimit(1)
+
+                Spacer(minLength: 4)
+
+                Text("Ayrıntı")
+                    .font(AppTypography.captionBold)
+                    .foregroundStyle(AppColors.primary)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .frame(maxWidth: .infinity, minHeight: 38, alignment: .leading)
+            .background(AppColors.secondarySurface)
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, AppSpacing.md)
+        .accessibilityLabel("Senkronizasyon başarısız, ayrıntılar için dokunun")
+    }
+}

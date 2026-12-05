@@ -140,6 +140,11 @@ struct LibraryView: View {
                 if let issue = syncService.connectionIssue {
                     ConnectionStatusBanner(issue: issue)
                         .transition(.opacity)
+                } else if syncService.hasPersistentSyncFailure {
+                    SyncFailureStatusBanner {
+                        activeSheet = .settings
+                    }
+                    .transition(.opacity)
                 }
 
                 // 1. Dashboard Area (Currently Reading Hero, optional Goal/Quote cards)

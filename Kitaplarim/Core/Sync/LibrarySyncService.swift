@@ -69,6 +69,20 @@ public final class LibrarySyncService {
 
     public var status: SyncStatus = .idle
 
+    // MARK: - Persistent Sync Failure Tracking
+    public private(set) var consecutiveSyncFailures: Int = 0
+    public private(set) var firstFailingSyncAt: Date?
+
+    /// Surfaces a calm warning strip on the home screen when sync fails repeatedly
+    /// (3+ consecutive failures or failing for 24+ hours) while the server is reachable.
+    public var hasPersistentSyncFailure: Bool {
+        if consecutiveSyncFailures >= 3 { return true }
+        if let first = firstFailingSyncAt, Date().timeIntervalSince(first) >= 86_400 {
+            return true
+        }
+        return false
+    }
+
     // MARK: - Delegated Connectivity Properties
     public var isOnline: Bool { connectivityMonitor.isOnline }
     public var isCheckingConnection: Bool { connectivityMonitor.isCheckingConnection }
@@ -95,6 +109,8 @@ public final class LibrarySyncService {
     private let syncClient: SyncClient
     private var isSyncInProgress = false
     private let pendingDeletedKey = "kitaplarim_pending_deleted_ids"
+    private let consecutiveFailuresKey = "sync_consecutive_failures"
+    private let firstFailureAtKey = "sync_first_failure_at"
 
     public init(
         connectivityMonitor: ConnectivityMonitor? = nil,
@@ -108,6 +124,27 @@ public final class LibrarySyncService {
             self.lastSyncedAt = savedDate
             self.status = .synced(savedDate)
         }
+        self.consecutiveSyncFailures = UserDefaults.standard.integer(forKey: consecutiveFailuresKey)
+        if let failInterval = UserDefaults.standard.object(forKey: firstFailureAtKey) as? Double {
+            self.firstFailingSyncAt = Date(timeIntervalSince1970: failInterval)
+        }
+    }
+
+    private func recordSyncSuccess() {
+        consecutiveSyncFailures = 0
+        firstFailingSyncAt = nil
+        UserDefaults.standard.removeObject(forKey: consecutiveFailuresKey)
+        UserDefaults.standard.removeObject(forKey: firstFailureAtKey)
+    }
+
+    private func recordSyncFailure() {
+        consecutiveSyncFailures += 1
+        if firstFailingSyncAt == nil {
+            let now = Date()
+            firstFailingSyncAt = now
+            UserDefaults.standard.set(now.timeIntervalSince1970, forKey: firstFailureAtKey)
+        }
+        UserDefaults.standard.set(consecutiveSyncFailures, forKey: consecutiveFailuresKey)
     }
 
     // MARK: - Deletion Tracking
@@ -211,11 +248,13 @@ public final class LibrarySyncService {
 
             clearPendingDeletions(tombstoneIds)
             connectivityMonitor.markServerReachable()
+            recordSyncSuccess()
             self.lastSyncedAt = result.serverTime
             self.status = .synced(Date())
 
             AppLog.sync.info("Sync successful. Server processed \(result.processedCount, privacy: .public) books at \(result.serverTime, privacy: .public).")
         } catch {
+            recordSyncFailure()
             let category = SyncErrorClassifier.classify(error)
             let userMessage = SyncErrorClassifier.userFacingErrorMessage(for: category)
 
