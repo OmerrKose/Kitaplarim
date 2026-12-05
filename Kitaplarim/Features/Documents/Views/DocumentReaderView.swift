@@ -21,7 +21,13 @@ struct DocumentReaderView: View {
     @State private var showGoToPage = false
     @State private var goToPageText = ""
     @State private var speechMessage: String?
+    @State private var pdfDisplayMode: PDFDisplayMode = .page
     @AppStorage("readerTextFontSize") private var fontSize: Double = 18
+
+    private enum PDFDisplayMode {
+        case page
+        case transcript
+    }
 
     private enum Content {
         case loading
@@ -79,19 +85,39 @@ struct DocumentReaderView: View {
                 description: "Dosya silinmiş, taşınmış ya da bozuk olabilir. Dosyalar uygulamasında Kitaplarım › Dosyalarım klasörünü kontrol et."
             )
         case .pdf(let pdf):
-            PDFReaderView(
-                pdf: pdf,
-                initialPage: document.position,
-                pageRequest: $pageRequest,
-                highlight: speech.isActive ? speech.highlight.map { PDFHighlight(page: speech.currentUnit, range: $0) } : nil,
-                onPageChange: { page in
-                    guard page != document.position || document.totalUnits != pdf.pageCount else { return }
-                    // A page turned by hand (not by the voice) restarts speech at that page's top.
-                    if !speech.isActive { document.speechOffset = 0 }
-                    document.updatePosition(page, total: pdf.pageCount)
-                    try? modelContext.save()
-                }
-            )
+            if pdfDisplayMode == .transcript {
+                DocumentTranscriptView(
+                    pdf: pdf,
+                    initialPage: document.position,
+                    pageRequest: $pageRequest,
+                    fontSize: fontSize,
+                    activeUnit: speech.isActive ? speech.currentUnit : nil,
+                    activeHighlight: speech.isActive ? speech.highlight : nil,
+                    onPageChange: { page in
+                        guard page != document.position || document.totalUnits != pdf.pageCount else { return }
+                        if !speech.isActive { document.speechOffset = 0 }
+                        document.updatePosition(page, total: pdf.pageCount)
+                        try? modelContext.save()
+                    },
+                    onTapSentence: { page, offset in
+                        startPDFSpeech(pdf: pdf, page: page, offset: offset, normalized: true)
+                    }
+                )
+            } else {
+                PDFReaderView(
+                    pdf: pdf,
+                    initialPage: document.position,
+                    pageRequest: $pageRequest,
+                    highlight: speech.isActive ? speech.highlight.map { PDFHighlight(page: speech.currentUnit, range: $0) } : nil,
+                    onPageChange: { page in
+                        guard page != document.position || document.totalUnits != pdf.pageCount else { return }
+                        // A page turned by hand (not by the voice) restarts speech at that page's top.
+                        if !speech.isActive { document.speechOffset = 0 }
+                        document.updatePosition(page, total: pdf.pageCount)
+                        try? modelContext.save()
+                    }
+                )
+            }
         case .text(let text):
             TextReaderView(
                 text: text,
@@ -137,7 +163,19 @@ struct DocumentReaderView: View {
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        if case .text = content {
+        if case .pdf = content {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    if speech.isActive { speech.stop() }
+                    pdfDisplayMode = pdfDisplayMode == .page ? .transcript : .page
+                } label: {
+                    Image(systemName: pdfDisplayMode == .page ? "doc.plaintext" : "doc.richtext")
+                        .foregroundStyle(AppColors.primary)
+                }
+                .accessibilityLabel(pdfDisplayMode == .page ? "Metin görünümüne geç" : "Sayfa görünümüne geç")
+            }
+        }
+        if showsFontSizeControl {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button {
@@ -176,6 +214,14 @@ struct DocumentReaderView: View {
         }
     }
 
+    private var showsFontSizeControl: Bool {
+        switch content {
+        case .text: return true
+        case .pdf: return pdfDisplayMode == .transcript
+        case .loading, .failed: return false
+        }
+    }
+
     // MARK: - Speech
 
     /// Stops speech, or starts it from the saved spot (text: from the visible area if that spot is off screen).
@@ -191,14 +237,7 @@ struct DocumentReaderView: View {
         }
         switch content {
         case .pdf(let pdf):
-            speech.onUnitChange = { page in pageRequest = page }
-            let artwork = DocumentThumbnailProvider.shared.cachedThumbnail(for: document.id)
-            startSpeech(
-                .pdf(pdf, title: document.title, artwork: artwork),
-                unit: document.position,
-                offset: document.speechOffset,
-                failureMessage: "Bu sayfadan itibaren okunabilir metin bulunamadı. PDF taranmış (yalnızca görüntü) olabilir; şimdilik sesli okuma metin içeren PDF'lerde çalışıyor."
-            )
+            startPDFSpeech(pdf: pdf, page: document.position, offset: document.speechOffset, normalized: pdfDisplayMode == .transcript)
         case .text(let text):
             speech.onUnitChange = nil
             startSpeech(
@@ -210,6 +249,25 @@ struct DocumentReaderView: View {
         case .loading, .failed:
             break
         }
+    }
+
+    private func startPDFSpeech(pdf: PDFDocument, page: Int, offset: Int, normalized: Bool) {
+        speech.onProgress = { _, progressOffset in
+            document.speechOffset = progressOffset
+            try? modelContext.save()
+        }
+        speech.onUnitChange = { newPage in
+            pageRequest = newPage
+            document.updatePosition(newPage, total: pdf.pageCount)
+            try? modelContext.save()
+        }
+        let artwork = DocumentThumbnailProvider.shared.cachedThumbnail(for: document.id)
+        startSpeech(
+            .pdf(pdf, title: document.title, artwork: artwork, normalized: normalized),
+            unit: page,
+            offset: offset,
+            failureMessage: "Bu sayfadan itibaren okunabilir metin bulunamadı. PDF taranmış (yalnızca görüntü) olabilir; şimdilik sesli okuma metin içeren PDF'lerde çalışıyor."
+        )
     }
 
     private func startSpeech(_ source: SpeechSource, unit: Int, offset: Int, failureMessage: String) {

@@ -28,9 +28,12 @@ nonisolated struct SpeechSource: Sendable {
         SpeechSource(title: title, unitCount: 1, artwork: nil, text: { _ in text })
     }
 
-    static func pdf(_ pdf: PDFDocument, title: String, artwork: UIImage?) -> SpeechSource {
+    static func pdf(_ pdf: PDFDocument, title: String, artwork: UIImage?, normalized: Bool = false) -> SpeechSource {
         let reader = PDFPageTextReader(url: pdf.documentURL)
-        return SpeechSource(title: title, unitCount: pdf.pageCount, artwork: artwork, text: { reader.text(ofPage: $0) })
+        return SpeechSource(title: title, unitCount: pdf.pageCount, artwork: artwork, text: { page in
+            let raw = reader.text(ofPage: page)
+            return normalized ? SpeechSegmenter.normalizePDFText(raw) : raw
+        })
     }
 
     /// Resumes at `saved` when it lies in (or right after) the visible range; otherwise starts at the top of it.
