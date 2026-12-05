@@ -98,10 +98,24 @@ struct DocumentsView: View {
                         .padding(.bottom, AppSpacing.sm)
                     }
 
-                    Picker("Filtre", selection: $filter) {
-                        ForEach(DocumentsFilter.allCases) { Text($0.title).tag($0) }
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(DocumentsFilter.allCases) { item in
+                                let count = DocumentsListQuery.apply(to: documents, filter: item, sort: sort, searchText: "").count
+                                let label = count > 0 ? "\(item.title) \(count)" : item.title
+                                FilterChip(
+                                    title: label,
+                                    isSelected: filter == item
+                                ) {
+                                    guard filter != item else { return }
+                                    filter = item
+                                    HapticManager.selection()
+                                }
+                                .opacity(count == 0 && filter != item ? 0.55 : 1)
+                            }
+                        }
+                        .padding(.vertical, 2)
                     }
-                    .pickerStyle(.segmented)
                     .padding(.bottom, AppSpacing.xs)
 
                     if visibleDocuments.isEmpty {

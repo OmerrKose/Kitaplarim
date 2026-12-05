@@ -158,8 +158,8 @@ struct LibraryView: View {
                     onOpenAnalytics: { selectedTab = .reading }
                 )
 
-                // 2. Section Header for Recent Books on Main Page
-                if !recentCandidates.isEmpty {
+                // 2. Section Header for Recent Books on Main Page (always accessible when library has books)
+                if !books.isEmpty {
                     SectionHeader(
                         title: "Kitaplarım",
                         count: books.count,
@@ -170,45 +170,21 @@ struct LibraryView: View {
                     .padding(.top, 4)
 
                     // 3. Recent Books List
-                    LibraryContentView(
-                        filteredBooks: displayedBooks,
-                        searchText: "",
-                        displayMode: .list,
-                        groupingMode: .all,
-                        onSelect: { selectedBookForDetail = $0 },
-                        onEdit: { selectedBookForEdit = $0 },
-                        onDelete: { book in
-                            BookDeletionHelper.delete(book: book, context: modelContext)
-                        },
-                        onStartSession: { startReadingSession(for: $0) },
-                        onIncrementProgress: { quickIncrement($0, by: $1) }
-                    )
-                }
-
-                // 4. Prominent "Tüm Kitapları Gör" Button when user has > 10 books
-                if books.count > homeRecentBooksLimit {
-                    Button {
-                        showAllBooksCatalog = true
-                    } label: {
-                        HStack(spacing: 10) {
-                            Image(systemName: "books.vertical.fill")
-                                .font(.system(size: 16, weight: .semibold))
-                            Text("Tüm Kitapları Gör (\(books.count) Kitap)")
-                                .font(.system(.subheadline, design: .rounded).weight(.bold))
-                            Spacer()
-                            Image(systemName: "arrow.right.circle.fill")
-                                .font(.system(size: 18))
-                        }
-                        .padding(.horizontal, 18)
-                        .padding(.vertical, 14)
-                        .background(AppColors.primary.opacity(0.12))
-                        .foregroundStyle(AppColors.primary)
-                        .clipShape(Capsule())
-                        .appCapsuleBorder(color: AppColors.primary.opacity(0.35))
+                    if !displayedBooks.isEmpty {
+                        LibraryContentView(
+                            filteredBooks: displayedBooks,
+                            searchText: "",
+                            displayMode: .list,
+                            groupingMode: .all,
+                            onSelect: { selectedBookForDetail = $0 },
+                            onEdit: { selectedBookForEdit = $0 },
+                            onDelete: { book in
+                                BookDeletionHelper.delete(book: book, context: modelContext)
+                            },
+                            onStartSession: { startReadingSession(for: $0) },
+                            onIncrementProgress: { quickIncrement($0, by: $1) }
+                        )
                     }
-                    .buttonStyle(.plain)
-                    .padding(.horizontal, AppSpacing.md)
-                    .padding(.top, 4)
                 }
 
                 Spacer(minLength: 24)

@@ -10,14 +10,25 @@ import MediaPlayer
 import UIKit
 
 extension ReaderSpeechController {
+    /// Configures category and activates the playback session off the main thread
+    /// (`@concurrent` avoids main-actor hopping under Approachable Concurrency).
+    @concurrent nonisolated private static func configureAndActivateAudioSession() async {
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playback, mode: .spokenAudio)
+        _ = try? await session.activate(options: [])
+    }
+
+    @concurrent nonisolated private static func deactivateSharedAudioSession() async {
+        _ = try? await AVAudioSession.sharedInstance().deactivate(options: .notifyOthersOnDeactivation)
+    }
+
     /// Activates the playback session without blocking the main thread and calls `completion` once it is ready.
     func activateAudioSession(then completion: @escaping @MainActor () -> Void) {
         let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .spokenAudio)
         // Chained after the previous activate/deactivate so a quick stop/start can't finish out of order.
         audioSessionTask = Task { [previous = audioSessionTask] in
             await previous?.value
-            _ = try? await session.activate(options: [])
+            await Self.configureAndActivateAudioSession()
             completion()
         }
         observeAudioSession(session)
@@ -29,7 +40,7 @@ extension ReaderSpeechController {
         audioSessionObservers.removeAll()
         audioSessionTask = Task { [previous = audioSessionTask] in
             await previous?.value
-            _ = try? await AVAudioSession.sharedInstance().deactivate(options: .notifyOthersOnDeactivation)
+            await Self.deactivateSharedAudioSession()
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
     }
