@@ -12,7 +12,6 @@ struct CurrentlyReadingHeroView: View {
     let readingBooks: [Book]
     let onSelectBook: (Book) -> Void
     let onStartSession: (Book) -> Void
-    @Query(DailyReadingLog.paceWindowDescriptor) private var dailyLogs: [DailyReadingLog]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -22,7 +21,6 @@ struct CurrentlyReadingHeroView: View {
             if readingBooks.count == 1, let singleBook = readingBooks.first {
                 CurrentlyReadingCardView(
                     book: singleBook,
-                    dailyLogs: dailyLogs,
                     onSelect: { onSelectBook(singleBook) },
                     onStartSession: { onStartSession(singleBook) }
                 )
@@ -34,7 +32,6 @@ struct CurrentlyReadingHeroView: View {
                         ForEach(readingBooks) { book in
                             CurrentlyReadingCardView(
                                 book: book,
-                                dailyLogs: dailyLogs,
                                 onSelect: { onSelectBook(book) },
                                 onStartSession: { onStartSession(book) }
                             )
@@ -52,23 +49,18 @@ struct CurrentlyReadingHeroView: View {
 
 struct CurrentlyReadingCardView: View {
     @Bindable var book: Book
-    let dailyLogs: [DailyReadingLog]
     let onSelect: () -> Void
     let onStartSession: () -> Void
-    @Environment(\.modelContext) private var modelContext
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private var paceEstimate: ReadingPaceEstimate? {
-        ReadingPaceEstimator.estimate(book: book, dailyLogs: dailyLogs)
-    }
 
     var body: some View {
         let total = book.pageCount ?? 0
         let current = book.currentPage ?? 0
         let isNotStarted = current == 0 || total == 0
-        let actionColor = AppColors.primaryFill
+        let ratio = total > 0 ? min(max(Double(current) / Double(total), 0.0), 1.0) : 0.0
+        let percent = Int(ratio * 100)
+
         VStack(spacing: 0) {
-            // Tappable upper area for opening book detail (covers entire top half of card)
+            // Tappable upper area for opening book detail
             Button {
                 onSelect()
             } label: {
@@ -89,40 +81,18 @@ struct CurrentlyReadingCardView: View {
                                 .lineLimit(1)
                         }
 
-                        Spacer(minLength: 4)
+                        Spacer(minLength: 6)
 
-                        // Bookmark Progress Bar
-                        let ratio = total > 0 ? min(max(Double(current) / Double(total), 0.0), 1.0) : 0.0
-                        let percent = Int(ratio * 100)
-
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack(spacing: 8) {
-                                BookmarkProgressBar(progress: ratio)
-                                Text("%\(percent)")
-                                    .font(AppTypography.captionBold)
-                                    .foregroundStyle(AppColors.primary)
-                            }
-                            if total > 0 {
-                                Text("\(current) / \(total) sayfa")
-                                    .font(AppTypography.captionSmall)
-                                    .foregroundStyle(AppColors.textSecondary)
-                            }
+                        VStack(alignment: .leading, spacing: 5) {
+                            BookmarkProgressBar(progress: ratio)
+                            Text(total > 0 ? "\(current) / \(total) sayfa · %\(percent)" : "%\(percent)")
+                                .font(AppTypography.captionSmall)
+                                .monospacedDigit()
+                                .foregroundStyle(AppColors.textSecondary)
                         }
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("Okuma ilerlemesi")
                         .accessibilityValue("%\(percent), \(current) / \(total) sayfa")
-
-                        if let estimate = paceEstimate {
-                            HStack(spacing: 4) {
-                                Image(systemName: "calendar.badge.clock")
-                                    .font(.system(size: 10, weight: .semibold))
-                                Text(estimate.heroCardText)
-                                    .font(AppTypography.captionSmall.bold())
-                            }
-                            .foregroundStyle(AppColors.primary)
-                            .padding(.top, 1)
-                            .accessibilityLabel("Tahmini bitiş \(estimate.heroCardText)")
-                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -137,48 +107,23 @@ struct CurrentlyReadingCardView: View {
                 .opacity(0.6)
                 .padding(.horizontal, 14)
 
-            // Primary & Secondary Reading Actions
-            HStack(spacing: 10) {
-                // Primary Action: Start / Continue Reading Session
-                Button {
-                    onStartSession()
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: isNotStarted ? "play.fill" : "timer")
-                            .font(AppTypography.captionBold)
-                        Text(isNotStarted ? "Okumaya Başla" : "Okumaya Devam Et")
-                            .font(AppTypography.subheadlineBold)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: 44)
-                    .background(actionColor)
-                    .foregroundStyle(AppColors.onPrimaryFill)
-                    .clipShape(Capsule())
+            // Single Primary Reading Action
+            Button {
+                onStartSession()
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: isNotStarted ? "play.fill" : "timer")
+                        .font(AppTypography.captionBold)
+                    Text(isNotStarted ? "Okumaya Başla" : "Okumaya Devam Et")
+                        .font(AppTypography.subheadlineBold)
                 }
-                .buttonStyle(CardPressButtonStyle())
-
-                // Secondary Action: Quick +10 pages
-                Button {
-                    let animation = reduceMotion ? Animation.easeInOut(duration: 0.15) : AppAnimation.springSnappy
-                    BookProgressSyncHelper.quickIncrement(book, by: 10, context: modelContext, animation: animation)
-                    HapticManager.impact(.light)
-                } label: {
-                    HStack(spacing: 2) {
-                        Image(systemName: "plus")
-                            .font(AppTypography.captionSmall.bold())
-                        Text("10 sf")
-                            .font(AppTypography.captionBold)
-                            .monospacedDigit()
-                    }
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 44)
-                    .background(AppColors.secondarySurface)
-                    .foregroundStyle(AppColors.textSecondary)
-                    .clipShape(Capsule())
-                    .appCapsuleBorder()
-                }
-                .buttonStyle(CardPressButtonStyle())
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: 44)
+                .background(AppColors.primaryFill)
+                .foregroundStyle(AppColors.onPrimaryFill)
+                .clipShape(Capsule())
             }
+            .buttonStyle(CardPressButtonStyle())
             .padding(.horizontal, 14)
             .padding(.top, 10)
             .padding(.bottom, 14)

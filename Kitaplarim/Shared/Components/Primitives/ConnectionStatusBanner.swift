@@ -14,54 +14,41 @@ struct ConnectionStatusBanner: View {
 
     @State private var syncService = LibrarySyncService.shared
 
-    private var tint: Color { issue == .wifiOff ? .red : .orange }
+    private var iconColor: Color { issue == .wifiOff ? AppColors.destructive : AppColors.warning }
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: issue == .wifiOff ? "wifi.slash" : "exclamationmark.triangle.fill")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(tint)
-                .frame(width: 40, height: 40)
-                .background(tint.opacity(0.14))
-                .clipShape(Circle())
+        HStack(spacing: 8) {
+            Image(systemName: issue == .wifiOff ? "wifi.slash" : "icloud.slash")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(iconColor)
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(issue == .wifiOff ? "İnternet bağlantısı yok" : "Sunucuya bağlanılamadı")
-                    .font(AppTypography.subheadlineBold)
-                    .foregroundStyle(AppColors.textPrimary)
-
-                Text(subtitle)
-                    .font(AppTypography.footnote)
-                    .foregroundStyle(AppColors.textSecondary)
-            }
-            .lineLimit(2)
+            Text(message)
+                .font(AppTypography.caption)
+                .foregroundStyle(AppColors.textSecondary)
+                .lineLimit(1)
 
             Spacer(minLength: 4)
 
             if syncService.isCheckingConnection {
                 ProgressView()
+                    .controlSize(.mini)
             }
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-        .background(AppColors.card)
-        .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
-                .stroke(tint.opacity(0.35), lineWidth: 1)
-        )
-        .appShadow(AppShadow.subtle)
+        .padding(.vertical, 9)
+        .frame(maxWidth: .infinity, minHeight: 38, alignment: .leading)
+        .background(AppColors.secondarySurface)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
         .padding(.horizontal, AppSpacing.md)
         .accessibilityElement(children: .combine)
     }
 
-    private var subtitle: String {
+    private var message: String {
         if syncService.isCheckingConnection {
-            return "Kontrol ediliyor…"
+            return "Bağlantı kontrol ediliyor…"
         }
         return issue == .wifiOff
-            ? "Bağlantı gelince otomatik eşitlenecek"
-            : "Otomatik olarak yeniden deneniyor"
+            ? "İnternet yok · Çevrimdışı mod"
+            : "Sunucuya bağlanılamadı · Yeniden deneniyor"
     }
 }

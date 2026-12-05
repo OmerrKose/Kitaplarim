@@ -11,20 +11,7 @@ extension LibraryView {
     // MARK: - Toolbar Items
     @ToolbarContentBuilder
     var toolbarTrailingContent: some ToolbarContent {
-        ToolbarItemGroup(placement: .topBarTrailing) {
-            LibraryDisplayMenu(viewModel: viewModel) {
-                Section {
-                    Button {
-                        activeSheet = .customize
-                    } label: {
-                        Label("Ana Sayfayı Düzenle", systemImage: "slider.horizontal.3")
-                    }
-                }
-            }
-
-            LibraryFilterSortMenu(viewModel: viewModel)
-
-            // Add Book Menu
+        ToolbarItem(placement: .topBarTrailing) {
             Menu {
                 Button { selectedTab = .search } label: {
                     Label("Kitap Ara", systemImage: "magnifyingglass")

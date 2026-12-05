@@ -93,7 +93,7 @@ struct BookSelectionView: View {
     @ViewBuilder
     private func bookRow(_ book: Book, isAlreadyInList: Bool, isNewlySelected: Bool) -> some View {
         HStack(spacing: AppSpacing.sm + 4) {
-            BookCoverView(book: book, width: 44, height: 64, statusRibbon: book.status)
+            BookCoverView(book: book, width: 44, height: 64)
 
             VStack(alignment: .leading, spacing: AppSpacing.xxs) {
                 Text(book.title)

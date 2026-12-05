@@ -55,11 +55,6 @@ struct LibraryView: View {
                 }
             }
             .paperBackground()
-            .searchable(
-                text: $viewModel.searchText,
-                placement: .navigationBarDrawer(displayMode: .automatic),
-                prompt: "Kitaplığımda ara..."
-            )
             .navigationTitle(profileName.isEmpty ? "Kitaplığım" : profileName)
             .navigationBarTitleDisplayMode(.inline)
             .transparentNavigationBar()
@@ -133,16 +128,11 @@ struct LibraryView: View {
 
     // MARK: - Main ScrollView
     private var mainScrollView: some View {
-        // Filter/sort once per render; every section below reads these snapshots.
-        let filteredBooks = viewModel.filteredBooks(books)
         let readingBooks = books.filter { $0.status == .reading }
-        let isDefaultHome = isDefaultHomeMode
         let recentCandidates = showHomeReadingHero && !readingBooks.isEmpty
-            ? filteredBooks.filter { $0.status != .reading }
-            : filteredBooks
-        let displayedBooks = isDefaultHome
-            ? Array(recentCandidates.prefix(homeRecentBooksLimit))
-            : filteredBooks
+            ? books.filter { $0.status != .reading }
+            : books
+        let displayedBooks = Array(recentCandidates.prefix(homeRecentBooksLimit))
 
         return ScrollView {
             VStack(spacing: AppSpacing.md) {
@@ -152,48 +142,34 @@ struct LibraryView: View {
                         .transition(.opacity)
                 }
 
-                if filteredBooks.isEmpty {
-                    ContentUnavailableView.search(text: viewModel.searchText)
-                        .padding(.top, 40)
-                } else {
-                    // 1. Dashboard Area (Only visible when not searching)
-                    if viewModel.searchText.isEmpty && viewModel.groupingMode == .all {
-                        LibraryDashboardView(
-                            readingBooks: readingBooks,
-                            books: books,
-                            statsVM: statsVM,
-                            readingGoal: readingGoal,
-                            onSelectBook: { selectedBookForDetail = $0 },
-                            onStartSession: { startReadingSession(for: $0) },
-                            onOpenAnalytics: { selectedTab = .reading }
-                        )
-                    }
+                // 1. Dashboard Area (Currently Reading Hero, optional Goal/Quote cards)
+                LibraryDashboardView(
+                    readingBooks: readingBooks,
+                    books: books,
+                    statsVM: statsVM,
+                    readingGoal: readingGoal,
+                    onSelectBook: { selectedBookForDetail = $0 },
+                    onStartSession: { startReadingSession(for: $0) },
+                    onOpenAnalytics: { selectedTab = .reading }
+                )
 
-                    // 2. Active Filter & Grouping Indicator (Subtle, dismissible)
-                    if viewModel.selectedStatus != nil || viewModel.showOnlyLoaned {
-                        LibraryActiveFiltersView(
-                            selectedStatus: $viewModel.selectedStatus,
-                            showOnlyLoaned: $viewModel.showOnlyLoaned
-                        )
-                    }
+                // 2. Section Header for Recent Books on Main Page
+                if !recentCandidates.isEmpty {
+                    SectionHeader(
+                        title: "Kitaplarım",
+                        count: books.count,
+                        actionTitle: "Tümü",
+                        action: { showAllBooksCatalog = true }
+                    )
+                    .padding(.horizontal, AppSpacing.md)
+                    .padding(.top, 4)
 
-                    // 3. Section Header for Recent Books on Main Page
-                    if isDefaultHome && !recentCandidates.isEmpty {
-                        SectionHeader(
-                            title: "Kitaplarım",
-                            count: filteredBooks.count,
-                            action: recentCandidates.count > homeRecentBooksLimit ? { showAllBooksCatalog = true } : nil
-                        )
-                        .padding(.horizontal, AppSpacing.md)
-                        .padding(.top, 4)
-                    }
-
-                    // 4. Primary Book Content (Recent 10 on Home, or full filtered list when searching/filtering)
+                    // 3. Recent Books List
                     LibraryContentView(
                         filteredBooks: displayedBooks,
-                        searchText: viewModel.searchText,
-                        displayMode: viewModel.displayMode,
-                        groupingMode: viewModel.groupingMode,
+                        searchText: "",
+                        displayMode: .list,
+                        groupingMode: .all,
                         onSelect: { selectedBookForDetail = $0 },
                         onEdit: { selectedBookForEdit = $0 },
                         onDelete: { book in
@@ -202,55 +178,34 @@ struct LibraryView: View {
                         onStartSession: { startReadingSession(for: $0) },
                         onIncrementProgress: { quickIncrement($0, by: $1) }
                     )
-
-                    // 5. Prominent "Tüm Kitapları Gör" Button when user has > 10 books
-                    if isDefaultHome && filteredBooks.count > homeRecentBooksLimit {
-                        Button {
-                            showAllBooksCatalog = true
-                        } label: {
-                            HStack(spacing: 10) {
-                                Image(systemName: "books.vertical.fill")
-                                    .font(.system(size: 16, weight: .semibold))
-                                Text("Tüm Kitapları Gör (\(filteredBooks.count) Kitap)")
-                                    .font(.system(.subheadline, design: .rounded).weight(.bold))
-                                Spacer()
-                                Image(systemName: "arrow.right.circle.fill")
-                                    .font(.system(size: 18))
-                            }
-                            .padding(.horizontal, 18)
-                            .padding(.vertical, 14)
-                            .background(AppColors.primary.opacity(0.12))
-                            .foregroundStyle(AppColors.primary)
-                            .clipShape(Capsule())
-                            .appCapsuleBorder(color: AppColors.primary.opacity(0.35))
-                        }
-                        .buttonStyle(.plain)
-                        .padding(.horizontal, AppSpacing.md)
-                        .padding(.top, 4)
-                    }
-
-                    // 6. Customize Home / Library Button at the bottom
-                    if viewModel.searchText.isEmpty {
-                        Button {
-                            activeSheet = .customize
-                        } label: {
-                            HStack(spacing: 6) {
-                                Image(systemName: "slider.horizontal.3")
-                                    .font(AppTypography.caption)
-                                Text("Ana Sayfayı Düzenle")
-                                    .font(AppTypography.subheadlineBold)
-                            }
-                            .foregroundStyle(AppColors.textSecondary)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 9)
-                            .background(AppColors.card)
-                            .clipShape(Capsule())
-                            .appCapsuleBorder()
-                        }
-                        .buttonStyle(.plain)
-                        .padding(.top, AppSpacing.sm)
-                    }
                 }
+
+                // 4. Prominent "Tüm Kitapları Gör" Button when user has > 10 books
+                if books.count > homeRecentBooksLimit {
+                    Button {
+                        showAllBooksCatalog = true
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: "books.vertical.fill")
+                                .font(.system(size: 16, weight: .semibold))
+                            Text("Tüm Kitapları Gör (\(books.count) Kitap)")
+                                .font(.system(.subheadline, design: .rounded).weight(.bold))
+                            Spacer()
+                            Image(systemName: "arrow.right.circle.fill")
+                                .font(.system(size: 18))
+                        }
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 14)
+                        .background(AppColors.primary.opacity(0.12))
+                        .foregroundStyle(AppColors.primary)
+                        .clipShape(Capsule())
+                        .appCapsuleBorder(color: AppColors.primary.opacity(0.35))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.horizontal, AppSpacing.md)
+                    .padding(.top, 4)
+                }
+
                 Spacer(minLength: 24)
             }
             .padding(.vertical, 8)

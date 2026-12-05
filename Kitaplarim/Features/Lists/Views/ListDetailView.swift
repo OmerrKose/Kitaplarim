@@ -99,12 +99,25 @@ struct ListDetailView: View {
     private func normalScrollView(_ displayedBooks: [Book]) -> some View {
         ScrollView {
             VStack(spacing: 0) {
-                LazyVStack(spacing: 10) {
-                    ForEach(displayedBooks) { book in
-                        bookCardRow(book)
+                LazyVStack(spacing: 0) {
+                    ForEach(Array(displayedBooks.enumerated()), id: \.element.id) { index, book in
+                        LibraryBookRow(book: book, searchText: searchText, onSelect: { selectedBook = book })
+                            .padding(.horizontal, AppSpacing.md)
+                            .padding(.vertical, 12)
+                            .contextMenu {
+                                bookContextMenu(for: book)
+                            }
+
+                        if index < displayedBooks.count - 1 {
+                            Divider()
+                                .padding(.leading, 82)
+                                .padding(.trailing, AppSpacing.md)
+                        }
                     }
                 }
-                .padding(.horizontal, 16)
+                .padding(.vertical, 6)
+                .appCardSurface()
+                .padding(.horizontal, AppSpacing.md)
                 .padding(.vertical, 12)
 
                 Spacer(minLength: 40)
