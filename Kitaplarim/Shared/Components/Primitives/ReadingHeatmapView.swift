@@ -67,78 +67,18 @@ struct ReadingHeatmapView: View {
         return days
     }
 
-    private var currentStreak: Int {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-        let formatter = Self.dayFormatter
-
-        var activeDays = Set<String>()
-        for s in sessions where s.pagesRead > 0 {
-            activeDays.insert(formatter.string(from: s.date))
-        }
-        for b in books {
-            if let fDate = b.finishedDate {
-                activeDays.insert(formatter.string(from: fDate))
-            }
-        }
-
-        var streak = 0
-        var checkDate = today
-
-        // If not read today yet, check if read yesterday to maintain streak
-        let todayKey = formatter.string(from: today)
-        if !activeDays.contains(todayKey) {
-            if let yesterday = calendar.date(byAdding: .day, value: -1, to: today) {
-                let yKey = formatter.string(from: yesterday)
-                if !activeDays.contains(yKey) {
-                    return 0
-                }
-                checkDate = yesterday
-            }
-        }
-
-        while true {
-            let key = formatter.string(from: checkDate)
-            if activeDays.contains(key) {
-                streak += 1
-                guard let prev = calendar.date(byAdding: .day, value: -1, to: checkDate) else { break }
-                checkDate = prev
-            } else {
-                break
-            }
-        }
-        return streak
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            // Header: Title & Streak Badge
-            HStack {
-                Label {
-                    Text("Okuma Alışkanlığı (Son 28 Gün)")
-                        .font(AppTypography.cardTitle)
-                        .foregroundStyle(AppColors.textPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-                } icon: {
-                    Image(systemName: "flame.fill")
-                        .foregroundStyle(.orange)
-                }
-
-                Spacer()
-
-                HStack(spacing: 4) {
-                    Image(systemName: "flame.fill")
-                        .font(.caption2.bold())
-                        .foregroundStyle(.white)
-                    Text("\(currentStreak) Gün Seri")
-                        .font(.caption2.bold())
-                        .foregroundStyle(.white)
-                }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(currentStreak > 0 ? Color.orange : Color.secondary)
-                .clipShape(Capsule())
+            // Header
+            Label {
+                Text("Son 28 Gün")
+                    .font(AppTypography.cardTitle)
+                    .foregroundStyle(AppColors.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            } icon: {
+                Image(systemName: "calendar")
+                    .foregroundStyle(AppColors.primary)
             }
 
             // 7 Columns Grid representing 4 weeks

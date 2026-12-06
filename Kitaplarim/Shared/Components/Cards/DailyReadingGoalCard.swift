@@ -155,7 +155,7 @@ public struct DailyReadingGoalCard: View {
                     // Today's Status Badge
                     HStack {
                         if streakResult.isStreakActiveToday {
-                            Label("Bugün okundu ✓", systemImage: "checkmark.circle.fill")
+                            Label("Bugün okundu", systemImage: "checkmark.circle.fill")
                                 .font(AppTypography.captionSmall)
                                 .foregroundStyle(AppColors.success)
                         } else {

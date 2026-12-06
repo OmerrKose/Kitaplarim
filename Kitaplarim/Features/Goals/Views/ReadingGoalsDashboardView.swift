@@ -5,6 +5,7 @@
 //  Created by Ömer Köse on 25.02.2026.
 //
 
+import Charts
 import SwiftUI
 import SwiftData
 
@@ -66,62 +67,82 @@ struct ReadingGoalsDashboardView: View {
                 // ─── Reading Streak & Activity Heatmap ─────────────────────────
                 ReadingHeatmapView()
 
-                // ─── Summary Links to Dedicated Statistics & Badges Pages ──────
-                VStack(spacing: 0) {
-                    summaryRow(
-                        title: "Aylık Okuma",
-                        value: "\(statsVM.currentYearFinishedBooks) kitap · \(statsVM.currentYearPagesRead) sf",
-                        icon: "chart.bar.fill"
-                    ) {
-                        ReadingStatisticsView(
-                            selectedYear: $selectedYear,
-                            availableYears: availableYears,
-                            statsVM: statsVM,
-                            initialSection: .monthly
-                        )
+                // ─── Single Statistics Preview Card & Badges Row (T-22) ────────
+                NavigationLink {
+                    ReadingStatisticsView(
+                        selectedYear: $selectedYear,
+                        availableYears: availableYears,
+                        statsVM: statsVM
+                    )
+                } label: {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 10) {
+                            Image(systemName: "chart.bar.fill")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(AppColors.primary)
+
+                            Text("İstatistikler")
+                                .font(AppTypography.cardTitle)
+                                .foregroundStyle(AppColors.textPrimary)
+
+                            Spacer()
+
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(AppColors.textTertiary)
+                        }
+
+                        Chart(statsVM.monthlyCounts) { item in
+                            BarMark(
+                                x: .value("Ay", item.monthName),
+                                y: .value("Kitap", max(item.count, 0))
+                            )
+                            .foregroundStyle(item.count > 0 ? AppColors.primary : AppColors.secondarySurface)
+                            .cornerRadius(3)
+                        }
+                        .chartXAxis(.hidden)
+                        .chartYAxis(.hidden)
+                        .frame(height: 44)
+
+                        Text(statisticsSummary)
+                            .font(AppTypography.caption)
+                            .foregroundStyle(AppColors.textSecondary)
+                            .lineLimit(1)
                     }
-
-                    summaryDivider
-
-                    summaryRow(
-                        title: "Türler ve Yazarlar",
-                        value: topGenreSummary,
-                        icon: "books.vertical.fill"
-                    ) {
-                        ReadingStatisticsView(
-                            selectedYear: $selectedYear,
-                            availableYears: availableYears,
-                            statsVM: statsVM,
-                            initialSection: .genresAndAuthors
-                        )
-                    }
-
-                    summaryDivider
-
-                    summaryRow(
-                        title: "Puanlar",
-                        value: ratingSummary,
-                        icon: "star.fill"
-                    ) {
-                        ReadingStatisticsView(
-                            selectedYear: $selectedYear,
-                            availableYears: availableYears,
-                            statsVM: statsVM,
-                            initialSection: .ratings
-                        )
-                    }
-
-                    summaryDivider
-
-                    summaryRow(
-                        title: "Rozetler",
-                        value: "\(statsVM.badges.filter(\.isUnlocked).count) / \(statsVM.badges.count)",
-                        icon: "trophy.fill"
-                    ) {
-                        ReadingBadgesView(badges: statsVM.badges)
-                    }
+                    .appCardStyle()
                 }
-                .appCardSurface()
+                .buttonStyle(.plain)
+
+                NavigationLink {
+                    ReadingBadgesView(badges: statsVM.badges)
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "trophy.fill")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(AppColors.primary)
+                            .frame(width: 24)
+
+                        Text("Rozetler")
+                            .font(AppTypography.subheadlineBold)
+                            .foregroundStyle(AppColors.textPrimary)
+
+                        Spacer(minLength: 8)
+
+                        Text("\(statsVM.badges.filter(\.isUnlocked).count) / \(statsVM.badges.count)")
+                            .font(AppTypography.caption)
+                            .foregroundStyle(AppColors.textSecondary)
+                            .monospacedDigit()
+
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(AppColors.textTertiary)
+                    }
+                    .padding(.horizontal, AppSpacing.md)
+                    .padding(.vertical, 14)
+                    .appCardSurface()
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
             .padding(AppSpacing.md)
         }
@@ -172,58 +193,11 @@ struct ReadingGoalsDashboardView: View {
         )
     }
 
-    // MARK: - Summary Links
+    // MARK: - Summary Text
 
-    private var topGenreSummary: String {
-        if let first = statsVM.topGenres.first {
-            return first.name
-        }
-        return "Henüz yok"
-    }
-
-    private var ratingSummary: String {
-        guard statsVM.totalRatedBooksCount > 0 else { return "Henüz yok" }
-        return String(format: "%.1f ★ · %d kitap", statsVM.averageRating, statsVM.totalRatedBooksCount)
-    }
-
-    private var summaryDivider: some View {
-        Divider()
-            .overlay(AppColors.border.opacity(0.6))
-            .padding(.leading, 46)
-    }
-
-    private func summaryRow<Destination: View>(
-        title: String,
-        value: String,
-        icon: String,
-        @ViewBuilder destination: () -> Destination
-    ) -> some View {
-        NavigationLink(destination: destination) {
-            HStack(spacing: 12) {
-                Image(systemName: icon)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(AppColors.primary)
-                    .frame(width: 24)
-
-                Text(title)
-                    .font(AppTypography.subheadlineBold)
-                    .foregroundStyle(AppColors.textPrimary)
-
-                Spacer(minLength: 8)
-
-                Text(value)
-                    .font(AppTypography.caption)
-                    .foregroundStyle(AppColors.textSecondary)
-                    .lineLimit(1)
-
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(AppColors.textTertiary)
-            }
-            .padding(.horizontal, AppSpacing.md)
-            .padding(.vertical, 13)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
+    private var statisticsSummary: String {
+        let base = "\(statsVM.currentYearFinishedBooks) kitap · \(statsVM.currentYearPagesRead) sf"
+        guard statsVM.totalRatedBooksCount > 0 else { return base }
+        return "\(base) · ort. \(String(format: "%.1f", statsVM.averageRating))★"
     }
 }
