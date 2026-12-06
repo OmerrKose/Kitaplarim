@@ -92,7 +92,7 @@ struct QuoteShareSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Kapat") { dismiss() }
+                    Button(role: .close) { dismiss() }
                 }
             }
             .toast($toast)

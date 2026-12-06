@@ -104,7 +104,7 @@ struct ScannedBooksView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Kapat") {
+                    Button(role: .close) {
                         dismiss()
                     }
                 }
