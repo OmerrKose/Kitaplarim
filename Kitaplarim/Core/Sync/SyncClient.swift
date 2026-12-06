@@ -84,14 +84,13 @@ nonisolated public struct SyncClient: Sendable {
 
         do {
             let (_, response) = try await session.data(for: request)
-            let elapsedMs = Int((startedAt.duration(to: .now).components.seconds * 1000)
-                + (startedAt.duration(to: .now).components.attoseconds / 1_000_000_000_000_000))
+            let elapsedMs = Int(startedAt.duration(to: .now) / .milliseconds(1))
             if let http = response as? HTTPURLResponse {
                 if (200...299).contains(http.statusCode) {
                     return true
                 }
                 AppLog.network.warning("Health check returned HTTP \(http.statusCode, privacy: .public) in \(elapsedMs, privacy: .public) ms")
-                DiagnosticsService.shared.recordReport(
+                await DiagnosticsService.shared.recordReport(
                     type: "Sunucu Sağlık Kontrolü",
                     summary: "HTTP \(http.statusCode) (\(elapsedMs) ms)",
                     details: [
@@ -103,15 +102,14 @@ nonisolated public struct SyncClient: Sendable {
             }
             return false
         } catch {
-            let elapsedMs = Int((startedAt.duration(to: .now).components.seconds * 1000)
-                + (startedAt.duration(to: .now).components.attoseconds / 1_000_000_000_000_000))
+            let elapsedMs = Int(startedAt.duration(to: .now) / .milliseconds(1))
             let urlError = error as? URLError
             if urlError?.code == .cancelled || error is CancellationError {
                 return false
             }
             let codeDesc = urlError.map { "\($0.code.rawValue) (\($0.code))" } ?? String(describing: type(of: error))
             AppLog.network.warning("Health check failed (\(codeDesc, privacy: .public)) in \(elapsedMs, privacy: .public) ms: \(error.localizedDescription, privacy: .public)")
-            DiagnosticsService.shared.recordReport(
+            await DiagnosticsService.shared.recordReport(
                 type: "Sunucu Sağlık Kontrolü",
                 summary: "Bağlantı hatası: \(codeDesc) (\(elapsedMs) ms)",
                 details: [
