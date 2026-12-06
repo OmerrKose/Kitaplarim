@@ -24,7 +24,8 @@ struct MetaStatBox: View {
                 .font(.subheadline)
                 .fontWeight(.bold)
                 .foregroundStyle(.primary)
-                .lineLimit(1)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
                 .truncationMode(.tail)
                 .frame(maxWidth: maxWidth)
         }

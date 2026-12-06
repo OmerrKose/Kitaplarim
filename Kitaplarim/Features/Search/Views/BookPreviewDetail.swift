@@ -48,28 +48,20 @@ struct BookPreviewDetail: View {
                 }
                 .padding(.top, 16)
 
-                // MARK: - App Store Style Meta Stats Banner
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 16) {
-                        Spacer(minLength: 4)
-                        if let date = item.publishedDate {
-                            MetaStatBox(title: "YAYIN", value: String(date.prefix(4)))
-                        }
-                        if let genre = item.genre {
-                            MetaStatBox(title: "TÜR", value: genre)
-                        }
-                        if let pages = item.pageCount {
-                            MetaStatBox(title: "SAYFA", value: "\(pages)")
-                        }
-                        if let publisher = item.publisher {
-                            MetaStatBox(title: "YAYINEVİ", value: publisher)
-                        }
-                        if let isbn = item.isbn13 {
-                            MetaStatBox(title: "ISBN", value: isbn)
-                        }
-                        Spacer(minLength: 4)
+                // MARK: - App Store Style Meta Stats Banner (Yayın · Tür · Sayfa)
+                HStack(alignment: .top, spacing: 24) {
+                    if let date = item.publishedDate {
+                        MetaStatBox(title: "YAYIN", value: String(date.prefix(4)))
+                    }
+                    if let genre = item.genre {
+                        MetaStatBox(title: "TÜR", value: genre, maxWidth: 130)
+                    }
+                    if let pages = item.pageCount {
+                        MetaStatBox(title: "SAYFA", value: "\(pages)")
                     }
                 }
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, AppSpacing.screenHorizontal)
 
                 // MARK: - Add or Status Changer Action Button
                 if let existing = existingBook {
@@ -111,23 +103,6 @@ struct BookPreviewDetail: View {
                     .padding(.horizontal, AppSpacing.screenHorizontal)
                 }
 
-                // MARK: - Genre Chip
-                if let genre = item.genre {
-                    HStack {
-                        Text(genre)
-                            .font(.caption.bold())
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                            .foregroundStyle(AppColors.accent)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 7)
-                            .background(AppColors.accent.opacity(0.12))
-                            .clipShape(Capsule())
-                        Spacer()
-                    }
-                    .padding(.horizontal, AppSpacing.screenHorizontal)
-                }
-
                 // MARK: - Description Area
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Kitap Özeti & Açıklama")
@@ -156,6 +131,30 @@ struct BookPreviewDetail: View {
                         .foregroundStyle(AppColors.primaryText)
                         .padding(.bottom, 2)
 
+                    if let genre = item.genre {
+                        BookDetailRow(title: "Tür", value: genre)
+                    }
+                    if !additionalSubjects.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Konular")
+                                .font(.subheadline)
+                                .foregroundStyle(AppColors.secondaryText)
+
+                            SubjectChipsWrapLayout(spacing: 6) {
+                                ForEach(additionalSubjects, id: \.self) { subject in
+                                    Text(subject)
+                                        .font(AppTypography.captionBold)
+                                        .foregroundStyle(AppColors.textPrimary)
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 6)
+                                        .background(AppColors.card)
+                                        .clipShape(Capsule())
+                                        .appCapsuleBorder(color: AppColors.border)
+                                }
+                            }
+                        }
+                        .padding(.vertical, 2)
+                    }
                     if let pub = item.publisher {
                         BookDetailRow(title: "Yayınevi", value: pub)
                     }
@@ -184,4 +183,67 @@ struct BookPreviewDetail: View {
         .logViewAppearance("BookPreviewDetail")
     }
 
+    private var additionalSubjects: [String] {
+        guard let raw = item.categories, !raw.isEmpty else { return [] }
+        let genreFolded = item.genre?.searchFolded ?? ""
+        var seen = Set<String>()
+        if !genreFolded.isEmpty { seen.insert(genreFolded) }
+        var result: [String] = []
+        for entry in raw {
+            let trimmed = entry.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { continue }
+            let folded = trimmed.searchFolded
+            if seen.insert(folded).inserted {
+                result.append(trimmed)
+                if result.count == 3 { break }
+            }
+        }
+        return result
+    }
+}
+
+private struct SubjectChipsWrapLayout: Layout {
+    var spacing: CGFloat = 6
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let maxWidth = proposal.width ?? .infinity
+        var rowWidth: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        var totalHeight: CGFloat = 0
+        var maxRowWidth: CGFloat = 0
+
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if rowWidth > 0 && rowWidth + spacing + size.width > maxWidth {
+                totalHeight += rowHeight + spacing
+                maxRowWidth = max(maxRowWidth, rowWidth)
+                rowWidth = size.width
+                rowHeight = size.height
+            } else {
+                rowWidth = rowWidth > 0 ? rowWidth + spacing + size.width : size.width
+                rowHeight = max(rowHeight, size.height)
+            }
+        }
+        totalHeight += rowHeight
+        maxRowWidth = max(maxRowWidth, rowWidth)
+        return CGSize(width: maxRowWidth, height: totalHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX
+        var y = bounds.minY
+        var rowHeight: CGFloat = 0
+
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x > bounds.minX && x + size.width > bounds.maxX {
+                x = bounds.minX
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            subview.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+        }
+    }
 }

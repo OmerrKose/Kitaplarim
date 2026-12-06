@@ -12,7 +12,7 @@ import SwiftData
 final class BookTitleRefreshService {
     static let shared = BookTitleRefreshService()
 
-    static let refreshKey = "has_refreshed_book_titles_v1"
+    static let refreshKey = "has_refreshed_book_titles_v2"
     private var isRefreshing = false
 
     private init() {}
@@ -42,14 +42,17 @@ final class BookTitleRefreshService {
             return
         }
 
-        // Filter local books that have a valid ISBN and a pure-ASCII title
+        // Filter local books that have a valid ISBN and a pure-ASCII title or publisher
         let candidates = books.filter { book in
             guard let isbn = book.isbn, !isbn.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 return false
             }
             let trimmedTitle = book.title.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmedTitle.isEmpty else { return false }
-            return trimmedTitle.allSatisfy { $0.isASCII }
+            let asciiTitle = trimmedTitle.allSatisfy { $0.isASCII }
+            let trimmedPub = book.publisher?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let asciiPublisher = !trimmedPub.isEmpty && trimmedPub.allSatisfy { $0.isASCII }
+            return asciiTitle || asciiPublisher
         }
 
         guard !candidates.isEmpty else {
@@ -67,17 +70,28 @@ final class BookTitleRefreshService {
 
         for i in stride(from: 0, to: candidates.count, by: chunkSize) {
             let chunk = Array(candidates[i..<min(i + chunkSize, candidates.count)])
-            let items = chunk.map { TitleRefreshItem(id: $0.id.uuidString, isbn13: $0.isbn, title: $0.title) }
+            let items = chunk.map {
+                TitleRefreshItem(id: $0.id.uuidString, isbn13: $0.isbn, title: $0.title, publisher: $0.publisher)
+            }
 
             do {
                 let results = try await api.batchRefreshTitles(items: items)
                 let bookMap = Dictionary(uniqueKeysWithValues: chunk.map { ($0.id.uuidString, $0) })
 
                 for res in results {
-                    if let book = bookMap[res.id], book.title != res.title {
+                    guard let book = bookMap[res.id] else { continue }
+                    if book.title != res.title {
                         AppLog.sync.debug("Updating title: '\(book.title)' → '\(res.title)'")
                         // Do not touch updatedAt to avoid sync timestamp conflicts
                         book.title = res.title
+                        mutatedCount += 1
+                    }
+                    if let newPublisher = res.publisher,
+                       let currentPublisher = book.publisher,
+                       currentPublisher != newPublisher,
+                       currentPublisher.searchFolded == newPublisher.searchFolded {
+                        AppLog.sync.debug("Updating publisher: '\(currentPublisher)' → '\(newPublisher)'")
+                        book.publisher = newPublisher
                         mutatedCount += 1
                     }
                 }

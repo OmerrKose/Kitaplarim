@@ -276,17 +276,20 @@ nonisolated struct TitleRefreshItem: Codable, Sendable {
     let id: String
     let isbn13: String?
     let title: String
+    let publisher: String?
 
-    init(id: String, isbn13: String?, title: String) {
+    init(id: String, isbn13: String?, title: String, publisher: String? = nil) {
         self.id = id
         self.isbn13 = isbn13
         self.title = title
+        self.publisher = publisher
     }
 }
 
 nonisolated struct TitleRefreshResult: Codable, Sendable {
     let id: String
     let title: String
+    let publisher: String?
 }
 
 nonisolated struct TitleRefreshResponse: Codable, Sendable {
