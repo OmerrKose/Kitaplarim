@@ -120,7 +120,7 @@ public struct ReadingGoalCard: View {
 
                     HStack {
                         Image(systemName: "flag.checkered")
-                            .foregroundStyle(AppColors.warning)
+                            .foregroundStyle(AppColors.textSecondary)
                         Text("Kalan:")
                             .font(AppTypography.subheadline)
                             .foregroundStyle(AppColors.textSecondary)

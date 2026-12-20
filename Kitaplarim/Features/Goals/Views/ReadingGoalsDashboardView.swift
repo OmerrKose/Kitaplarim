@@ -218,8 +218,10 @@ struct ReadingGoalsDashboardView: View {
     // MARK: - Summary Text
 
     private var statisticsSummary: String {
-        let base = "\(statsVM.currentYearFinishedBooks) kitap · \(statsVM.currentYearPagesRead) sf"
+        let pagesText = statsVM.currentYearPagesRead.formatted(.number)
+        let base = "\(statsVM.currentYearFinishedBooks) kitap · \(pagesText) sayfa"
         guard statsVM.totalRatedBooksCount > 0 else { return base }
-        return "\(base) · ort. \(String(format: "%.1f", statsVM.averageRating))★"
+        let avgText = statsVM.averageRating.formatted(.number.precision(.fractionLength(1)))
+        return "\(base) · ort. \(avgText)★"
     }
 }

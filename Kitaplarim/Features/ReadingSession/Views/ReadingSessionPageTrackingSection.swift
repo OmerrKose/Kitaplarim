@@ -53,8 +53,14 @@ struct ReadingSessionPageTrackingSection: View {
                             .font(.title2.bold())
                             .keyboardType(.numberPad)
                             .foregroundStyle(AppColors.accent)
+                            .onChange(of: endPage) { _, newValue in
+                                let clamped = min(max(newValue, startPage), maxPages)
+                                if clamped != newValue {
+                                    endPage = clamped
+                                }
+                            }
 
-                        Stepper("", value: $endPage, in: startPage...maxPages)
+                        Stepper("Bitiş sayfası", value: $endPage, in: startPage...maxPages)
                             .labelsHidden()
                     }
                 }
@@ -81,7 +87,7 @@ struct ReadingSessionPageTrackingSection: View {
                         Text("+\(increment)")
                             .font(.subheadline.bold())
                             .padding(.horizontal, 14)
-                            .padding(.vertical, 8)
+                            .frame(minHeight: 44)
                             .background(AppColors.secondarySurface)
                             .foregroundStyle(.primary)
                             .clipShape(Capsule())

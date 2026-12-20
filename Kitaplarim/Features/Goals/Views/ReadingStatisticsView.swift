@@ -28,21 +28,21 @@ struct ReadingStatisticsView: View {
                 ) {
                     DashboardMetricTileView(
                         title: "Okunan Sayfa",
-                        value: "\(statsVM.currentYearPagesRead)",
+                        value: statsVM.currentYearPagesRead.formatted(.number),
                         unit: "sayfa",
                         icon: "doc.text.fill",
                         color: AppColors.primary
                     )
                     DashboardMetricTileView(
                         title: "Tamamlanan",
-                        value: "\(statsVM.currentYearFinishedBooks)",
+                        value: statsVM.currentYearFinishedBooks.formatted(.number),
                         unit: "kitap",
                         icon: "checkmark.seal.fill",
                         color: AppColors.primary
                     )
                     DashboardMetricTileView(
                         title: "Aylık Ortalama",
-                        value: String(format: "%.1f", statsVM.averageBooksPerMonth),
+                        value: statsVM.averageBooksPerMonth.formatted(.number.precision(.fractionLength(1))),
                         unit: "kitap/ay",
                         icon: "calendar.badge.clock",
                         color: AppColors.primary

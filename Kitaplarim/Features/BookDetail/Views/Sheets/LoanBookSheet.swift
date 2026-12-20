@@ -54,7 +54,7 @@ struct LoanBookSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Vazgeç") {
+                    Button("İptal") {
                         dismiss()
                     }
                 }

@@ -19,6 +19,7 @@ struct DocumentRowView: View {
                     .font(AppTypography.bookTitle)
                     .foregroundStyle(AppColors.textPrimary)
                     .lineLimit(2)
+                    .truncationMode(.middle)
 
                 Text(DocumentFormatting.details(of: document))
                     .font(AppTypography.caption)

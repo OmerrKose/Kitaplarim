@@ -79,7 +79,7 @@ public struct DailyReadingGoalCard: View {
             HStack {
                 HStack(spacing: AppSpacing.xs) {
                     Image(systemName: "flame.fill")
-                        .foregroundStyle(AppColors.brass)
+                        .foregroundStyle(AppColors.primary)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Günlük Hedef & Seri")
                             .font(AppTypography.cardTitle)
@@ -143,7 +143,7 @@ public struct DailyReadingGoalCard: View {
                     // Current Streak
                     HStack {
                         Image(systemName: "flame.fill")
-                            .foregroundStyle(AppColors.brass)
+                            .foregroundStyle(AppColors.primary)
                         Text("Mevcut:")
                             .font(AppTypography.subheadline)
                             .foregroundStyle(AppColors.textSecondary)
@@ -158,7 +158,7 @@ public struct DailyReadingGoalCard: View {
                     // Longest Streak
                     HStack {
                         Image(systemName: "trophy.fill")
-                            .foregroundStyle(.yellow)
+                            .foregroundStyle(AppColors.textSecondary)
                         Text("En Uzun:")
                             .font(AppTypography.subheadline)
                             .foregroundStyle(AppColors.textSecondary)
@@ -175,11 +175,11 @@ public struct DailyReadingGoalCard: View {
                         if streakResult.isStreakActiveToday {
                             Label("Bugün okundu", systemImage: "checkmark.circle.fill")
                                 .font(AppTypography.captionSmall)
-                                .foregroundStyle(AppColors.success)
+                                .foregroundStyle(AppColors.primary)
                         } else {
                             Label("Bugün henüz okunmadı", systemImage: "clock.arrow.circlepath")
                                 .font(AppTypography.captionSmall)
-                                .foregroundStyle(AppColors.brass)
+                                .foregroundStyle(AppColors.textSecondary)
                         }
                         Spacer()
                     }

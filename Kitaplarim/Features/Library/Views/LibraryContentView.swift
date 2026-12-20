@@ -190,15 +190,21 @@ struct LibraryContentView: View {
     @ViewBuilder
     private func bookContextMenu(book: Book) -> some View {
         if book.status == .reading {
+            let remaining = (book.pageCount ?? 0) - (book.currentPage ?? 0)
+            let stepDelta = (book.pageCount != nil && remaining > 0 && remaining < 10) ? remaining : 10
+            let stepLabel = (book.pageCount != nil && remaining > 0 && remaining <= 10)
+                ? (remaining == 1 ? "Kitabı Bitir (+1 sayfa)" : "+\(remaining) Sayfa (Bitir)")
+                : "+10 Sayfa İlerle"
+
             Button {
                 onStartSession(book)
             } label: {
                 Label("Başlat", systemImage: "play.fill")
             }
             Button {
-                onIncrementProgress(book, 10)
+                onIncrementProgress(book, stepDelta)
             } label: {
-                Label("+10 Sayfa İlerle", systemImage: "plus.circle")
+                Label(stepLabel, systemImage: "plus.circle")
             }
             Divider()
         }

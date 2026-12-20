@@ -29,7 +29,7 @@ struct ListRow: View {
                 Text(list.name)
                     .font(AppTypography.bookTitle)
                     .foregroundStyle(AppColors.textPrimary)
-                    .lineLimit(1)
+                    .lineLimit(2)
                 let count = list.books?.count ?? 0
                 Text("\(count) kitap")
                     .font(.subheadline)

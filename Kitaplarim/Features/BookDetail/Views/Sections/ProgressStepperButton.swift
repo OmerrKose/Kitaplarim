@@ -27,7 +27,7 @@ struct ProgressStepperButton: View {
         let enabled = canStep()
         Image(systemName: icon)
             .font(.system(size: 18, weight: .bold))
-            .frame(width: 42, height: 42)
+            .frame(width: 44, height: 44)
             .background(AppColors.secondarySurface)
             .foregroundStyle(enabled ? AppColors.textPrimary : AppColors.textTertiary)
             .clipShape(Circle())

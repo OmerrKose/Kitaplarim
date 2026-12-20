@@ -185,7 +185,7 @@ struct BookDetailView: View {
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: "trash")
-                Text("Kitaplığımdan Sil")
+                Text("Kitaplıktan Sil")
             }
             .font(AppTypography.subheadline.weight(.semibold))
             .foregroundStyle(AppColors.destructive)

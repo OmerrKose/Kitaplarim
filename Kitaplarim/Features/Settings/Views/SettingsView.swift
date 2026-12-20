@@ -89,7 +89,7 @@ struct SettingsView: View {
 
                     SettingsDataPurgeSection(toast: $toast)
                 } header: {
-                    Text("Veri Yönetimi")
+                    Text("Yedekleme ve Aktarma")
                 } footer: {
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: "lock.shield.fill")

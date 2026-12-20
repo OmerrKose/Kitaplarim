@@ -15,6 +15,16 @@ struct CSVImportPreviewSheet: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+                // Step Indicator (T-26 B8)
+                HStack {
+                    Text("Adım 2 / 2 · İçe Aktarma Önizlemesi")
+                        .font(AppTypography.captionBold)
+                        .foregroundStyle(AppColors.textSecondary)
+                    Spacer()
+                }
+                .padding(.horizontal)
+                .padding(.top, AppSpacing.sm)
+
                 // Summary stat cards
                 HStack(spacing: AppSpacing.sm) {
                     statCard(
