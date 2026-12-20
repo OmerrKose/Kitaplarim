@@ -202,6 +202,7 @@ struct BookCoverView: View {
                     Spacer(minLength: 6)
                 }
                 .padding(6)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(
                     RoundedRectangle(cornerRadius: max(2, cornerRadius - 2), style: .continuous)
                         .stroke(foil.opacity(0.65), lineWidth: 0.5)

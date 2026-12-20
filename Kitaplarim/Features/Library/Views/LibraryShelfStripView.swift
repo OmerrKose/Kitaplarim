@@ -84,47 +84,48 @@ private struct ShelfSpineView: View {
 
     var body: some View {
         Button(action: onTap) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 2.5, style: .continuous)
-                    .fill(spineColor)
-
-                // Subtle cloth highlight & spine shadow
-                HStack(spacing: 0) {
-                    Rectangle()
-                        .fill(Color.white.opacity(0.14))
-                        .frame(width: 1.5)
-                    Spacer(minLength: 0)
-                    Rectangle()
-                        .fill(Color.black.opacity(0.22))
-                        .frame(width: 2)
+            RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                .fill(spineColor)
+                .frame(width: spineWidth, height: spineHeight)
+                .overlay {
+                    // Subtle cloth highlight & spine shadow
+                    HStack(spacing: 0) {
+                        Rectangle()
+                            .fill(Color.white.opacity(0.14))
+                            .frame(width: 1.5)
+                        Spacer(minLength: 0)
+                        Rectangle()
+                            .fill(Color.black.opacity(0.22))
+                            .frame(width: 2)
+                    }
+                }
+                .overlay {
+                    // Top & bottom gold-foil spine bands
+                    VStack(spacing: 0) {
+                        Rectangle()
+                            .fill(AppColors.brass.opacity(0.65))
+                            .frame(height: 1)
+                            .padding(.top, 6)
+                            .padding(.horizontal, 2)
+                        Spacer(minLength: 0)
+                        Rectangle()
+                            .fill(AppColors.brass.opacity(0.65))
+                            .frame(height: 1)
+                            .padding(.bottom, 6)
+                            .padding(.horizontal, 2)
+                    }
+                }
+                .overlay {
+                    // Vertical Literata title in gold foil (overlay so unrotated width doesn't expand spine)
+                    Text(book.title)
+                        .font(.custom("Literata-SemiBold", size: spineWidth >= 22 ? 10 : 8.5))
+                        .foregroundStyle(AppColors.brass)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(width: spineHeight - 18, height: spineWidth - 4, alignment: .center)
+                        .rotationEffect(.degrees(-90))
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 2.5, style: .continuous))
-
-                // Top & bottom gold-foil spine bands
-                VStack(spacing: 0) {
-                    Rectangle()
-                        .fill(AppColors.brass.opacity(0.65))
-                        .frame(height: 1)
-                        .padding(.top, 6)
-                        .padding(.horizontal, 2)
-                    Spacer(minLength: 0)
-                    Rectangle()
-                        .fill(AppColors.brass.opacity(0.65))
-                        .frame(height: 1)
-                        .padding(.bottom, 6)
-                        .padding(.horizontal, 2)
-                }
-
-                // Vertical Literata title in gold foil
-                Text(book.title)
-                    .font(.custom("Literata-SemiBold", size: spineWidth >= 22 ? 10 : 8.5))
-                    .foregroundStyle(AppColors.brass)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .frame(width: spineHeight - 18, height: spineWidth - 4, alignment: .center)
-                    .rotationEffect(.degrees(-90))
-            }
-            .frame(width: spineWidth, height: spineHeight)
         }
         .buttonStyle(ShelfSpineButtonStyle())
         .accessibilityLabel(accessibilityText)
