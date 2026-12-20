@@ -60,7 +60,7 @@ struct DocumentReaderBottomBar: View {
                 voiceTipDismissed = true
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(AppColors.textTertiary)
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())

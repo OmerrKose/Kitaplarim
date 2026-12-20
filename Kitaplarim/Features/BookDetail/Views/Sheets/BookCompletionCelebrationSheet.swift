@@ -25,7 +25,7 @@ struct BookCompletionCelebrationSheet: View {
                     // Celebration Badge
                     VStack(spacing: 8) {
                         Image(systemName: "checkmark.seal.fill")
-                            .font(.system(size: 48))
+                            .font(.largeTitle)
                             .foregroundStyle(AppColors.success)
                             .scaleEffect(sealShown || reduceMotion ? 1 : 0.6)
                             .rotationEffect(.degrees(sealShown || reduceMotion ? 0 : -18))
@@ -109,7 +109,7 @@ struct BookCompletionCelebrationSheet: View {
 
                     // Action Buttons
                     VStack(spacing: 10) {
-                        if let onShare {
+                        if onShare != nil {
                             Button {
                                 saveNotes()
                                 shouldShareAfterDismiss = true
@@ -142,7 +142,7 @@ struct BookCompletionCelebrationSheet: View {
                         dismiss()
                     } label: {
                         Image(systemName: "xmark")
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(.callout.weight(.semibold))
                             .foregroundStyle(AppColors.textSecondary)
                             .frame(width: 32, height: 32)
                             .contentShape(Rectangle())

@@ -45,7 +45,7 @@ struct BookDetailListsSection: View {
                                 HStack(spacing: 6) {
                                     let listColor = list.hexColor.flatMap { Color(hex: $0) } ?? AppColors.primary
                                     Image(systemName: list.symbolName)
-                                        .font(.system(size: 12, weight: .semibold))
+                                        .font(.caption.weight(.semibold))
                                         .foregroundStyle(listColor)
                                     Text(list.name)
                                         .font(.subheadline.weight(.medium))
@@ -113,7 +113,7 @@ struct BookDetailListsSection: View {
         } label: {
             HStack(spacing: 5) {
                 Image(systemName: "plus")
-                    .font(.system(size: 12, weight: .bold))
+                    .font(.caption.weight(.bold))
                 Text("Listeye Ekle")
                     .font(.subheadline.weight(.semibold))
             }

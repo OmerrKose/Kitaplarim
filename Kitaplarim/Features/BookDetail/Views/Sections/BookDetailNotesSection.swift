@@ -34,7 +34,7 @@ struct BookDetailNotesSection: View {
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: isEditingNotes ? "checkmark" : "square.and.pencil")
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.caption2.weight(.bold))
                         Text(isEditingNotes ? "Kaydet" : (book.personalNotes?.isEmpty == false ? "Düzenle" : "Not Ekle"))
                             .font(AppTypography.captionBold)
                     }

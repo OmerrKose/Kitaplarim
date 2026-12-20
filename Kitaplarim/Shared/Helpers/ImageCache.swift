@@ -85,12 +85,12 @@ actor ImageCache {
                         await self.insert(image, rawData: data, for: url)
                         return image
                     } else {
-                        AppLog.network.warning("Ignored blank placeholder cover image (\(image.size.width)x\(image.size.height)) from \(url.absoluteString, privacy: .public)")
+                        AppLog.network.warning("Ignored blank placeholder cover image (\(image.size.width)x\(image.size.height)) from \(url.absoluteString, privacy: .private)")
                         return nil
                     }
                 }
             } catch {
-                AppLog.network.error("Download failed for \(url.absoluteString, privacy: .public): \(error.localizedDescription, privacy: .public)")
+                AppLog.network.error("Download failed for \(url.absoluteString, privacy: .private): \(error.localizedDescription, privacy: .public)")
             }
             return nil
         }

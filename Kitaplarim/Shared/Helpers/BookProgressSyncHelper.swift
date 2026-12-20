@@ -68,11 +68,11 @@ enum BookProgressSyncHelper {
         _ book: Book,
         by delta: Int,
         context: ModelContext,
-        animation: Animation? = AppAnimation.press
+        animation: Animation? = nil
     ) {
         var lastCommittedPage: Int? = book.currentPage ?? 0
         let wasNotRead = book.status != .read
-        withAnimation(animation) {
+        withAnimation(animation ?? AppAnimation.press) {
             book.incrementProgress(by: delta)
         }
         try? context.save()

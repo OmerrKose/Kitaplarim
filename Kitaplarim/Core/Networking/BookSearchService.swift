@@ -65,7 +65,7 @@ actor BookSearchService: BookSearchServiceProtocol {
         try await guarded(timeout: 5) {
             try await self.backend.searchByISBN(isbn: isbn)
         } onFailure: { error in
-            AppLog.network.error("Backend ISBN lookup failed for '\(isbn, privacy: .public)': \(error.localizedDescription, privacy: .public)")
+            AppLog.network.error("Backend ISBN lookup failed for '\(isbn, privacy: .private)': \(error.localizedDescription, privacy: .public)")
         }
     }
 

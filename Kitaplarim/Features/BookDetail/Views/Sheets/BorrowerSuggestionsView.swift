@@ -26,7 +26,7 @@ struct BorrowerSuggestionsView: View {
                         } label: {
                             HStack(spacing: 4) {
                                 Image(systemName: "person.fill")
-                                    .font(.system(size: 10))
+                                    .font(.caption2)
                                 Text(name)
                                     .font(.caption.weight(.medium))
                             }

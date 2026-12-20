@@ -161,7 +161,7 @@ struct BookDetailView: View {
                     HStack(spacing: 4) {
                         Text(isDescriptionExpanded ? "Daha Az Göster" : "Devamını Oku")
                         Image(systemName: isDescriptionExpanded ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.caption2.weight(.bold))
                     }
                     .font(.caption.weight(.bold))
                     .foregroundStyle(AppColors.accent)

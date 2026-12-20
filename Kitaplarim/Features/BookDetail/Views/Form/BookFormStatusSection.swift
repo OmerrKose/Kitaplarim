@@ -27,7 +27,7 @@ struct BookFormStatusSection: View {
                     } label: {
                         HStack(spacing: 8) {
                             Image(systemName: s.icon)
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(isSelected ? s.color : AppColors.textTertiary)
 
                             Text(s.localizedKey)
@@ -41,7 +41,7 @@ struct BookFormStatusSection: View {
 
                             if isSelected {
                                 Image(systemName: "checkmark")
-                                    .font(.system(size: 11, weight: .bold))
+                                    .font(.caption2.weight(.bold))
                                     .foregroundStyle(s.color)
                             }
                         }

@@ -139,7 +139,7 @@ struct BookDetailProgressInputView: View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             TextField("", text: $pageEditText, selection: $selection)
                 .keyboardType(.numberPad)
-                .font(.system(size: 32, weight: .bold, design: .rounded))
+                .font(.system(.largeTitle, design: .rounded, weight: .bold))
                 .monospacedDigit()
                 .multilineTextAlignment(.center)
                 .foregroundStyle(isInvalidInput ? AppColors.destructive : AppColors.primaryText)

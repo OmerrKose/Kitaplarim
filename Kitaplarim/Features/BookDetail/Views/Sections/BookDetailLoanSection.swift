@@ -24,7 +24,7 @@ struct BookDetailLoanSection: View {
                         .fill(book.isLoaned ? AppColors.warning.opacity(0.12) : AppColors.primary.opacity(0.10))
                         .frame(width: 32, height: 32)
                     Image(systemName: book.isLoaned ? "person.crop.circle.badge.clock" : "arrow.up.forward.square")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(book.isLoaned ? AppColors.warning : AppColors.accent)
                 }
 

@@ -107,11 +107,13 @@ struct BookCoverView: View {
             Image(uiImage: uiImage)
                 .resizable()
                 .aspectRatio(contentMode: .fill)
+                .accessibilityLabel(title ?? "Kitap kapağı")
         } else if let url = thumbnailURL {
             CachedAsyncImage(url: url) { image in
                 image
                     .resizable()
                     .aspectRatio(contentMode: .fill)
+                    .accessibilityLabel(title ?? "Kitap kapağı")
             } placeholder: {
                 placeholderView
             }
@@ -214,6 +216,7 @@ struct BookCoverView: View {
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 .stroke(Color.white.opacity(0.15), lineWidth: 0.5)
         )
+        .accessibilityHidden(true)
     }
 
     private var bookClothColor: Color {

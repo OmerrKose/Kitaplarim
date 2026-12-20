@@ -198,7 +198,7 @@ struct ScannedBooksView: View {
         HapticManager.selection()
         // Flash checkmark briefly, then remove the row once the symbol transition finishes
         withAnimation(AppAnimation.adaptive(AppAnimation.springSnappy, reduceMotion: reduceMotion), completionCriteria: .logicallyComplete) {
-            addedItemIDs.insert(item.id)
+            _ = addedItemIDs.insert(item.id)
         } completion: {
             if let idx = viewModel.scannedBooks.firstIndex(where: { $0.id == item.id }) {
                 withAnimation(AppAnimation.adaptive(AppAnimation.easeOut, reduceMotion: reduceMotion)) {
