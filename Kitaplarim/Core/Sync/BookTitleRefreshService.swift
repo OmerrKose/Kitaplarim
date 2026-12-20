@@ -81,7 +81,7 @@ final class BookTitleRefreshService {
                 for res in results {
                     guard let book = bookMap[res.id] else { continue }
                     if book.title != res.title {
-                        AppLog.sync.debug("Updating title: '\(book.title)' → '\(res.title)'")
+                        AppLog.sync.debug("Updating title: '\(book.title, privacy: .private)' → '\(res.title, privacy: .private)'")
                         // Do not touch updatedAt to avoid sync timestamp conflicts
                         book.title = res.title
                         mutatedCount += 1
@@ -90,7 +90,7 @@ final class BookTitleRefreshService {
                        let currentPublisher = book.publisher,
                        currentPublisher != newPublisher,
                        currentPublisher.searchFolded == newPublisher.searchFolded {
-                        AppLog.sync.debug("Updating publisher: '\(currentPublisher)' → '\(newPublisher)'")
+                        AppLog.sync.debug("Updating publisher: '\(currentPublisher, privacy: .private)' → '\(newPublisher, privacy: .private)'")
                         book.publisher = newPublisher
                         mutatedCount += 1
                     }

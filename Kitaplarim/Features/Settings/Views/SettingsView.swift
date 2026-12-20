@@ -27,6 +27,7 @@ struct SettingsView: View {
     @State private var toast: ToastMessage? = nil
     @State private var showIconPicker = false
     @State private var showCustomizeDashboard = false
+    @State private var showLicensesSheet = false
 
     private var appVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
@@ -113,6 +114,22 @@ struct SettingsView: View {
                 Section("Hakkında") {
                     infoRow("info.circle", AppColors.primary, "Sürüm",     appVersion)
                     infoRow("hammer",      AppColors.textSecondary, "Build",      buildNumber)
+                    Button {
+                        showLicensesSheet = true
+                    } label: {
+                        HStack {
+                            Image(systemName: "doc.plaintext")
+                                .foregroundStyle(AppColors.primary)
+                                .frame(width: 28)
+                            Text("Kaynaklar ve Lisanslar")
+                                .foregroundStyle(AppColors.textPrimary)
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(AppColors.textTertiary)
+                        }
+                    }
+                    .buttonStyle(.plain)
                     infoRow("heart.fill",  AppColors.brass, "Geliştirici", "Ömer Köse")
                         .contentShape(Rectangle())
                         .onTapGesture {
@@ -155,6 +172,41 @@ struct SettingsView: View {
             .sheet(isPresented: $showCustomizeDashboard) {
                 CustomizeDashboardSheetView()
                     .appColorScheme()
+            }
+            .sheet(isPresented: $showLicensesSheet) {
+                NavigationStack {
+                    List {
+                        Section("Kitap Verisi Kaynakları") {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Open Library & Google Books")
+                                    .font(AppTypography.subheadlineBold)
+                                Text("Kitap bilgileri, kapaklar ve yayın verileri Open Library ve Google Books kataloglarından alınır.")
+                                    .font(AppTypography.caption)
+                                    .foregroundStyle(AppColors.textSecondary)
+                            }
+                            .padding(.vertical, 2)
+                        }
+                        Section("Açık Kaynak Lisansları") {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Turkish Deasciifier — Dr. Deniz Yüret")
+                                    .font(AppTypography.subheadlineBold)
+                                Text("MIT Lisansı · Türkçe karakter düzeltme karar listesi algoritması.")
+                                    .font(AppTypography.caption)
+                                    .foregroundStyle(AppColors.textSecondary)
+                            }
+                            .padding(.vertical, 2)
+                        }
+                    }
+                    .paperListBackground()
+                    .navigationTitle("Kaynaklar ve Lisanslar")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button(role: .close) { showLicensesSheet = false }
+                        }
+                    }
+                }
+                .appColorScheme()
             }
             .toast($toast)
         }

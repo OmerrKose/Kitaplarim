@@ -43,7 +43,7 @@ nonisolated public struct SyncClient: Sendable {
     public func sync(payload: SyncRequestPayload) async throws -> SyncResponsePayload {
         let request = try URLRequest.jsonPOST(url: syncURL, body: payload, timeout: 10.0)
 
-        AppLog.sync.debug("Syncing \(payload.changes.count, privacy: .public) books to \(syncURL.absoluteString, privacy: .public)...")
+        AppLog.sync.debug("Syncing \(payload.changes.count, privacy: .public) books...")
 
         let data: Data
         let response: URLResponse
@@ -73,6 +73,26 @@ nonisolated public struct SyncClient: Sendable {
             let (details, codingPath) = SyncErrorClassifier.describeDecodingError(decError)
             throw SyncClientError.decoding(details: details, codingPath: codingPath)
         }
+    }
+
+    /// Permanently deletes all synced user_books for the given device on the server (T-28 L2).
+    public func deleteDeviceData(deviceId: String) async throws -> Int {
+        guard let encoded = deviceId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
+              let url = URL(string: "\(syncURL.absoluteString)/device/\(encoded)") else {
+            throw AppError.invalidURL
+        }
+        var request = URLRequest(url: url)
+        request.httpMethod = "DELETE"
+        request.timeoutInterval = 15.0
+
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            throw SyncClientError.http(statusCode: status, bodySnippet: "")
+        }
+
+        struct DeleteResponse: Decodable { let deletedCount: Int }
+        return (try? JSONDecoder().decode(DeleteResponse.self, from: data))?.deletedCount ?? 0
     }
 
     /// Checks if the backend server responds to /health with HTTP 200..299

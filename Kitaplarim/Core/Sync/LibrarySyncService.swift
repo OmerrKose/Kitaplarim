@@ -196,6 +196,19 @@ public final class LibrarySyncService {
         return issue
     }
 
+    // MARK: - Server Data Deletion (T-28 L2)
+
+    /// Permanently removes all synced records for this device from the backend server.
+    @discardableResult
+    public func deleteServerData() async throws -> Int {
+        let deleted = try await syncClient.deleteDeviceData(deviceId: deviceId)
+        UserDefaults.standard.removeObject(forKey: "last_synced_at")
+        self.lastSyncedAt = nil
+        self.status = .idle
+        recordSyncSuccess()
+        return deleted
+    }
+
     // MARK: - Sync Operations
 
     /// Convenience overload to sync directly using the current ModelContext.

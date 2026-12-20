@@ -28,13 +28,17 @@ final class CloudBackupService {
         let documents = fileManager.urls(for: .documentDirectory, in: .userDomainMask)[0]
         localBackupFolderURL = documents.appendingPathComponent("Kitaplarim_Backups", isDirectory: true)
         try? fileManager.createDirectory(at: localBackupFolderURL, withIntermediateDirectories: true)
+        // L5 (Seçenek A): keep backups accessible in Files app while encrypting at rest when locked.
+        try? fileManager.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: localBackupFolderURL.path)
     }
 
     // MARK: - Create Backup (Background via @ModelActor)
     func createBackup(container: ModelContainer? = nil) async throws -> URL {
         let targetContainer = container ?? AppModelContainer.shared
         let store = LibraryBackgroundStore(modelContainer: targetContainer)
-        return try await store.createBackup(localFolderURL: localBackupFolderURL)
+        let url = try await store.createBackup(localFolderURL: localBackupFolderURL)
+        try? fileManager.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: url.path)
+        return url
     }
 
     // MARK: - Restore Backup

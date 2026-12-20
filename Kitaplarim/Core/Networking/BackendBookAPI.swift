@@ -100,7 +100,7 @@ public struct BackendBookAPI: Sendable {
         ]
         guard let url = components.url else { throw AppError.invalidURL }
 
-        AppLog.network.debug("Requesting: \(url.absoluteString, privacy: .public)")
+        AppLog.network.debug("Requesting search: \(url.absoluteString, privacy: .private)")
 
         let items = try await decodedResponse([BookItem].self, from: session.data(from: url), context: url.absoluteString)
         AppLog.network.debug("Received \(items.count, privacy: .public) books from backend")
@@ -116,16 +116,16 @@ public struct BackendBookAPI: Sendable {
 
         let url = baseURL.appendingPathComponent("isbn").appendingPathComponent(cleanIsbn)
 
-        AppLog.network.debug("Looking up ISBN: \(url.absoluteString, privacy: .public)")
+        AppLog.network.debug("Looking up ISBN: \(url.absoluteString, privacy: .private)")
 
         let (data, response) = try await session.data(from: url)
         if (response as? HTTPURLResponse)?.statusCode == 404 {
-            AppLog.network.info("ISBN \(cleanIsbn, privacy: .public) not found (404)")
+            AppLog.network.info("ISBN \(cleanIsbn, privacy: .private) not found (404)")
             return nil
         }
 
-        let item = try decodedResponse(BookItem.self, from: (data, response), context: "ISBN \(cleanIsbn)")
-        AppLog.network.debug("Found book for ISBN \(cleanIsbn, privacy: .public): \(item.title)")
+        let item = try decodedResponse(BookItem.self, from: (data, response), context: "ISBN lookup")
+        AppLog.network.debug("Found book for ISBN \(cleanIsbn, privacy: .private): \(item.title, privacy: .private)")
         return item
     }
 
@@ -140,7 +140,7 @@ public struct BackendBookAPI: Sendable {
         let url = Self.genresNormalizeURL
         let request = try URLRequest.jsonPOST(url: url, body: Payload(genres: genres), timeout: 10)
 
-        AppLog.network.debug("Normalizing \(genres.count, privacy: .public) genres via \(url.absoluteString, privacy: .public)")
+        AppLog.network.debug("Normalizing \(genres.count, privacy: .public) genres via \(url.absoluteString, privacy: .private)")
 
         let result = try await post(request, as: [String: String?].self, context: "normalize")
         AppLog.network.debug("Successfully normalized \(result.count, privacy: .public) genres")
