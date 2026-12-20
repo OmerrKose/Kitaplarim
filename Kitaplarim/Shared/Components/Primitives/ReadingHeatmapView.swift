@@ -70,6 +70,10 @@ struct ReadingHeatmapView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
+            Rectangle()
+                .fill(AppColors.border)
+                .frame(height: 0.5)
+
             // Header
             Label {
                 Text("Son 28 Gün")
@@ -79,6 +83,7 @@ struct ReadingHeatmapView: View {
                     .minimumScaleFactor(0.85)
             } icon: {
                 Image(systemName: "calendar")
+                    .symbolRenderingMode(.monochrome)
                     .foregroundStyle(AppColors.primary)
             }
 
@@ -160,11 +165,7 @@ struct ReadingHeatmapView: View {
                 Spacer()
             }
         }
-        .padding(16)
-        .background(AppColors.card)
-        .clipShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
-        .appSubtleBorder(radius: AppRadius.card)
-        .appShadow(AppShadow.subtle)
+        .padding(.vertical, AppSpacing.xs)
     }
 
     private func colorForPages(_ pages: Int) -> Color {

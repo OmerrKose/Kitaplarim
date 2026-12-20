@@ -150,10 +150,8 @@ struct BookDetailHeaderView: View {
     private func summaryItemCell(item: SummaryItem, isLast: Bool) -> some View {
         VStack(spacing: 4) {
             Text(item.label)
-                .font(AppTypography.smallCaps)
-                .tracking(AppTypography.smallCapsTracking)
-                .textCase(.uppercase)
-                .foregroundStyle(AppColors.textTertiary)
+                .font(AppTypography.caption)
+                .foregroundStyle(AppColors.textSecondary)
                 .lineLimit(1)
 
             Text(item.value)

@@ -169,47 +169,75 @@ struct BookCoverView: View {
     private var placeholderView: some View {
         let h = height ?? 76
         let baseColor = bookClothColor
+        let foil = AppColors.brass
 
         return ZStack {
             // Cloth-bound book texture background
             baseColor
 
-            // Typographic Monogram / Title Layout
+            // Typographic Gold-Foil Layout (T-29 "Cilt ve raf")
             if h >= 110, let t = title, !t.isEmpty {
                 VStack(spacing: 6) {
-                    Spacer(minLength: 4)
+                    Spacer(minLength: 6)
 
                     Text(t)
-                        .font(.system(h > 150 ? .subheadline : .caption, design: .serif).bold())
-                        .foregroundStyle(.white.opacity(0.92))
+                        .font(.custom("Literata-Bold", size: h > 150 ? 15 : 12))
+                        .foregroundStyle(foil)
                         .multilineTextAlignment(.center)
                         .lineLimit(3)
-                        .padding(.horizontal, 6)
+                        .padding(.horizontal, 10)
 
                     Rectangle()
-                        .fill(Color.white.opacity(0.25))
-                        .frame(width: 24, height: 1)
+                        .fill(foil.opacity(0.45))
+                        .frame(width: 24, height: 0.75)
 
                     if let a = author, !a.isEmpty {
                         Text(a)
-                            .font(.system(size: h > 150 ? 10 : 8, weight: .medium, design: .serif))
-                            .foregroundStyle(.white.opacity(0.72))
+                            .font(.custom("Literata-SemiBoldItalic", size: h > 150 ? 11 : 9))
+                            .foregroundStyle(foil.opacity(0.85))
                             .lineLimit(1)
-                            .padding(.horizontal, 4)
+                            .padding(.horizontal, 8)
                     }
 
-                    Spacer(minLength: 4)
+                    Spacer(minLength: 6)
                 }
-                .padding(4)
+                .padding(6)
+                .overlay(
+                    RoundedRectangle(cornerRadius: max(2, cornerRadius - 2), style: .continuous)
+                        .stroke(foil.opacity(0.65), lineWidth: 0.5)
+                        .padding(4)
+                )
             } else if let t = title, !t.isEmpty {
                 let initial = String(t.prefix(1)).uppercased()
-                Text(initial)
-                    .font(.system(size: max(16, h * 0.38), weight: .bold, design: .serif))
-                    .foregroundStyle(.white.opacity(0.9))
+                VStack(spacing: 0) {
+                    // Top double brass spine bands
+                    VStack(spacing: 2) {
+                        Rectangle().fill(foil.opacity(0.75)).frame(height: 1)
+                        Rectangle().fill(foil.opacity(0.45)).frame(height: 1)
+                    }
+                    .padding(.top, 5)
+                    .padding(.horizontal, 5)
+
+                    Spacer(minLength: 2)
+
+                    Text(initial)
+                        .font(.custom("Literata-Bold", size: max(14, h * 0.34)))
+                        .foregroundStyle(foil)
+
+                    Spacer(minLength: 2)
+
+                    // Bottom double brass spine bands
+                    VStack(spacing: 2) {
+                        Rectangle().fill(foil.opacity(0.45)).frame(height: 1)
+                        Rectangle().fill(foil.opacity(0.75)).frame(height: 1)
+                    }
+                    .padding(.bottom, 5)
+                    .padding(.horizontal, 5)
+                }
             } else {
                 Image(systemName: "book.closed.fill")
                     .font(.system(size: h > 100 ? 32 : 18))
-                    .foregroundStyle(.white.opacity(0.8))
+                    .foregroundStyle(foil.opacity(0.85))
             }
         }
         .overlay(

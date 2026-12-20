@@ -198,6 +198,15 @@ struct SettingsView: View {
                         .foregroundStyle(AppColors.textSecondary)
                 }
                 .padding(.vertical, 2)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Literata — TypeTogether")
+                        .font(AppTypography.subheadlineBold)
+                    Text("SIL Open Font License 1.1 · Kitap başlıkları ve okuma tipografisi için kullanılan serif yazı tipi.")
+                        .font(AppTypography.caption)
+                        .foregroundStyle(AppColors.textSecondary)
+                }
+                .padding(.vertical, 2)
             }
         }
         .paperListBackground()

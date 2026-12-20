@@ -17,6 +17,7 @@ struct LibraryDashboardView: View {
     let onOpenAnalytics: () -> Void
 
     @AppStorage("showHomeReadingHero") private var showHomeReadingHero: Bool = true
+    @AppStorage("showHomeBookShelf") private var showHomeBookShelf: Bool = true
     @AppStorage("showHomeGoalCard") private var showHomeGoalCard: Bool = false
     @AppStorage("showHomeQuoteCard") private var showHomeQuoteCard: Bool = false
     @AppStorage("homeSectionOrderJson") private var sectionOrderJson: String = ""
@@ -30,7 +31,7 @@ struct LibraryDashboardView: View {
 
     var body: some View {
         VStack(spacing: AppSpacing.md) {
-            ForEach(HomeDashboardSection.order(fromJSON: sectionOrderJson)) { section in
+            ForEach(HomeDashboardSection.effectiveOrder(fromJSON: sectionOrderJson)) { section in
                 switch section {
                 case .currentlyReading:
                     if showHomeReadingHero && !readingBooks.isEmpty {
@@ -38,6 +39,14 @@ struct LibraryDashboardView: View {
                             readingBooks: readingBooks,
                             onSelectBook: onSelectBook,
                             onStartSession: onStartSession
+                        )
+                    }
+
+                case .bookShelf:
+                    if showHomeBookShelf && !books.isEmpty {
+                        LibraryShelfStripView(
+                            books: books,
+                            onSelectBook: onSelectBook
                         )
                     }
 

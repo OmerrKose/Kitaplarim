@@ -42,6 +42,7 @@ public struct DailyReadingGoalCard: View {
                 // Compact single-line row when daily goal is off (T-26 A3)
                 HStack(spacing: 10) {
                     Image(systemName: "flame.fill")
+                        .symbolRenderingMode(.monochrome)
                         .foregroundStyle(AppColors.primary)
                         .font(.subheadline)
 
@@ -79,6 +80,7 @@ public struct DailyReadingGoalCard: View {
             HStack {
                 HStack(spacing: AppSpacing.xs) {
                     Image(systemName: "flame.fill")
+                        .symbolRenderingMode(.monochrome)
                         .foregroundStyle(AppColors.primary)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Günlük Hedef & Seri")
@@ -143,6 +145,7 @@ public struct DailyReadingGoalCard: View {
                     // Current Streak
                     HStack {
                         Image(systemName: "flame.fill")
+                            .symbolRenderingMode(.monochrome)
                             .foregroundStyle(AppColors.primary)
                         Text("Mevcut:")
                             .font(AppTypography.subheadline)
@@ -158,7 +161,8 @@ public struct DailyReadingGoalCard: View {
                     // Longest Streak
                     HStack {
                         Image(systemName: "trophy.fill")
-                            .foregroundStyle(AppColors.textSecondary)
+                            .symbolRenderingMode(.monochrome)
+                            .foregroundStyle(AppColors.primary)
                         Text("En Uzun:")
                             .font(AppTypography.subheadline)
                             .foregroundStyle(AppColors.textSecondary)

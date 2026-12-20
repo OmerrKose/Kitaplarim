@@ -14,22 +14,22 @@ enum AppColors {
     // Primary Brand (Bookcloth Green). `primary` is for text/icons/tints; `primaryFill` is for filled buttons under white text.
     static let primary = Color.dynamic(light: Color(hex: "#2F5D4A", fallback: .green), dark: Color(hex: "#86BDA2", fallback: .green))
     static let primaryFill = Color.dynamic(light: Color(hex: "#2F5D4A", fallback: .green), dark: Color(hex: "#2E6A51", fallback: .green))
-    static let onPrimary = Color.dynamic(light: .white, dark: Color(hex: "#0F1210", fallback: .black))
+    static let onPrimary = Color.dynamic(light: .white, dark: Color(hex: "#17140F", fallback: .black))
     static let onPrimaryFill = Color.white
     static let primaryLight = primary.opacity(0.12)
     static let accent = primary
     /// Brass: ratings, streak flames, unlocked badges. Decorative only; never body text in light mode.
     static let brass = Color.dynamic(light: Color(hex: "#B8862B", fallback: .orange), dark: Color(hex: "#E0B455", fallback: .yellow))
 
-    // Canvas & Surfaces (Warm Paper)
-    static let background = Color.dynamic(light: Color(hex: "#F0ECE2", fallback: .white), dark: Color(hex: "#0F1210", fallback: .black))
+    // Canvas & Surfaces (Warm Paper / Night Library Dark)
+    static let background = Color.dynamic(light: Color(hex: "#F0ECE2", fallback: .white), dark: Color(hex: "#17140F", fallback: .black))
     static let groupedBackground = background
-    static let surface = Color.dynamic(light: Color(hex: "#FFFCF5", fallback: .white), dark: Color(hex: "#1B211D", fallback: .black))
+    static let surface = Color.dynamic(light: Color(hex: "#FFFCF5", fallback: .white), dark: Color(hex: "#221E17", fallback: .black))
     static let card = surface
-    static let secondarySurface = Color.dynamic(light: Color(hex: "#E9E4D6", fallback: .gray), dark: Color(hex: "#28302A", fallback: .gray))
-    static let border = Color.dynamic(light: Color(hex: "#D9D1BE", fallback: .gray), dark: Color(hex: "#34403A", fallback: .gray))
+    static let secondarySurface = Color.dynamic(light: Color(hex: "#E9E4D6", fallback: .gray), dark: Color(hex: "#2C271E", fallback: .gray))
+    static let border = Color.dynamic(light: Color(hex: "#D9D1BE", fallback: .gray), dark: Color(hex: "#3A3428", fallback: .gray))
     // Typography Labels
-    static let textPrimary = Color.dynamic(light: Color(hex: "#22261F", fallback: .black), dark: Color(hex: "#E8EAE0", fallback: .white))
+    static let textPrimary = Color.dynamic(light: Color(hex: "#22261F", fallback: .black), dark: Color(hex: "#E8E2D0", fallback: .white))
     static let textSecondary = Color.dynamic(light: Color(hex: "#565A4E", fallback: .gray), dark: Color(hex: "#A9AFA3", fallback: .gray))
     static let textTertiary = Color.dynamic(light: Color(hex: "#686B5E", fallback: .gray), dark: Color(hex: "#8A9085", fallback: .gray))
     static let primaryText = textPrimary
@@ -77,11 +77,11 @@ enum AppTypography {
     static let statusBadgeLarge = Font.caption2.weight(.bold)
     static let statusBadgeSmall = Font.caption2.weight(.semibold)
 
-    // Editorial / Bookish Typography
-    static let display = Font.system(.title2, design: .serif).bold()
-    static let cardTitle = Font.system(.title3, design: .serif).bold()
-    static let bookTitle = Font.system(.headline, design: .serif).weight(.semibold)
-    static let bookAuthor = Font.system(.subheadline, design: .serif).italic()
+    // Editorial / Bookish Typography (Literata OFL 1.1, Dynamic Type relative)
+    static let display = Font.custom("Literata-Bold", size: 22, relativeTo: .title2)
+    static let cardTitle = Font.custom("Literata-Bold", size: 20, relativeTo: .title3)
+    static let bookTitle = Font.custom("Literata-SemiBold", size: 17, relativeTo: .headline)
+    static let bookAuthor = Font.custom("Literata-SemiBoldItalic", size: 15, relativeTo: .subheadline)
     static let smallCaps = Font.system(.caption2).weight(.semibold)
     static let smallCapsTracking: CGFloat = 1.5
 }

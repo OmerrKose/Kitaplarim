@@ -10,6 +10,7 @@ import SwiftUI
 // MARK: - Modular Dashboard Sections
 enum HomeDashboardSection: String, CaseIterable, Identifiable, Codable {
     case currentlyReading = "currentlyReading"
+    case bookShelf = "bookShelf"
     case readingGoals = "readingGoals"
     case featuredQuote = "featuredQuote"
 
@@ -18,6 +19,7 @@ enum HomeDashboardSection: String, CaseIterable, Identifiable, Codable {
     var title: String {
         switch self {
         case .currentlyReading: return "Şu An Okunanlar"
+        case .bookShelf: return "Kitap Rafı"
         case .readingGoals: return "Okuma Hedefi & Sayfa Özeti"
         case .featuredQuote: return "Öne Çıkan Alıntı"
         }
@@ -26,6 +28,7 @@ enum HomeDashboardSection: String, CaseIterable, Identifiable, Codable {
     var icon: String {
         switch self {
         case .currentlyReading: return "book.pages.fill"
+        case .bookShelf: return "books.vertical.fill"
         case .readingGoals: return "chart.bar.fill"
         case .featuredQuote: return "quote.opening"
         }
@@ -41,6 +44,19 @@ enum HomeDashboardSection: String, CaseIterable, Identifiable, Codable {
         return decoded
     }
 
+    /// Returns the decoded order with any newly added sections (e.g. `bookShelf`) merged in.
+    static func effectiveOrder(fromJSON json: String) -> [HomeDashboardSection] {
+        var list = order(fromJSON: json)
+        for section in allCases where !list.contains(section) {
+            if section == .bookShelf, let heroIdx = list.firstIndex(of: .currentlyReading) {
+                list.insert(section, at: heroIdx + 1)
+            } else {
+                list.append(section)
+            }
+        }
+        return list
+    }
+
     /// Encodes a section order for storage in `homeSectionOrderJson`.
     static func json(for order: [HomeDashboardSection]) -> String? {
         guard let data = try? JSONEncoder().encode(order) else { return nil }
@@ -53,6 +69,7 @@ struct CustomizeDashboardSheetView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("profileName") private var profileName: String = "Kitaplığım"
     @AppStorage("showHomeReadingHero") private var showHomeReadingHero: Bool = true
+    @AppStorage("showHomeBookShelf") private var showHomeBookShelf: Bool = true
     @AppStorage("showHomeGoalCard") private var showHomeGoalCard: Bool = false
     @AppStorage("showHomeQuoteCard") private var showHomeQuoteCard: Bool = false
     @AppStorage("homeSectionOrderJson") private var sectionOrderJson: String = ""
@@ -135,7 +152,7 @@ struct CustomizeDashboardSheetView: View {
     }
 
     private func loadSections() {
-        sections = HomeDashboardSection.order(fromJSON: sectionOrderJson)
+        sections = HomeDashboardSection.effectiveOrder(fromJSON: sectionOrderJson)
     }
 
     private func saveSections() {
@@ -154,6 +171,7 @@ struct CustomizeDashboardSheetView: View {
         withAnimation {
             sections = HomeDashboardSection.allCases
             showHomeReadingHero = true
+            showHomeBookShelf = true
             showHomeGoalCard = false
             showHomeQuoteCard = false
             saveSections()
@@ -165,6 +183,8 @@ struct CustomizeDashboardSheetView: View {
         switch section {
         case .currentlyReading:
             return $showHomeReadingHero
+        case .bookShelf:
+            return $showHomeBookShelf
         case .readingGoals:
             return $showHomeGoalCard
         case .featuredQuote:

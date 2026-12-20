@@ -98,6 +98,7 @@ struct ReadingGoalsDashboardView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack(spacing: 10) {
                             Image(systemName: "chart.bar.fill")
+                                .symbolRenderingMode(.monochrome)
                                 .font(.system(size: 15, weight: .semibold))
                                 .foregroundStyle(AppColors.primary)
 
@@ -138,6 +139,7 @@ struct ReadingGoalsDashboardView: View {
                 } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "trophy.fill")
+                            .symbolRenderingMode(.monochrome)
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(AppColors.primary)
                             .frame(width: 24)

@@ -39,6 +39,10 @@ public struct ReadingGoalCard: View {
 
     public var body: some View {
         VStack(spacing: AppSpacing.md) {
+            Rectangle()
+                .fill(AppColors.border)
+                .frame(height: 0.5)
+
             // Header: Title & Year Selector indicator + Edit button
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
@@ -98,7 +102,8 @@ public struct ReadingGoalCard: View {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
                         Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(AppColors.success)
+                            .symbolRenderingMode(.monochrome)
+                            .foregroundStyle(AppColors.primary)
                         Text("Okunan:")
                             .font(AppTypography.subheadline)
                             .foregroundStyle(AppColors.textSecondary)
@@ -109,6 +114,7 @@ public struct ReadingGoalCard: View {
 
                     HStack {
                         Image(systemName: "target")
+                            .symbolRenderingMode(.monochrome)
                             .foregroundStyle(AppColors.primary)
                         Text("Hedef:")
                             .font(AppTypography.subheadline)
@@ -120,7 +126,8 @@ public struct ReadingGoalCard: View {
 
                     HStack {
                         Image(systemName: "flag.checkered")
-                            .foregroundStyle(AppColors.textSecondary)
+                            .symbolRenderingMode(.monochrome)
+                            .foregroundStyle(AppColors.primary)
                         Text("Kalan:")
                             .font(AppTypography.subheadline)
                             .foregroundStyle(AppColors.textSecondary)
@@ -131,8 +138,7 @@ public struct ReadingGoalCard: View {
                 }
             }
         }
-        .padding(AppSpacing.md)
-        .appCardSurface()
+        .padding(.vertical, AppSpacing.xs)
         .sheet(isPresented: $showingEditSheet) {
             EditGoalSheet(yearlyGoal: $yearlyGoal, year: currentYear)
                 .appColorScheme()
