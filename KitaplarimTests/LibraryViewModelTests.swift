@@ -131,5 +131,13 @@ final class LibraryViewModelTests: XCTestCase {
         let custom: [HomeDashboardSection] = [.featuredQuote, .currentlyReading]
         let json = try XCTUnwrap(HomeDashboardSection.json(for: custom))
         XCTAssertEqual(HomeDashboardSection.order(fromJSON: json), custom)
+
+        // Unknown legacy values (e.g. removed "bookShelf") are skipped without resetting the rest
+        XCTAssertEqual(
+            HomeDashboardSection.order(fromJSON: #"["bookShelf","readingGoals"]"#),
+            [.readingGoals]
+        )
+        // Malformed JSON falls back to allCases
+        XCTAssertEqual(HomeDashboardSection.order(fromJSON: "not-json"), HomeDashboardSection.allCases)
     }
 }

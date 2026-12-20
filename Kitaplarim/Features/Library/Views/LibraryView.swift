@@ -31,9 +31,8 @@ struct LibraryView: View {
     // Navigation Destinations
     @State private var selectedBookForDetail: Book? = nil
     @State private var selectedBookForEdit: Book? = nil
+    @State private var bookToDelete: Book? = nil
     @State private var showAllBooksCatalog: Bool = false
-
-    private let homeRecentBooksLimit = 10
 
     private var isDefaultHomeMode: Bool {
         viewModel.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -63,6 +62,9 @@ struct LibraryView: View {
             }
             .sheet(item: $selectedBookForEdit) { book in
                 BookFormView(book: book)
+            }
+            .bookDeletionConfirmation(item: $bookToDelete) { target in
+                BookDeletionHelper.delete(book: target, context: modelContext)
             }
             .navigationDestination(isPresented: $showAllBooksCatalog) {
                 AllBooksLibraryView(
@@ -129,10 +131,10 @@ struct LibraryView: View {
     // MARK: - Main ScrollView
     private var mainScrollView: some View {
         let readingBooks = books.filter { $0.status == .reading }
-        let recentCandidates = showHomeReadingHero && !readingBooks.isEmpty
+        let shelfCandidates = showHomeReadingHero && !readingBooks.isEmpty
             ? books.filter { $0.status != .reading }
             : books
-        let displayedBooks = Array(recentCandidates.prefix(homeRecentBooksLimit))
+        let shelfBooks = Array(shelfCandidates.prefix(20))
 
         return ScrollView {
             VStack(spacing: AppSpacing.md) {
@@ -158,7 +160,7 @@ struct LibraryView: View {
                     onOpenAnalytics: { selectedTab = .reading }
                 )
 
-                // 2. Section Header for Recent Books on Main Page (always accessible when library has books)
+                // 2. Section Header + Bookshelf Strip (T-29 Step 41 A1)
                 if !books.isEmpty {
                     SectionHeader(
                         title: "Kitaplarım",
@@ -169,20 +171,12 @@ struct LibraryView: View {
                     .padding(.horizontal, AppSpacing.md)
                     .padding(.top, 4)
 
-                    // 3. Recent Books List
-                    if !displayedBooks.isEmpty {
-                        LibraryContentView(
-                            filteredBooks: displayedBooks,
-                            searchText: "",
-                            displayMode: .list,
-                            groupingMode: .all,
-                            onSelect: { selectedBookForDetail = $0 },
-                            onEdit: { selectedBookForEdit = $0 },
-                            onDelete: { book in
-                                BookDeletionHelper.delete(book: book, context: modelContext)
-                            },
-                            onStartSession: { startReadingSession(for: $0) },
-                            onIncrementProgress: { quickIncrement($0, by: $1) }
+                    if !shelfBooks.isEmpty {
+                        LibraryShelfStripView(
+                            books: shelfBooks,
+                            onSelectBook: { selectedBookForDetail = $0 },
+                            onEditBook: { selectedBookForEdit = $0 },
+                            onDeleteBook: { bookToDelete = $0 }
                         )
                     }
                 }
