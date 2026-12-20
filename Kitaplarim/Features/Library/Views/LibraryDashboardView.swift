@@ -123,8 +123,7 @@ struct LibraryDashboardView: View {
             }
 
             Text("“\(item.quote.text)”")
-                .font(.system(.subheadline, design: .serif))
-                .italic()
+                .font(AppTypography.bookAuthor)
                 .foregroundStyle(AppColors.textPrimary)
                 .lineLimit(2)
 

@@ -105,7 +105,7 @@ struct DocumentTranscriptView: View {
                         onTapSentence(page, chunk.range.location)
                     } label: {
                         Text(chunk.text)
-                            .font(.system(size: fontSize, design: .serif))
+                            .font(AppTypography.literata(.semiBold, size: fontSize))
                             .lineSpacing(6)
                             .foregroundStyle(AppColors.textPrimary)
                             .frame(maxWidth: .infinity, alignment: .leading)

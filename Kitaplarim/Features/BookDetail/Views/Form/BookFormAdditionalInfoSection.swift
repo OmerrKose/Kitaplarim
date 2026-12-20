@@ -22,7 +22,7 @@ struct BookFormAdditionalInfoSection: View {
                         .foregroundStyle(AppColors.accent)
                         .frame(width: 20)
                     Text("Ek Bilgiler")
-                        .font(.system(.headline, design: .serif).weight(.semibold))
+                        .font(AppTypography.bookTitle)
                         .foregroundStyle(AppColors.primaryText)
                     Spacer()
                     Image(systemName: "chevron.right")

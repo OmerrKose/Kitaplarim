@@ -128,7 +128,8 @@ public struct DailyReadingGoalCard: View {
 
                     VStack(spacing: 2) {
                         Text("\(todayPages)")
-                            .font(.system(.title, design: .serif).bold())
+                            .font(AppTypography.literata(.bold, size: 28, relativeTo: .title))
+                            .monospacedDigit()
                             .foregroundStyle(AppColors.textPrimary)
                         Text("/ \(dailyGoal) s.")
                             .font(AppTypography.captionSmall)

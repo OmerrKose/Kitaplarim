@@ -19,7 +19,7 @@ struct BookDetailQuotesSection: View {
                     book.safeQuotes.isEmpty ? "Alıntılar" : "Alıntılar (\(book.safeQuotes.count))",
                     systemImage: "quote.opening"
                 )
-                .font(.system(.headline, design: .serif).weight(.bold))
+                .font(AppTypography.bookTitle)
                 .foregroundStyle(AppColors.primaryText)
 
                 Spacer(minLength: 8)

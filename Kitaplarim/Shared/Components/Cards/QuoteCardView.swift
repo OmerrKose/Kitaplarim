@@ -84,7 +84,7 @@ struct QuoteCardView: View {
 
                 // Quote Text Body with Serif Typography
                 Text("“\(quote.text)”")
-                    .font(.system(.body, design: .serif))
+                    .font(AppTypography.literata(.semiBold, size: 17, relativeTo: .body))
                     .lineSpacing(5)
                     .foregroundStyle(.primary)
 

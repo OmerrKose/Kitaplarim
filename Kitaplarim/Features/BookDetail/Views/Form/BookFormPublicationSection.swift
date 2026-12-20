@@ -42,7 +42,7 @@ struct BookFormPublicationSection: View {
             )
         } header: {
             Text("Yayın ve Kategori")
-                .font(.system(.headline, design: .serif).weight(.semibold))
+                .font(AppTypography.bookTitle)
                 .foregroundStyle(AppColors.primaryText)
                 .textCase(nil)
         }

@@ -146,7 +146,7 @@ struct QuoteShareSheet: View {
 
                 // Quote Text
                 Text("“\(quote.text)”")
-                    .font(.system(size: quote.text.count > 160 ? 15 : 18, weight: .medium, design: .serif))
+                    .font(AppTypography.literata(.semiBold, size: quote.text.count > 160 ? 15 : 18))
                     .italic()
                     .lineSpacing(6)
                     .foregroundStyle(.white)

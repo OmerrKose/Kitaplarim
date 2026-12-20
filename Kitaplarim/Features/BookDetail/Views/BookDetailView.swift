@@ -150,7 +150,7 @@ struct BookDetailView: View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
             HStack {
                 Label("Kitap Özeti", systemImage: "text.book.closed.fill")
-                    .font(.system(.headline, design: .serif).weight(.bold))
+                    .font(AppTypography.bookTitle)
                     .foregroundStyle(AppColors.primaryText)
                 Spacer()
             }

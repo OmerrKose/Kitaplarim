@@ -28,7 +28,7 @@ struct BookFormInfoSection: View {
             )
         } header: {
             Text("Temel Bilgiler")
-                .font(.system(.headline, design: .serif).weight(.semibold))
+                .font(AppTypography.bookTitle)
                 .foregroundStyle(AppColors.primaryText)
                 .textCase(nil)
         }

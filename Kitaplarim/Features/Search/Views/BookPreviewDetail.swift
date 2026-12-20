@@ -106,7 +106,7 @@ struct BookPreviewDetail: View {
                 // MARK: - Description Area
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Kitap Özeti & Açıklama")
-                        .font(.system(.headline, design: .serif).weight(.bold))
+                        .font(AppTypography.bookTitle)
                         .foregroundStyle(AppColors.primaryText)
 
                     if let description = item.description, !description.isEmpty {
@@ -127,7 +127,7 @@ struct BookPreviewDetail: View {
                 // MARK: - Additional Publishing Details Card
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Detaylı Bilgiler")
-                        .font(.system(.headline, design: .serif).weight(.bold))
+                        .font(AppTypography.bookTitle)
                         .foregroundStyle(AppColors.primaryText)
                         .padding(.bottom, 2)
 

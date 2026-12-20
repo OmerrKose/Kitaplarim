@@ -71,7 +71,7 @@ struct BookFormStatusSection: View {
             .listRowSeparator(.hidden)
         } header: {
             Text("Okuma Durumu")
-                .font(.system(.headline, design: .serif).weight(.semibold))
+                .font(AppTypography.bookTitle)
                 .foregroundStyle(AppColors.primaryText)
                 .textCase(nil)
         }

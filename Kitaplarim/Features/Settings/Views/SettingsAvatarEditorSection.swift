@@ -54,7 +54,7 @@ struct SettingsAvatarEditorSection: View {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 8) {
                             TextField("İsim", text: $editedName)
-                                .font(.system(.title3, design: .serif).bold())
+                                .font(AppTypography.cardTitle)
                                 .autocorrectionDisabled()
                                 .focused($nameFieldFocused)
                                 .padding(.horizontal, 10)
@@ -104,7 +104,7 @@ struct SettingsAvatarEditorSection: View {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 6) {
                             Text(profileName)
-                                .font(.system(.title3, design: .serif).bold())
+                                .font(AppTypography.cardTitle)
                             Button {
                                 editedName = profileName
                                 isEditingName = true

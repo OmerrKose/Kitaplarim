@@ -13,9 +13,8 @@ struct ContinueReadingDocumentCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
-            Text("KALDIĞIN YERDEN DEVAM ET")
-                .font(AppTypography.smallCaps)
-                .tracking(AppTypography.smallCapsTracking)
+            Text("Kaldığın yerden devam et")
+                .font(AppTypography.captionBold)
                 .foregroundStyle(AppColors.textSecondary)
 
             HStack(alignment: .top, spacing: AppSpacing.md) {

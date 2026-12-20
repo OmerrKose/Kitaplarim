@@ -30,7 +30,7 @@ struct OCRQuoteEditorSection: View {
 
                 ZStack(alignment: .topLeading) {
                     TextEditor(text: $quoteText)
-                        .font(.system(.body, design: .serif))
+                        .font(AppTypography.literata(.semiBold, size: 17, relativeTo: .body))
                         .frame(minHeight: 130)
                         .padding(8)
                         .background(AppColors.secondarySurface)
@@ -38,7 +38,7 @@ struct OCRQuoteEditorSection: View {
 
                     if quoteText.isEmpty && !isProcessing {
                         Text("Kitaptan bir alıntı yazın veya sayfayı tarayın...")
-                            .font(.system(.body, design: .serif))
+                            .font(AppTypography.literata(.semiBold, size: 17, relativeTo: .body))
                             .foregroundStyle(.tertiary)
                             .padding(.top, 16)
                             .padding(.leading, 14)

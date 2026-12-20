@@ -121,7 +121,7 @@ struct SettingsView: View {
                                 .foregroundStyle(AppColors.textPrimary)
                         }
                     }
-                    infoRow("heart.fill",  AppColors.brass, "Geliştirici", "Ömer Köse")
+                    infoRow("heart.fill",  AppColors.primary, "Geliştirici", "Ömer Köse")
                         .contentShape(Rectangle())
                         .onTapGesture {
                             developerTapCount += 1

@@ -40,7 +40,8 @@ public struct EditGoalSheet: View {
                             .buttonStyle(.plain)
 
                             Text("\(tempGoal)")
-                                .font(.system(size: 44, weight: .bold, design: .serif))
+                                .font(AppTypography.literata(.bold, size: 44, relativeTo: .largeTitle))
+                                .monospacedDigit()
                                 .frame(minWidth: 80)
 
                             Button {

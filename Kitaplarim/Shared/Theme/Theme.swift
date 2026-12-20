@@ -77,13 +77,33 @@ enum AppTypography {
     static let statusBadgeLarge = Font.caption2.weight(.bold)
     static let statusBadgeSmall = Font.caption2.weight(.semibold)
 
-    // Editorial / Bookish Typography (Literata OFL 1.1, Dynamic Type relative)
-    static let display = Font.custom("Literata-Bold", size: 22, relativeTo: .title2)
-    static let cardTitle = Font.custom("Literata-Bold", size: 20, relativeTo: .title3)
-    static let bookTitle = Font.custom("Literata-SemiBold", size: 17, relativeTo: .headline)
-    static let bookAuthor = Font.custom("Literata-SemiBoldItalic", size: 15, relativeTo: .subheadline)
-    static let smallCaps = Font.system(.caption2).weight(.semibold)
-    static let smallCapsTracking: CGFloat = 1.5
+    // Editorial / Bookish Typography (Literata OFL 1.1, single source of truth)
+    enum LiterataWeight {
+        case semiBold
+        case semiBoldItalic
+        case bold
+
+        var fontName: String {
+            switch self {
+            case .semiBold: return "Literata-SemiBold"
+            case .semiBoldItalic: return "Literata-SemiBoldItalic"
+            case .bold: return "Literata-Bold"
+            }
+        }
+    }
+
+    static func literata(_ weight: LiterataWeight, size: CGFloat) -> Font {
+        Font.custom(weight.fontName, size: size)
+    }
+
+    static func literata(_ weight: LiterataWeight, size: CGFloat, relativeTo textStyle: Font.TextStyle) -> Font {
+        Font.custom(weight.fontName, size: size, relativeTo: textStyle)
+    }
+
+    static let display = literata(.bold, size: 22, relativeTo: .title2)
+    static let cardTitle = literata(.bold, size: 20, relativeTo: .title3)
+    static let bookTitle = literata(.semiBold, size: 17, relativeTo: .headline)
+    static let bookAuthor = literata(.semiBoldItalic, size: 15, relativeTo: .subheadline)
 }
 
 // MARK: - AppSpacing

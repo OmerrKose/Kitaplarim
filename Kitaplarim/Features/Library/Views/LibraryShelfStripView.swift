@@ -165,7 +165,7 @@ private struct ShelfSpineView: View {
                 .overlay {
                     // Vertical Literata title in gold foil (overlay keeps layout width fixed to spineWidth)
                     Text(book.title)
-                        .font(.custom("Literata-SemiBold", size: spineWidth >= 26 ? 12 : 11))
+                        .font(AppTypography.literata(.semiBold, size: spineWidth >= 26 ? 12 : 11))
                         .foregroundStyle(AppColors.brass)
                         .lineLimit(1)
                         .truncationMode(.tail)

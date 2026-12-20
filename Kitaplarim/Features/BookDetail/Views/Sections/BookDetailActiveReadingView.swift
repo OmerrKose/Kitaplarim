@@ -45,7 +45,7 @@ struct BookDetailActiveReadingView: View {
                     )
 
                     Text("%\(Int(progress * 100))")
-                        .font(.system(.subheadline, design: .serif).weight(.bold))
+                        .font(AppTypography.literata(.bold, size: 15, relativeTo: .subheadline))
                         .monospacedDigit()
                         .foregroundStyle(AppColors.primary)
                 }

@@ -15,10 +15,9 @@ struct MetaStatBox: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            Text(title.uppercased())
-                .font(.caption2)
-                .fontWeight(.bold)
-                .foregroundStyle(.secondary)
+            Text(title)
+                .font(AppTypography.caption)
+                .foregroundStyle(AppColors.textSecondary)
 
             Text(value)
                 .font(.subheadline)

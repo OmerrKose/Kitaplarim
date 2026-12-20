@@ -25,7 +25,8 @@ struct DashboardMetricTileView: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(value)
-                        .font(.system(size: 24, weight: .bold, design: .serif))
+                        .font(AppTypography.literata(.bold, size: 24, relativeTo: .title2))
+                        .monospacedDigit()
                         .foregroundStyle(AppColors.primaryText)
                         .contentTransition(.numericText())
                     Text(unit)

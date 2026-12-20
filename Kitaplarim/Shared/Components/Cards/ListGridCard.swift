@@ -41,9 +41,8 @@ struct ListGridCard: View {
                 HStack(spacing: 4) {
                     Image(systemName: list.symbolName)
                         .font(.caption2.bold())
-                    Text("\(count) KİTAP")
-                        .font(AppTypography.smallCaps)
-                        .tracking(AppTypography.smallCapsTracking)
+                    Text("\(count) kitap")
+                        .font(AppTypography.captionBold)
                 }
                 .foregroundStyle(.white)
                 .padding(.horizontal, 9)
@@ -107,7 +106,7 @@ struct ListGridCard: View {
                     Image(systemName: list.symbolName)
                         .font(.system(size: emptySymbolSize, weight: .semibold))
                     Text(list.name)
-                        .font(.system(.caption, design: .serif).weight(.semibold))
+                        .font(AppTypography.literata(.semiBold, size: 12, relativeTo: .caption))
                         .foregroundStyle(listColor.opacity(0.85))
                         .multilineTextAlignment(.center)
                         .lineLimit(2)

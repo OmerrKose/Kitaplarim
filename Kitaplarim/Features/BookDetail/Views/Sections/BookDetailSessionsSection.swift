@@ -18,7 +18,7 @@ struct BookDetailSessionsSection: View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
             HStack {
                 Label("Okuma Seansları (\(book.safeSessions.count))", systemImage: "clock.arrow.circlepath")
-                    .font(.system(.headline, design: .serif).weight(.bold))
+                    .font(AppTypography.bookTitle)
                     .foregroundStyle(AppColors.primaryText)
 
                 Spacer()

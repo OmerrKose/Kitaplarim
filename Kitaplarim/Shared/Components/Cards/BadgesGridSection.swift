@@ -151,8 +151,7 @@ struct BadgeDetailSheet: View {
                         .foregroundStyle(AppColors.textPrimary)
 
                     Text(badge.category.title)
-                        .font(AppTypography.smallCaps)
-                        .tracking(AppTypography.smallCapsTracking)
+                        .font(AppTypography.captionBold)
                         .foregroundStyle(AppColors.primary)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)

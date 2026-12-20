@@ -55,7 +55,7 @@ struct PosterBookShareCard: View {
                 // Bottom Typography Overlay
                 VStack(spacing: 6) {
                     Text(book.title)
-                        .font(.system(size: 22, weight: .bold, design: .serif))
+                        .font(AppTypography.literata(.bold, size: 22))
                         .multilineTextAlignment(.center)
                         .foregroundStyle(.white)
                         .lineLimit(3)
@@ -63,7 +63,7 @@ struct PosterBookShareCard: View {
 
                     if !book.authors.isEmpty {
                         Text(book.authors.joined(separator: ", "))
-                            .font(.system(size: 13, weight: .medium, design: .serif))
+                            .font(AppTypography.literata(.semiBoldItalic, size: 13))
                             .foregroundStyle(.white.opacity(0.85))
                             .multilineTextAlignment(.center)
                             .lineLimit(1)
@@ -86,7 +86,7 @@ struct PosterBookShareCard: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(profileName.isEmpty ? "Kitaplarım" : profileName)
-                                .font(.system(size: 10, weight: .bold, design: .serif))
+                                .font(AppTypography.literata(.bold, size: 10))
                                 .foregroundStyle(.white.opacity(0.8))
                             Text("kitaplarim.app")
                                 .font(.system(size: 8))

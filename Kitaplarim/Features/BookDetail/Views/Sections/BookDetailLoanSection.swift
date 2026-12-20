@@ -14,7 +14,7 @@ struct BookDetailLoanSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.xs) {
             Text("Ödünç")
-                .font(.system(.headline, design: .serif).weight(.bold))
+                .font(AppTypography.bookTitle)
                 .foregroundStyle(AppColors.primaryText)
                 .frame(maxWidth: .infinity, alignment: .leading)
 

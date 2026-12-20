@@ -54,7 +54,7 @@ struct FramedBookShareCard: View {
 
                     VStack(spacing: 5) {
                         Text(book.title)
-                            .font(.system(size: 20, weight: .bold, design: .serif))
+                            .font(AppTypography.literata(.bold, size: 20))
                             .multilineTextAlignment(.center)
                             .foregroundStyle(theme.textColor)
                             .lineLimit(2)
@@ -62,7 +62,7 @@ struct FramedBookShareCard: View {
 
                         if !book.authors.isEmpty {
                             Text(book.authors.joined(separator: ", "))
-                                .font(.system(size: 13, weight: .medium, design: .serif))
+                                .font(AppTypography.literata(.semiBoldItalic, size: 13))
                                 .foregroundStyle(theme.secondaryTextColor)
                                 .multilineTextAlignment(.center)
                                 .lineLimit(1)
@@ -91,13 +91,13 @@ struct FramedBookShareCard: View {
 
                         VStack(alignment: .leading, spacing: 6) {
                             Text(book.title)
-                                .font(.system(size: 16, weight: .bold, design: .serif))
+                                .font(AppTypography.literata(.bold, size: 16))
                                 .foregroundStyle(theme.textColor)
                                 .lineLimit(2)
 
                             if !book.authors.isEmpty {
                                 Text(book.authors.joined(separator: ", "))
-                                    .font(.system(size: 12, weight: .medium, design: .serif))
+                                    .font(AppTypography.literata(.semiBold, size: 12))
                                     .foregroundStyle(theme.secondaryTextColor)
                                     .lineLimit(1)
                             }
@@ -122,7 +122,7 @@ struct FramedBookShareCard: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(profileName.isEmpty ? "Kitaplarım" : profileName)
-                            .font(.system(size: 10, weight: .bold, design: .serif))
+                            .font(AppTypography.literata(.bold, size: 10))
                             .foregroundStyle(theme.secondaryTextColor)
                         Text("kitaplarim.app")
                             .font(.system(size: 8))

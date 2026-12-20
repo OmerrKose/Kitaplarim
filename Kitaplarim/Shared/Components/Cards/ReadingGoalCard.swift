@@ -89,7 +89,8 @@ public struct ReadingGoalCard: View {
 
                     VStack(spacing: 2) {
                         Text(percentageText)
-                            .font(.system(.title, design: .serif).bold())
+                            .font(AppTypography.literata(.bold, size: 28, relativeTo: .title))
+                            .monospacedDigit()
                             .foregroundStyle(AppColors.textPrimary)
                         Text("\(currentFinished)/\(yearlyGoal)")
                             .font(AppTypography.captionSmall)

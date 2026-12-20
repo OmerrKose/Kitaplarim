@@ -42,7 +42,8 @@ public struct EditDailyGoalSheet: View {
 
                                 VStack(spacing: 2) {
                                     Text("\(tempGoal)")
-                                        .font(.system(size: 44, weight: .bold, design: .serif))
+                                        .font(AppTypography.literata(.bold, size: 44, relativeTo: .largeTitle))
+                                        .monospacedDigit()
                                     Text("sayfa / gün")
                                         .font(AppTypography.caption)
                                         .foregroundStyle(AppColors.textSecondary)

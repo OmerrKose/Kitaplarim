@@ -181,7 +181,7 @@ struct BookCoverView: View {
                     Spacer(minLength: 6)
 
                     Text(t)
-                        .font(.custom("Literata-Bold", size: h > 150 ? 15 : 12))
+                        .font(AppTypography.literata(.bold, size: h > 150 ? 15 : 12))
                         .foregroundStyle(foil)
                         .multilineTextAlignment(.center)
                         .lineLimit(3)
@@ -193,7 +193,7 @@ struct BookCoverView: View {
 
                     if let a = author, !a.isEmpty {
                         Text(a)
-                            .font(.custom("Literata-SemiBoldItalic", size: h > 150 ? 11 : 9))
+                            .font(AppTypography.literata(.semiBoldItalic, size: h > 150 ? 11 : 9))
                             .foregroundStyle(foil.opacity(0.85))
                             .lineLimit(1)
                             .padding(.horizontal, 8)
@@ -222,7 +222,7 @@ struct BookCoverView: View {
                     Spacer(minLength: 2)
 
                     Text(initial)
-                        .font(.custom("Literata-Bold", size: max(14, h * 0.34)))
+                        .font(AppTypography.literata(.bold, size: max(14, h * 0.34)))
                         .foregroundStyle(foil)
 
                     Spacer(minLength: 2)
