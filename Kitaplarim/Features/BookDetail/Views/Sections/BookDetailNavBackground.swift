@@ -56,6 +56,24 @@ struct BookDetailProgressiveNavBar: View {
     }
 }
 
+enum BookCoverImageSource {
+    /// Resolves a book's cover from local `coverImageData` first, falling back to cached/remote `thumbnailURL`.
+    @MainActor
+    static func image(for book: Book) async -> UIImage? {
+        if let data = book.coverImageData, let local = UIImage(data: data), local.isValidCoverImage {
+            return local
+        }
+        guard let url = book.thumbnailURL else { return nil }
+        if let cached = ImageCache.shared.memoryCachedImage(for: url), cached.isValidCoverImage {
+            return cached
+        }
+        guard let loaded = await ImageCache.shared.loadOrDownload(from: url), loaded.isValidCoverImage else {
+            return nil
+        }
+        return loaded
+    }
+}
+
 struct BookDetailBackdropView: View {
     let book: Book
     let blurredCoverImage: UIImage?
@@ -63,10 +81,10 @@ struct BookDetailBackdropView: View {
 
     private nonisolated static let ciContext = CIContext(options: [.useSoftwareRenderer: false])
 
-    /// Pre-computes a downscaled (max 64px) Gaussian-blurred bitmap off the main thread (T-29 P-2)
+    /// Pre-computes a downscaled (max 64px) Gaussian-blurred bitmap off the main thread
     /// so scrolling never triggers a live per-frame `.blur(radius:)` pass.
-    nonisolated static func makeBlurredBackdrop(from data: Data) -> UIImage? {
-        guard let source = UIImage(data: data), source.isValidCoverImage else { return nil }
+    nonisolated static func makeBlurredBackdrop(from source: UIImage) -> UIImage? {
+        guard source.isValidCoverImage else { return nil }
         let maxDim: CGFloat = 64
         let size = source.size
         guard size.width > 0, size.height > 0 else { return nil }

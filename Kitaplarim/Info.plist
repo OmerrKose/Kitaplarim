@@ -54,6 +54,8 @@
 	</dict>
 	<key>UIAppFonts</key>
 	<array>
+		<string>Literata-Regular.ttf</string>
+		<string>Literata-Italic.ttf</string>
 		<string>Literata-SemiBold.ttf</string>
 		<string>Literata-SemiBoldItalic.ttf</string>
 		<string>Literata-Bold.ttf</string>

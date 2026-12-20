@@ -126,13 +126,13 @@ struct BookDetailView: View {
             onShare: { activeSheet = .bookShare },
             onDelete: { bookToDelete = book }
         )
-        .task(id: book.coverImageData) {
-            guard let data = book.coverImageData else {
+        .task(id: "\(book.coverImageData?.count ?? 0)_\(book.thumbnailURL?.absoluteString ?? "")") {
+            guard let sourceImage = await BookCoverImageSource.image(for: book) else {
                 blurredBackdropImage = nil
                 return
             }
             let blurred = await Task.detached(priority: .userInitiated) {
-                BookDetailBackdropView.makeBlurredBackdrop(from: data)
+                BookDetailBackdropView.makeBlurredBackdrop(from: sourceImage)
             }.value
             if !Task.isCancelled {
                 blurredBackdropImage = blurred

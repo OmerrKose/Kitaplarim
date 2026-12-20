@@ -79,12 +79,16 @@ enum AppTypography {
 
     // Editorial / Bookish Typography (Literata OFL 1.1, single source of truth)
     enum LiterataWeight {
+        case regular
+        case italic
         case semiBold
         case semiBoldItalic
         case bold
 
         var fontName: String {
             switch self {
+            case .regular: return "Literata-Regular"
+            case .italic: return "Literata-Italic"
             case .semiBold: return "Literata-SemiBold"
             case .semiBoldItalic: return "Literata-SemiBoldItalic"
             case .bold: return "Literata-Bold"

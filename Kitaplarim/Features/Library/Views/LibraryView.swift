@@ -31,8 +31,9 @@ struct LibraryView: View {
     // Navigation Destinations
     @State private var selectedBookForDetail: Book? = nil
     @State private var selectedBookForEdit: Book? = nil
-    @State private var bookToDelete: Book? = nil
     @State private var showAllBooksCatalog: Bool = false
+
+    private let homeRecentBooksLimit = 10
 
     private var isDefaultHomeMode: Bool {
         viewModel.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -62,9 +63,6 @@ struct LibraryView: View {
             }
             .sheet(item: $selectedBookForEdit) { book in
                 BookFormView(book: book)
-            }
-            .bookDeletionConfirmation(item: $bookToDelete) { target in
-                BookDeletionHelper.delete(book: target, context: modelContext)
             }
             .navigationDestination(isPresented: $showAllBooksCatalog) {
                 AllBooksLibraryView(
@@ -131,14 +129,14 @@ struct LibraryView: View {
     // MARK: - Main ScrollView
     private var mainScrollView: some View {
         let readingBooks = books.filter { $0.status == .reading }
-        let shelfCandidates = showHomeReadingHero && !readingBooks.isEmpty
+        let recentCandidates = showHomeReadingHero && !readingBooks.isEmpty
             ? books.filter { $0.status != .reading }
             : books
-        let shelfBooks = Array(shelfCandidates.prefix(20))
+        let displayedBooks = Array(recentCandidates.prefix(homeRecentBooksLimit))
 
         return ScrollView {
             VStack(spacing: AppSpacing.md) {
-                // 0. Connectivity / server status strip (auto-polls; disappears once online)
+                // 0. Connectivity / server status strip
                 if let issue = syncService.connectionIssue {
                     ConnectionStatusBanner(issue: issue)
                         .transition(.opacity)
@@ -149,7 +147,7 @@ struct LibraryView: View {
                     .transition(.opacity)
                 }
 
-                // 1. Dashboard Area (Currently Reading Hero, optional Goal/Quote cards)
+                // 1. Dashboard Area
                 LibraryDashboardView(
                     readingBooks: readingBooks,
                     books: books,
@@ -160,7 +158,7 @@ struct LibraryView: View {
                     onOpenAnalytics: { selectedTab = .reading }
                 )
 
-                // 2. Section Header + Bookshelf Strip (T-29 Step 41 A1)
+                // 2. Section Header & Recent Books List
                 if !books.isEmpty {
                     SectionHeader(
                         title: "Kitaplarım",
@@ -171,12 +169,19 @@ struct LibraryView: View {
                     .padding(.horizontal, AppSpacing.md)
                     .padding(.top, 4)
 
-                    if !shelfBooks.isEmpty {
-                        LibraryShelfStripView(
-                            books: shelfBooks,
-                            onSelectBook: { selectedBookForDetail = $0 },
-                            onEditBook: { selectedBookForEdit = $0 },
-                            onDeleteBook: { bookToDelete = $0 }
+                    if !displayedBooks.isEmpty {
+                        LibraryContentView(
+                            filteredBooks: displayedBooks,
+                            searchText: "",
+                            displayMode: .list,
+                            groupingMode: .all,
+                            onSelect: { selectedBookForDetail = $0 },
+                            onEdit: { selectedBookForEdit = $0 },
+                            onDelete: { book in
+                                BookDeletionHelper.delete(book: book, context: modelContext)
+                            },
+                            onStartSession: { startReadingSession(for: $0) },
+                            onIncrementProgress: { quickIncrement($0, by: $1) }
                         )
                     }
                 }
