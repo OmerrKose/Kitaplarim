@@ -67,7 +67,7 @@ enum ListMembership {
 
         guard hasChanges else { return }
         persistAndSync(context: context)
-        HapticManager.impact(.medium)
+        HapticManager.selection()
     }
 
     /// Removes a single book from a list.

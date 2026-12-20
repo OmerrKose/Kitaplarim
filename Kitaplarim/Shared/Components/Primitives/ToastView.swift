@@ -107,27 +107,32 @@ struct ToastView: View {
 
 struct ToastModifier: ViewModifier {
     @Binding var toast: ToastMessage?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
     func body(content: Content) -> some View {
         content
             .overlay(alignment: .top) {
                 if let toast {
                     ToastView(toast: toast) {
-                        withAnimation(AppAnimation.easeOut) { self.toast = nil }
+                        withAnimation(AppAnimation.adaptive(AppAnimation.easeOut, reduceMotion: reduceMotion)) {
+                            self.toast = nil
+                        }
                     }
                     .id(toast.id)
-                    .transition(.move(edge: .top).combined(with: .opacity))
-                    // Keyed by id: a newer toast restarts the 3 s timer instead of being cut short by the old one.
+                    .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+                    // Keyed by id: a newer toast restarts the timer instead of being cut short by the old one.
                     .task(id: toast.id) {
                         let duration: Double = toast.actionTitle != nil ? 4.5 : 3.0
                         try? await Task.sleep(for: .seconds(duration))
                         guard !Task.isCancelled, self.toast?.id == toast.id else { return }
-                        withAnimation(AppAnimation.easeOut) { self.toast = nil }
+                        withAnimation(AppAnimation.adaptive(AppAnimation.easeOut, reduceMotion: reduceMotion)) {
+                            self.toast = nil
+                        }
                     }
                     .padding(.top, 8)
                 }
             }
-            .animation(AppAnimation.spring, value: toast)
+            .animation(AppAnimation.adaptive(AppAnimation.spring, reduceMotion: reduceMotion), value: toast)
     }
 }
 

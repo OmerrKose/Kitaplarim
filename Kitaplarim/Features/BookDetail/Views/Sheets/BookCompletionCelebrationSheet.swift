@@ -15,6 +15,7 @@ struct BookCompletionCelebrationSheet: View {
     @State private var personalNotes: String = ""
     /// Drives the one-time seal entrance; the only celebratory motion in the app.
     @State private var sealShown = false
+    @State private var shouldShareAfterDismiss = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -29,7 +30,7 @@ struct BookCompletionCelebrationSheet: View {
                             .scaleEffect(sealShown || reduceMotion ? 1 : 0.6)
                             .rotationEffect(.degrees(sealShown || reduceMotion ? 0 : -18))
                             .opacity(sealShown ? 1 : 0)
-                            .symbolEffect(.bounce, value: sealShown)
+                            .symbolEffect(.bounce, options: .nonRepeating, isActive: sealShown && !reduceMotion)
 
                         Text("Tebrikler!")
                             .font(AppTypography.title)
@@ -111,11 +112,8 @@ struct BookCompletionCelebrationSheet: View {
                         if let onShare {
                             Button {
                                 saveNotes()
+                                shouldShareAfterDismiss = true
                                 dismiss()
-                                Task { @MainActor in
-                                    try? await Task.sleep(for: .milliseconds(350))
-                                    onShare()
-                                }
                             } label: {
                                 Label("Bitirdim Kartı Paylaş", systemImage: "sparkles.rectangle.stack")
                             }
@@ -156,8 +154,14 @@ struct BookCompletionCelebrationSheet: View {
             .onAppear {
                 personalNotes = book.personalNotes ?? ""
                 HapticManager.notification(.success)
-                withAnimation(reduceMotion ? AppAnimation.easeOut : .spring(duration: 0.5, bounce: 0.3).delay(0.15)) {
+                withAnimation(AppAnimation.adaptive(.spring(duration: 0.5, bounce: 0.3).delay(0.15), reduceMotion: reduceMotion)) {
                     sealShown = true
+                }
+            }
+            .onDisappear {
+                if shouldShareAfterDismiss {
+                    shouldShareAfterDismiss = false
+                    onShare?()
                 }
             }
         }

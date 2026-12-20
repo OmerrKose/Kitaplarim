@@ -27,6 +27,7 @@ struct DashboardMetricTileView: View {
                     Text(value)
                         .font(.system(size: 24, weight: .bold, design: .serif))
                         .foregroundStyle(AppColors.primaryText)
+                        .contentTransition(.numericText())
                     Text(unit)
                         .font(.caption)
                         .foregroundStyle(AppColors.secondaryText)

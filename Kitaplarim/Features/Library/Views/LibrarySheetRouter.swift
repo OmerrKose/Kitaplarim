@@ -45,11 +45,17 @@ enum LibrarySheet: Identifiable {
 
 struct LibrarySheetModifier: ViewModifier {
     @Binding var activeSheet: LibrarySheet?
+    @State private var queuedSheet: LibrarySheet?
     var scannerVM: ScannerViewModel
 
     func body(content: Content) -> some View {
         content
-            .sheet(item: $activeSheet) { sheet in
+            .sheet(item: $activeSheet, onDismiss: {
+                if let next = queuedSheet {
+                    queuedSheet = nil
+                    activeSheet = next
+                }
+            }) { sheet in
                 Group {
                     switch sheet {
                     case .search:
@@ -58,10 +64,8 @@ struct LibrarySheetModifier: ViewModifier {
                         scannerSheet
                     case .scannedList:
                         ScannedBooksView(viewModel: scannerVM) {
-                            Task { @MainActor in
-                                try? await Task.sleep(for: .milliseconds(300))
-                                activeSheet = .scanner
-                            }
+                            queuedSheet = .scanner
+                            activeSheet = nil
                         }
                     case .manualEntry:
                         BookFormView()
@@ -71,10 +75,8 @@ struct LibrarySheetModifier: ViewModifier {
                         SettingsView()
                     case .readingSession(let book):
                         ReadingSessionSheet(book: book, onComplete: {
-                            Task { @MainActor in
-                                try? await Task.sleep(for: .milliseconds(350))
-                                activeSheet = .celebration(book)
-                            }
+                            queuedSheet = .celebration(book)
+                            activeSheet = nil
                         })
                     case .celebration(let book):
                         BookCompletionCelebrationSheet(book: book, onShare: nil)
@@ -102,11 +104,8 @@ struct LibrarySheetModifier: ViewModifier {
                 }
             ),
             onShowScannedList: {
+                queuedSheet = .scannedList
                 activeSheet = nil
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(300))
-                    activeSheet = .scannedList
-                }
             },
             onDismiss: { activeSheet = nil }
         )

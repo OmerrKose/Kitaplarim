@@ -79,10 +79,10 @@ struct ReadingSessionPageTrackingSection: View {
                 ForEach([1, 5, 10, 20], id: \.self) { increment in
                     Button {
                         let newPage = min(maxPages, endPage + increment)
-                        withAnimation(.spring(response: 0.25)) {
+                        withAnimation(AppAnimation.press) {
                             endPage = newPage
                         }
-                        HapticManager.impact(.light)
+                        HapticManager.selection()
                     } label: {
                         Text("+\(increment)")
                             .font(.subheadline.bold())

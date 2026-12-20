@@ -36,8 +36,8 @@ struct SearchOnlineResultsView: View {
                         )
                     }
                     .buttonStyle(.plain)
-                    .animation(.spring(response: 0.3), value: matched?.status)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .animation(AppAnimation.press, value: matched?.status)
+                    .transition(.opacity)
                     .onAppear {
                         if index >= results.count - 3 {
                             onLoadNextPage()

@@ -155,6 +155,11 @@ enum AppAnimation {
     static let press = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.16)
     /// Data fills (progress rings, bars): settle without overshoot, values must not bounce past their real number.
     static let progressFill = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.6)
+
+    /// Returns a subtle 150ms opacity-friendly curve when Reduce Motion is enabled (T-27 K3).
+    static func adaptive(_ animation: Animation, reduceMotion: Bool) -> Animation {
+        reduceMotion ? .easeInOut(duration: 0.15) : animation
+    }
 }
 
 // MARK: - View Extension

@@ -13,6 +13,7 @@ struct ReadingHeatmapView: View {
     @Query(sort: \Book.finishedDate, order: .reverse) private var books: [Book]
 
     @State private var selectedDay: HeatmapDay? = nil
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static var dayFormatter: DateFormatter { AppDateFormatters.isoDate }
 
@@ -86,28 +87,32 @@ struct ReadingHeatmapView: View {
 
             LazyVGrid(columns: columns, spacing: 6) {
                 ForEach(daysData) { day in
-                    ZStack {
-                        RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous)
-                            .fill(colorForPages(day.pagesRead))
-                            .aspectRatio(1, contentMode: .fit)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous)
-                                    .stroke(day.isToday ? AppColors.primary : Color.clear, lineWidth: 2)
-                            )
-
-                        Text("\(day.dayNumber)")
-                            .font(.system(size: 10, weight: day.isToday ? .bold : .medium))
-                            .foregroundStyle(day.pagesRead > 15 ? Color.white : (day.pagesRead > 0 ? Color.primary : Color.secondary.opacity(0.8)))
-                    }
-                    .onTapGesture {
-                        withAnimation(.spring(response: 0.25)) {
+                    Button {
+                        withAnimation(AppAnimation.adaptive(AppAnimation.press, reduceMotion: reduceMotion)) {
                             if selectedDay?.id == day.id {
                                 selectedDay = nil
                             } else {
                                 selectedDay = day
                             }
                         }
+                        HapticManager.selection()
+                    } label: {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous)
+                                .fill(colorForPages(day.pagesRead))
+                                .aspectRatio(1, contentMode: .fit)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous)
+                                        .stroke(day.isToday ? AppColors.primary : Color.clear, lineWidth: 2)
+                                )
+
+                            Text("\(day.dayNumber)")
+                                .font(.system(size: 10, weight: day.isToday ? .bold : .medium))
+                                .foregroundStyle(day.pagesRead > 15 ? Color.white : (day.pagesRead > 0 ? Color.primary : Color.secondary.opacity(0.8)))
+                        }
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Gün \(day.dayNumber), \(day.pagesRead > 0 ? "\(day.pagesRead) sayfa okundu" : "okuma kaydedilmedi")")
                 }
             }
 
@@ -126,7 +131,7 @@ struct ReadingHeatmapView: View {
                 .padding(.vertical, 6)
                 .background(AppColors.primary.opacity(0.08))
                 .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
-                .transition(.opacity.combined(with: .scale(scale: 0.95)))
+                .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.95)))
             }
 
             // Legend Footer

@@ -22,6 +22,7 @@ struct ProgressStepperButton: View {
     /// Drives press-and-hold auto-repeat: an initial delay timer, then a fast repeating one.
     @State private var stepTimer: Timer?
     @State private var isPressed = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let enabled = canStep()
@@ -32,9 +33,9 @@ struct ProgressStepperButton: View {
             .foregroundStyle(enabled ? AppColors.textPrimary : AppColors.textTertiary)
             .clipShape(Circle())
             .appCapsuleBorder()
-            .scaleEffect(isPressed ? 0.92 : 1.0)
+            .scaleEffect(isPressed && !reduceMotion ? 0.92 : 1.0)
             .opacity(isPressed ? 0.7 : 1.0)
-            .animation(.easeInOut(duration: 0.1), value: isPressed)
+            .animation(AppAnimation.adaptive(AppAnimation.press, reduceMotion: reduceMotion), value: isPressed)
             .contentShape(Circle())
             .accessibilityElement()
             .accessibilityLabel(label)
