@@ -65,7 +65,7 @@ struct BookSearchView: View {
                         .transition(.opacity)
                 }
 
-                // ── Scope switcher ──────
+                // Scope switcher
                 SearchScopeSelector(selectedScope: $viewModel.searchScope) {
                     Self.dismissKeyboard()
                 }
@@ -73,7 +73,7 @@ struct BookSearchView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 12)
 
-                // ── Content ──────
+                // Content
                 if viewModel.isLoading && !viewModel.isRetrying && viewModel.searchScope == .online {
                     SearchLoadingView()
                         .padding(.top, 40)

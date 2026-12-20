@@ -25,7 +25,7 @@ struct BookDetailProgressInputView: View {
     /// True when a stepper step in the current debounce burst finished the book; the row then
     /// disappears, so the onDisappear flush must still celebrate (stepper completions only).
     @State private var burstCompletedBook = false
-    /// Throttles press-and-hold stepper haptics to at most once per 0.35s (T-27 K2).
+    /// Throttles press-and-hold stepper haptics to at most once per 0.35s.
     @State private var lastStepperHapticTime: ContinuousClock.Instant? = nil
 
     private var totalPages: Int? {

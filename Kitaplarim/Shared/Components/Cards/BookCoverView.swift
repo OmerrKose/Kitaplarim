@@ -175,7 +175,7 @@ struct BookCoverView: View {
             // Cloth-bound book texture background
             baseColor
 
-            // Typographic Gold-Foil Layout (T-29 "Cilt ve raf")
+            // Typographic Gold-Foil Layout
             if h >= 110, let t = title, !t.isEmpty {
                 VStack(spacing: 6) {
                     Spacer(minLength: 6)
@@ -252,7 +252,7 @@ struct BookCoverView: View {
         Self.clothColor(for: title)
     }
 
-    /// Single source of truth for deterministic bookcloth colors (T-29 K-3).
+    /// Single source of truth for deterministic bookcloth colors.
     static func clothColor(for title: String?) -> Color {
         let palette: [Color] = [
             Color(red: 0.18, green: 0.24, blue: 0.38), // Deep Indigo

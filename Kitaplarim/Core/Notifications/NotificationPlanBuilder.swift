@@ -31,19 +31,8 @@ public enum NotificationPlanBuilder {
         "\(loanReminderPrefix)\(bookId.uuidString)"
     }
 
-    /// Pure scheduling-plan function for daily reading reminders.
-    /// Given `now`, target `hour` / `minute`, and `lastReadDay`, computes the exact dated notifications
-    /// for the next `daysAhead` days without duplicate repeating triggers.
-    ///
-    /// - Parameters:
-    ///   - now: Reference date/time.
-    ///   - hour: Target reminder hour (0-23).
-    ///   - minute: Target reminder minute (0-59).
-    ///   - weekdays: Active weekdays OptionSet.
-    ///   - lastReadDay: Optional YYYYMMDD string. If matching today, today's reminder is skipped.
-    ///   - daysAhead: Number of calendar days to schedule (default 7).
-    ///   - calendar: Calendar instance.
-    /// - Returns: List of scheduled notification items.
+    /// Computes dated daily reading reminders for the next `daysAhead` days,
+    /// skipping today when `lastReadDay` (YYYYMMDD) already matches today.
     public static func calculateDailyReminderPlan(
         now: Date,
         hour: Int,

@@ -45,16 +45,16 @@ struct SettingsView: View {
         NavigationStack {
             List {
                 Group {
-                // ─── Profile / Avatar ─────────────────────────────
+                // Profile / Avatar
                 SettingsAvatarEditorSection(showIconPicker: $showIconPicker)
 
-                // ─── Appearance / Theme ────────────────────────────
+                // Appearance / Theme
                 SettingsThemePickerSection(showCustomizeDashboard: $showCustomizeDashboard)
 
-                // ─── Reading Goals & Reminders ─────────────────────
+                // Reading Goals & Reminders
                 SettingsReadingGoalsSection()
 
-                // ─── Data Management ──────────────────────────────
+                // Data Management
                 Section {
                     NavigationLink(value: SettingsDestination.cloudSync) {
                         HStack {
@@ -100,7 +100,7 @@ struct SettingsView: View {
                     .padding(.top, 4)
                 }
 
-                // ─── Backend Server (Developer Only) ──────────────
+                // Backend Server (Developer Only)
                 if shouldShowDeveloperServerSection {
                     SettingsSyncHealthSection(
                         isManualSyncing: $isManualSyncing,
@@ -108,7 +108,7 @@ struct SettingsView: View {
                     )
                 }
 
-                // ─── About ────────────────────────────────────────
+                // About
                 Section("Hakkında") {
                     infoRow("info.circle", AppColors.primary, "Sürüm",     appVersion)
                     infoRow("hammer",      AppColors.textSecondary, "Build",      buildNumber)
@@ -133,7 +133,7 @@ struct SettingsView: View {
                         }
                 }
 
-                // ─── Data Purge ───────────────────────────────────
+                // Data Purge
                 Section("Veriyi Sil") {
                     SettingsDataPurgeSection(toast: $toast)
                 }

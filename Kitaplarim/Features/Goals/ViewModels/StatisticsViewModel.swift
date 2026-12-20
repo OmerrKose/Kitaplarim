@@ -232,7 +232,7 @@ final class StatisticsViewModel {
         ratingDistribution.reduce(0) { $0 + $1.count }
     }
 
-    /// Goal status line: neutral/encouraging pace message without blaming new readers (T-26 A2).
+    /// Goal status line: neutral/encouraging pace message without blaming new readers.
     func goalStatusText(current: Int, target: Int, now: Date = Date()) -> String {
         guard target > 0 else { return "Hedef Belirlenmedi" }
         guard current < target else { return "Hedef Tamamlandı" }

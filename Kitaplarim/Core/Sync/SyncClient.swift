@@ -96,7 +96,7 @@ nonisolated public struct SyncClient: Sendable {
         }
     }
 
-    /// Permanently deletes all synced user_books for the given device on the server (T-28 L2 / R1).
+    /// Permanently deletes all synced user_books for the given device on the server.
     public func deleteDeviceData(deviceId: String) async throws -> DeleteDeviceDataResponse {
         guard let encoded = deviceId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
               let url = URL(string: "\(syncURL.absoluteString)/device/\(encoded)") else {

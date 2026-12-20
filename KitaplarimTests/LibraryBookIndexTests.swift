@@ -45,7 +45,7 @@ final class LibraryBookIndexTests: XCTestCase {
         XCTAssertNil(index.existing(for: BookItem(id: "2", title: " ", authors: [])))
     }
 
-    // MARK: - BookSearchQuery (T-8: Turkish İ/ı & Multi-Word Cross-Field)
+    // MARK: - BookSearchQuery (Turkish İ/ı & Multi-Word Cross-Field)
 
     func test_bookSearchQuery_turkishDottedAndDotlessI_localeIndependent() {
         let ince = Book(title: "İnce Memed", authors: ["Yaşar Kemal"])

@@ -207,7 +207,7 @@ public final class LibrarySyncService {
         return issue
     }
 
-    // MARK: - Unified Data Deletion (T-28 L2 / R1 / Step 39a)
+    // MARK: - Unified Data Deletion
 
     public enum DeleteAllDataError: Error, Sendable {
         case serverFailed(any Error)

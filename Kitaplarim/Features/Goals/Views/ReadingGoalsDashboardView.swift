@@ -65,7 +65,7 @@ struct ReadingGoalsDashboardView: View {
             } else {
         ScrollView {
             VStack(spacing: AppSpacing.lg) {
-                // ─── Daily Reading Goal & Streak Card ──────────────────────────
+                // Daily Reading Goal & Streak Card
                 DailyReadingGoalCard(
                     todayPages: statsVM.todayPages,
                     dailyGoal: $dailyPageGoal,
@@ -73,7 +73,7 @@ struct ReadingGoalsDashboardView: View {
                     last7Days: statsVM.last7DaysBars
                 )
 
-                // ─── Reading Goal Card ─────────────────────────────────────────
+                // Reading Goal Card
                 ReadingGoalCard(
                     currentYear: selectedYear,
                     currentFinished: statsVM.currentYearFinishedBooks,
@@ -84,10 +84,10 @@ struct ReadingGoalsDashboardView: View {
                     )
                 )
 
-                // ─── Reading Streak & Activity Heatmap ─────────────────────────
+                // Reading Streak & Activity Heatmap
                 ReadingHeatmapView()
 
-                // ─── Single Statistics Preview Card & Badges Row (T-22) ────────
+                // Single Statistics Preview Card & Badges Row
                 NavigationLink {
                     ReadingStatisticsView(
                         selectedYear: $selectedYear,

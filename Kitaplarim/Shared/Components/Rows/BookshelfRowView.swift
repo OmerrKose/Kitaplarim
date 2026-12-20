@@ -18,7 +18,7 @@ struct BookshelfRowView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // ─── Books standing on the shelf ─────────────────────────
+            // Books standing on the shelf
             HStack(alignment: .bottom, spacing: 16) {
                 ForEach(books) { book in
                     Button {
@@ -55,7 +55,7 @@ struct BookshelfRowView: View {
             .offset(y: 2)
             .zIndex(1)
 
-            // ─── Minimalist Shelf Ledge ──────────────────────────────
+            // Minimalist Shelf Ledge
             minimalShelfLedge
                 .zIndex(0)
         }

@@ -16,7 +16,7 @@ struct ListGridCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            // ─── Vertical Book-Cover Area ─────────────────────────
+            // Vertical Book-Cover Area
             ZStack(alignment: .bottomLeading) {
                 coverArea
                     .frame(maxWidth: .infinity)
@@ -57,7 +57,7 @@ struct ListGridCard: View {
             .appSubtleBorder(radius: AppRadius.card)
             .shadow(color: .black.opacity(0.16), radius: 5, x: 0, y: 3)
 
-            // ─── List Title ───────────────────────────────────────
+            // List Title
             VStack(alignment: .leading, spacing: 2) {
                 Text(list.name)
                     .font(AppTypography.bookTitle)

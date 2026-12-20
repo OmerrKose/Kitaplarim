@@ -18,7 +18,7 @@ struct ImportExportView: View {
         ScrollView {
             VStack(spacing: AppSpacing.lg) {
 
-                // ─── Header Banner ──────────────────────────────────────────
+                // Header Banner
                 VStack(spacing: 8) {
                     ZStack {
                         Circle()
@@ -41,7 +41,7 @@ struct ImportExportView: View {
                 }
                 .padding(.top, 12)
 
-                // ─── Import Section Card ────────────────────────────────────
+                // Import Section Card
                 VStack(alignment: .leading, spacing: AppSpacing.md) {
                     HStack {
                         Image(systemName: "square.and.arrow.down.fill")
@@ -87,7 +87,7 @@ struct ImportExportView: View {
                         .stroke(Color(.separator).opacity(0.5), lineWidth: 1)
                 )
 
-                // ─── Export Section Card ────────────────────────────────────
+                // Export Section Card
                 VStack(alignment: .leading, spacing: AppSpacing.md) {
                     HStack {
                         Image(systemName: "square.and.arrow.up.fill")
@@ -133,7 +133,7 @@ struct ImportExportView: View {
                         .stroke(Color(.separator).opacity(0.5), lineWidth: 1)
                 )
 
-                // ─── Information Note ───────────────────────────────────────
+                // Information Note
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: "info.circle")
                         .foregroundStyle(.secondary)

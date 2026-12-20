@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// Dedicated full-width statistics page with a single visual language (T-17):
+/// Dedicated full-width statistics page with a single visual language:
 /// year selector in toolbar, single-tone metric tiles, bar-only time series,
 /// horizontal bars for categories, and ranked authors list.
 struct ReadingStatisticsView: View {
@@ -18,7 +18,7 @@ struct ReadingStatisticsView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: AppSpacing.lg) {
-                // ─── 4-Tile Year Metrics (unified primary green accent) ──────
+                // 4-Tile Year Metrics (unified primary green accent)
                 LazyVGrid(
                     columns: [
                         GridItem(.flexible(), spacing: AppSpacing.md),
@@ -56,19 +56,19 @@ struct ReadingStatisticsView: View {
                     )
                 }
 
-                // ─── Monthly Reading Bar Chart (full width, 260pt) ───────────
+                // Monthly Reading Bar Chart (full width, 260pt)
                 MonthlyReadingChartSection(
                     selectedYear: selectedYear,
                     monthlyCounts: statsVM.monthlyCounts,
                     monthlyPageCounts: statsVM.monthlyPageCounts
                 )
 
-                // ─── Top Genres & Authors ────────────────────────────────────
+                // Top Genres & Authors
                 TopGenresSectionView(topGenres: statsVM.topGenres)
 
                 TopAuthorsSectionView(topAuthors: statsVM.topAuthors)
 
-                // ─── Rating Distribution (matching horizontal bar language) ──
+                // Rating Distribution (matching horizontal bar language)
                 RatingDistributionSectionView(
                     ratingDistribution: statsVM.ratingDistribution,
                     totalRatedBooksCount: statsVM.totalRatedBooksCount,
@@ -104,7 +104,7 @@ struct ReadingStatisticsView: View {
     }
 }
 
-/// Dedicated achievements/badges collection page separated from statistics (T-17).
+/// Dedicated achievements/badges collection page separated from statistics.
 struct ReadingBadgesView: View {
     let badges: [Badge]
 

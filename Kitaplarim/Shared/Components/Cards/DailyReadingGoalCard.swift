@@ -39,7 +39,7 @@ public struct DailyReadingGoalCard: View {
     public var body: some View {
         Group {
             if !progress.isGoalEnabled {
-                // Compact single-line row when daily goal is off (T-26 A3)
+                // Compact single-line row when daily goal is off
                 HStack(spacing: 10) {
                     Image(systemName: "flame.fill")
                         .symbolRenderingMode(.monochrome)

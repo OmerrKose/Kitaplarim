@@ -16,7 +16,7 @@ struct ReadingSessionLiveActivity: Widget {
 
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: ReadingSessionActivityAttributes.self) { context in
-            // ─── Lock Screen / Notification Banner UI ─────────────────
+            // Lock Screen / Notification Banner UI
             VStack(alignment: .leading, spacing: 10) {
                 // Top Row: Cover / Icon (Left) + Book Info (Center) + Live Timer (Right)
                 HStack(alignment: .center, spacing: 12) {
@@ -120,7 +120,7 @@ struct ReadingSessionLiveActivity: Widget {
             .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             DynamicIsland {
-                // ─── Expanded Island UI (Left/Right of camera cutout kept compact; Title & Controls in Bottom) ───
+                // Expanded Island UI (Left/Right of camera cutout kept compact; Title & Controls in Bottom)
                 DynamicIslandExpandedRegion(.leading) {
                     HStack(spacing: 6) {
                         coverOrBadgeView(context: context, width: 24, height: 34)

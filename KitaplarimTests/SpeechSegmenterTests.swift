@@ -60,7 +60,7 @@ final class SpeechSegmenterTests: XCTestCase {
         XCTAssertTrue(SpeechSegmenter.chunks(in: "  \n\n ... ").isEmpty)
     }
 
-    // MARK: - PDF Text Normalization (T-15)
+    // MARK: - PDF Text Normalization
 
     func test_normalizePDFText_joinsHyphenatedWordsAndInParagraphNewlines() {
         let raw = "Uzun bir kelime-\nsi burada devam\nediyor.\n\nİkinci paragraf\nayrı kalmalı."

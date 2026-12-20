@@ -15,10 +15,10 @@ struct BookDetailStatusSection: View {
 
     var body: some View {
         VStack(spacing: AppSpacing.md) {
-            // ─── Status Header & Selector ─────────────────────────────────
+            // Status Header & Selector
             BookDetailStatusPickerView(book: book)
 
-            // ─── Content based on Status ──────────────────────────────────
+            // Content based on Status
             switch book.status {
             case .reading:
                 BookDetailActiveReadingView(

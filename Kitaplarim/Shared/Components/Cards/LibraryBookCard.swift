@@ -15,7 +15,7 @@ struct LibraryBookCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            // ─── Vertical Cover with spine and bookmark status ribbon ───
+            // Vertical Cover with spine and bookmark status ribbon
             BookCoverView(
                 book: book,
                 width: nil,
@@ -27,7 +27,7 @@ struct LibraryBookCard: View {
             .frame(maxWidth: .infinity)
             .frame(height: coverHeight)
             .clipShape(RoundedRectangle(cornerRadius: AppRadius.cover, style: .continuous))
-            // ─── Title, Author & Metadata ───────────────────────────────────
+            // Title, Author & Metadata
             VStack(alignment: .leading, spacing: 4) {
                 Text(book.title)
                     .font(AppTypography.bookTitle)

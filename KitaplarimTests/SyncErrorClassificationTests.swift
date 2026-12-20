@@ -187,7 +187,7 @@ final class SyncErrorClassificationTests: XCTestCase {
         XCTAssertEqual(code2, 502)
     }
 
-    // MARK: - UserBookSyncDto Rating Sanitization (T-18c)
+    // MARK: - UserBookSyncDto Rating Sanitization
 
     func testSyncDtoSanitizesOutOfRangeAndZeroRatingsToNil() {
         let zeroRated = Book(title: "Sıfır Puan", authors: ["Yazar"], rating: 0)

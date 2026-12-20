@@ -16,7 +16,7 @@ struct BookSearchRow: View {
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
 
-            // ── Cover ──────────────────────────────────────────────────
+            // Cover
             BookCoverView(
                 item: item,
                 width: 52,
@@ -24,7 +24,7 @@ struct BookSearchRow: View {
                 cornerRadius: AppRadius.cover,
                 statusRibbon: existingBook?.status
             )
-            // ── Metadata ───────────────────────────────────────────────
+            // Metadata
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.title)
                     .font(AppTypography.bookTitle)
@@ -44,7 +44,7 @@ struct BookSearchRow: View {
 
             Spacer(minLength: 0)
 
-            // ── Durum / Ekle Butonu ────────────────────────────────────
+            // Durum / Ekle Butonu
             Menu {
                 if let book = existingBook {
                     // Mevcut durum işaretli göster, değiştirme seçenekleri
@@ -79,7 +79,7 @@ struct BookSearchRow: View {
         .padding(.vertical, 10)
     }
 
-    // ── Buton görünümü: eklenmişse durum ikonu, değilse + ──────────────
+    // Buton görünümü: eklenmişse durum ikonu, değilse +
     @ViewBuilder
     private var statusButtonLabel: some View {
         if let book = existingBook {

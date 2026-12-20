@@ -110,7 +110,7 @@ struct SettingsReadingGoalsSection: View {
 
     var body: some View {
         Section {
-            // ─── Daily Page Goal Toggle & Stepper ───────────────────────────
+            // Daily Page Goal Toggle & Stepper
             Toggle(isOn: goalToggleBinding) {
                 HStack(spacing: AppSpacing.sm) {
                     Image(systemName: "flag.fill")
@@ -167,7 +167,7 @@ struct SettingsReadingGoalsSection: View {
                 .padding(.vertical, 4)
             }
 
-            // ─── Daily Reading Reminder Toggle & Time Picker ───────────────
+            // Daily Reading Reminder Toggle & Time Picker
             Toggle(isOn: reminderToggleBinding) {
                 HStack(spacing: AppSpacing.sm) {
                     Image(systemName: "bell.fill")

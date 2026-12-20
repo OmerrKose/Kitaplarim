@@ -32,10 +32,10 @@ struct BookDetailActiveReadingView: View {
 
     var body: some View {
         VStack(spacing: AppSpacing.md) {
-            // ─── Inline Stepper & Numeric Input Row: [−] 64 / 160 sayfa [+] ─
+            // Inline Stepper & Numeric Input Row: [−] 64 / 160 sayfa [+]
             BookDetailProgressInputView(book: book, onComplete: onComplete)
 
-            // ─── Bookmark Progress Bar + %40 ─────────────────────────────
+            // Bookmark Progress Bar + %40
             if hasTotal {
                 HStack(spacing: 12) {
                     BookmarkProgressBar(
@@ -53,7 +53,7 @@ struct BookDetailActiveReadingView: View {
                 .accessibilityLabel("Okuma ilerlemesi yüzde \(Int(progress * 100))")
             }
 
-            // ─── Pace Line (if computed) ──────────────────────────────────
+            // Pace Line (if computed)
             if let paceEstimate {
                 HStack(spacing: 5) {
                     Image(systemName: "calendar.badge.clock")
@@ -86,7 +86,7 @@ struct BookDetailActiveReadingView: View {
                 .accessibilityLabel("Tahmini kalan okuma süresi yaklaşık \(paceText)")
             }
 
-            // ─── Actions: Primary Start/Continue & Small Secondary Bitirdim ─
+            // Actions: Primary Start/Continue & Small Secondary Bitirdim
             VStack(spacing: 8) {
                 primaryActionButton
 

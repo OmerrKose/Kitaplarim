@@ -28,7 +28,7 @@ final class CloudBackupService {
         let documents = fileManager.urls(for: .documentDirectory, in: .userDomainMask)[0]
         localBackupFolderURL = documents.appendingPathComponent("Kitaplarim_Backups", isDirectory: true)
         try? fileManager.createDirectory(at: localBackupFolderURL, withIntermediateDirectories: true)
-        // L5 (Seçenek A): keep backups accessible in Files app while encrypting at rest when locked.
+        // keep backups accessible in Files app while encrypting at rest when locked.
         try? fileManager.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: localBackupFolderURL.path)
     }
 

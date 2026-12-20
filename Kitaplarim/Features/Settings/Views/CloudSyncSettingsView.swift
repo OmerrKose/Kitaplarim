@@ -21,20 +21,20 @@ struct CloudSyncSettingsView: View {
         ScrollView {
             VStack(spacing: AppSpacing.lg) {
 
-                // ─── Cloud Status Header Card ──────────────────────────────
+                // Cloud Status Header Card
                 CloudSyncStatusHeaderCard(
                     bookCount: books.count,
                     listCount: lists.count,
                     lastBackupDateString: viewModel.lastBackupDateString
                 )
 
-                // ─── Backup Section Card ───────────────────────────────────
+                // Backup Section Card
                 backupSectionCard
 
-                // ─── Restore Section Card ──────────────────────────────────
+                // Restore Section Card
                 restoreSectionCard
 
-                // ─── Available Backups List Card with Deletion ─────────────
+                // Available Backups List Card with Deletion
                 if !viewModel.availableBackups.isEmpty {
                     CloudBackupHistorySection(
                         availableBackups: viewModel.availableBackups,
@@ -50,7 +50,7 @@ struct CloudSyncSettingsView: View {
                     )
                 }
 
-                // ─── Information Banner (Auto vs Manual + Test explanation) ─
+                // Information Banner (Auto vs Manual + Test explanation)
                 infoBannerCard
 
             }
