@@ -53,7 +53,7 @@ struct SettingsDataPurgeSection: View {
             try modelContext.save()
             toast = ToastMessage(message: "Tüm kitaplar silindi", type: .warning)
         } catch {
-            toast = ToastMessage(message: "Kitaplar silinirken hata oluştu: \(error.localizedDescription)", type: .error)
+            toast = ToastMessage(message: "Kitaplar silinemedi. Uygulamayı yeniden başlatıp tekrar deneyin.", type: .error)
         }
     }
 }

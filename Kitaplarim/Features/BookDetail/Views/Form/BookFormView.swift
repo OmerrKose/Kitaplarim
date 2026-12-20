@@ -13,6 +13,7 @@ import SwiftData
 struct BookFormView: View {
 
     @State private var viewModel: BookFormViewModel
+    @State private var showTitleRequiredHint = false
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
@@ -30,7 +31,10 @@ struct BookFormView: View {
         NavigationStack {
             Form {
                 Group {
-                BookFormCoverHeaderSection(viewModel: viewModel)
+                BookFormCoverHeaderSection(
+                    viewModel: viewModel,
+                    showTitleRequiredHint: showTitleRequiredHint
+                )
                 BookFormStatusSection(viewModel: viewModel)
                 BookFormInfoSection(viewModel: viewModel)
                 BookFormPublicationSection(viewModel: viewModel)
@@ -50,12 +54,16 @@ struct BookFormView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Kaydet") {
+                        guard viewModel.canSave else {
+                            showTitleRequiredHint = true
+                            HapticManager.notification(.warning)
+                            return
+                        }
                         viewModel.save(in: modelContext)
                         dismiss()
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(AppColors.primaryFill)
-                    .disabled(!viewModel.canSave)
                 }
             }
             .onAppear {

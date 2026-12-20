@@ -34,7 +34,21 @@ struct ToastMessage: Equatable, Identifiable {
     let id = UUID()
     let message: String
     let type: ToastType
-    
+    let actionTitle: String?
+    let onAction: (() -> Void)?
+
+    init(
+        message: String,
+        type: ToastType,
+        actionTitle: String? = nil,
+        onAction: (() -> Void)? = nil
+    ) {
+        self.message = message
+        self.type = type
+        self.actionTitle = actionTitle
+        self.onAction = onAction
+    }
+
     static func == (lhs: ToastMessage, rhs: ToastMessage) -> Bool { lhs.id == rhs.id }
 }
 
@@ -54,7 +68,21 @@ struct ToastView: View {
                 .lineLimit(2)
             
             Spacer()
-            
+
+            if let actionTitle = toast.actionTitle, let onAction = toast.onAction {
+                Button {
+                    onAction()
+                    onDismiss?()
+                } label: {
+                    Text(actionTitle)
+                        .font(AppTypography.subheadlineBold)
+                        .foregroundStyle(AppColors.primary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 6)
+                }
+                .buttonStyle(.plain)
+            }
+
             Button {
                 onDismiss?()
             } label: {
@@ -91,7 +119,8 @@ struct ToastModifier: ViewModifier {
                     .transition(.move(edge: .top).combined(with: .opacity))
                     // Keyed by id: a newer toast restarts the 3 s timer instead of being cut short by the old one.
                     .task(id: toast.id) {
-                        try? await Task.sleep(for: .seconds(3))
+                        let duration: Double = toast.actionTitle != nil ? 4.5 : 3.0
+                        try? await Task.sleep(for: .seconds(duration))
                         guard !Task.isCancelled, self.toast?.id == toast.id else { return }
                         withAnimation(AppAnimation.easeOut) { self.toast = nil }
                     }

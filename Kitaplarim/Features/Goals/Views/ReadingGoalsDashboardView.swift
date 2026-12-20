@@ -42,7 +42,27 @@ struct ReadingGoalsDashboardView: View {
         return Array(years).sorted(by: >)
     }
 
+    @AppStorage("selectedTab") private var selectedTab: AppTab = .library
+
+    private var hasAnyReadingActivity: Bool {
+        !sessions.isEmpty
+            || !dailyLogs.isEmpty
+            || books.contains(where: { $0.status == .read || $0.status == .reading })
+    }
+
     var body: some View {
+        Group {
+            if !hasAnyReadingActivity {
+                KitaplarimEmptyStateView(
+                    title: "Henüz okuma verisi yok",
+                    systemImage: "chart.bar.xaxis",
+                    description: "Okuduklarını, serilerini ve yıllık hedefini burada takip edersin. Kitaplığından bir kitap seçip okumaya başla."
+                ) {
+                    EmptyStateActionButton(title: "Kitaplığa Git", systemImage: "books.vertical") {
+                        selectedTab = .library
+                    }
+                }
+            } else {
         ScrollView {
             VStack(spacing: AppSpacing.lg) {
                 // ─── Daily Reading Goal & Streak Card ──────────────────────────
@@ -145,6 +165,8 @@ struct ReadingGoalsDashboardView: View {
                 .buttonStyle(.plain)
             }
             .padding(AppSpacing.md)
+        }
+            }
         }
         .paperBackground()
         .navigationTitle("Okuma")

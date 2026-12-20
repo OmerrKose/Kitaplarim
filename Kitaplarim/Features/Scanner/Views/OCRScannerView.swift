@@ -105,7 +105,7 @@ struct OCRScannerView: View {
         do {
             quoteText = try await TextRecognitionService.shared.recognizeText(from: image)
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = "Fotoğraftaki metin okunamadı. Daha aydınlık ve net bir çekimle tekrar deneyin."
         }
         isProcessing = false
     }

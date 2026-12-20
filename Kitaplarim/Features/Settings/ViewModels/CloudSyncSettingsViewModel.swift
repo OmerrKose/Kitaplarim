@@ -21,6 +21,7 @@ final class CloudSyncSettingsViewModel {
     var showShareSheet = false
     var availableBackups: [LocalBackup] = []
     var restoreResultAlertText: String? = nil
+    var pendingRestoreURL: URL? = nil
     var backupToDelete: URL? = nil
     var showDeleteAllAlert = false
 
@@ -44,7 +45,7 @@ final class CloudSyncSettingsViewModel {
                 showShareSheet = true
             } catch {
                 isCreatingBackup = false
-                toast = ToastMessage(message: "Yedek oluşturulamadı: \(error.localizedDescription)", type: .error)
+                toast = ToastMessage(message: "Yedek oluşturulamadı. Cihaz depolama alanını kontrol edip tekrar dene.", type: .error)
             }
         }
     }
@@ -56,7 +57,7 @@ final class CloudSyncSettingsViewModel {
             self.toast = ToastMessage(message: "Yedek dosyası silindi", type: .warning)
             HapticManager.notification(.warning)
         } catch {
-            self.toast = ToastMessage(message: "Silinemedi: \(error.localizedDescription)", type: .error)
+            self.toast = ToastMessage(message: "Yedek dosyası silinemedi. Lütfen tekrar dene.", type: .error)
         }
     }
 
@@ -67,7 +68,7 @@ final class CloudSyncSettingsViewModel {
             self.toast = ToastMessage(message: "Tüm yedekler silindi", type: .warning)
             HapticManager.notification(.warning)
         } catch {
-            self.toast = ToastMessage(message: "Yedekler silinemedi: \(error.localizedDescription)", type: .error)
+            self.toast = ToastMessage(message: "Yedekler silinemedi. Lütfen tekrar dene.", type: .error)
         }
     }
 
@@ -75,9 +76,9 @@ final class CloudSyncSettingsViewModel {
         switch result {
         case .success(let urls):
             guard let url = urls.first else { return }
-            restoreFromURL(url, container: container)
-        case .failure(let error):
-            toast = ToastMessage(message: "Dosya seçilemedi: \(error.localizedDescription)", type: .error)
+            pendingRestoreURL = url
+        case .failure:
+            toast = ToastMessage(message: "Dosya açılamadı. Dosyalar uygulamasından geçerli bir .kitaplarim veya .json yedeği seçin.", type: .error)
         }
     }
 
@@ -90,7 +91,7 @@ final class CloudSyncSettingsViewModel {
                 restoreResultAlertText = "\(result.booksAdded) yeni kitap ve \(result.listsAdded) liste kütüphanenize başarıyla eklendi."
             } catch {
                 isRestoring = false
-                toast = ToastMessage(message: "Geri yükleme başarısız: \(error.localizedDescription)", type: .error)
+                toast = ToastMessage(message: "Yedek geri yüklenemedi. Dosyanın Kitaplarım yedeği olduğundan emin olup tekrar deneyin.", type: .error)
             }
         }
     }

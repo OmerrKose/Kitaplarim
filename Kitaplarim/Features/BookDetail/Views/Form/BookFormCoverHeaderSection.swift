@@ -10,6 +10,7 @@ import PhotosUI
 
 struct BookFormCoverHeaderSection: View {
     @Bindable var viewModel: BookFormViewModel
+    var showTitleRequiredHint: Bool = false
 
     var body: some View {
         Section {
@@ -60,8 +61,13 @@ struct BookFormCoverHeaderSection: View {
                     }
                 }
 
-                // Serif Title Field styled like detail header
-                VStack(spacing: 4) {
+                // Serif Title Field styled like detail header (A7 visible label + A6 inline validation)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Kitap Adı")
+                        .font(AppTypography.captionBold)
+                        .foregroundStyle(AppColors.textSecondary)
+                        .padding(.horizontal, 4)
+
                     TextField("Kitap Başlığı", text: $viewModel.title, axis: .vertical)
                         .font(AppTypography.display)
                         .multilineTextAlignment(.center)
@@ -75,8 +81,18 @@ struct BookFormCoverHeaderSection: View {
                         )
                         .overlay(
                             RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous)
-                                .strokeBorder(AppColors.border, lineWidth: 0.75)
+                                .strokeBorder(
+                                    showTitleRequiredHint && !viewModel.canSave ? AppColors.destructive : AppColors.border,
+                                    lineWidth: showTitleRequiredHint && !viewModel.canSave ? 1.25 : 0.75
+                                )
                         )
+
+                    if showTitleRequiredHint && !viewModel.canSave {
+                        Text("Kaydetmek için kitap adı gerekli.")
+                            .font(AppTypography.caption)
+                            .foregroundStyle(AppColors.destructive)
+                            .padding(.horizontal, 4)
+                    }
                 }
                 .padding(.horizontal, 4)
             }

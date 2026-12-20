@@ -99,13 +99,13 @@ final class StatisticsViewModelTests: XCTestCase {
         let textNoGoal = sut.goalStatusText(current: 0, target: 0)
         XCTAssertEqual(textNoGoal, "Hedef Belirlenmedi")
 
-        // June: pace for a 12-book goal is 6 books.
+        // June: pace for a 12-book goal is 6 books (7 months left including June -> 10 / 7 = 2/mo).
         let june = DateComponents(calendar: .current, year: 2026, month: 6, day: 15).date!
-        XCTAssertEqual(sut.goalStatusText(current: 2, target: 12, now: june), "Plana göre 4 kitap geridesin")
+        XCTAssertEqual(sut.goalStatusText(current: 2, target: 12, now: june), "Hedefe 10 kitap kaldı · ayda ~2 kitap")
         XCTAssertEqual(sut.goalStatusText(current: 6, target: 12, now: june), "Plana göre tam yerindesin")
         XCTAssertEqual(sut.goalStatusText(current: 9, target: 12, now: june), "Planın 3 kitap önündesin")
-        // Pace rounds up: 5 books over 12 months in January expects 1.
+        // Zero books read: neutral remaining message instead of blaming pace.
         let january = DateComponents(calendar: .current, year: 2026, month: 1, day: 10).date!
-        XCTAssertEqual(sut.goalStatusText(current: 0, target: 5, now: january), "Plana göre 1 kitap geridesin")
+        XCTAssertEqual(sut.goalStatusText(current: 0, target: 5, now: january), "Hedefe 5 kitap kaldı")
     }
 }

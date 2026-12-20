@@ -125,12 +125,6 @@ struct ListsView: View {
                 } else {
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
-                            Button {
-                                viewModel.showCreateAlert = true
-                            } label: {
-                                Label("Yeni Liste", systemImage: "plus")
-                            }
-
                             if !lists.isEmpty {
                                 Button {
                                     withAnimation {
@@ -141,8 +135,6 @@ struct ListsView: View {
                                     Label("Sırala", systemImage: "arrow.up.arrow.down")
                                 }
                             }
-
-                            Divider()
 
                             Picker("Görünüm", selection: Binding(
                                 get: { viewModel.isGridMode },
@@ -160,6 +152,17 @@ struct ListsView: View {
                                 .foregroundStyle(AppColors.primary)
                         }
                         .accessibilityLabel("Seçenekler")
+                    }
+
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            viewModel.showCreateAlert = true
+                        } label: {
+                            Image(systemName: "plus")
+                                .font(.system(size: 17, weight: .semibold))
+                                .foregroundStyle(AppColors.primary)
+                        }
+                        .accessibilityLabel("Yeni liste oluştur")
                     }
                 }
             }

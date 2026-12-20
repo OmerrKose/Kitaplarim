@@ -83,6 +83,12 @@ struct CSVImportPreviewSheet: View {
 
                 // Action Bar
                 VStack(spacing: AppSpacing.xs) {
+                    if preview.newCount == 0 {
+                        Text("Dosyadaki tüm kitaplar zaten kitaplığında bulunuyor.")
+                            .font(AppTypography.caption)
+                            .foregroundStyle(AppColors.textSecondary)
+                            .multilineTextAlignment(.center)
+                    }
                     Button {
                         onConfirm()
                     } label: {

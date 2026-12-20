@@ -232,15 +232,21 @@ final class StatisticsViewModel {
         ratingDistribution.reduce(0) { $0 + $1.count }
     }
 
-    /// Goal status line: how far ahead/behind the month-by-month pace the reader is, in books.
+    /// Goal status line: neutral/encouraging pace message without blaming new readers (T-26 A2).
     func goalStatusText(current: Int, target: Int, now: Date = Date()) -> String {
         guard target > 0 else { return "Hedef Belirlenmedi" }
         guard current < target else { return "Hedef Tamamlandı" }
+        let remaining = target - current
+        if current == 0 {
+            return "Hedefe \(remaining) kitap kaldı"
+        }
         let month = Calendar.current.component(.month, from: now)
         let expected = Int((Double(target) * Double(month) / 12.0).rounded(.up))
         let difference = current - expected
         if difference > 0 { return "Planın \(difference) kitap önündesin" }
         if difference == 0 { return "Plana göre tam yerindesin" }
-        return "Plana göre \(-difference) kitap geridesin"
+        let monthsLeft = max(1, 13 - month)
+        let perMonth = max(1, Int((Double(remaining) / Double(monthsLeft)).rounded(.up)))
+        return "Hedefe \(remaining) kitap kaldı · ayda ~\(perMonth) kitap"
     }
 }

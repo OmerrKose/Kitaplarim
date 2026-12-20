@@ -68,16 +68,25 @@ final class ImportExportViewModel {
                         let preview = try await api.previewCSVImport(csv: csvContent, existing: compactExisting)
                         pendingPreview = preview
                         showPreviewSheet = true
+                    } catch let apiError as AppError {
+                        switch apiError {
+                        case .networkUnavailable, .timedOut, .serverUnreachable:
+                            toastMessage = ToastMessage(message: "Sunucuya ulaşılamıyor. İnternet bağlantını kontrol edip tekrar dene.", type: .error)
+                        case .serverError(_, let detail):
+                            toastMessage = ToastMessage(message: detail, type: .error)
+                        default:
+                            toastMessage = ToastMessage(message: "Dosya CSV biçiminde değil. Ayarlar > Dışa Aktar ile alınmış bir dosya seçin.", type: .error)
+                        }
                     } catch {
-                        toastMessage = ToastMessage(message: "İçe aktarma için sunucu bağlantısı gerekli", type: .error)
+                        toastMessage = ToastMessage(message: "CSV önizlemesi alınamadı. Dosya biçimini ve bağlantını kontrol edip tekrar dene.", type: .error)
                     }
                 }
             } catch {
-                toastMessage = ToastMessage(message: "CSV dosyası okunamadı: \(error.localizedDescription)", type: .error)
+                toastMessage = ToastMessage(message: "CSV dosyası okunamadı. Dosyanın UTF-8 biçiminde geçerli bir CSV olduğundan emin olun.", type: .error)
             }
 
-        case .failure(let error):
-            toastMessage = ToastMessage(message: "Dosya seçilemedi: \(error.localizedDescription)", type: .error)
+        case .failure:
+            toastMessage = ToastMessage(message: "Dosya açılamadı. Dosyalar uygulamasından tekrar seçmeyi deneyin.", type: .error)
         }
     }
 
@@ -98,7 +107,7 @@ final class ImportExportViewModel {
             } catch {
                 isImporting = false
                 toastMessage = ToastMessage(
-                    message: "İçe aktarım başarısız oldu: \(error.localizedDescription)",
+                    message: "Kitaplar kaydedilemedi. Cihaz depolama alanını kontrol edip tekrar dene.",
                     type: .error
                 )
             }

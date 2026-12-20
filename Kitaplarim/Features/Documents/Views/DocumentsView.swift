@@ -195,8 +195,8 @@ struct DocumentsView: View {
     /// Imports picked files, opens a single pick in the reader and reports errors and duplicates.
     private func importFiles(_ result: Result<[URL], Error>) {
         guard case .success(let urls) = result, !urls.isEmpty else {
-            if case .failure(let error) = result {
-                alertMessage = error.localizedDescription
+            if case .failure = result {
+                alertMessage = "Dosya açılamadı. Dosyalar uygulamasından PDF veya TXT seçerek tekrar dene."
             }
             return
         }
@@ -208,7 +208,7 @@ struct DocumentsView: View {
                 do {
                     results.append(try await store.importFile(from: url, context: modelContext))
                 } catch {
-                    errors.append(error.localizedDescription)
+                    errors.append("\"\(url.lastPathComponent)\" eklenemedi. Dosyanın bozuk olmayan bir PDF veya TXT olduğundan emin ol.")
                 }
             }
             BlockingLoadingCenter.shared.end()

@@ -45,7 +45,7 @@ struct SeriesBooksView: View {
         .navigationDestination(item: $selectedBookForDetail) { book in
             BookDetailView(book: book)
         }
-        .navigationDestination(item: $selectedBookForEdit) { book in
+        .sheet(item: $selectedBookForEdit) { book in
             BookFormView(book: book)
         }
     }

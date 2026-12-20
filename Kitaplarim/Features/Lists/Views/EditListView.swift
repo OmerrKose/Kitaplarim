@@ -21,6 +21,7 @@ struct EditListView: View {
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var coverImageData: Data?
     @State private var showBookSelection = false
+    @State private var toast: ToastMessage? = nil
     @State private var coverMode: ListCoverMode
     @State private var isIconGridExpanded: Bool = false   // collapses after pick
 
@@ -65,10 +66,16 @@ struct EditListView: View {
 
                 // MARK: List Details
                 Section("Liste Detayları") {
-                    HStack(spacing: 12) {
-                        Image(systemName: "text.cursor").foregroundStyle(AppColors.primary).frame(width: 22)
-                        TextField("Liste Adı", text: $name)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Liste Adı")
+                            .font(AppTypography.captionBold)
+                            .foregroundStyle(AppColors.textSecondary)
+                        HStack(spacing: 12) {
+                            Image(systemName: "text.cursor").foregroundStyle(AppColors.primary).frame(width: 22)
+                            TextField("Liste Adı", text: $name)
+                        }
                     }
+                    .padding(.vertical, 2)
                 }
 
                 // MARK: Books
@@ -134,6 +141,7 @@ struct EditListView: View {
                 if newMode == .icon { coverImageData = nil; selectedPhoto = nil }
             }
             .logViewAppearance("EditListView")
+            .toast($toast)
         }
     }
 
@@ -153,6 +161,18 @@ struct EditListView: View {
     private func deleteBooks(at offsets: IndexSet) {
         guard let books = list.books else { return }
         let toRemove = offsets.map { books[$0] }
+        guard !toRemove.isEmpty else { return }
         ListMembership.remove(books: toRemove, from: list, in: modelContext)
+        let label = toRemove.count == 1 ? "\"\(toRemove[0].title)\" listeden çıkarıldı" : "\(toRemove.count) kitap listeden çıkarıldı"
+        toast = ToastMessage(
+            message: label,
+            type: .info,
+            actionTitle: "Geri Al",
+            onAction: { [modelContext, list] in
+                for book in toRemove {
+                    ListMembership.add(book: book, to: list, in: modelContext)
+                }
+            }
+        )
     }
 }

@@ -39,7 +39,7 @@ struct CloudSyncSettingsView: View {
                     CloudBackupHistorySection(
                         availableBackups: viewModel.availableBackups,
                         onRestore: { url in
-                            viewModel.restoreFromURL(url, container: modelContext.container)
+                            viewModel.pendingRestoreURL = url
                         },
                         onDelete: { url in
                             viewModel.backupToDelete = url
@@ -76,6 +76,22 @@ struct CloudSyncSettingsView: View {
             }
         }
         .messageAlert("Yedek Geri Yüklendi", message: $viewModel.restoreResultAlertText)
+        .alert(
+            "Yedekten Geri Yüklensin mi?",
+            isPresented: Binding(
+                get: { viewModel.pendingRestoreURL != nil },
+                set: { if !$0 { viewModel.pendingRestoreURL = nil } }
+            ),
+            presenting: viewModel.pendingRestoreURL
+        ) { url in
+            Button("İptal", role: .cancel) { viewModel.pendingRestoreURL = nil }
+            Button("Geri Yükle") {
+                viewModel.pendingRestoreURL = nil
+                viewModel.restoreFromURL(url, container: modelContext.container)
+            }
+        } message: { url in
+            Text("\"\(url.lastPathComponent)\" yedeğindeki kitap ve listeler kütüphanenize eklenecek.")
+        }
         .blockingLoading(viewModel.isRestoring)
         .destructiveConfirmation(
             item: $viewModel.backupToDelete,
@@ -133,6 +149,12 @@ struct CloudSyncSettingsView: View {
             .buttonStyle(.borderedProminent)
             .tint(AppColors.primary)
             .disabled(viewModel.isCreatingBackup || books.isEmpty)
+
+            if books.isEmpty {
+                Text("Yedek oluşturmak için önce kütüphanene en az bir kitap ekle.")
+                    .font(AppTypography.caption)
+                    .foregroundStyle(AppColors.textSecondary)
+            }
         }
         .appCardStyle()
     }
