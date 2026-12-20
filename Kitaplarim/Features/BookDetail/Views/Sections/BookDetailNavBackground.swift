@@ -6,6 +6,8 @@
 //
 
 import SwiftUI
+import CoreImage
+import CoreImage.CIFilterBuiltins
 
 enum BookDetailCollapseMath {
     /// Distance over which the hero cover shrinks, fades, and offsets into the nav bar (~1.8× previous 180pt).
@@ -56,45 +58,59 @@ struct BookDetailProgressiveNavBar: View {
 
 struct BookDetailBackdropView: View {
     let book: Book
-    let decodedCoverImage: UIImage?
+    let blurredCoverImage: UIImage?
     let scrollOffset: CGFloat
 
-    private static let palette: [Color] = [
-        Color(red: 0.18, green: 0.24, blue: 0.38), // Deep Indigo
-        Color(red: 0.54, green: 0.26, blue: 0.22), // Terracotta
-        Color(red: 0.26, green: 0.38, blue: 0.32), // Muted Sage
-        Color(red: 0.20, green: 0.32, blue: 0.42), // Slate Teal
-        Color(red: 0.44, green: 0.28, blue: 0.22), // Warm Ochre
-        Color(red: 0.42, green: 0.24, blue: 0.36), // Dusty Plum
-        Color(red: 0.18, green: 0.32, blue: 0.26), // Forest
-        Color(red: 0.25, green: 0.25, blue: 0.30)  // Mineral Charcoal
-    ]
+    private nonisolated static let ciContext = CIContext(options: [.useSoftwareRenderer: false])
 
-    static func coverColor(for book: Book) -> Color {
-        let text = book.title
-        guard !text.isEmpty else { return palette[0] }
-        let code = text.utf8.reduce(0) { ($0 &* 31) &+ Int($1) }
-        let index = (code % palette.count + palette.count) % palette.count
-        return palette[index]
+    /// Pre-computes a downscaled (max 64px) Gaussian-blurred bitmap off the main thread (T-29 P-2)
+    /// so scrolling never triggers a live per-frame `.blur(radius:)` pass.
+    nonisolated static func makeBlurredBackdrop(from data: Data) -> UIImage? {
+        guard let source = UIImage(data: data), source.isValidCoverImage else { return nil }
+        let maxDim: CGFloat = 64
+        let size = source.size
+        guard size.width > 0, size.height > 0 else { return nil }
+        let scale = min(1.0, maxDim / max(size.width, size.height))
+        let targetSize = CGSize(
+            width: max(1, (size.width * scale).rounded()),
+            height: max(1, (size.height * scale).rounded())
+        )
+
+        let rendererFormat = UIGraphicsImageRendererFormat()
+        rendererFormat.scale = 1.0
+        rendererFormat.opaque = true
+        let small = UIGraphicsImageRenderer(size: targetSize, format: rendererFormat).image { _ in
+            source.draw(in: CGRect(origin: .zero, size: targetSize))
+        }
+
+        guard let ciInput = CIImage(image: small) else { return small }
+        let filter = CIFilter.gaussianBlur()
+        filter.inputImage = ciInput.clampedToExtent()
+        filter.radius = 6.0
+        guard let output = filter.outputImage?.cropped(to: ciInput.extent),
+              let cgImage = ciContext.createCGImage(output, from: ciInput.extent) else {
+            return small
+        }
+        return UIImage(cgImage: cgImage)
     }
 
     var body: some View {
         let baseHeight: CGFloat = 420
         let overscroll = max(0, -scrollOffset)
-        let backdropHeight = baseHeight + overscroll
+        let overscrollScale = 1.0 + (overscroll / baseHeight)
         let backdropOffsetY = scrollOffset > 0 ? -scrollOffset : 0
         let backdropOpacity = max(0.0, 1.0 - (max(0, scrollOffset) / BookDetailCollapseMath.backdropFadeDistance))
 
         ZStack {
-            Self.coverColor(for: book)
+            BookCoverView.clothColor(for: book.title)
                 .opacity(0.35)
 
-            if let decodedCoverImage {
-                Image(uiImage: decodedCoverImage)
+            if let blurredCoverImage {
+                Image(uiImage: blurredCoverImage)
                     .resizable()
                     .scaledToFill()
-                    .frame(maxWidth: .infinity, maxHeight: backdropHeight)
-                    .blur(radius: 46)
+                    .frame(maxWidth: .infinity, maxHeight: baseHeight)
+                    .clipped()
                     .opacity(0.40)
             }
 
@@ -104,7 +120,7 @@ struct BookDetailBackdropView: View {
                 endPoint: .center
             )
         }
-        .frame(height: backdropHeight)
+        .frame(height: baseHeight)
         .mask(
             LinearGradient(
                 stops: [
@@ -118,6 +134,7 @@ struct BookDetailBackdropView: View {
                 endPoint: .bottom
             )
         )
+        .scaleEffect(overscrollScale, anchor: .top)
         .offset(y: backdropOffsetY)
         .opacity(backdropOpacity)
         .allowsHitTesting(false)

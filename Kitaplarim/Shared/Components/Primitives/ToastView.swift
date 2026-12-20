@@ -63,7 +63,7 @@ struct ToastView: View {
                 .font(.system(size: 18, weight: .semibold))
             
             Text(toast.message)
-                .font(AppFonts.subheadline)
+                .font(AppTypography.subheadline)
                 .foregroundStyle(.primary)
                 .lineLimit(2)
             

@@ -276,6 +276,42 @@ final class LibrarySyncDeleteAllTests: XCTestCase {
         XCTAssertEqual(recorded, ["sync_start", "sync_end", "delete_start"])
     }
 
+    // (d) Sunucu başarılı ama yerel temizlik hata verirse: lastSyncedAt == serverTime kaydedilir ve localPurgeFailed fırlatılır
+    func test_deleteAllData_whenLocalPurgeFails_persistsServerTimeAndThrowsLocalPurgeFailed() async throws {
+        try seedLibraryData(includeDocument: false)
+
+        let client = makeMockSyncClient()
+        let service = makeService(client: client)
+        service.recordDeletion(bookId: UUID())
+
+        let expectedServerTimeString = "2026-12-20T19:30:00Z"
+        let expectedServerTime = ISO8601DateFormatter().date(from: expectedServerTimeString)!
+
+        MockSyncURLProtocol.setHandler { request in
+            let json = """
+            {"deletedCount": 1, "serverTime": "\(expectedServerTimeString)"}
+            """.data(using: .utf8)!
+            let res = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (res, json)
+        }
+
+        struct SimulatedSaveError: Error {}
+
+        do {
+            _ = try await service.deleteAllData(context: context) {
+                throw SimulatedSaveError()
+            }
+            XCTFail("Expected DeleteAllDataError.localPurgeFailed")
+        } catch LibrarySyncService.DeleteAllDataError.localPurgeFailed {
+            // Expected
+        } catch {
+            XCTFail("Unexpected error type: \(error)")
+        }
+
+        XCTAssertEqual(service.lastSyncedAt, expectedServerTime)
+        XCTAssertTrue(service.pendingDeletedIds.isEmpty)
+    }
+
     private nonisolated static func readBody(from request: URLRequest) -> Data? {
         if let body = request.httpBody {
             return body

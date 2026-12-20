@@ -65,6 +65,12 @@ struct SettingsDataPurgeSection: View {
                     message: "Tüm verilerin kalıcı olarak silindi.",
                     type: .success
                 )
+            } catch LibrarySyncService.DeleteAllDataError.localPurgeFailed {
+                isDeleting = false
+                toast = ToastMessage(
+                    message: "Sunucudaki verilerin silindi ama cihazdaki silinemedi. Tekrar dene.",
+                    type: .error
+                )
             } catch {
                 isDeleting = false
                 toast = ToastMessage(

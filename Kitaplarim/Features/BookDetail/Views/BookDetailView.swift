@@ -19,7 +19,7 @@ struct BookDetailView: View {
     @State private var isDescriptionExpanded = false
     @State private var bookToDelete: Book? = nil
     @State private var scrollOffset: CGFloat = 0
-    @State private var decodedCoverImage: UIImage? = nil
+    @State private var blurredBackdropImage: UIImage? = nil
 
     private var navTitleProgress: CGFloat {
         BookDetailCollapseMath.navTitleProgress(for: scrollOffset)
@@ -32,7 +32,7 @@ struct BookDetailView: View {
             // Softly blurred cover-color backdrop extending under nav bar
             BookDetailBackdropView(
                 book: book,
-                decodedCoverImage: decodedCoverImage,
+                blurredCoverImage: blurredBackdropImage,
                 scrollOffset: scrollOffset
             )
             .ignoresSafeArea(edges: .top)
@@ -40,7 +40,7 @@ struct BookDetailView: View {
             ScrollView {
                 VStack(spacing: AppSpacing.lg) {
                     // 1. Hero Cover, Title, Authors, Rating & Natural Metadata
-                    BookDetailHeaderView(book: book, scrollOffset: scrollOffset)
+                    BookDetailHeaderView(book: book)
 
                     // 2. High-Priority Unified Reading & Action Area (Card)
                     BookDetailStatusSection(
@@ -103,9 +103,13 @@ struct BookDetailView: View {
                 .padding(.bottom, AppSpacing.md)
             }
             .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                geometry.contentOffset.y + geometry.contentInsets.top
-            } action: { _, newValue in
-                scrollOffset = newValue
+                let raw = geometry.contentOffset.y + geometry.contentInsets.top
+                let clamped = min(max(raw, -240), BookDetailCollapseMath.navTitleEndOffset + 40)
+                return clamped.rounded()
+            } action: { oldValue, newValue in
+                if oldValue != newValue {
+                    scrollOffset = newValue
+                }
             }
 
             // Progressive background behind toolbar, under status bar
@@ -123,10 +127,15 @@ struct BookDetailView: View {
             onDelete: { bookToDelete = book }
         )
         .task(id: book.coverImageData) {
-            if let data = book.coverImageData, let uiImage = UIImage(data: data), uiImage.isValidCoverImage {
-                decodedCoverImage = uiImage
-            } else {
-                decodedCoverImage = nil
+            guard let data = book.coverImageData else {
+                blurredBackdropImage = nil
+                return
+            }
+            let blurred = await Task.detached(priority: .userInitiated) {
+                BookDetailBackdropView.makeBlurredBackdrop(from: data)
+            }.value
+            if !Task.isCancelled {
+                blurredBackdropImage = blurred
             }
         }
         .bookDetailSheets(sheet: $activeSheet, book: book)

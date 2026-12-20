@@ -207,13 +207,26 @@ public final class LibrarySyncService {
         return issue
     }
 
-    // MARK: - Unified Data Deletion (T-28 L2 / R1)
+    // MARK: - Unified Data Deletion (T-28 L2 / R1 / Step 39a)
+
+    public enum DeleteAllDataError: Error, Sendable {
+        case serverFailed(any Error)
+        case localPurgeFailed(any Error)
+    }
 
     /// Atomically deletes all synced server records first, then purges local library data
     /// (Book, LibraryList, ReadingSession, DailyReadingLog) while preserving ReaderDocuments and backups.
     /// Waits for any in-flight sync and prevents concurrent syncs until complete.
     @discardableResult
     public func deleteAllData(context: ModelContext) async throws -> Int {
+        try await deleteAllData(context: context, beforeLocalSave: nil)
+    }
+
+    @discardableResult
+    internal func deleteAllData(
+        context: ModelContext,
+        beforeLocalSave: (() throws -> Void)?
+    ) async throws -> Int {
         guard !isDeleteInProgress else { return 0 }
         isDeleteInProgress = true
         defer { isDeleteInProgress = false }
@@ -225,28 +238,39 @@ public final class LibrarySyncService {
         }
 
         // 1. Delete on server first. If this throws, nothing local is touched.
-        let response = try await syncClient.deleteDeviceData(deviceId: deviceId)
+        let response: SyncClient.DeleteDeviceDataResponse
+        do {
+            response = try await syncClient.deleteDeviceData(deviceId: deviceId)
+        } catch {
+            throw DeleteAllDataError.serverFailed(error)
+        }
 
-        // 2. Purge local SwiftData library models (ReaderDocument & backups preserved).
-        for book in try context.fetch(FetchDescriptor<Book>()) {
-            context.delete(book)
-        }
-        for list in try context.fetch(FetchDescriptor<LibraryList>()) {
-            context.delete(list)
-        }
-        for session in try context.fetch(FetchDescriptor<ReadingSession>()) {
-            context.delete(session)
-        }
-        for log in try context.fetch(FetchDescriptor<DailyReadingLog>()) {
-            context.delete(log)
-        }
-        try context.save()
-
-        // 3. No tombstones needed (server is already wiped); advance cursor to serverTime.
+        // 2. Server is already wiped — immediately persist cursor & clear tombstones so a retry or
+        //    next sync can never re-upload old books even if the local SwiftData purge fails below.
         clearAllPendingDeletions()
         self.lastSyncedAt = response.serverTime
         self.status = .synced(response.serverTime)
         recordSyncSuccess()
+
+        // 3. Purge local SwiftData library models (ReaderDocument & backups preserved).
+        do {
+            for book in try context.fetch(FetchDescriptor<Book>()) {
+                context.delete(book)
+            }
+            for list in try context.fetch(FetchDescriptor<LibraryList>()) {
+                context.delete(list)
+            }
+            for session in try context.fetch(FetchDescriptor<ReadingSession>()) {
+                context.delete(session)
+            }
+            for log in try context.fetch(FetchDescriptor<DailyReadingLog>()) {
+                context.delete(log)
+            }
+            try beforeLocalSave?()
+            try context.save()
+        } catch {
+            throw DeleteAllDataError.localPurgeFailed(error)
+        }
 
         // 4. Refresh widgets, end Live Activity, clear cover cache.
         WidgetDataSyncService.shared.syncImmediately(books: [])

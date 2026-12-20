@@ -9,38 +9,12 @@ import SwiftUI
 
 struct BookDetailHeaderView: View {
     @Bindable var book: Book
-    var scrollOffset: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var coverScale: CGFloat {
-        if reduceMotion { return 1.0 }
-        if scrollOffset < 0 {
-            // Pull-down (overscroll) slightly enlarges the cover (stretchy)
-            let overscroll = -scrollOffset
-            return 1.0 + min(0.35, overscroll / 320.0)
-        } else {
-            // On scroll up: cover smoothly scales down (to ~0.45)
-            let progress = min(1.0, scrollOffset / BookDetailCollapseMath.coverCollapseDistance)
-            return max(0.45, 1.0 - (progress * 0.55))
-        }
-    }
-
-    private var coverOpacity: CGFloat {
-        if scrollOffset <= 0 { return 1.0 }
-        let progress = min(1.0, scrollOffset / BookDetailCollapseMath.coverCollapseDistance)
-        return max(0.0, 1.0 - (progress * 1.15))
-    }
-
-    private var coverOffsetY: CGFloat {
-        if scrollOffset < 0 {
-            return scrollOffset * 0.4
-        } else {
-            let progress = min(1.0, scrollOffset / BookDetailCollapseMath.coverCollapseDistance)
-            return -progress * 24.0
-        }
-    }
-
     var body: some View {
+        let shouldReduceMotion = reduceMotion
+        let topPadding = AppSpacing.sm
+        let collapseDistance = BookDetailCollapseMath.coverCollapseDistance
         VStack(spacing: AppSpacing.md) {
             // Large Hero Cover (~240pt tall, aspect correct, rounded, shadow) centered over backdrop
             ZStack {
@@ -60,9 +34,40 @@ struct BookDetailHeaderView: View {
                     statusRibbon: book.status
                 )
             }
-            .scaleEffect(coverScale)
-            .opacity(coverOpacity)
-            .offset(y: coverOffsetY)
+            .visualEffect { content, proxy in
+                let minY = proxy.frame(in: .scrollView).minY
+                let effectiveScroll = max(-240.0, topPadding - minY)
+                let scale: CGFloat
+                if shouldReduceMotion {
+                    scale = 1.0
+                } else if effectiveScroll < 0 {
+                    scale = 1.0 + min(0.35, (-effectiveScroll) / 320.0)
+                } else {
+                    let progress = min(1.0, effectiveScroll / collapseDistance)
+                    scale = max(0.45, 1.0 - (progress * 0.55))
+                }
+
+                let opacity: CGFloat
+                if effectiveScroll <= 0 {
+                    opacity = 1.0
+                } else {
+                    let progress = min(1.0, effectiveScroll / collapseDistance)
+                    opacity = max(0.0, 1.0 - (progress * 1.15))
+                }
+
+                let offsetY: CGFloat
+                if effectiveScroll < 0 {
+                    offsetY = effectiveScroll * 0.4
+                } else {
+                    let progress = min(1.0, effectiveScroll / collapseDistance)
+                    offsetY = -progress * 24.0
+                }
+
+                return content
+                    .scaleEffect(scale)
+                    .opacity(opacity)
+                    .offset(y: offsetY)
+            }
             .padding(.top, AppSpacing.sm)
             // Title, Author & Tactile Rating Pill
             VStack(spacing: 8) {

@@ -220,6 +220,11 @@ struct BookCoverView: View {
     }
 
     private var bookClothColor: Color {
+        Self.clothColor(for: title)
+    }
+
+    /// Single source of truth for deterministic bookcloth colors (T-29 K-3).
+    static func clothColor(for title: String?) -> Color {
         let palette: [Color] = [
             Color(red: 0.18, green: 0.24, blue: 0.38), // Deep Indigo
             Color(red: 0.54, green: 0.26, blue: 0.22), // Terracotta

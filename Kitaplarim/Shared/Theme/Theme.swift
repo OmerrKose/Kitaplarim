@@ -85,8 +85,6 @@ enum AppTypography {
     static let smallCaps = Font.system(.caption2).weight(.semibold)
     static let smallCapsTracking: CGFloat = 1.5
 }
-/// Backward compatibility alias for AppFonts
-typealias AppFonts = AppTypography
 
 // MARK: - AppSpacing
 /// Strict, harmonious 4pt/8pt spacing grid.
