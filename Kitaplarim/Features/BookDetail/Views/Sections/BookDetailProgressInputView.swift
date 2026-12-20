@@ -25,6 +25,8 @@ struct BookDetailProgressInputView: View {
     /// True when a stepper step in the current debounce burst finished the book; the row then
     /// disappears, so the onDisappear flush must still celebrate (stepper completions only).
     @State private var burstCompletedBook = false
+    /// Throttles press-and-hold stepper haptics to at most once per 0.35s (T-27 K2).
+    @State private var lastStepperHapticTime: ContinuousClock.Instant? = nil
 
     private var totalPages: Int? {
         guard let total = book.pageCount, total > 0 else { return nil }
@@ -216,12 +218,21 @@ struct BookDetailProgressInputView: View {
         pageEditText = String(next)
         isInvalidInput = false
 
-        let animation = reduceMotion ? Animation.easeInOut(duration: 0.15) : AppAnimation.springSnappy
+        let animation = AppAnimation.adaptive(AppAnimation.press, reduceMotion: reduceMotion)
         withAnimation(animation) {
             book.setProgress(to: next)
         }
         if unreadBefore && book.status == .read { burstCompletedBook = true }
-        HapticManager.selection()
+        let now = ContinuousClock.now
+        if let last = lastStepperHapticTime {
+            if last.duration(to: now) >= .milliseconds(350) {
+                HapticManager.selection()
+                lastStepperHapticTime = now
+            }
+        } else {
+            HapticManager.selection()
+            lastStepperHapticTime = now
+        }
 
         // Debounce side-effects ~0.6s while stepping
         syncDebounceTask?.cancel()

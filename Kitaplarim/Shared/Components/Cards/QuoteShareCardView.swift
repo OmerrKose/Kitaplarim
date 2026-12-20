@@ -40,7 +40,7 @@ struct QuoteShareSheet: View {
                     }
                 }
                 .frame(height: 24)
-                .animation(.spring(response: 0.3), value: themeBannerText)
+                .animation(AppAnimation.springSnappy, value: themeBannerText)
 
                 // Swipeable Card Carousel (Instagram Stories Style)
                 TabView(selection: $selectedTheme) {
@@ -57,13 +57,13 @@ struct QuoteShareSheet: View {
                 .frame(height: 500)
                 .onChange(of: selectedTheme) { _, newTheme in
                     HapticManager.selection()
-                    withAnimation(.spring(response: 0.3)) {
+                    withAnimation(AppAnimation.springSnappy) {
                         themeBannerText = "Tema: \(newTheme.rawValue)"
                     }
                     Task {
                         try? await Task.sleep(for: .milliseconds(1400))
                         await MainActor.run {
-                            withAnimation(.easeOut(duration: 0.3)) {
+                            withAnimation(AppAnimation.easeOut) {
                                 if themeBannerText == "Tema: \(newTheme.rawValue)" {
                                     themeBannerText = nil
                                 }

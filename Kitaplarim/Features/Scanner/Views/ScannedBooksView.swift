@@ -13,9 +13,12 @@ import SwiftData
 struct ScannedBooksView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Set of item IDs detected as existing duplicates in the library
     @State private var duplicateItemIDs: Set<String> = []
+    /// Items currently flashing their checkmark before row removal (prevents double-tap)
+    @State private var addedItemIDs: Set<String> = []
 
     /// The scanner ViewModel containing the list of scanned books
     let viewModel: ScannerViewModel
@@ -77,22 +80,25 @@ struct ScannedBooksView: View {
                             Spacer()
 
                             // Add / added indicator
+                            let isAdded = addedItemIDs.contains(item.id)
                             Button {
-                                withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
-                                    tryAddBook(item, status: .wantToRead)
-                                }
+                                tryAddBook(item, status: .wantToRead)
                             } label: {
-                                Image(systemName: isDuplicate(item) ? "exclamationmark.circle" : "plus.circle.fill")
+                                Image(systemName: isAdded ? "checkmark.circle.fill" : (isDuplicate(item) ? "exclamationmark.circle" : "plus.circle.fill"))
                                     .font(.title2)
-                                    .foregroundStyle(isDuplicate(item) ? AppColors.warning : AppColors.accent)
+                                    .foregroundStyle(isAdded ? AppColors.success : (isDuplicate(item) ? AppColors.warning : AppColors.accent))
+                                    .contentTransition(.symbolEffect(.replace))
                             }
                             .buttonStyle(.plain)
+                            .disabled(isAdded)
                         }
                         .padding(.vertical, 4)
-                        .transition(.move(edge: .trailing).combined(with: .opacity))
+                        .transition(reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity))
                     }
                     .onDelete { offsets in
-                        withAnimation { viewModel.removeBook(at: offsets) }
+                        withAnimation(AppAnimation.adaptive(AppAnimation.easeOut, reduceMotion: reduceMotion)) {
+                            viewModel.removeBook(at: offsets)
+                        }
                     }
                 }
                 }
@@ -175,26 +181,31 @@ struct ScannedBooksView: View {
 
     /// Adds a book, checking for duplicates first (shows alert if found)
     private func tryAddBook(_ item: BookItem, status: ReadingStatus) {
+        guard !addedItemIDs.contains(item.id) else { return }
         if isDuplicate(item) {
             pendingDuplicateItem = item
             pendingDuplicateStatus = status
             showDuplicateAlert = true
         } else {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
-                addBook(item, status: status)
-            }
+            addBook(item, status: status)
         }
     }
 
     private func addBook(_ item: BookItem, status: ReadingStatus) {
+        guard !addedItemIDs.contains(item.id) else { return }
         let newBook = item.toBook(status: status)
         modelContext.insert(newBook)
-        // Remove from scanned list after a short delay so the checkmark flashes briefly
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(600))
+        HapticManager.selection()
+        // Flash checkmark briefly, then remove the row once the symbol transition finishes
+        withAnimation(AppAnimation.adaptive(AppAnimation.springSnappy, reduceMotion: reduceMotion), completionCriteria: .logicallyComplete) {
+            addedItemIDs.insert(item.id)
+        } completion: {
             if let idx = viewModel.scannedBooks.firstIndex(where: { $0.id == item.id }) {
-                withAnimation { viewModel.removeBook(at: IndexSet([idx])) }
+                withAnimation(AppAnimation.adaptive(AppAnimation.easeOut, reduceMotion: reduceMotion)) {
+                    viewModel.removeBook(at: IndexSet([idx]))
+                }
             }
+            addedItemIDs.remove(item.id)
         }
     }
 
@@ -205,12 +216,8 @@ struct ScannedBooksView: View {
             let newBook = item.toBook(status: .wantToRead)
             modelContext.insert(newBook)
         }
-        // Clear scanner list immediately
         viewModel.reset()
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(300))
-            dismiss()
-            selectedTab = .library
-        }
+        dismiss()
+        selectedTab = .library
     }
 }

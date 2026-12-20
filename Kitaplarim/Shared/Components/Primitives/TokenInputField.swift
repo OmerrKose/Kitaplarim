@@ -147,7 +147,7 @@ struct TokenInputField: View {
     private func addToken(_ text: String) {
         let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if !clean.isEmpty && !tokens.contains(clean) {
-            withAnimation(.spring) {
+            withAnimation(AppAnimation.press) {
                 tokens.append(clean)
             }
         }
@@ -156,7 +156,7 @@ struct TokenInputField: View {
     }
 
     private func removeToken(_ token: String) {
-        withAnimation(.spring) {
+        withAnimation(AppAnimation.press) {
             tokens.removeAll(where: { $0 == token })
         }
     }

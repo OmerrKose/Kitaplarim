@@ -29,7 +29,7 @@ enum BookProgressSyncHelper {
         clearAndMarkActiveRead(bookId: book.id)
         ReadingLiveActivityService.shared.syncCurrentPageIfMatching(bookId: book.id, currentPage: current)
         if book.status == .read && wasNotRead {
-            scheduleCelebration(onComplete: onComplete)
+            onComplete?()
         }
     }
 
@@ -42,8 +42,8 @@ enum BookProgressSyncHelper {
     ) {
         let wasNotRead = book.status != .read
         let total = totalPages ?? (book.currentPage ?? 0)
-        let animation = reduceMotion ? Animation.easeInOut(duration: 0.15) : AppAnimation.statusChange
-        withAnimation(animation) {
+        let animation = AppAnimation.adaptive(AppAnimation.statusChange, reduceMotion: reduceMotion)
+        withAnimation(animation, completionCriteria: .logicallyComplete) {
             book.status = .read
             book.updatedAt = Date()
             if total > 0 {
@@ -52,22 +52,23 @@ enum BookProgressSyncHelper {
             if book.finishedDate == nil {
                 book.finishedDate = Date()
             }
+        } completion: {
+            if wasNotRead {
+                onComplete?()
+            }
         }
         clearAndMarkActiveRead(bookId: book.id)
         ReadingLiveActivityService.shared.endActivity()
         HapticManager.notification(.success)
-        if wasNotRead {
-            scheduleCelebration(onComplete: onComplete)
-        }
     }
 
-    /// Applies a quick page bump (e.g. "+10 sf") through the same side-effect path as the detail stepper,
+    /// Applies a quick page bump (e.g. "+10 sayfa") through the same side-effect path as the detail stepper,
     /// so it counts toward the daily goal and updates widget and Live Activity.
     static func quickIncrement(
         _ book: Book,
         by delta: Int,
         context: ModelContext,
-        animation: Animation? = .default
+        animation: Animation? = AppAnimation.press
     ) {
         var lastCommittedPage: Int? = book.currentPage ?? 0
         let wasNotRead = book.status != .read
@@ -98,13 +99,5 @@ enum BookProgressSyncHelper {
     static func clearAndMarkActiveRead(bookId: UUID) {
         WidgetDataSyncService.shared.clearPendingPage(for: bookId)
         WidgetDataSyncService.shared.markBookAsActiveRead(bookId: bookId)
-    }
-
-    /// Schedules the completion celebration callback after a brief delay for animations to finish.
-    static func scheduleCelebration(onComplete: (() -> Void)?) {
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(350))
-            onComplete?()
-        }
     }
 }

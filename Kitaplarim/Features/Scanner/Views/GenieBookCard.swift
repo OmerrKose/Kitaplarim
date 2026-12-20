@@ -70,7 +70,11 @@ struct GenieBookCard: View {
 
             if reduceMotion {
                 // No flight: a short fade where it was scanned.
-                withAnimation(AppAnimation.easeOut.delay(0.35)) { opacity = 0 }
+                withAnimation(AppAnimation.easeOut.delay(0.35), completionCriteria: .logicallyComplete) {
+                    opacity = 0
+                } completion: {
+                    onFinish()
+                }
             } else {
                 withAnimation(.spring(response: 0.25, dampingFraction: 0.6)) {
                     scale = 1.1
@@ -81,13 +85,11 @@ struct GenieBookCard: View {
                     rotation = Double.random(in: -20...20)
                 }
                 // Fade as it lands; ease-out so it starts disappearing immediately instead of lingering.
-                withAnimation(.easeOut(duration: 0.15).delay(0.55)) {
+                withAnimation(.easeOut(duration: 0.15).delay(0.55), completionCriteria: .logicallyComplete) {
                     opacity = 0
+                } completion: {
+                    onFinish()
                 }
-            }
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(750))
-                onFinish()
             }
         }
     }

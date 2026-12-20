@@ -28,7 +28,7 @@ struct BookDetailNotesSection: View {
                         book.personalNotes = trimmed.isEmpty ? nil : trimmed
                         book.updatedAt = Date()
                     }
-                    withAnimation(.easeInOut(duration: 0.2)) {
+                    withAnimation(AppAnimation.easeOut) {
                         isEditingNotes.toggle()
                     }
                 } label: {
@@ -64,7 +64,7 @@ struct BookDetailNotesSection: View {
                                     let trimmed = notesText.trimmingCharacters(in: .whitespacesAndNewlines)
                                     book.personalNotes = trimmed.isEmpty ? nil : trimmed
                                     book.updatedAt = Date()
-                                    withAnimation(.easeInOut(duration: 0.2)) {
+                                    withAnimation(AppAnimation.easeOut) {
                                         isEditingNotes = false
                                     }
                                 }
@@ -80,13 +80,13 @@ struct BookDetailNotesSection: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
                     .onTapGesture {
-                        withAnimation(.easeInOut(duration: 0.2)) {
+                        withAnimation(AppAnimation.easeOut) {
                             isEditingNotes = true
                         }
                     }
             } else {
                 Button {
-                    withAnimation(.easeInOut(duration: 0.2)) {
+                    withAnimation(AppAnimation.easeOut) {
                         isEditingNotes = true
                     }
                 } label: {

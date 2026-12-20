@@ -74,7 +74,7 @@ struct BookShareSheet: View {
                         ForEach(ShareCardTheme.allCases) { theme in
                             let isSelected = selectedTheme == theme
                             Button {
-                                withAnimation(.spring(response: 0.25)) {
+                                withAnimation(AppAnimation.springSnappy) {
                                     selectedTheme = theme
                                 }
                                 HapticManager.selection()

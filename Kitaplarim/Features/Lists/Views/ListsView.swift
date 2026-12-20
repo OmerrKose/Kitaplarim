@@ -50,7 +50,7 @@ struct ListsView: View {
                             items: $workingLists,
                             onReorder: { viewModel.persistOrder($0, context: modelContext) },
                             onDismiss: {
-                                withAnimation {
+                                withAnimation(AppAnimation.easeOut) {
                                     editMode = .inactive
                                 }
                             }
@@ -64,7 +64,7 @@ struct ListsView: View {
                             onEdit: { viewModel.listToEdit = $0 },
                             onAddBooks: { viewModel.listToAddBooks = $0 },
                             onStartReorder: {
-                                withAnimation {
+                                withAnimation(AppAnimation.easeOut) {
                                     workingLists = lists
                                     editMode = .active
                                 }
@@ -79,7 +79,7 @@ struct ListsView: View {
                             onEdit: { viewModel.listToEdit = $0 },
                             onAddBooks: { viewModel.listToAddBooks = $0 },
                             onStartReorder: {
-                                withAnimation {
+                                withAnimation(AppAnimation.easeOut) {
                                     workingLists = lists
                                     editMode = .active
                                 }
@@ -115,7 +115,7 @@ struct ListsView: View {
                 if editMode.isEditing {
                     ToolbarItem(placement: .topBarLeading) {
                         Button("Bitti") {
-                            withAnimation {
+                            withAnimation(AppAnimation.easeOut) {
                                 editMode = .inactive
                             }
                         }
@@ -127,7 +127,7 @@ struct ListsView: View {
                         Menu {
                             if !lists.isEmpty {
                                 Button {
-                                    withAnimation {
+                                    withAnimation(AppAnimation.easeOut) {
                                         workingLists = lists
                                         editMode = .active
                                     }

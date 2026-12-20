@@ -18,6 +18,8 @@ struct BookSearchView: View {
     
     @State private var showScanner = false
     @State private var showScannedList = false
+    @State private var pendingOpenScannedList = false
+    @State private var pendingOpenScanner = false
     @State private var showManualEntry = false
     @State private var showCameraDeniedAlert = false
     @State private var scannerVM = ScannerViewModel()
@@ -154,7 +156,7 @@ struct BookSearchView: View {
         .onChange(of: LibraryBookIndex.fingerprint(of: allBooks), initial: true) { _, _ in
             libraryIndex = LibraryBookIndex(allBooks)
         }
-        .animation(.easeInOut(duration: 0.25), value: LibrarySyncService.shared.connectionIssue)
+        .animation(AppAnimation.easeOut, value: LibrarySyncService.shared.connectionIssue)
         .onReceive(NotificationCenter.default.publisher(for: LibrarySyncService.connectivityRestoredNotification)) { _ in
             viewModel.handleConnectivityRestored()
         }
@@ -194,16 +196,24 @@ struct BookSearchView: View {
             isPresented: $showScanner,
             viewModel: scannerVM,
             onShowScannedList: {
+                pendingOpenScannedList = true
                 showScanner = false
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(300))
+            },
+            onSheetDismiss: {
+                if pendingOpenScannedList {
+                    pendingOpenScannedList = false
                     showScannedList = true
                 }
             }
         )
-        .sheet(isPresented: $showScannedList) {
+        .sheet(isPresented: $showScannedList, onDismiss: {
+            if pendingOpenScanner {
+                pendingOpenScanner = false
+                showScanner = true
+            }
+        }) {
             ScannedBooksView(viewModel: scannerVM) {
-                Task { @MainActor in try? await Task.sleep(for: .milliseconds(300)); showScanner = true }
+                pendingOpenScanner = true
             }
             .appColorScheme()
         }

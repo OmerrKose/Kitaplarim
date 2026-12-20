@@ -28,7 +28,7 @@ struct ListDetailView: View {
                     items: $workingBooks,
                     onReorder: { persistBookOrder($0) },
                     onDismiss: {
-                        withAnimation {
+                        withAnimation(AppAnimation.easeOut) {
                             isReordering = false
                         }
                     }
@@ -134,7 +134,7 @@ struct ListDetailView: View {
         if isReordering {
             ToolbarItem(placement: .topBarLeading) {
                 Button("Bitti") {
-                    withAnimation {
+                    withAnimation(AppAnimation.easeOut) {
                         isReordering = false
                     }
                 }
@@ -212,14 +212,14 @@ struct ListDetailView: View {
     // MARK: - Helpers
 
     private func startReordering() {
-        withAnimation {
+        withAnimation(AppAnimation.easeOut) {
             workingBooks = list.orderedBooks
             isReordering = true
         }
     }
 
     private func removeBook(_ book: Book) {
-        withAnimation {
+        withAnimation(AppAnimation.easeOut) {
             ListMembership.remove(book: book, from: list, in: modelContext)
         }
     }

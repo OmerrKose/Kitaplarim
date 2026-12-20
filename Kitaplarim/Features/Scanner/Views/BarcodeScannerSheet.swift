@@ -82,9 +82,10 @@ extension View {
         isPresented: Binding<Bool>,
         viewModel: ScannerViewModel,
         onShowScannedList: @escaping () -> Void,
-        onDismiss: (() -> Void)? = nil
+        onDismiss: (() -> Void)? = nil,
+        onSheetDismiss: (() -> Void)? = nil
     ) -> some View {
-        sheet(isPresented: isPresented) {
+        sheet(isPresented: isPresented, onDismiss: onSheetDismiss) {
             BarcodeScannerSheet(
                 viewModel: viewModel,
                 isScanning: isPresented,

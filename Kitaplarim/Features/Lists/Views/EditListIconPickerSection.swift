@@ -61,7 +61,7 @@ struct EditListIconPickerSection: View {
         Section {
             // Header tap to expand/collapse
             Button {
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                withAnimation(AppAnimation.springSnappy) {
                     isIconGridExpanded.toggle()
                 }
             } label: {
@@ -107,7 +107,7 @@ struct EditListIconPickerSection: View {
                 HStack(spacing: 10) {
                     ForEach(iconColors, id: \.name) { item in
                         Button {
-                            withAnimation(.spring(response: 0.2)) {
+                            withAnimation(AppAnimation.press) {
                                 symbolColor = item.color
                                 selectedColorName = item.name
                             }
@@ -136,11 +136,11 @@ struct EditListIconPickerSection: View {
     private func iconCell(_ symbol: String) -> some View {
         let isSelected = symbolName == symbol
         return Button {
-            withAnimation(.spring(response: 0.2, dampingFraction: 0.65)) {
+            withAnimation(AppAnimation.press) {
                 symbolName = symbol
                 // Auto-collapse after picking
                 if isIconGridExpanded {
-                    withAnimation(.spring(response: 0.35)) {
+                    withAnimation(AppAnimation.springSnappy) {
                         isIconGridExpanded = false
                     }
                 }

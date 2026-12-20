@@ -15,10 +15,9 @@ struct LibraryActiveFiltersView: View {
         HStack(spacing: 8) {
             if let status = selectedStatus {
                 Button {
-                    withAnimation(AppAnimation.springSnappy) {
+                    withAnimation(AppAnimation.press) {
                         selectedStatus = nil
                     }
-                    HapticManager.selection()
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: status.icon)
@@ -41,10 +40,9 @@ struct LibraryActiveFiltersView: View {
             }
             if showOnlyLoaned {
                 Button {
-                    withAnimation(AppAnimation.springSnappy) {
+                    withAnimation(AppAnimation.press) {
                         showOnlyLoaned = false
                     }
-                    HapticManager.selection()
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "arrow.right.circle.fill")

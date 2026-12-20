@@ -34,6 +34,7 @@ struct BookDetailStatusPickerView: View {
                     Image(systemName: book.status.icon)
                         .font(AppTypography.captionBold)
                         .foregroundStyle(book.status.color)
+                        .contentTransition(.symbolEffect(.replace))
                         .frame(width: 28, height: 28)
                         .background(book.status.color.opacity(0.12))
                         .clipShape(Circle())

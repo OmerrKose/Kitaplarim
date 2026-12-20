@@ -32,10 +32,16 @@ enum BookDetailSheet: Identifiable {
 struct BookDetailSheetModifier: ViewModifier {
     @Binding var sheet: BookDetailSheet?
     @Bindable var book: Book
+    @State private var queuedSheet: BookDetailSheet?
 
     func body(content: Content) -> some View {
         content
-            .sheet(item: $sheet) { item in
+            .sheet(item: $sheet, onDismiss: {
+                if let next = queuedSheet {
+                    queuedSheet = nil
+                    sheet = next
+                }
+            }) { item in
                 Group {
                     switch item {
                     case .edit:
@@ -53,9 +59,7 @@ struct BookDetailSheetModifier: ViewModifier {
                         }
                     case .readingSession:
                         ReadingSessionSheet(book: book, onComplete: {
-                            BookProgressSyncHelper.scheduleCelebration {
-                                sheet = .celebration
-                            }
+                            queuedSheet = .celebration
                         })
                     case .bookShare:
                         BookShareSheet(book: book)
@@ -63,7 +67,7 @@ struct BookDetailSheetModifier: ViewModifier {
                         QuoteShareSheet(quote: quote, book: book)
                     case .celebration:
                         BookCompletionCelebrationSheet(book: book, onShare: {
-                            sheet = .bookShare
+                            queuedSheet = .bookShare
                         })
                     case .loanBook:
                         LoanBookSheet(book: book)

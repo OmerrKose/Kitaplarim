@@ -33,7 +33,7 @@ struct BookFormOptionalDateRow: View {
                 .environment(\.locale, Locale(identifier: "tr_TR"))
 
                 Button {
-                    withAnimation { date = nil }
+                    withAnimation(AppAnimation.press) { date = nil }
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(.secondary)
@@ -47,7 +47,7 @@ struct BookFormOptionalDateRow: View {
                     .foregroundStyle(.primary)
                 Spacer()
                 Button {
-                    withAnimation { date = Date() }
+                    withAnimation(AppAnimation.press) { date = Date() }
                 } label: {
                     Text("Seç")
                         .font(.subheadline)

@@ -190,7 +190,7 @@ struct LibraryView: View {
                 Spacer(minLength: 24)
             }
             .padding(.vertical, 8)
-            .animation(.easeInOut(duration: 0.25), value: syncService.connectionIssue)
+            .animation(AppAnimation.easeOut, value: syncService.connectionIssue)
         }
         .transparentNavigationBar()
     }
