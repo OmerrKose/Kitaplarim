@@ -184,7 +184,7 @@ struct BookDetailHeaderView: View {
     private var summaryItems: [SummaryItem] {
         var items: [SummaryItem] = []
         if let pages = book.pageCount, pages > 0 {
-            items.append(SummaryItem(id: "pages", label: "Sayfa", value: "\(pages) sf"))
+            items.append(SummaryItem(id: "pages", label: "Sayfa", value: "\(pages.formatted(.number)) sayfa"))
         }
         if let publisher = book.publisher, !publisher.isEmpty {
             items.append(SummaryItem(id: "publisher", label: "Yayınevi", value: publisher))

@@ -113,7 +113,7 @@ struct BookSearchRow: View {
         let year = item.publishedDate.map { String($0.prefix(4)) }
         let hasYear = year != nil && !year!.isEmpty
         let edition = (item.editionCount ?? 1) > 1 ? "\(item.editionCount!) baskı" : nil
-        let pages = (item.pageCount ?? 0) > 0 ? "\(item.pageCount!) sf" : nil
+        let pages = (item.pageCount ?? 0) > 0 ? "\(item.pageCount!.formatted(.number)) sayfa" : nil
 
         var segments: [String] = []
         if hasGenre, let genre { segments.append(genre) }

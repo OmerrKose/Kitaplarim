@@ -70,7 +70,7 @@ final class ReadingPaceEstimatorTests: XCTestCase {
         XCTAssertEqual(result?.estimatedDaysRemaining, 5) // 150 / 30 = 5 days
         XCTAssertEqual(result?.heroCardText, "~5 gün")
         // <= 7 days relative wording: "bu hafta"
-        XCTAssertEqual(result?.readingCardText, "Bu hızla bu hafta bitirirsin · günde ~30 sf")
+        XCTAssertEqual(result?.readingCardText, "Bu hızla bu hafta bitirirsin · günde ~30 sayfa")
     }
 
     func test_estimate_ignoresLogsOutsideFourteenDayWindow() {
@@ -111,7 +111,7 @@ final class ReadingPaceEstimatorTests: XCTestCase {
         XCTAssertNotNil(result)
         XCTAssertEqual(result?.estimatedDaysRemaining, 1)
         XCTAssertEqual(result?.heroCardText, "~1 gün")
-        XCTAssertEqual(result?.readingCardText, "Bu hızla yarın bitirirsin · günde ~30 sf")
+        XCTAssertEqual(result?.readingCardText, "Bu hızla yarın bitirirsin · günde ~30 sayfa")
     }
 
     func test_wording_moreThanSevenDays_formatsSpecificDateWithLocativeSuffix() {
@@ -133,7 +133,7 @@ final class ReadingPaceEstimatorTests: XCTestCase {
         XCTAssertNotNil(result)
         XCTAssertEqual(result?.estimatedDaysRemaining, 14)
         XCTAssertEqual(result?.heroCardText, "~14 gün")
-        XCTAssertEqual(result?.readingCardText, "Bu hızla ~14 Kasım'da bitirirsin · günde ~23 sf")
+        XCTAssertEqual(result?.readingCardText, "Bu hızla ~14 Kasım'da bitirirsin · günde ~23 sayfa")
     }
 
     // MARK: - ReadingSession Fallback
@@ -157,7 +157,7 @@ final class ReadingPaceEstimatorTests: XCTestCase {
         XCTAssertEqual(result?.pagesPerDay, 20.0)
         XCTAssertEqual(result?.estimatedDaysRemaining, 3)
         XCTAssertEqual(result?.heroCardText, "~3 gün")
-        XCTAssertEqual(result?.readingCardText, "Bu hızla bu hafta bitirirsin · günde ~20 sf")
+        XCTAssertEqual(result?.readingCardText, "Bu hızla bu hafta bitirirsin · günde ~20 sayfa")
     }
 
     // MARK: - startedDate Fallback

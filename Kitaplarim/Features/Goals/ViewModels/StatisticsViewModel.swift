@@ -246,6 +246,9 @@ final class StatisticsViewModel {
         if difference > 0 { return "Planın \(difference) kitap önündesin" }
         if difference == 0 { return "Plana göre tam yerindesin" }
         let monthsLeft = max(1, 13 - month)
+        if monthsLeft == 1 {
+            return "Yıl sonuna \(remaining) kitap kaldı"
+        }
         let perMonth = max(1, Int((Double(remaining) / Double(monthsLeft)).rounded(.up)))
         return "Hedefe \(remaining) kitap kaldı · ayda ~\(perMonth) kitap"
     }

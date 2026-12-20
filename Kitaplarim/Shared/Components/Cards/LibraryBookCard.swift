@@ -52,10 +52,11 @@ struct LibraryBookCard: View {
                     } else if let rating = book.rating, rating > 0 {
                         StarRatingDisplayView(rating: rating)
                     } else if let pages = book.pageCount, pages > 0 {
-                        Text("\(pages) sf")
+                        Text("\(pages.formatted(.number)) sayfa")
                             .font(AppTypography.captionSmall)
                             .monospacedDigit()
                             .foregroundStyle(AppColors.textTertiary)
+                            .lineLimit(2)
                     } else {
                         Spacer()
                     }

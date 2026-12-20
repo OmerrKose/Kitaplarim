@@ -72,8 +72,8 @@ final class ImportExportViewModel {
                         switch apiError {
                         case .networkUnavailable, .timedOut, .serverUnreachable:
                             toastMessage = ToastMessage(message: "Sunucuya ulaşılamıyor. İnternet bağlantını kontrol edip tekrar dene.", type: .error)
-                        case .serverError(_, let detail):
-                            toastMessage = ToastMessage(message: detail, type: .error)
+                        case .serverError:
+                            toastMessage = ToastMessage(message: "CSV dosyası sunucuda işlenemedi. Dosya biçimini kontrol edip tekrar dene.", type: .error)
                         default:
                             toastMessage = ToastMessage(message: "Dosya CSV biçiminde değil. Ayarlar > Dışa Aktar ile alınmış bir dosya seçin.", type: .error)
                         }

@@ -88,7 +88,7 @@ struct TopGenresSectionView: View {
                                                 }
                                                 Spacer()
                                                 if let p = book.pageCount, p > 0 {
-                                                    Text("\(p) sf")
+                                                    Text("\(p.formatted(.number)) sayfa")
                                                         .font(.caption2)
                                                         .foregroundStyle(AppColors.secondaryText)
                                                 }

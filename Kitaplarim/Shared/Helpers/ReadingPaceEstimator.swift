@@ -112,12 +112,12 @@ public enum ReadingPaceEstimator {
         let heroCardText = "~\(daysRemaining) gün"
 
         if daysRemaining == 1 {
-            readingCardText = "Bu hızla yarın bitirirsin · günde ~\(roundedPace) sf"
+            readingCardText = "Bu hızla yarın bitirirsin · günde ~\(roundedPace.formatted(.number)) sayfa"
         } else if daysRemaining <= 7 {
-            readingCardText = "Bu hızla bu hafta bitirirsin · günde ~\(roundedPace) sf"
+            readingCardText = "Bu hızla bu hafta bitirirsin · günde ~\(roundedPace.formatted(.number)) sayfa"
         } else {
             let dateStr = formatTurkishDateWithSuffix(completionDate, calendar: calendar, referenceDate: today)
-            readingCardText = "Bu hızla ~\(dateStr) bitirirsin · günde ~\(roundedPace) sf"
+            readingCardText = "Bu hızla ~\(dateStr) bitirirsin · günde ~\(roundedPace.formatted(.number)) sayfa"
         }
 
         return ReadingPaceEstimate(

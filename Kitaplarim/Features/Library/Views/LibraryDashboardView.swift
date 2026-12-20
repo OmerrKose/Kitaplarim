@@ -116,7 +116,7 @@ struct LibraryDashboardView: View {
                     .foregroundStyle(AppColors.textSecondary)
                 Spacer()
                 if let p = item.quote.pageNumber {
-                    Text("sf. \(p)")
+                    Text("Sayfa \(p.formatted(.number))")
                         .font(AppTypography.captionSmall)
                         .foregroundStyle(AppColors.textTertiary)
                 }

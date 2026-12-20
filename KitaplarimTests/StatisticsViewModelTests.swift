@@ -107,5 +107,8 @@ final class StatisticsViewModelTests: XCTestCase {
         // Zero books read: neutral remaining message instead of blaming pace.
         let january = DateComponents(calendar: .current, year: 2026, month: 1, day: 10).date!
         XCTAssertEqual(sut.goalStatusText(current: 0, target: 5, now: january), "Hedefe 5 kitap kaldı")
+        // December (monthsLeft == 1): avoid redundant "ayda ~N kitap" wording.
+        let december = DateComponents(calendar: .current, year: 2026, month: 12, day: 15).date!
+        XCTAssertEqual(sut.goalStatusText(current: 2, target: 12, now: december), "Yıl sonuna 10 kitap kaldı")
     }
 }

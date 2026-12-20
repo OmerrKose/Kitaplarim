@@ -111,7 +111,7 @@ struct BookSelectionView: View {
 
                 HStack(spacing: AppSpacing.xs) {
                     if let pages = book.pageCount, pages > 0 {
-                        Text("\(pages) sf")
+                        Text("\(pages.formatted(.number)) sayfa")
                             .font(AppTypography.captionSmall)
                             .foregroundStyle(AppColors.tertiaryText)
                     }

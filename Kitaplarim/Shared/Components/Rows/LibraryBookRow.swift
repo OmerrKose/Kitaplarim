@@ -37,13 +37,20 @@ struct LibraryBookRow: View {
                     }
 
                     if let onQuickIncrement {
+                        let remainingPages: Int? = {
+                            guard let total = book.pageCount, total > 0 else { return nil }
+                            return max(0, total - (book.currentPage ?? 0))
+                        }()
+                        let isFinishStep = remainingPages == 0
+                        let stepAmount = remainingPages.map { min(10, $0) } ?? 10
+
                         Button {
                             onQuickIncrement()
                         } label: {
                             HStack(spacing: 3) {
-                                Image(systemName: "plus")
+                                Image(systemName: isFinishStep ? "checkmark" : "plus")
                                     .font(.system(size: 9, weight: .bold))
-                                Text("10 sf")
+                                Text(isFinishStep ? "Bitir" : "\(stepAmount.formatted(.number)) sayfa")
                                     .font(AppTypography.captionBold)
                                     .monospacedDigit()
                             }
@@ -57,7 +64,11 @@ struct LibraryBookRow: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("\(book.title) için 10 sayfa ilerlet")
+                        .accessibilityLabel(
+                            isFinishStep
+                                ? "\(book.title) kitabını bitir"
+                                : "\(book.title) için \(stepAmount) sayfa ilerlet"
+                        )
                     }
                 }
             } else if let rating = book.rating, rating > 0 {
