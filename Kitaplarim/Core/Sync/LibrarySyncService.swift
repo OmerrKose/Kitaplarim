@@ -91,41 +91,48 @@ public final class LibrarySyncService {
     public var lastSyncedAt: Date? {
         didSet {
             if let lastSyncedAt {
-                UserDefaults.standard.set(lastSyncedAt.timeIntervalSince1970, forKey: "last_synced_at")
+                userDefaults.set(lastSyncedAt.timeIntervalSince1970, forKey: "last_synced_at")
+            } else {
+                userDefaults.removeObject(forKey: "last_synced_at")
             }
         }
     }
 
     public var deviceId: String {
-        if let existing = UserDefaults.standard.string(forKey: "sync_device_id"), !existing.isEmpty {
+        if let existing = userDefaults.string(forKey: "sync_device_id"), !existing.isEmpty {
             return existing
         }
         let newId = UUID().uuidString
-        UserDefaults.standard.set(newId, forKey: "sync_device_id")
+        userDefaults.set(newId, forKey: "sync_device_id")
         return newId
     }
 
     private let connectivityMonitor: ConnectivityMonitor
     private let syncClient: SyncClient
+    private let userDefaults: UserDefaults
     private var isSyncInProgress = false
+    private var isDeleteInProgress = false
+    private var syncFinishedWaiters: [CheckedContinuation<Void, Never>] = []
     private let pendingDeletedKey = "kitaplarim_pending_deleted_ids"
     private let consecutiveFailuresKey = "sync_consecutive_failures"
     private let firstFailureAtKey = "sync_first_failure_at"
 
     public init(
         connectivityMonitor: ConnectivityMonitor? = nil,
-        syncClient: SyncClient? = nil
+        syncClient: SyncClient? = nil,
+        userDefaults: UserDefaults = .standard
     ) {
         self.connectivityMonitor = connectivityMonitor ?? .shared
         self.syncClient = syncClient ?? SyncClient()
+        self.userDefaults = userDefaults
 
-        if let savedInterval = UserDefaults.standard.object(forKey: "last_synced_at") as? Double {
+        if let savedInterval = userDefaults.object(forKey: "last_synced_at") as? Double {
             let savedDate = Date(timeIntervalSince1970: savedInterval)
             self.lastSyncedAt = savedDate
             self.status = .synced(savedDate)
         }
-        self.consecutiveSyncFailures = UserDefaults.standard.integer(forKey: consecutiveFailuresKey)
-        if let failInterval = UserDefaults.standard.object(forKey: firstFailureAtKey) as? Double {
+        self.consecutiveSyncFailures = userDefaults.integer(forKey: consecutiveFailuresKey)
+        if let failInterval = userDefaults.object(forKey: firstFailureAtKey) as? Double {
             self.firstFailingSyncAt = Date(timeIntervalSince1970: failInterval)
         }
     }
@@ -133,8 +140,8 @@ public final class LibrarySyncService {
     private func recordSyncSuccess() {
         consecutiveSyncFailures = 0
         firstFailingSyncAt = nil
-        UserDefaults.standard.removeObject(forKey: consecutiveFailuresKey)
-        UserDefaults.standard.removeObject(forKey: firstFailureAtKey)
+        userDefaults.removeObject(forKey: consecutiveFailuresKey)
+        userDefaults.removeObject(forKey: firstFailureAtKey)
     }
 
     private func recordSyncFailure() {
@@ -142,9 +149,9 @@ public final class LibrarySyncService {
         if firstFailingSyncAt == nil {
             let now = Date()
             firstFailingSyncAt = now
-            UserDefaults.standard.set(now.timeIntervalSince1970, forKey: firstFailureAtKey)
+            userDefaults.set(now.timeIntervalSince1970, forKey: firstFailureAtKey)
         }
-        UserDefaults.standard.set(consecutiveSyncFailures, forKey: consecutiveFailuresKey)
+        userDefaults.set(consecutiveSyncFailures, forKey: consecutiveFailuresKey)
     }
 
     // MARK: - Deletion Tracking
@@ -154,18 +161,22 @@ public final class LibrarySyncService {
         var list = pendingDeletedIds
         if !list.contains(bookId.uuidString) {
             list.append(bookId.uuidString)
-            UserDefaults.standard.set(list, forKey: pendingDeletedKey)
+            userDefaults.set(list, forKey: pendingDeletedKey)
         }
     }
 
     public var pendingDeletedIds: [String] {
-        UserDefaults.standard.stringArray(forKey: pendingDeletedKey) ?? []
+        userDefaults.stringArray(forKey: pendingDeletedKey) ?? []
     }
 
     private func clearPendingDeletions(_ ids: [String]) {
         var current = pendingDeletedIds
         current.removeAll { ids.contains($0) }
-        UserDefaults.standard.set(current, forKey: pendingDeletedKey)
+        userDefaults.set(current, forKey: pendingDeletedKey)
+    }
+
+    private func clearAllPendingDeletions() {
+        userDefaults.removeObject(forKey: pendingDeletedKey)
     }
 
     // MARK: - Connectivity & Backoff Forwarders
@@ -196,17 +207,53 @@ public final class LibrarySyncService {
         return issue
     }
 
-    // MARK: - Server Data Deletion (T-28 L2)
+    // MARK: - Unified Data Deletion (T-28 L2 / R1)
 
-    /// Permanently removes all synced records for this device from the backend server.
+    /// Atomically deletes all synced server records first, then purges local library data
+    /// (Book, LibraryList, ReadingSession, DailyReadingLog) while preserving ReaderDocuments and backups.
+    /// Waits for any in-flight sync and prevents concurrent syncs until complete.
     @discardableResult
-    public func deleteServerData() async throws -> Int {
-        let deleted = try await syncClient.deleteDeviceData(deviceId: deviceId)
-        UserDefaults.standard.removeObject(forKey: "last_synced_at")
-        self.lastSyncedAt = nil
-        self.status = .idle
+    public func deleteAllData(context: ModelContext) async throws -> Int {
+        guard !isDeleteInProgress else { return 0 }
+        isDeleteInProgress = true
+        defer { isDeleteInProgress = false }
+
+        if isSyncInProgress {
+            await withCheckedContinuation { continuation in
+                syncFinishedWaiters.append(continuation)
+            }
+        }
+
+        // 1. Delete on server first. If this throws, nothing local is touched.
+        let response = try await syncClient.deleteDeviceData(deviceId: deviceId)
+
+        // 2. Purge local SwiftData library models (ReaderDocument & backups preserved).
+        for book in try context.fetch(FetchDescriptor<Book>()) {
+            context.delete(book)
+        }
+        for list in try context.fetch(FetchDescriptor<LibraryList>()) {
+            context.delete(list)
+        }
+        for session in try context.fetch(FetchDescriptor<ReadingSession>()) {
+            context.delete(session)
+        }
+        for log in try context.fetch(FetchDescriptor<DailyReadingLog>()) {
+            context.delete(log)
+        }
+        try context.save()
+
+        // 3. No tombstones needed (server is already wiped); advance cursor to serverTime.
+        clearAllPendingDeletions()
+        self.lastSyncedAt = response.serverTime
+        self.status = .synced(response.serverTime)
         recordSyncSuccess()
-        return deleted
+
+        // 4. Refresh widgets, end Live Activity, clear cover cache.
+        WidgetDataSyncService.shared.syncImmediately(books: [])
+        ReadingLiveActivityService.shared.endActivity()
+        await ImageCache.shared.clearCache()
+
+        return response.deletedCount
     }
 
     // MARK: - Sync Operations
@@ -219,7 +266,7 @@ public final class LibrarySyncService {
     /// Performs sync with the backend off the main thread.
     /// Diff-building and server change reconciliation are executed on `LibraryBackgroundStore` (@ModelActor).
     func sync(books: [Book]? = nil, context: ModelContext? = nil) async {
-        guard !isSyncInProgress else { return }
+        guard !isSyncInProgress && !isDeleteInProgress else { return }
 
         guard isOnline else {
             self.status = .offline
@@ -229,7 +276,14 @@ public final class LibrarySyncService {
 
         isSyncInProgress = true
         self.status = .syncing
-        defer { isSyncInProgress = false }
+        defer {
+            isSyncInProgress = false
+            let waiters = syncFinishedWaiters
+            syncFinishedWaiters.removeAll()
+            for waiter in waiters {
+                waiter.resume()
+            }
+        }
 
         do {
             let container = context?.container ?? AppModelContainer.shared

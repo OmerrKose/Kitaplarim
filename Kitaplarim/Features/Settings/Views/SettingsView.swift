@@ -87,8 +87,6 @@ struct SettingsView: View {
                             Spacer()
                         }
                     }
-
-                    SettingsDataPurgeSection(toast: $toast)
                 } header: {
                     Text("Yedekleme ve Aktarma")
                 } footer: {
@@ -140,6 +138,11 @@ struct SettingsView: View {
                                 HapticManager.notification(.success)
                             }
                         }
+                }
+
+                // ─── Data Purge ───────────────────────────────────
+                Section("Veriyi Sil") {
+                    SettingsDataPurgeSection(toast: $toast)
                 }
                 }
                 // Warm card rows instead of the cool system gray.

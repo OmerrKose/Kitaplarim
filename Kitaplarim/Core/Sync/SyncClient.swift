@@ -75,8 +75,29 @@ nonisolated public struct SyncClient: Sendable {
         }
     }
 
-    /// Permanently deletes all synced user_books for the given device on the server (T-28 L2).
-    public func deleteDeviceData(deviceId: String) async throws -> Int {
+    public struct DeleteDeviceDataResponse: Decodable, Sendable, Equatable {
+        public let deletedCount: Int
+        public let serverTime: Date
+
+        private enum CodingKeys: String, CodingKey {
+            case deletedCount
+            case serverTime
+        }
+
+        public init(deletedCount: Int, serverTime: Date) {
+            self.deletedCount = deletedCount
+            self.serverTime = serverTime
+        }
+
+        public init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            self.deletedCount = try container.decode(Int.self, forKey: .deletedCount)
+            self.serverTime = try container.decodeIfPresent(Date.self, forKey: .serverTime) ?? Date()
+        }
+    }
+
+    /// Permanently deletes all synced user_books for the given device on the server (T-28 L2 / R1).
+    public func deleteDeviceData(deviceId: String) async throws -> DeleteDeviceDataResponse {
         guard let encoded = deviceId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
               let url = URL(string: "\(syncURL.absoluteString)/device/\(encoded)") else {
             throw AppError.invalidURL
@@ -85,14 +106,24 @@ nonisolated public struct SyncClient: Sendable {
         request.httpMethod = "DELETE"
         request.timeoutInterval = 15.0
 
-        let (data, response) = try await session.data(for: request)
-        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
-            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            throw SyncClientError.http(statusCode: status, bodySnippet: "")
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch let urlError as URLError {
+            if SyncErrorClassifier.transportCodes.contains(urlError.code) {
+                throw SyncClientError.transport(urlError.code, urlError.localizedDescription)
+            }
+            throw urlError
         }
 
-        struct DeleteResponse: Decodable { let deletedCount: Int }
-        return (try? JSONDecoder().decode(DeleteResponse.self, from: data))?.deletedCount ?? 0
+        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            let snippet = String(data: data.prefix(500), encoding: .utf8) ?? ""
+            throw SyncClientError.http(statusCode: status, bodySnippet: snippet)
+        }
+
+        return try JSONCoders.iso8601Decoder.decode(DeleteDeviceDataResponse.self, from: data)
     }
 
     /// Checks if the backend server responds to /health with HTTP 200..299

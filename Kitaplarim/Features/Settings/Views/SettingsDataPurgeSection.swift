@@ -12,42 +12,18 @@ struct SettingsDataPurgeSection: View {
     @Binding var toast: ToastMessage?
     @Environment(\.modelContext) private var modelContext
     @State private var showingDeleteAlert = false
-    @State private var showingDeleteServerAlert = false
-    @State private var isDeletingServerData = false
+    @State private var isDeleting = false
+    @State private var pendingBookCount = 0
+    @State private var pendingListCount = 0
+
+    private var confirmationMessage: String {
+        "Bu cihazdaki ve sunucudaki \(pendingBookCount) kitap, \(pendingListCount) liste ve tüm okuma kayıtların kalıcı olarak silinecek. Belgelerin ve yedek dosyaların silinmez. Bu işlem geri alınamaz."
+    }
 
     var body: some View {
         Button(role: .destructive) {
-            showingDeleteServerAlert = true
-        } label: {
-            HStack {
-                Image(systemName: "icloud.slash")
-                    .foregroundStyle(.red)
-                    .frame(width: 28)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Sunucudaki Verilerimi Sil")
-                        .fontWeight(.medium)
-                        .foregroundStyle(.red)
-                    Text("Sunucudaki eşitlenmiş kitap verilerini kalıcı olarak kaldırır")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                if isDeletingServerData {
-                    ProgressView()
-                }
-            }
-        }
-        .disabled(isDeletingServerData)
-        .destructiveConfirmation(
-            isPresented: $showingDeleteServerAlert,
-            title: "Sunucu Verileri Silinsin mi?",
-            message: "Bu cihaza ait sunucudaki tüm eşitlenmiş veriler kalıcı olarak silinecek. Cihazdaki kitaplarınız etkilenmez.",
-            confirmTitle: "Sunucudan Sil"
-        ) {
-            deleteServerData()
-        }
-
-        Button(role: .destructive) {
+            pendingBookCount = (try? modelContext.fetchCount(FetchDescriptor<Book>())) ?? 0
+            pendingListCount = (try? modelContext.fetchCount(FetchDescriptor<LibraryList>())) ?? 0
             showingDeleteAlert = true
         } label: {
             HStack {
@@ -55,58 +31,47 @@ struct SettingsDataPurgeSection: View {
                     .foregroundStyle(.red)
                     .frame(width: 28)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Tüm Kitapları Sil")
+                    Text("Tüm Verilerimi Sil")
                         .fontWeight(.medium)
                         .foregroundStyle(.red)
-                    Text("Kütüphanedeki tüm kitap ve alıntı verilerini sıfırlar")
+                    Text("Bu cihazdaki ve sunucudaki kitap, liste ve okuma kayıtlarını kalıcı olarak siler")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
+                if isDeleting {
+                    ProgressView()
+                }
             }
         }
+        .disabled(isDeleting)
         .destructiveConfirmation(
             isPresented: $showingDeleteAlert,
-            title: "Tüm Kitaplar Silinsin mi?",
-            message: "Tüm kütüphanenizi silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.",
-            confirmTitle: "Sil"
+            title: "Tüm Verilerin Silinsin mi?",
+            message: confirmationMessage,
+            confirmTitle: "Tümünü Sil"
         ) {
-            deleteAllBooks()
+            deleteAllData()
         }
     }
 
-    private func deleteServerData() {
-        isDeletingServerData = true
+    private func deleteAllData() {
+        isDeleting = true
         Task {
             do {
-                let count = try await LibrarySyncService.shared.deleteServerData()
-                isDeletingServerData = false
+                _ = try await LibrarySyncService.shared.deleteAllData(context: modelContext)
+                isDeleting = false
                 toast = ToastMessage(
-                    message: count > 0 ? "Sunucudaki \(count) kayıt kalıcı olarak silindi." : "Sunucuda silinecek kayıt bulunamadı.",
+                    message: "Tüm verilerin kalıcı olarak silindi.",
                     type: .success
                 )
             } catch {
-                isDeletingServerData = false
+                isDeleting = false
                 toast = ToastMessage(
-                    message: "Sunucu verileri silinemedi. Bağlantını kontrol edip tekrar dene.",
+                    message: "Sunucuya ulaşılamadı, hiçbir veri silinmedi. Bağlantı gelince tekrar dene.",
                     type: .error
                 )
             }
-        }
-    }
-
-    /// Deletes every book, records each deletion for sync, and reports the result via toast.
-    private func deleteAllBooks() {
-        do {
-            let fetchedBooks = try modelContext.fetch(FetchDescriptor<Book>())
-            for book in fetchedBooks {
-                LibrarySyncService.shared.recordDeletion(bookId: book.id)
-                modelContext.delete(book)
-            }
-            try modelContext.save()
-            toast = ToastMessage(message: "Tüm kitaplar silindi", type: .warning)
-        } catch {
-            toast = ToastMessage(message: "Kitaplar silinemedi. Uygulamayı yeniden başlatıp tekrar deneyin.", type: .error)
         }
     }
 }
