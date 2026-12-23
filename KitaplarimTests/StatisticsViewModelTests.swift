@@ -5,6 +5,7 @@
 //  Created by Ömer Köse on 25.02.2026.
 //
 
+import SwiftData
 import XCTest
 @testable import Kitaplarim
 
@@ -110,5 +111,167 @@ final class StatisticsViewModelTests: XCTestCase {
         // December (monthsLeft == 1): avoid redundant "ayda ~N kitap" wording.
         let december = DateComponents(calendar: .current, year: 2026, month: 12, day: 15).date!
         XCTAssertEqual(sut.goalStatusText(current: 2, target: 12, now: december), "Yıl sonuna 10 kitap kaldı")
+    }
+
+    func test_pagesBreakdownTotal_matchesCurrentYearPagesRead() {
+        let now = Date()
+        let currentYear = Calendar.current.component(.year, from: now)
+        let lastYear = Calendar.current.date(byAdding: .year, value: -1, to: now)!
+
+        let finishedA = Book(title: "Alpha", authors: ["A"], pageCount: 320, status: .read, finishedDate: now)
+        let finishedB = Book(title: "Beta", authors: ["B"], pageCount: 180, status: .read, finishedDate: now)
+        let finishedNoPages = Book(title: "NoPages", authors: ["C"], pageCount: nil, status: .read, finishedDate: now)
+        let readingBook = Book(title: "Reading", authors: ["D"], pageCount: 400, status: .reading, currentPage: 125)
+        let lastYearBook = Book(title: "LastYear", authors: ["E"], pageCount: 500, status: .read, finishedDate: lastYear)
+        let books = [finishedA, finishedB, finishedNoPages, readingBook, lastYearBook]
+
+        sut.selectedYear = currentYear
+        sut.updateYearSummary(from: books)
+        let groups = sut.breakdown(.pages, books: books, now: now)
+
+        let breakdownTotal = groups
+            .flatMap(\.books)
+            .compactMap(\.value)
+            .reduce(0, +)
+
+        XCTAssertEqual(breakdownTotal, sut.currentYearPagesRead)
+        XCTAssertEqual(breakdownTotal, 625)
+        XCTAssertEqual(groups.count, 2)
+        XCTAssertEqual(groups[0].id, "pages")
+        XCTAssertEqual(groups[0].books.count, 3)
+        XCTAssertEqual(groups[1].id, "missing_pages")
+        XCTAssertEqual(groups[1].books.map(\.book.title), ["NoPages"])
+    }
+
+    func test_authorsScope_includesOnlySelectedYearFinishedBooks() {
+        let now = Date()
+        let currentYear = Calendar.current.component(.year, from: now)
+        let lastYear = Calendar.current.date(byAdding: .year, value: -1, to: now)!
+
+        let finishedThisYear = Book(title: "Now", authors: ["Yazar A"], pageCount: 200, status: .read, finishedDate: now)
+        let finishedLastYear = Book(title: "Old", authors: ["Yazar B"], pageCount: 300, status: .read, finishedDate: lastYear)
+        let readingBook = Book(title: "Reading", authors: ["Yazar C"], pageCount: 250, status: .reading, currentPage: 50)
+        let wantToReadBook = Book(title: "Planned", authors: ["Yazar D"], pageCount: 180, status: .wantToRead)
+        let books = [finishedThisYear, finishedLastYear, readingBook, wantToReadBook]
+
+        sut.selectedYear = currentYear
+        sut.updateAnalytics(from: books)
+        let groups = sut.breakdown(.authors(), books: books, now: now)
+
+        XCTAssertEqual(sut.topAuthors.map(\.name), ["Yazar A"])
+        XCTAssertEqual(sut.topAuthors.map(\.count), [1])
+        XCTAssertEqual(groups.map(\.id), ["Yazar A"])
+        XCTAssertEqual(groups.first?.books.map(\.book.title), ["Now"])
+    }
+
+    func test_cumulativeSeries_isMonotonicAndTracksPreviousYearSeparately() {
+        let cal = Calendar.current
+        let d2025Jan = DateComponents(calendar: cal, year: 2025, month: 1, day: 10).date!
+        let d2025Jun = DateComponents(calendar: cal, year: 2025, month: 6, day: 20).date!
+        let d2026Feb = DateComponents(calendar: cal, year: 2026, month: 2, day: 5).date!
+        let d2026Apr = DateComponents(calendar: cal, year: 2026, month: 4, day: 18).date!
+        let now = DateComponents(calendar: cal, year: 2026, month: 5, day: 10).date!
+
+        let books = [
+            Book(title: "25-1", authors: ["A"], pageCount: 200, status: .read, finishedDate: d2025Jan),
+            Book(title: "25-2", authors: ["A"], pageCount: 300, status: .read, finishedDate: d2025Jun),
+            Book(title: "26-1", authors: ["A"], pageCount: 150, status: .read, finishedDate: d2026Feb),
+            Book(title: "26-2", authors: ["A"], pageCount: 250, status: .read, finishedDate: d2026Apr)
+        ]
+
+        let comparison = sut.cumulativeSeries(for: 2026, books: books, now: now)
+        XCTAssertEqual(comparison.currentSeries.count, 5)
+        XCTAssertEqual(comparison.previousSeries.count, 12)
+        XCTAssertTrue(comparison.hasPreviousYearData)
+
+        // Monotonic non-decreasing for both books and pages
+        for i in 1..<comparison.currentSeries.count {
+            XCTAssertGreaterThanOrEqual(comparison.currentSeries[i].cumulativeBooks, comparison.currentSeries[i - 1].cumulativeBooks)
+            XCTAssertGreaterThanOrEqual(comparison.currentSeries[i].cumulativePages, comparison.currentSeries[i - 1].cumulativePages)
+        }
+        XCTAssertEqual(comparison.currentSeries.last?.cumulativeBooks, 2)
+        XCTAssertEqual(comparison.currentSeries.last?.cumulativePages, 400)
+        XCTAssertEqual(comparison.previousSeries.last?.cumulativeBooks, 2)
+        XCTAssertEqual(comparison.previousSeries.last?.cumulativePages, 500)
+
+        // When no prior-year books exist, previousSeries is empty
+        let noPrev = sut.cumulativeSeries(for: 2025, books: books, now: now)
+        XCTAssertFalse(noPrev.hasPreviousYearData)
+        XCTAssertTrue(noPrev.previousSeries.isEmpty)
+        XCTAssertEqual(noPrev.currentSeries.count, 12)
+    }
+
+    @MainActor
+    func test_badgeDeriveUnlockDate_andSyncUnlocksPersistence() throws {
+        let cal = Calendar.current
+        let baseDate = DateComponents(calendar: cal, year: 2025, month: 1, day: 1).date!
+        let day: (Int) -> Date = { offset in cal.date(byAdding: .day, value: offset, to: baseDate)! }
+
+        // Build 25 finished books with increasing finishedDate and addedDate
+        var books: [Book] = []
+        for i in 1...25 {
+            let pages = (i == 3) ? 550 : 250
+            let category: String
+            switch i {
+            case 1: category = "Roman"
+            case 2: category = "Tarih"
+            case 3: category = "Bilim"
+            default: category = "Roman"
+            }
+            let book = Book(
+                title: "Book \(i)",
+                authors: ["Author"],
+                pageCount: pages,
+                categories: [category],
+                status: .read,
+                addedDate: day(i),
+                finishedDate: day(i * 2),
+                rating: i <= 5 ? 5 : nil
+            )
+            books.append(book)
+        }
+
+        XCTAssertEqual(Badge.deriveUnlockDate(for: "first_step", books: books), day(2))
+        XCTAssertEqual(Badge.deriveUnlockDate(for: "bookworm_5", books: books), day(10))
+        XCTAssertEqual(Badge.deriveUnlockDate(for: "bibliophile_10", books: books), day(20))
+        XCTAssertEqual(Badge.deriveUnlockDate(for: "master_reader_25", books: books), day(50))
+        XCTAssertEqual(Badge.deriveUnlockDate(for: "marathoner", books: books), day(6))
+        // 250 + 250 + 550 = 1050 reached on book 3 (day 6)
+        XCTAssertEqual(Badge.deriveUnlockDate(for: "page_turner_1000", books: books), day(6))
+        XCTAssertEqual(Badge.deriveUnlockDate(for: "collector_10", books: books), day(10))
+        XCTAssertEqual(Badge.deriveUnlockDate(for: "genre_explorer", books: books), day(6))
+        XCTAssertNil(Badge.deriveUnlockDate(for: "critic", books: books))
+
+        // Verify SwiftData persistence & relock cleanup
+        let config = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(for: BadgeUnlock.self, configurations: config)
+        let context = container.mainContext
+        let now = day(100)
+
+        let initialBadges = Badge.allBadges(for: books)
+        let synced = Badge.syncUnlocks(badges: initialBadges, books: books, context: context, now: now)
+        XCTAssertEqual(synced.first(where: { $0.id == "first_step" })?.unlockedAt, day(2))
+        XCTAssertEqual(synced.first(where: { $0.id == "critic" })?.unlockedAt, now)
+
+        // Relock: when books become empty, BadgeUnlock records are deleted
+        let relocked = Badge.syncUnlocks(badges: Badge.allBadges(for: []), books: [], context: context, now: day(101))
+        XCTAssertTrue(relocked.allSatisfy { $0.unlockedAt == nil })
+        let remaining = try context.fetch(FetchDescriptor<BadgeUnlock>())
+        XCTAssertTrue(remaining.isEmpty)
+    }
+
+    func test_topGenres_isEmptyWhenSelectedYearHasNoFinishedBooks() {
+        let now = Date()
+        let currentYear = Calendar.current.component(.year, from: now)
+        let lastYear = Calendar.current.date(byAdding: .year, value: -1, to: now)!
+        let oldBook = Book(title: "Old", authors: ["A"], categories: ["Roman"], status: .read, finishedDate: lastYear)
+
+        sut.selectedYear = currentYear
+        sut.updateAnalytics(from: [oldBook])
+
+        XCTAssertTrue(sut.topGenres.isEmpty)
+        XCTAssertTrue(sut.topAuthors.isEmpty)
+        XCTAssertEqual(sut.totalRatedBooksCount, 0)
+        XCTAssertTrue(sut.ratingDistribution.allSatisfy { $0.count == 0 })
     }
 }

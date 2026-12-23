@@ -95,7 +95,7 @@ struct BadgeItemCell: View {
                     .minimumScaleFactor(0.85)
 
                 if badge.isUnlocked {
-                    Text(badge.unlockedAt.map(BadgeDateFormatter.short) ?? "Kazanıldı")
+                    Text(badge.unlockedAt.map { BadgeDateFormatter.short($0) } ?? "Kazanıldı")
                         .font(AppTypography.captionSmall)
                         .foregroundStyle(AppColors.textSecondary)
                         .lineLimit(1)

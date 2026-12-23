@@ -103,8 +103,19 @@ struct ListsView: View {
             }
             #if DEBUG
             .task {
-                if DebugRoute.current == "list" {
+                switch DebugRoute.current {
+                case "list":
                     selectedList = lists.max { $0.safeBooks.count < $1.safeBooks.count }
+                case "emptyList":
+                    if let empty = lists.first(where: { $0.safeBooks.isEmpty }) {
+                        selectedList = empty
+                    } else {
+                        let empty = LibraryList(name: "Boş Liste")
+                        modelContext.insert(empty)
+                        selectedList = empty
+                    }
+                default:
+                    break
                 }
             }
             #endif
