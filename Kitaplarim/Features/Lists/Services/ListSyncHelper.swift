@@ -10,24 +10,28 @@ import SwiftData
 
 @MainActor
 enum ListSyncHelper {
-    /// Saves the ModelContext, syncs widget data, and triggers asynchronous backend synchronization.
-    static func saveAndSync(context: ModelContext, logMessage: String = "Failed to save ModelContext for list") {
+    typealias SyncEffects = @MainActor (ModelContext) -> Void
+
+    static let defaultSyncEffects: SyncEffects = { context in
+        WidgetDataSyncService.shared.sync(context: context)
+        let container = context.container
+        Task {
+            await LibrarySyncService.shared.sync(context: ModelContext(container))
+        }
+    }
+
+    /// Saves the ModelContext and runs post-save sync/widget side effects.
+    static func saveAndSync(
+        context: ModelContext,
+        logMessage: String = "Failed to save ModelContext for list",
+        syncEffects: SyncEffects? = nil
+    ) {
         do {
             try context.save()
         } catch {
             AppLog.persistence.error("\(logMessage): \(error.localizedDescription)")
         }
 
-        // Skip debounced widget and network side effects during unit tests
-        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
-
-        // Widget sync
-        WidgetDataSyncService.shared.sync(context: context)
-
-        // Backend backup/sync
-        let container = context.container
-        Task {
-            await LibrarySyncService.shared.sync(context: ModelContext(container))
-        }
+        (syncEffects ?? defaultSyncEffects)(context)
     }
 }

@@ -8,8 +8,13 @@
 import Foundation
 import UIKit
 
-/// Whitelist and Last-Write-Wins UserDefaults sync helper for account-level settings.
+/// Whitelist and fingerprint-tracked Last-Write-Wins UserDefaults sync helper for account-level settings.
 nonisolated public enum SyncedSettings {
+    private struct TrackedSetting: Codable {
+        let fingerprint: String
+        let updatedAt: Double
+    }
+
     public static let exactKeys: [String] = [
         "dailyPageGoal",
         "profileName",
@@ -24,7 +29,8 @@ nonisolated public enum SyncedSettings {
     ]
 
     private static let exactKeySet = Set(exactKeys)
-    private static let timestampsKey = "kitaplarim_synced_settings_timestamps"
+    private static let trackedKey = "kitaplarim_synced_settings_tracked_v2"
+    private static let legacyTimestampsKey = "kitaplarim_synced_settings_timestamps"
 
     public static func isAllowed(_ key: String) -> Bool {
         if exactKeySet.contains(key) { return true }
@@ -46,33 +52,28 @@ nonisolated public enum SyncedSettings {
         return keys.sorted()
     }
 
-    public static func recordChange(key: String, at date: Date = Date(), userDefaults: UserDefaults = .standard) {
-        guard isAllowed(key) else { return }
-        var map = loadTimestamps(from: userDefaults)
-        map[key] = date.timeIntervalSince1970
-        saveTimestamps(map, to: userDefaults)
-    }
-
+    /// Detects any local setting change via canonical value fingerprint and returns DTOs modified since `since`.
     public static func buildDtos(
         since: Date?,
         now: Date = Date(),
         userDefaults: UserDefaults = .standard
     ) -> [SettingSyncDto] {
-        var timestamps = loadTimestamps(from: userDefaults)
-        var timestampsMutated = false
+        var tracked = loadTracked(from: userDefaults)
+        var mutated = false
         var dtos: [SettingSyncDto] = []
 
         for key in presentAllowedKeys(in: userDefaults) {
             guard let raw = userDefaults.object(forKey: key),
-                  let value = AnyCodableValue.fromUserDefaults(raw) else { continue }
+                  let value = AnyCodableValue.fromUserDefaults(raw),
+                  let fp = fingerprint(for: value) else { continue }
 
             let updatedAt: Date
-            if let saved = timestamps[key] {
-                updatedAt = Date(timeIntervalSince1970: saved)
+            if let existing = tracked[key], existing.fingerprint == fp {
+                updatedAt = Date(timeIntervalSince1970: existing.updatedAt)
             } else {
                 updatedAt = now
-                timestamps[key] = now.timeIntervalSince1970
-                timestampsMutated = true
+                tracked[key] = TrackedSetting(fingerprint: fp, updatedAt: now.timeIntervalSince1970)
+                mutated = true
             }
 
             if let since, updatedAt <= since {
@@ -82,53 +83,62 @@ nonisolated public enum SyncedSettings {
             dtos.append(SettingSyncDto(key: key, value: value, updatedAt: updatedAt))
         }
 
-        if timestampsMutated {
-            saveTimestamps(timestamps, to: userDefaults)
+        if mutated {
+            saveTracked(tracked, to: userDefaults)
         }
         return dtos
     }
 
+    /// Applies newer server settings into `userDefaults` and updates their fingerprints so they do not echo back.
     @discardableResult
     public static func applyServerSettings(
         _ serverSettings: [SettingSyncDto],
         userDefaults: UserDefaults = .standard
     ) -> Int {
         guard !serverSettings.isEmpty else { return 0 }
-        var timestamps = loadTimestamps(from: userDefaults)
+        var tracked = loadTracked(from: userDefaults)
         var applied = 0
 
         for item in serverSettings {
             guard isAllowed(item.key) else { continue }
-            let localTs = timestamps[item.key].map { Date(timeIntervalSince1970: $0) }
-            if let localTs, item.updatedAt <= localTs {
+            if let existing = tracked[item.key],
+               item.updatedAt <= Date(timeIntervalSince1970: existing.updatedAt) {
                 continue
             }
             item.value.writeToUserDefaults(forKey: item.key, userDefaults: userDefaults)
-            timestamps[item.key] = item.updatedAt.timeIntervalSince1970
+            if let fp = fingerprint(for: item.value) {
+                tracked[item.key] = TrackedSetting(fingerprint: fp, updatedAt: item.updatedAt.timeIntervalSince1970)
+            }
             applied += 1
         }
 
         if applied > 0 {
-            saveTimestamps(timestamps, to: userDefaults)
+            saveTracked(tracked, to: userDefaults)
         }
         return applied
     }
 
     public static func clearTimestamps(userDefaults: UserDefaults = .standard) {
-        userDefaults.removeObject(forKey: timestampsKey)
+        userDefaults.removeObject(forKey: trackedKey)
+        userDefaults.removeObject(forKey: legacyTimestampsKey)
     }
 
-    private static func loadTimestamps(from userDefaults: UserDefaults) -> [String: Double] {
-        guard let data = userDefaults.data(forKey: timestampsKey),
-              let map = try? JSONDecoder().decode([String: Double].self, from: data) else {
+    private static func fingerprint(for value: AnyCodableValue) -> String? {
+        guard let data = try? JSONEncoder().encode(value) else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    private static func loadTracked(from userDefaults: UserDefaults) -> [String: TrackedSetting] {
+        guard let data = userDefaults.data(forKey: trackedKey),
+              let map = try? JSONDecoder().decode([String: TrackedSetting].self, from: data) else {
             return [:]
         }
         return map
     }
 
-    private static func saveTimestamps(_ map: [String: Double], to userDefaults: UserDefaults) {
+    private static func saveTracked(_ map: [String: TrackedSetting], to userDefaults: UserDefaults) {
         if let data = try? JSONEncoder().encode(map) {
-            userDefaults.set(data, forKey: timestampsKey)
+            userDefaults.set(data, forKey: trackedKey)
         }
     }
 }

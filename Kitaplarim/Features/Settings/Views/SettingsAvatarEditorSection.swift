@@ -42,8 +42,7 @@ struct SettingsAvatarEditorSection: View {
                     if !profileAvatarBase64.isEmpty {
                         Button(role: .destructive) {
                             profileAvatarBase64 = ""
-                            UserDefaults.standard.removeObject(forKey: "profilePhotoUpdatedAt")
-                            SyncedSettings.recordChange(key: "profilePhotoUpdatedAt")
+                            UserDefaults.standard.set(0.0, forKey: "profilePhotoUpdatedAt")
                         } label: {
                             Label("Fotoğrafı Kaldır", systemImage: "trash")
                         }
@@ -138,9 +137,7 @@ struct SettingsAvatarEditorSection: View {
                 if let data = try? await newItem.loadTransferable(type: Data.self),
                    let encoded = await ProfileAvatar.encode(data) {
                     profileAvatarBase64 = encoded
-                    let now = Date()
-                    UserDefaults.standard.set(now.timeIntervalSince1970, forKey: "profilePhotoUpdatedAt")
-                    SyncedSettings.recordChange(key: "profilePhotoUpdatedAt", at: now)
+                    UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "profilePhotoUpdatedAt")
                     photoItem = nil
                 }
             }
@@ -152,7 +149,6 @@ struct SettingsAvatarEditorSection: View {
         let trimmed = editedName.trimmingCharacters(in: .whitespaces)
         if !trimmed.isEmpty {
             profileName = trimmed
-            SyncedSettings.recordChange(key: "profileName")
         }
         isEditingName = false
         nameFieldFocused = false

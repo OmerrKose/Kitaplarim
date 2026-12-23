@@ -15,7 +15,12 @@ import SwiftData
 enum ListMembership {
 
     /// Adds multiple books to a list.
-    static func add(books: [Book], to list: LibraryList, in context: ModelContext) {
+    static func add(
+        books: [Book],
+        to list: LibraryList,
+        in context: ModelContext,
+        syncEffects: ListSyncHelper.SyncEffects? = nil
+    ) {
         guard !books.isEmpty else { return }
         var hasChanges = false
 
@@ -40,17 +45,27 @@ enum ListMembership {
 
         guard hasChanges else { return }
         list.touch()
-        persistAndSync(context: context)
+        persistAndSync(context: context, syncEffects: syncEffects)
         HapticManager.notification(.success)
     }
 
     /// Adds a single book to a list.
-    static func add(book: Book, to list: LibraryList, in context: ModelContext) {
-        add(books: [book], to: list, in: context)
+    static func add(
+        book: Book,
+        to list: LibraryList,
+        in context: ModelContext,
+        syncEffects: ListSyncHelper.SyncEffects? = nil
+    ) {
+        add(books: [book], to: list, in: context, syncEffects: syncEffects)
     }
 
     /// Removes multiple books from a list.
-    static func remove(books: [Book], from list: LibraryList, in context: ModelContext) {
+    static func remove(
+        books: [Book],
+        from list: LibraryList,
+        in context: ModelContext,
+        syncEffects: ListSyncHelper.SyncEffects? = nil
+    ) {
         guard !books.isEmpty else { return }
         var hasChanges = false
 
@@ -68,19 +83,29 @@ enum ListMembership {
 
         guard hasChanges else { return }
         list.touch()
-        persistAndSync(context: context)
+        persistAndSync(context: context, syncEffects: syncEffects)
         HapticManager.selection()
     }
 
     /// Removes a single book from a list.
-    static func remove(book: Book, from list: LibraryList, in context: ModelContext) {
-        remove(books: [book], from: list, in: context)
+    static func remove(
+        book: Book,
+        from list: LibraryList,
+        in context: ModelContext,
+        syncEffects: ListSyncHelper.SyncEffects? = nil
+    ) {
+        remove(books: [book], from: list, in: context, syncEffects: syncEffects)
     }
 
     /// Toggles list membership for a book with animation and selection haptic.
     /// Follows the exact pattern from BookDetailView.toggleList.
     @discardableResult
-    static func toggle(book: Book, in list: LibraryList, in context: ModelContext) -> Bool {
+    static func toggle(
+        book: Book,
+        in list: LibraryList,
+        in context: ModelContext,
+        syncEffects: ListSyncHelper.SyncEffects? = nil
+    ) -> Bool {
         var isNowInList = false
         withAnimation(.easeInOut(duration: 0.2)) {
             if let index = book.lists?.firstIndex(where: { $0.id == list.id }) {
@@ -104,7 +129,7 @@ enum ListMembership {
 
         list.touch()
         book.touch()
-        persistAndSync(context: context)
+        persistAndSync(context: context, syncEffects: syncEffects)
         HapticManager.selection()
         return isNowInList
     }
@@ -117,7 +142,11 @@ enum ListMembership {
 
     // MARK: - Internal Persistence & Sync Side Effects
 
-    private static func persistAndSync(context: ModelContext) {
-        ListSyncHelper.saveAndSync(context: context, logMessage: "Failed to save ModelContext in ListMembership")
+    private static func persistAndSync(context: ModelContext, syncEffects: ListSyncHelper.SyncEffects?) {
+        ListSyncHelper.saveAndSync(
+            context: context,
+            logMessage: "Failed to save ModelContext in ListMembership",
+            syncEffects: syncEffects
+        )
     }
 }

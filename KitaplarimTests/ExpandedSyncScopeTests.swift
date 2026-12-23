@@ -145,13 +145,13 @@ final class ExpandedSyncScopeTests: XCTestCase {
         context.insert(book)
         try context.save()
 
-        ListMembership.add(book: book, to: list, in: context)
+        ListMembership.add(book: book, to: list, in: context, syncEffects: { _ in })
         XCTAssertGreaterThan(list.updatedAt, oldDate)
         XCTAssertEqual(list.bookOrder, [book.id])
 
         let afterAdd = list.updatedAt
         list.touch(oldDate)
-        ListMembership.remove(book: book, from: list, in: context)
+        ListMembership.remove(book: book, from: list, in: context, syncEffects: { _ in })
         XCTAssertGreaterThan(list.updatedAt, oldDate)
         XCTAssertGreaterThanOrEqual(list.updatedAt, afterAdd)
         XCTAssertTrue(list.bookOrder.isEmpty)
@@ -217,7 +217,7 @@ final class ExpandedSyncScopeTests: XCTestCase {
         XCTAssertEqual(unlocks.first(where: { $0.badgeId == "marathoner" })?.unlockedAt, earlier)
     }
 
-    func test_syncedSettings_whitelistAndLastWriteWins() {
+    func test_syncedSettings_fingerprintDetectsEditsAndPreventsServerEcho() {
         let suiteName = "ExpandedSyncScopeTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
         defer { defaults.removePersistentDomain(forName: suiteName) }
@@ -229,27 +229,42 @@ final class ExpandedSyncScopeTests: XCTestCase {
 
         let t1 = Date(timeIntervalSince1970: 1_760_000_000)
         let t2 = Date(timeIntervalSince1970: 1_760_000_100)
-        defaults.set(20, forKey: "dailyPageGoal")
-        SyncedSettings.recordChange(key: "dailyPageGoal", at: t1, userDefaults: defaults)
+        let t3 = Date(timeIntervalSince1970: 1_760_000_200)
 
-        let dtos = SyncedSettings.buildDtos(since: nil, userDefaults: defaults)
-        XCTAssertEqual(dtos.count, 1)
-        XCTAssertEqual(dtos[0].value, .int(20))
+        // Initial upload captures dailyPageGoal = 20 at t1
+        defaults.set(20, forKey: "dailyPageGoal")
+        let initial = SyncedSettings.buildDtos(since: nil, now: t1, userDefaults: defaults)
+        XCTAssertEqual(initial.count, 1)
+        XCTAssertEqual(initial[0].value, .int(20))
+
+        // Unchanged value is skipped on next delta sync
+        let unchanged = SyncedSettings.buildDtos(since: t1, now: t2, userDefaults: defaults)
+        XCTAssertTrue(unchanged.isEmpty)
+
+        // Direct @AppStorage / UserDefaults edit (no manual recordChange call) is detected via fingerprint
+        defaults.set(35, forKey: "dailyPageGoal")
+        let modified = SyncedSettings.buildDtos(since: t1, now: t2, userDefaults: defaults)
+        XCTAssertEqual(modified.count, 1)
+        XCTAssertEqual(modified[0].value, .int(35))
+        XCTAssertEqual(modified[0].updatedAt, t2)
 
         // Older server setting does not overwrite newer local value
         let ignored = SyncedSettings.applyServerSettings(
-            [SettingSyncDto(key: "dailyPageGoal", value: .int(99), updatedAt: t1.addingTimeInterval(-10))],
+            [SettingSyncDto(key: "dailyPageGoal", value: .int(99), updatedAt: t1)],
             userDefaults: defaults
         )
         XCTAssertEqual(ignored, 0)
-        XCTAssertEqual(defaults.integer(forKey: "dailyPageGoal"), 20)
+        XCTAssertEqual(defaults.integer(forKey: "dailyPageGoal"), 35)
 
-        // Newer server setting wins
+        // Newer server setting wins and updates fingerprint so it does not echo back on next sync
         let applied = SyncedSettings.applyServerSettings(
-            [SettingSyncDto(key: "dailyPageGoal", value: .int(45), updatedAt: t2)],
+            [SettingSyncDto(key: "dailyPageGoal", value: .int(45), updatedAt: t3)],
             userDefaults: defaults
         )
         XCTAssertEqual(applied, 1)
         XCTAssertEqual(defaults.integer(forKey: "dailyPageGoal"), 45)
+
+        let echoCheck = SyncedSettings.buildDtos(since: t3, now: t3.addingTimeInterval(30), userDefaults: defaults)
+        XCTAssertTrue(echoCheck.isEmpty)
     }
 }

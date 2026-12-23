@@ -378,6 +378,12 @@ public final class LibrarySyncService {
                 pendingDeletions: currentDeletions,
                 uploadedBlobTimestamps: blobTimestamps
             )
+            let localProfilePhotoAtBefore = userDefaults.double(forKey: "profilePhotoUpdatedAt")
+            let localAvatarBase64Before = userDefaults.string(forKey: "profileAvatarBase64") ?? ""
+            if !localAvatarBase64Before.isEmpty && localProfilePhotoAtBefore == 0 {
+                userDefaults.set(Date().timeIntervalSince1970, forKey: "profilePhotoUpdatedAt")
+            }
+
             let settingDtos = SyncedSettings.buildDtos(since: uploadSince, userDefaults: userDefaults)
 
             let payload = SyncRequestPayload(
@@ -416,8 +422,13 @@ public final class LibrarySyncService {
                 for (key, ts) in uploadedKeys {
                     blobTimestamps[key] = ts
                 }
-                saveUploadedBlobTimestamps(blobTimestamps)
             }
+            await syncProfilePhotoBlob(
+                localPhotoAtBefore: localProfilePhotoAtBefore,
+                serverSettings: result.serverSettings,
+                blobTimestamps: &blobTimestamps
+            )
+            saveUploadedBlobTimestamps(blobTimestamps)
 
             AppLog.sync.info("Sync successful. Server processed \(result.processedCount, privacy: .public) records at \(result.serverTime, privacy: .public).")
         } catch {
@@ -517,5 +528,66 @@ public final class LibrarySyncService {
         }
 
         return completedUploads
+    }
+
+    /// Uploads, downloads, or deletes the profile photo blob based on `profilePhotoUpdatedAt`.
+    private func syncProfilePhotoBlob(
+        localPhotoAtBefore: Double,
+        serverSettings: [SettingSyncDto],
+        blobTimestamps: inout [String: Double]
+    ) async {
+        let blobKey = "profile-photo:avatar"
+        let currentDeviceId = deviceId
+        let currentAvatar = userDefaults.string(forKey: "profileAvatarBase64") ?? ""
+        let currentPhotoAt = userDefaults.double(forKey: "profilePhotoUpdatedAt")
+
+        // Check if server delivered a newer profilePhotoUpdatedAt
+        if let serverSetting = serverSettings.first(where: { $0.key == "profilePhotoUpdatedAt" }) {
+            let serverTs: Double
+            switch serverSetting.value {
+            case .double(let d): serverTs = d
+            case .int(let i):    serverTs = Double(i)
+            default:             serverTs = 0
+            }
+
+            if serverTs == 0 {
+                if !currentAvatar.isEmpty {
+                    userDefaults.set("", forKey: "profileAvatarBase64")
+                }
+                blobTimestamps.removeValue(forKey: blobKey)
+                return
+            }
+
+            if serverTs > localPhotoAtBefore + 0.5 || currentAvatar.isEmpty {
+                if let data = try? await syncClient.downloadBlob(kind: "profile-photo", id: "avatar", deviceId: currentDeviceId),
+                   let encoded = await ProfileAvatar.encode(data) {
+                    userDefaults.set(encoded, forKey: "profileAvatarBase64")
+                    blobTimestamps[blobKey] = serverTs
+                }
+                return
+            }
+        }
+
+        // Local photo removed -> delete server blob if previously uploaded
+        if currentAvatar.isEmpty {
+            if blobTimestamps[blobKey] != nil {
+                try? await syncClient.deleteBlob(kind: "profile-photo", id: "avatar", deviceId: currentDeviceId)
+                blobTimestamps.removeValue(forKey: blobKey)
+            }
+            return
+        }
+
+        // Local photo newer than last uploaded timestamp -> upload JPEG blob
+        let lastUploaded = blobTimestamps[blobKey] ?? 0
+        if currentPhotoAt > lastUploaded + 0.5,
+           let rawData = Data(base64Encoded: currentAvatar),
+           let jpeg = SyncBlobHelper.prepareJpeg(rawData) {
+            do {
+                try await syncClient.uploadBlob(kind: "profile-photo", id: "avatar", deviceId: currentDeviceId, jpegData: jpeg)
+                blobTimestamps[blobKey] = currentPhotoAt
+            } catch {
+                // Retried on next sync cycle
+            }
+        }
     }
 }

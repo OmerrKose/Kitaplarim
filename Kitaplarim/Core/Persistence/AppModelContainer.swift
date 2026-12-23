@@ -6,10 +6,12 @@
 //
 
 import Foundation
+import os
 import SwiftData
 
 nonisolated public enum AppModelContainer {
-    nonisolated public static let shared: ModelContainer = {
+    /// Result of opening the persistent SwiftData store. Never silently falls back to an in-memory store.
+    nonisolated public static let loadResult: Result<ModelContainer, Error> = {
         let fileManager = FileManager.default
         if let appSupportURL = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
             if !fileManager.fileExists(atPath: appSupportURL.path) {
@@ -25,18 +27,24 @@ nonisolated public enum AppModelContainer {
             ReaderDocument.self,
             BadgeUnlock.self,
         ])
-        // CloudKit mirroring stays off; iCloud Drive backups are planned for when a paid developer account exists (see ROADMAP 'Son Adım').
-        // Library sync goes through the Kitaplarım server instead.
+        // CloudKit mirroring stays off; library sync goes through the Kitaplarım server.
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false, cloudKitDatabase: .none)
 
         do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
+            let container = try ModelContainer(for: schema, configurations: [modelConfiguration])
+            return .success(container)
         } catch {
-            let inMemoryConfig = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
-            if let fallback = try? ModelContainer(for: schema, configurations: [inMemoryConfig]) {
-                return fallback
-            }
-            fatalError("Could not create ModelContainer: \(error)")
+            AppLog.persistence.fault("Persistent ModelContainer failed to open: \(error.localizedDescription, privacy: .public)")
+            return .failure(error)
         }
     }()
+
+    nonisolated public static var shared: ModelContainer {
+        switch loadResult {
+        case .success(let container):
+            return container
+        case .failure(let error):
+            fatalError("Persistent ModelContainer is unavailable: \(error)")
+        }
+    }
 }
