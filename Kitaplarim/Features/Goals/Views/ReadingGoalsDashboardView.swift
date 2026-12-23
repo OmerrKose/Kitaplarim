@@ -114,13 +114,29 @@ struct ReadingGoalsDashboardView: View {
                                 .foregroundStyle(AppColors.textTertiary)
                         }
 
-                        Chart(statsVM.monthlyCounts) { item in
-                            BarMark(
-                                x: .value("Ay", item.monthName),
-                                y: .value("Kitap", max(item.count, 0))
-                            )
-                            .foregroundStyle(item.count > 0 ? AppColors.primary : AppColors.secondarySurface)
-                            .cornerRadius(3)
+                        Chart {
+                            if statsVM.cumulativeComparison.hasPreviousYearData {
+                                ForEach(statsVM.cumulativeComparison.previousSeries) { item in
+                                    LineMark(
+                                        x: .value("Ay", item.monthName),
+                                        y: .value("Kitap", item.cumulativeBooks),
+                                        series: .value("Yıl", String(statsVM.cumulativeComparison.previousYear))
+                                    )
+                                    .foregroundStyle(AppColors.textTertiary)
+                                    .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                                    .interpolationMethod(.monotone)
+                                }
+                            }
+                            ForEach(statsVM.cumulativeComparison.currentSeries) { item in
+                                LineMark(
+                                    x: .value("Ay", item.monthName),
+                                    y: .value("Kitap", item.cumulativeBooks),
+                                    series: .value("Yıl", String(statsVM.cumulativeComparison.selectedYear))
+                                )
+                                .foregroundStyle(AppColors.primary)
+                                .lineStyle(StrokeStyle(lineWidth: 2))
+                                .interpolationMethod(.monotone)
+                            }
                         }
                         .chartXAxis(.hidden)
                         .chartYAxis(.hidden)

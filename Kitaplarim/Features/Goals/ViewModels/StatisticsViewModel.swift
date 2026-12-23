@@ -86,6 +86,41 @@ struct BreakdownGroup: Identifiable {
     let books: [BreakdownBook]
 }
 
+struct CumulativeMonthPoint: Identifiable, Equatable {
+    var id: Int { month }
+    let month: Int
+    let monthName: String
+    let monthlyBooks: Int
+    let cumulativeBooks: Int
+    let monthlyPages: Int
+    let cumulativePages: Int
+}
+
+struct CumulativeYearComparison: Equatable {
+    let selectedYear: Int
+    let previousYear: Int
+    let currentSeries: [CumulativeMonthPoint]
+    let previousSeries: [CumulativeMonthPoint]
+
+    var hasPreviousYearData: Bool { !previousSeries.isEmpty }
+
+    func comparisonSummary(for metric: DashboardChartMetric) -> String? {
+        guard hasPreviousYearData, let latest = currentSeries.last else { return nil }
+        guard let prevPoint = previousSeries.first(where: { $0.month == latest.month }) else { return nil }
+        let currentVal = metric == .books ? latest.cumulativeBooks : latest.cumulativePages
+        let prevVal = metric == .books ? prevPoint.cumulativeBooks : prevPoint.cumulativePages
+        let diff = currentVal - prevVal
+        let unit = metric == .books ? "kitap" : "sayfa"
+        if diff > 0 {
+            return "Geçen yılın \(diff.formatted(.number)) \(unit) önündesin"
+        } else if diff < 0 {
+            return "Geçen yılın \((-diff).formatted(.number)) \(unit) gerisindesin"
+        } else {
+            return "Geçen yılla aynı yerdesin"
+        }
+    }
+}
+
 @Observable
 final class StatisticsViewModel {
     // Year summary
@@ -95,6 +130,12 @@ final class StatisticsViewModel {
     // Analytics
     private(set) var monthlyCounts: [MonthlyReadingCount] = []
     private(set) var monthlyPageCounts: [MonthlyPageCount] = []
+    private(set) var cumulativeComparison = CumulativeYearComparison(
+        selectedYear: Calendar.current.component(.year, from: Date()),
+        previousYear: Calendar.current.component(.year, from: Date()) - 1,
+        currentSeries: [],
+        previousSeries: []
+    )
     private(set) var topGenres: [GenreDistribution] = []
     private(set) var ratingDistribution: [RatingDistribution] = []
     private(set) var badges: [Badge] = []
@@ -141,6 +182,7 @@ final class StatisticsViewModel {
         monthlyPageCounts = (1...12).map { month in
             MonthlyPageCount(month: month, monthName: monthSymbols[month - 1].capitalized, pages: monthlyPageMap[month] ?? 0)
         }
+        cumulativeComparison = cumulativeSeries(for: selectedYear, books: books)
 
         // Top genres strictly from selected year finished books (no all-time fallback)
         var categoryMap = [String: [Book]]()
@@ -422,6 +464,84 @@ final class StatisticsViewModel {
                 )
             }
         }
+    }
+
+    /// Builds monotonic cumulative book and page series for `year` and `year - 1`.
+    func cumulativeSeries(for year: Int, books: [Book], now: Date = Date()) -> CumulativeYearComparison {
+        let calendar = Calendar.current
+        let currentYear = calendar.component(.year, from: now)
+        let currentMonth = calendar.component(.month, from: now)
+        let monthSymbols = calendar.shortMonthSymbols
+
+        func monthlyTotals(for targetYear: Int) -> (books: [Int: Int], pages: [Int: Int]) {
+            var bookMap = [Int: Int]()
+            var pageMap = [Int: Int]()
+            for book in books where book.status == .read {
+                guard let finished = book.finishedDate,
+                      calendar.component(.year, from: finished) == targetYear else { continue }
+                let m = calendar.component(.month, from: finished)
+                bookMap[m, default: 0] += 1
+                pageMap[m, default: 0] += (book.pageCount ?? 0)
+            }
+            if targetYear == currentYear {
+                let activePages = books
+                    .filter { $0.status == .reading }
+                    .reduce(0) { $0 + ($1.currentPage ?? 0) }
+                pageMap[currentMonth, default: 0] += activePages
+            }
+            return (bookMap, pageMap)
+        }
+
+        let selectedTotals = monthlyTotals(for: year)
+        let maxSelectedMonth = (year == currentYear) ? currentMonth : 12
+        var runBooks = 0
+        var runPages = 0
+        let currentPoints: [CumulativeMonthPoint] = (1...maxSelectedMonth).map { month in
+            let mb = selectedTotals.books[month] ?? 0
+            let mp = selectedTotals.pages[month] ?? 0
+            runBooks += mb
+            runPages += mp
+            return CumulativeMonthPoint(
+                month: month,
+                monthName: monthSymbols[month - 1].capitalized,
+                monthlyBooks: mb,
+                cumulativeBooks: runBooks,
+                monthlyPages: mp,
+                cumulativePages: runPages
+            )
+        }
+
+        let prevYear = year - 1
+        let prevTotals = monthlyTotals(for: prevYear)
+        let hasPrev = !prevTotals.books.isEmpty || prevTotals.pages.values.contains { $0 > 0 }
+        let prevPoints: [CumulativeMonthPoint]
+        if hasPrev {
+            var pBooks = 0
+            var pPages = 0
+            prevPoints = (1...12).map { month in
+                let mb = prevTotals.books[month] ?? 0
+                let mp = prevTotals.pages[month] ?? 0
+                pBooks += mb
+                pPages += mp
+                return CumulativeMonthPoint(
+                    month: month,
+                    monthName: monthSymbols[month - 1].capitalized,
+                    monthlyBooks: mb,
+                    cumulativeBooks: pBooks,
+                    monthlyPages: mp,
+                    cumulativePages: pPages
+                )
+            }
+        } else {
+            prevPoints = []
+        }
+
+        return CumulativeYearComparison(
+            selectedYear: year,
+            previousYear: prevYear,
+            currentSeries: currentPoints,
+            previousSeries: prevPoints
+        )
     }
 
     /// Read books finished in `selectedYear`, in input order.

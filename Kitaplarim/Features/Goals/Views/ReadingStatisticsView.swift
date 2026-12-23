@@ -85,11 +85,9 @@ struct ReadingStatisticsView: View {
                             )
                         }
 
-                        // Monthly Reading Chart
+                        // Cumulative Reading Line Chart
                         MonthlyReadingChartSection(
-                            selectedYear: selectedYear,
-                            monthlyCounts: statsVM.monthlyCounts,
-                            monthlyPageCounts: statsVM.monthlyPageCounts
+                            comparison: statsVM.cumulativeComparison
                         )
 
                         // Top Genres & Authors (shared accordion card)
