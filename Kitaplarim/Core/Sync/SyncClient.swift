@@ -41,7 +41,7 @@ nonisolated public struct SyncClient: Sendable {
 
     /// Performs HTTP POST /api/v1/sync sending local changes and receiving remote server changes.
     public func sync(payload: SyncRequestPayload) async throws -> SyncResponsePayload {
-        let request = try URLRequest.jsonPOST(url: syncURL, body: payload, timeout: 10.0)
+        let request = try URLRequest.jsonPOST(url: syncURL, body: payload, timeout: 20.0)
 
         AppLog.sync.debug("Syncing \(payload.changes.count, privacy: .public) books...")
 
@@ -124,6 +124,64 @@ nonisolated public struct SyncClient: Sendable {
         }
 
         return try JSONCoders.iso8601Decoder.decode(DeleteDeviceDataResponse.self, from: data)
+    }
+
+    // MARK: - Blob Sync (Book Cover, List Cover, Profile Photo)
+
+    public func uploadBlob(kind: String, id: String, deviceId: String, jpegData: Data) async throws {
+        guard let url = blobURL(kind: kind, id: id) else { throw AppError.invalidURL }
+        var request = URLRequest(url: url)
+        request.httpMethod = "PUT"
+        request.timeoutInterval = 20.0
+        request.setValue(deviceId, forHTTPHeaderField: "X-Device-Id")
+        request.setValue("image/jpeg", forHTTPHeaderField: "Content-Type")
+        request.httpBody = jpegData
+
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            let snippet = String(data: data.prefix(300), encoding: .utf8) ?? ""
+            throw SyncClientError.http(statusCode: status, bodySnippet: snippet)
+        }
+    }
+
+    public func downloadBlob(kind: String, id: String, deviceId: String) async throws -> Data? {
+        guard let url = blobURL(kind: kind, id: id) else { throw AppError.invalidURL }
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 20.0
+        request.setValue(deviceId, forHTTPHeaderField: "X-Device-Id")
+
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw AppError.requestFailed }
+        if http.statusCode == 404 { return nil }
+        guard (200...299).contains(http.statusCode) else {
+            let snippet = String(data: data.prefix(300), encoding: .utf8) ?? ""
+            throw SyncClientError.http(statusCode: http.statusCode, bodySnippet: snippet)
+        }
+        return data
+    }
+
+    public func deleteBlob(kind: String, id: String, deviceId: String) async throws {
+        guard let url = blobURL(kind: kind, id: id) else { throw AppError.invalidURL }
+        var request = URLRequest(url: url)
+        request.httpMethod = "DELETE"
+        request.timeoutInterval = 15.0
+        request.setValue(deviceId, forHTTPHeaderField: "X-Device-Id")
+
+        let (_, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) || http.statusCode == 404 else {
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            throw SyncClientError.http(statusCode: status, bodySnippet: "")
+        }
+    }
+
+    private func blobURL(kind: String, id: String) -> URL? {
+        guard let encKind = kind.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
+              let encId = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) else {
+            return nil
+        }
+        return URL(string: "\(syncURL.absoluteString)/blobs/\(encKind)/\(encId)")
     }
 
     /// Checks if the backend server responds to /health with HTTP 200..299

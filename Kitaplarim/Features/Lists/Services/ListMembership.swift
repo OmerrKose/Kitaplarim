@@ -39,6 +39,7 @@ enum ListMembership {
         }
 
         guard hasChanges else { return }
+        list.touch()
         persistAndSync(context: context)
         HapticManager.notification(.success)
     }
@@ -66,6 +67,7 @@ enum ListMembership {
         }
 
         guard hasChanges else { return }
+        list.touch()
         persistAndSync(context: context)
         HapticManager.selection()
     }
@@ -100,6 +102,8 @@ enum ListMembership {
             }
         }
 
+        list.touch()
+        book.touch()
         persistAndSync(context: context)
         HapticManager.selection()
         return isNowInList

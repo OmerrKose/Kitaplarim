@@ -65,6 +65,7 @@ final class ListsViewModel {
                 book.updatedAt = Date()
             }
         }
+        LibrarySyncService.shared.recordDeletion(kind: .list, id: list.id)
         withAnimation { context.delete(list) }
         ListSyncHelper.saveAndSync(context: context, logMessage: "Failed to save context when deleting list")
         HapticManager.notification(.warning)
@@ -73,7 +74,10 @@ final class ListsViewModel {
     func persistOrder(_ lists: [LibraryList], context: ModelContext? = nil) {
         for (index, list) in lists.enumerated() {
             list.sortOrder = index
+            list.touch()
         }
-        try? context?.save()
+        if let context {
+            ListSyncHelper.saveAndSync(context: context, logMessage: "Failed to save reordered lists")
+        }
     }
 }

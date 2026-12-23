@@ -114,6 +114,9 @@ public final class LibrarySyncService {
     private var isDeleteInProgress = false
     private var syncFinishedWaiters: [CheckedContinuation<Void, Never>] = []
     private let pendingDeletedKey = "kitaplarim_pending_deleted_ids"
+    private let pendingDeletionsKey = "kitaplarim_pending_deletions_v2"
+    private let syncScopeVersionKey = "syncScopeVersion"
+    private let uploadedBlobTimestampsKey = "kitaplarim_uploaded_blob_timestamps"
     private let consecutiveFailuresKey = "sync_consecutive_failures"
     private let firstFailureAtKey = "sync_first_failure_at"
 
@@ -156,27 +159,72 @@ public final class LibrarySyncService {
 
     // MARK: - Deletion Tracking
 
-    /// Records a deleted book ID to sync soft deletion to the server
-    public func recordDeletion(bookId: UUID) {
-        var list = pendingDeletedIds
-        if !list.contains(bookId.uuidString) {
-            list.append(bookId.uuidString)
-            userDefaults.set(list, forKey: pendingDeletedKey)
+    /// Records a deleted entity (book, list, or session) to sync soft deletion to the server.
+    public func recordDeletion(kind: PendingDeletion.Kind, id: UUID) {
+        var list = pendingDeletions
+        let idStr = id.uuidString
+        if !list.contains(where: { $0.kind == kind && $0.id == idStr }) {
+            list.append(PendingDeletion(kind: kind, id: idStr))
+            savePendingDeletions(list)
         }
     }
 
-    public var pendingDeletedIds: [String] {
-        userDefaults.stringArray(forKey: pendingDeletedKey) ?? []
+    /// Records a deleted book ID to sync soft deletion to the server.
+    public func recordDeletion(bookId: UUID) {
+        recordDeletion(kind: .book, id: bookId)
     }
 
-    private func clearPendingDeletions(_ ids: [String]) {
-        var current = pendingDeletedIds
-        current.removeAll { ids.contains($0) }
-        userDefaults.set(current, forKey: pendingDeletedKey)
+    public var pendingDeletions: [PendingDeletion] {
+        var result: [PendingDeletion] = []
+        if let data = userDefaults.data(forKey: pendingDeletionsKey),
+           let decoded = try? JSONDecoder().decode([PendingDeletion].self, from: data) {
+            result = decoded
+        }
+        // Seamlessly migrate any legacy book-only pending deletion IDs
+        if let legacy = userDefaults.stringArray(forKey: pendingDeletedKey), !legacy.isEmpty {
+            for id in legacy where !result.contains(where: { $0.kind == .book && $0.id == id }) {
+                result.append(PendingDeletion(kind: .book, id: id))
+            }
+            savePendingDeletions(result)
+            userDefaults.removeObject(forKey: pendingDeletedKey)
+        }
+        return result
+    }
+
+    public var pendingDeletedIds: [String] {
+        pendingDeletions.filter { $0.kind == .book }.map(\.id)
+    }
+
+    private func savePendingDeletions(_ list: [PendingDeletion]) {
+        if let data = try? JSONEncoder().encode(list) {
+            userDefaults.set(data, forKey: pendingDeletionsKey)
+        }
+    }
+
+    private func clearPendingDeletions(_ cleared: [PendingDeletion]) {
+        let clearedSet = Set(cleared.map { "\($0.kind.rawValue)|\($0.id)" })
+        var current = pendingDeletions
+        current.removeAll { clearedSet.contains("\($0.kind.rawValue)|\($0.id)") }
+        savePendingDeletions(current)
     }
 
     private func clearAllPendingDeletions() {
         userDefaults.removeObject(forKey: pendingDeletedKey)
+        userDefaults.removeObject(forKey: pendingDeletionsKey)
+    }
+
+    private func loadUploadedBlobTimestamps() -> [String: Double] {
+        guard let data = userDefaults.data(forKey: uploadedBlobTimestampsKey),
+              let map = try? JSONDecoder().decode([String: Double].self, from: data) else {
+            return [:]
+        }
+        return map
+    }
+
+    private func saveUploadedBlobTimestamps(_ map: [String: Double]) {
+        if let data = try? JSONEncoder().encode(map) {
+            userDefaults.set(data, forKey: uploadedBlobTimestampsKey)
+        }
     }
 
     // MARK: - Connectivity & Backoff Forwarders
@@ -248,6 +296,8 @@ public final class LibrarySyncService {
         // 2. Server is already wiped — immediately persist cursor & clear tombstones so a retry or
         //    next sync can never re-upload old books even if the local SwiftData purge fails below.
         clearAllPendingDeletions()
+        userDefaults.removeObject(forKey: uploadedBlobTimestampsKey)
+        SyncedSettings.clearTimestamps(userDefaults: userDefaults)
         self.lastSyncedAt = response.serverTime
         self.status = .synced(response.serverTime)
         recordSyncSuccess()
@@ -316,37 +366,60 @@ public final class LibrarySyncService {
             let container = context?.container ?? AppModelContainer.shared
             let backgroundStore = LibraryBackgroundStore(modelContainer: container)
 
-            let tombstoneIds = pendingDeletedIds
-            let changes: [UserBookSyncDto]
+            let currentScopeVersion = userDefaults.integer(forKey: syncScopeVersionKey)
+            let isFirstExpandedUpload = currentScopeVersion < 2
+            let uploadSince: Date? = isFirstExpandedUpload ? nil : lastSyncedAt
+            let currentDeletions = pendingDeletions
+            var blobTimestamps = loadUploadedBlobTimestamps()
 
-            if let books {
-                // If caller provided books, convert them to DTOs and diff with tombstones
-                let dtos = books.map { UserBookSyncDto(from: $0) }
-                changes = SyncReconciler.diffForUpload(localBooks: dtos, since: lastSyncedAt, tombstoneIds: tombstoneIds)
-            } else {
-                // Otherwise build diff directly in background store
-                changes = try await backgroundStore.buildSyncChanges(since: lastSyncedAt, tombstoneIds: tombstoneIds)
-            }
+            let batch = try await backgroundStore.buildFullSyncBatch(
+                deviceId: deviceId,
+                since: uploadSince,
+                pendingDeletions: currentDeletions,
+                uploadedBlobTimestamps: blobTimestamps
+            )
+            let settingDtos = SyncedSettings.buildDtos(since: uploadSince, userDefaults: userDefaults)
 
             let payload = SyncRequestPayload(
                 deviceId: deviceId,
                 since: lastSyncedAt,
-                changes: changes
+                changes: batch.books,
+                lists: batch.lists,
+                sessions: batch.sessions,
+                dailyLogs: batch.dailyLogs,
+                badgeUnlocks: batch.badgeUnlocks,
+                settings: settingDtos
             )
 
             let result = try await syncClient.sync(payload: payload)
 
-            if !result.serverChanges.isEmpty {
-                _ = try await backgroundStore.reconcileServerChanges(result.serverChanges)
-            }
+            let blobDownloads = try await backgroundStore.reconcileFullSyncResponse(result)
+            _ = SyncedSettings.applyServerSettings(result.serverSettings, userDefaults: userDefaults)
 
-            clearPendingDeletions(tombstoneIds)
+            clearPendingDeletions(currentDeletions)
+            if isFirstExpandedUpload {
+                userDefaults.set(2, forKey: syncScopeVersionKey)
+            }
             connectivityMonitor.markServerReachable()
             recordSyncSuccess()
             self.lastSyncedAt = result.serverTime
             self.status = .synced(Date())
 
-            AppLog.sync.info("Sync successful. Server processed \(result.processedCount, privacy: .public) books at \(result.serverTime, privacy: .public).")
+            // Sync cover blobs & profile photo with max 2 concurrent requests
+            let uploadedKeys = await syncBlobs(
+                uploads: batch.blobUploads,
+                downloads: blobDownloads,
+                deletions: currentDeletions,
+                backgroundStore: backgroundStore
+            )
+            if !uploadedKeys.isEmpty {
+                for (key, ts) in uploadedKeys {
+                    blobTimestamps[key] = ts
+                }
+                saveUploadedBlobTimestamps(blobTimestamps)
+            }
+
+            AppLog.sync.info("Sync successful. Server processed \(result.processedCount, privacy: .public) records at \(result.serverTime, privacy: .public).")
         } catch {
             recordSyncFailure()
             let category = SyncErrorClassifier.classify(error)
@@ -371,5 +444,78 @@ public final class LibrarySyncService {
                 self.status = .error(userMessage)
             }
         }
+    }
+
+    // MARK: - Blob Sync (max 2 concurrent)
+
+    private func syncBlobs(
+        uploads: [SyncBlobUploadItem],
+        downloads: [SyncBlobDownloadItem],
+        deletions: [PendingDeletion],
+        backgroundStore: LibraryBackgroundStore
+    ) async -> [String: Double] {
+        let client = syncClient
+        let currentDeviceId = deviceId
+        var completedUploads: [String: Double] = [:]
+
+        // Upload covers in batches of 2
+        var index = 0
+        while index < uploads.count {
+            let end = min(index + 2, uploads.count)
+            let slice = Array(uploads[index..<end])
+            await withTaskGroup(of: (String, Double)?.self) { group in
+                for item in slice {
+                    group.addTask {
+                        guard let jpeg = SyncBlobHelper.prepareJpeg(item.imageData) else { return nil }
+                        do {
+                            try await client.uploadBlob(kind: item.kind, id: item.id, deviceId: currentDeviceId, jpegData: jpeg)
+                            return ("\(item.kind):\(item.id)", item.coverUpdatedAt.timeIntervalSince1970)
+                        } catch {
+                            return nil
+                        }
+                    }
+                }
+                for await pair in group {
+                    if let (key, ts) = pair {
+                        completedUploads[key] = ts
+                    }
+                }
+            }
+            index = end
+        }
+
+        // Download newer server covers in batches of 2
+        index = 0
+        while index < downloads.count {
+            let end = min(index + 2, downloads.count)
+            let slice = Array(downloads[index..<end])
+            await withTaskGroup(of: Void.self) { group in
+                for item in slice {
+                    group.addTask {
+                        do {
+                            if let data = try await client.downloadBlob(kind: item.kind, id: item.id, deviceId: currentDeviceId) {
+                                try await backgroundStore.applyDownloadedBlob(
+                                    kind: item.kind,
+                                    id: item.id,
+                                    data: data,
+                                    coverUpdatedAt: item.coverUpdatedAt
+                                )
+                            }
+                        } catch {
+                            // Blob failures do not fail JSON sync; retried on next cycle
+                        }
+                    }
+                }
+            }
+            index = end
+        }
+
+        // Delete blobs for deleted books/lists (best-effort)
+        for del in deletions where del.kind == .book || del.kind == .list {
+            let kind = del.kind == .book ? "book-cover" : "list-cover"
+            try? await client.deleteBlob(kind: kind, id: del.id, deviceId: currentDeviceId)
+        }
+
+        return completedUploads
     }
 }

@@ -18,12 +18,16 @@ enum ListSyncHelper {
             AppLog.persistence.error("\(logMessage): \(error.localizedDescription)")
         }
 
+        // Skip debounced widget and network side effects during unit tests
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
+
         // Widget sync
         WidgetDataSyncService.shared.sync(context: context)
 
         // Backend backup/sync
+        let container = context.container
         Task {
-            await LibrarySyncService.shared.sync(context: context)
+            await LibrarySyncService.shared.sync(context: ModelContext(container))
         }
     }
 }

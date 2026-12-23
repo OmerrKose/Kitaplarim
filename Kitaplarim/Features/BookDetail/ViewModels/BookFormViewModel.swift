@@ -254,11 +254,17 @@ final class BookFormViewModel {
                 status:                status
             )
             newBook.coverImageData = coverImageData
+            if coverImageData != nil {
+                newBook.coverUpdatedAt = Date()
+            }
             newBook.isbn           = isbn.isEmpty ? nil : isbn
             modelContext.insert(newBook)
 
         case .edit(let book):
-            book.coverImageData      = coverImageData
+            if book.coverImageData != coverImageData {
+                book.coverImageData = coverImageData
+                book.coverUpdatedAt = coverImageData != nil ? Date() : nil
+            }
             book.status              = status
             book.title               = cleanTitle
             book.authors             = authors.isEmpty ? ["Bilinmiyor"] : authors

@@ -228,10 +228,7 @@ struct ListDetailView: View {
 
     private func persistBookOrder(_ updated: [Book]) {
         list.bookOrder = updated.map(\.id)
-        do {
-            try modelContext.save()
-        } catch {
-            AppLog.persistence.error("Failed to save reordered list books: \(error.localizedDescription)")
-        }
+        list.touch()
+        ListSyncHelper.saveAndSync(context: modelContext, logMessage: "Failed to save reordered list books")
     }
 }

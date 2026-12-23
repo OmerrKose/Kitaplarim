@@ -21,6 +21,8 @@ final class LibraryList {
     @Attribute(.externalStorage) var coverImageData: Data?
     var hexColor: String? = nil
     var bookOrder: [UUID] = []
+    var updatedAt: Date = Date()
+    var coverUpdatedAt: Date? = nil
     
     // Relationships
     @Relationship(inverse: \Book.lists)
@@ -67,17 +69,26 @@ final class LibraryList {
         return ordered + sortedRemaining
     }
     
+    /// Marks the list as modified now for incremental sync.
+    func touch(_ date: Date = Date()) {
+        self.updatedAt = date
+    }
+
     init(
         id: UUID = UUID(),
         name: String,
         symbolName: String = "list.bullet.circle.fill",
         createdDate: Date = Date(),
-        bookOrder: [UUID] = []
+        bookOrder: [UUID] = [],
+        updatedAt: Date = Date(),
+        coverUpdatedAt: Date? = nil
     ) {
         self.id = id
         self.name = name
         self.symbolName = symbolName
         self.createdDate = createdDate
         self.bookOrder = bookOrder
+        self.updatedAt = updatedAt
+        self.coverUpdatedAt = coverUpdatedAt
     }
 }

@@ -16,6 +16,7 @@ final class ReadingSession {
     var startPage: Int
     var endPage: Int
     var notes: String?
+    var updatedAt: Date = Date()
     
     // Relationship back to Book
     var book: Book?
@@ -42,6 +43,11 @@ final class ReadingSession {
         }
     }
 
+    /// Marks the session as modified now for incremental sync.
+    func touch(_ date: Date = Date()) {
+        self.updatedAt = date
+    }
+
     init(
         id: UUID = UUID(),
         date: Date = Date(),
@@ -49,7 +55,8 @@ final class ReadingSession {
         startPage: Int,
         endPage: Int,
         notes: String? = nil,
-        book: Book? = nil
+        book: Book? = nil,
+        updatedAt: Date = Date()
     ) {
         self.id = id
         self.date = date
@@ -58,5 +65,6 @@ final class ReadingSession {
         self.endPage = endPage
         self.notes = notes
         self.book = book
+        self.updatedAt = updatedAt
     }
 }

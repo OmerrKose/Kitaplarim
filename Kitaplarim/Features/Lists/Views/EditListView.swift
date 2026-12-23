@@ -149,13 +149,20 @@ struct EditListView: View {
     // MARK: - Save
 
     private func saveChanges() {
+        let newCover = coverMode == .photo ? coverImageData : nil
+        if list.coverImageData != newCover {
+            list.coverImageData = newCover
+            list.coverUpdatedAt = newCover != nil ? Date() : nil
+        }
         list.name = name
         list.symbolName = symbolName
-        list.coverImageData = coverMode == .photo ? coverImageData : nil
         // Persist icon color
         if let hex = symbolColor.toHex() {
+            list.hexColor = hex
             UserDefaults.standard.set(hex, forKey: "listColor_\(list.id.uuidString)")
         }
+        list.touch()
+        ListSyncHelper.saveAndSync(context: modelContext, logMessage: "Failed to save edited list")
     }
 
     private func deleteBooks(at offsets: IndexSet) {

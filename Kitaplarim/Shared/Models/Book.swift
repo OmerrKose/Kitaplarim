@@ -50,6 +50,7 @@ final class Book {
     var manualSortOrder: Int?  // user-defined drag-and-drop order (nil = use addedDate)
     var lastReadDate: Date?    // tracks most recent reading activity timestamp
     var updatedAt: Date = Date() // tracks latest modification timestamp for sync
+    var coverUpdatedAt: Date? = nil
     // Loan Tracking (Ödünç Takibi)
     var loanedTo: String?
     var loanedAt: Date?
@@ -77,6 +78,11 @@ final class Book {
     var isLoanOverdue: Bool {
         guard isLoaned, let loanDueDate else { return false }
         return Calendar.current.startOfDay(for: loanDueDate) < Calendar.current.startOfDay(for: Date())
+    }
+
+    /// Marks the book as modified now for incremental sync.
+    func touch(_ date: Date = Date()) {
+        self.updatedAt = date
     }
 
     /// Marks the book as loaned to a specific borrower

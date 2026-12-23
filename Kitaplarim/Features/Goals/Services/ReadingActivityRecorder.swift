@@ -24,6 +24,7 @@ public enum ReadingActivityRecorder {
         let modelContext = context ?? AppModelContainer.shared.mainContext
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
+        let currentDeviceId = LibrarySyncService.shared.deviceId
 
         let descriptor = FetchDescriptor<DailyReadingLog>(
             predicate: #Predicate<DailyReadingLog> { log in
@@ -31,12 +32,17 @@ public enum ReadingActivityRecorder {
             }
         )
 
-        let existingLogs = (try? modelContext.fetch(descriptor)) ?? []
-        if let primaryLog = existingLogs.first {
+        let existingForToday = (try? modelContext.fetch(descriptor)) ?? []
+        let ownLogs = existingForToday.filter { $0.sourceDeviceId == currentDeviceId || $0.sourceDeviceId.isEmpty }
+        if let primaryLog = ownLogs.first {
+            if primaryLog.sourceDeviceId.isEmpty {
+                primaryLog.sourceDeviceId = currentDeviceId
+            }
             primaryLog.pagesRead += delta
             primaryLog.minutesRead += mins
-            if existingLogs.count > 1 {
-                for duplicate in existingLogs.dropFirst() {
+            primaryLog.touch()
+            if ownLogs.count > 1 {
+                for duplicate in ownLogs.dropFirst() {
                     primaryLog.pagesRead += duplicate.pagesRead
                     primaryLog.minutesRead += duplicate.minutesRead
                     modelContext.delete(duplicate)
@@ -45,6 +51,7 @@ public enum ReadingActivityRecorder {
         } else {
             let newLog = DailyReadingLog(
                 day: today,
+                sourceDeviceId: currentDeviceId,
                 pagesRead: delta,
                 minutesRead: mins
             )
