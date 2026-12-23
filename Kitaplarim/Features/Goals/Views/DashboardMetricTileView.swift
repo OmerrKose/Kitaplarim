@@ -13,6 +13,7 @@ struct DashboardMetricTileView: View {
     let unit: String
     let icon: String
     let color: Color
+    var showsChevron: Bool = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -21,6 +22,11 @@ struct DashboardMetricTileView: View {
                     .foregroundStyle(color)
                     .font(.title3)
                 Spacer()
+                if showsChevron {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(AppColors.textTertiary)
+                }
             }
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {

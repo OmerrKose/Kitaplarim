@@ -92,7 +92,8 @@ struct ReadingGoalsDashboardView: View {
                     ReadingStatisticsView(
                         selectedYear: $selectedYear,
                         availableYears: availableYears,
-                        statsVM: statsVM
+                        statsVM: statsVM,
+                        books: books
                     )
                 } label: {
                     VStack(alignment: .leading, spacing: 10) {

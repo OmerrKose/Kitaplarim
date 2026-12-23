@@ -27,14 +27,23 @@ struct RatingDistributionSectionView: View {
                             .foregroundStyle(AppColors.secondaryText)
                     }
                     Spacer()
-                    Image(systemName: "star.leadinghalf.filled")
-                        .foregroundStyle(AppColors.brass)
+                    NavigationLink(value: StatisticsBreakdown.ratings()) {
+                        HStack(spacing: 3) {
+                            Text("Tümü")
+                                .font(AppTypography.captionBold)
+                            Image(systemName: "chevron.right")
+                                .font(.caption2.weight(.semibold))
+                        }
+                        .foregroundStyle(AppColors.primary)
+                        .padding(.vertical, 4)
+                    }
+                    .buttonStyle(.plain)
                 }
 
                 VStack(spacing: 8) {
                     ForEach(ratingDistribution.reversed()) { item in
                         let ratio = totalRatedBooksCount > 0 ? Double(item.count) / Double(totalRatedBooksCount) : 0.0
-                        HStack(spacing: 8) {
+                        let row = HStack(spacing: 8) {
                             HStack(spacing: 2) {
                                 Text("\(item.stars)")
                                     .font(AppTypography.captionSmall.bold())
@@ -58,8 +67,19 @@ struct RatingDistributionSectionView: View {
 
                             Text("\(item.count)")
                                 .font(AppTypography.captionSmall)
+                                .monospacedDigit()
                                 .foregroundStyle(AppColors.textSecondary)
                                 .frame(width: 24, alignment: .leading)
+                        }
+                        .contentShape(Rectangle())
+
+                        if item.count > 0 {
+                            NavigationLink(value: StatisticsBreakdown.ratings(scrollTo: item.stars)) {
+                                row
+                            }
+                            .buttonStyle(.plain)
+                        } else {
+                            row
                         }
                     }
                 }

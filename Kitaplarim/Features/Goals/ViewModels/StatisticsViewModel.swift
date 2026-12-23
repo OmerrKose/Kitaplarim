@@ -44,6 +44,46 @@ struct AuthorDistribution: Identifiable, Equatable {
     var id: String { name }
     let name: String
     let count: Int
+    let books: [Book]
+
+    static func == (lhs: AuthorDistribution, rhs: AuthorDistribution) -> Bool {
+        lhs.name == rhs.name && lhs.count == rhs.count && lhs.books.map(\.id) == rhs.books.map(\.id)
+    }
+}
+
+enum StatisticsBreakdown: Hashable {
+    case pages
+    case finished
+    case ratings(scrollTo: Int? = nil)
+    case genres(scrollTo: String? = nil)
+    case authors(scrollTo: String? = nil)
+
+    var navigationTitle: String {
+        switch self {
+        case .pages: return "Okunan Sayfalar"
+        case .finished: return "Tamamlanan Kitaplar"
+        case .ratings: return "Değerlendirmeler"
+        case .genres: return "Türler"
+        case .authors: return "Yazarlar"
+        }
+    }
+}
+
+struct BreakdownBook: Identifiable {
+    var id: UUID { book.id }
+    let book: Book
+    let value: Int?
+    let valueText: String
+    let subtitle: String?
+    let ratio: Double?
+    let percentageText: String?
+}
+
+struct BreakdownGroup: Identifiable {
+    let id: String
+    let title: String
+    let subtitle: String?
+    let books: [BreakdownBook]
 }
 
 @Observable
@@ -79,10 +119,9 @@ final class StatisticsViewModel {
     /// Refreshes the monthly charts, top genres and authors, rating distribution and badges.
     func updateAnalytics(from books: [Book]) {
         let calendar = Calendar.current
-        let readList = books.filter { $0.status == .read }
         let yearBooks = finishedBooksInSelectedYear(books)
 
-        // Monthly Breakdown for selected year
+        // Monthly breakdown for selected year
         let monthSymbols = calendar.shortMonthSymbols
         var monthlyBookMap = [Int: Int]()
         var monthlyPageMap = [Int: Int]()
@@ -93,7 +132,7 @@ final class StatisticsViewModel {
                 monthlyPageMap[month, default: 0] += (book.pageCount ?? 0)
             }
         }
-        // Pages of books in progress count toward the current month (zero unless the selected year is this year).
+        // Pages of books in progress count toward the current month when selectedYear is this year.
         monthlyPageMap[calendar.component(.month, from: Date()), default: 0] += activeReadingPagesThisYear(books)
 
         monthlyCounts = (1...12).map { month in
@@ -103,12 +142,10 @@ final class StatisticsViewModel {
             MonthlyPageCount(month: month, monthName: monthSymbols[month - 1].capitalized, pages: monthlyPageMap[month] ?? 0)
         }
 
-        // Top Genres / Categories
-        // Prefer books read in the selected year, but fall back to all read books if none in this year
-        let booksForGenres = yearBooks.isEmpty ? readList : yearBooks
+        // Top genres strictly from selected year finished books (no all-time fallback)
         var categoryMap = [String: [Book]]()
         var categoryBookIDs = [String: Set<UUID>]()
-        for book in booksForGenres {
+        for book in yearBooks {
             let categories = !book.safeCategories.isEmpty ? book.safeCategories : (book.genre.map { [$0] } ?? [])
             for category in categories {
                 let trimmed = category.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -131,18 +168,20 @@ final class StatisticsViewModel {
             GenreDistribution(name: entry.key, count: entry.value.count, paletteIndex: index, books: entry.value)
         }
 
-        // Top Authors (deterministic ordering: count desc, then name localizedCompare asc)
-        var authorMap = [String: Int]()
-        for book in books {
+        // Top authors strictly from selected year finished books
+        var authorMap = [String: [Book]]()
+        var authorBookIDs = [String: Set<UUID>]()
+        for book in yearBooks {
             for author in book.authors {
                 let trimmed = author.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !trimmed.isEmpty {
-                    authorMap[trimmed, default: 0] += 1
+                guard !trimmed.isEmpty else { continue }
+                if authorBookIDs[trimmed, default: []].insert(book.id).inserted {
+                    authorMap[trimmed, default: []].append(book)
                 }
             }
         }
         topAuthors = authorMap
-            .map { AuthorDistribution(name: $0.key, count: $0.value) }
+            .map { AuthorDistribution(name: $0.key, count: $0.value.count, books: $0.value) }
             .sorted {
                 if $0.count != $1.count {
                     return $0.count > $1.count
@@ -152,9 +191,9 @@ final class StatisticsViewModel {
             .prefix(5)
             .map { $0 }
 
-        // Rating Distribution (1 to 5 stars)
+        // Rating distribution strictly from selected year finished books
         var ratingMap = [Int: Int]()
-        for book in readList {
+        for book in yearBooks {
             if let rating = book.rating, rating >= 1 && rating <= 5 {
                 ratingMap[rating, default: 0] += 1
             }
@@ -164,6 +203,225 @@ final class StatisticsViewModel {
         }
 
         badges = Badge.allBadges(for: books)
+    }
+
+    /// Produces grouped book lists for any statistics breakdown screen scoped to `selectedYear`.
+    func breakdown(_ kind: StatisticsBreakdown, books: [Book], now: Date = Date()) -> [BreakdownGroup] {
+        let calendar = Calendar.current
+        let currentYear = calendar.component(.year, from: now)
+        let yearBooks = finishedBooksInSelectedYear(books)
+
+        switch kind {
+        case .pages:
+            var contributors: [(book: Book, pages: Int, isReading: Bool)] = []
+            var missingPageBooks: [Book] = []
+
+            for book in yearBooks {
+                if let pages = book.pageCount, pages > 0 {
+                    contributors.append((book, pages, false))
+                } else {
+                    missingPageBooks.append(book)
+                }
+            }
+
+            if selectedYear == currentYear {
+                for book in books where book.status == .reading {
+                    if let current = book.currentPage, current > 0 {
+                        contributors.append((book, current, true))
+                    }
+                }
+            }
+
+            contributors.sort {
+                if $0.pages != $1.pages { return $0.pages > $1.pages }
+                return $0.book.title.localizedCompare($1.book.title) == .orderedAscending
+            }
+
+            let totalPages = contributors.reduce(0) { $0 + $1.pages }
+            var groups: [BreakdownGroup] = []
+
+            if !contributors.isEmpty {
+                let items = contributors.map { entry in
+                    let ratio = totalPages > 0 ? Double(entry.pages) / Double(totalPages) : 0
+                    let pct = Int((ratio * 100).rounded())
+                    return BreakdownBook(
+                        book: entry.book,
+                        value: entry.pages,
+                        valueText: "\(entry.pages.formatted(.number)) sayfa",
+                        subtitle: entry.isReading ? "devam ediyor" : nil,
+                        ratio: ratio,
+                        percentageText: "%\(pct)"
+                    )
+                }
+                groups.append(BreakdownGroup(
+                    id: "pages",
+                    title: "Toplam \(totalPages.formatted(.number)) sayfa",
+                    subtitle: "\(items.count) kitap",
+                    books: items
+                ))
+            }
+
+            if !missingPageBooks.isEmpty {
+                let missingItems = missingPageBooks
+                    .sorted { $0.title.localizedCompare($1.title) == .orderedAscending }
+                    .map { book in
+                        BreakdownBook(
+                            book: book,
+                            value: 0,
+                            valueText: "0 sayfa",
+                            subtitle: nil,
+                            ratio: nil,
+                            percentageText: nil
+                        )
+                    }
+                groups.append(BreakdownGroup(
+                    id: "missing_pages",
+                    title: "Sayfa sayısı yok",
+                    subtitle: "\(missingItems.count) kitap",
+                    books: missingItems
+                ))
+            }
+
+            return groups
+
+        case .finished:
+            var byMonth = [Int: [Book]]()
+            for book in yearBooks {
+                if let date = book.finishedDate {
+                    let month = calendar.component(.month, from: date)
+                    byMonth[month, default: []].append(book)
+                }
+            }
+            let monthNames = calendar.standaloneMonthSymbols
+            let shortMonths = calendar.shortMonthSymbols
+
+            return (1...12).reversed().compactMap { month -> BreakdownGroup? in
+                guard let list = byMonth[month], !list.isEmpty else { return nil }
+                let sorted = list.sorted { ($0.finishedDate ?? .distantPast) > ($1.finishedDate ?? .distantPast) }
+                let items = sorted.map { book -> BreakdownBook in
+                    let dayText: String
+                    if let date = book.finishedDate {
+                        let day = calendar.component(.day, from: date)
+                        dayText = "\(day) \(shortMonths[month - 1].capitalized)"
+                    } else {
+                        dayText = ""
+                    }
+                    return BreakdownBook(
+                        book: book,
+                        value: book.pageCount,
+                        valueText: dayText,
+                        subtitle: nil,
+                        ratio: nil,
+                        percentageText: nil
+                    )
+                }
+                return BreakdownGroup(
+                    id: "month_\(month)",
+                    title: "\(monthNames[month - 1].capitalized) · \(items.count) kitap",
+                    subtitle: nil,
+                    books: items
+                )
+            }
+
+        case .ratings:
+            var byStars = [Int: [Book]]()
+            for book in yearBooks {
+                if let rating = book.rating, (1...5).contains(rating) {
+                    byStars[rating, default: []].append(book)
+                }
+            }
+            return (1...5).reversed().compactMap { stars -> BreakdownGroup? in
+                guard let list = byStars[stars], !list.isEmpty else { return nil }
+                let sorted = list.sorted { ($0.finishedDate ?? .distantPast) > ($1.finishedDate ?? .distantPast) }
+                let items = sorted.map { book in
+                    BreakdownBook(
+                        book: book,
+                        value: stars,
+                        valueText: "\(stars) ★",
+                        subtitle: nil,
+                        ratio: nil,
+                        percentageText: nil
+                    )
+                }
+                return BreakdownGroup(
+                    id: "\(stars)",
+                    title: "\(stars) ★ · \(items.count) kitap",
+                    subtitle: nil,
+                    books: items
+                )
+            }
+
+        case .genres:
+            var categoryMap = [String: [Book]]()
+            var categoryBookIDs = [String: Set<UUID>]()
+            for book in yearBooks {
+                let categories = !book.safeCategories.isEmpty ? book.safeCategories : (book.genre.map { [$0] } ?? [])
+                for category in categories {
+                    let trimmed = category.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !trimmed.isEmpty else { continue }
+                    if categoryBookIDs[trimmed, default: []].insert(book.id).inserted {
+                        categoryMap[trimmed, default: []].append(book)
+                    }
+                }
+            }
+            return categoryMap.sorted {
+                if $0.value.count != $1.value.count { return $0.value.count > $1.value.count }
+                return $0.key.localizedCompare($1.key) == .orderedAscending
+            }.map { entry in
+                let items = entry.value.map { book in
+                    let pages = book.pageCount ?? 0
+                    return BreakdownBook(
+                        book: book,
+                        value: pages > 0 ? pages : nil,
+                        valueText: pages > 0 ? "\(pages.formatted(.number)) sayfa" : "",
+                        subtitle: nil,
+                        ratio: nil,
+                        percentageText: nil
+                    )
+                }
+                return BreakdownGroup(
+                    id: entry.key,
+                    title: "\(entry.key) · \(items.count) kitap",
+                    subtitle: nil,
+                    books: items
+                )
+            }
+
+        case .authors:
+            var authorMap = [String: [Book]]()
+            var authorBookIDs = [String: Set<UUID>]()
+            for book in yearBooks {
+                for author in book.authors {
+                    let trimmed = author.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !trimmed.isEmpty else { continue }
+                    if authorBookIDs[trimmed, default: []].insert(book.id).inserted {
+                        authorMap[trimmed, default: []].append(book)
+                    }
+                }
+            }
+            return authorMap.sorted {
+                if $0.value.count != $1.value.count { return $0.value.count > $1.value.count }
+                return $0.key.localizedCompare($1.key) == .orderedAscending
+            }.map { entry in
+                let items = entry.value.map { book in
+                    let pages = book.pageCount ?? 0
+                    return BreakdownBook(
+                        book: book,
+                        value: pages > 0 ? pages : nil,
+                        valueText: pages > 0 ? "\(pages.formatted(.number)) sayfa" : "",
+                        subtitle: nil,
+                        ratio: nil,
+                        percentageText: nil
+                    )
+                }
+                return BreakdownGroup(
+                    id: entry.key,
+                    title: "\(entry.key) · \(items.count) kitap",
+                    subtitle: nil,
+                    books: items
+                )
+            }
+        }
     }
 
     /// Read books finished in `selectedYear`, in input order.
