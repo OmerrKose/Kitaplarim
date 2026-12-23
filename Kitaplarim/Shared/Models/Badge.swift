@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import SwiftData
 
 enum BadgeCategory: String, Codable, CaseIterable, Identifiable {
     case milestone = "Milestone"
@@ -34,6 +35,7 @@ struct Badge: Identifiable, Equatable {
     let isUnlocked: Bool
     let currentProgress: Int
     let targetProgress: Int
+    var unlockedAt: Date? = nil
 
     var progressFraction: Double {
         guard targetProgress > 0 else { return 0 }
@@ -164,5 +166,96 @@ struct Badge: Identifiable, Equatable {
                 targetProgress: 3
             )
         ]
+    }
+
+    /// Derives the historical unlock date for a badge purely from book timestamps, or nil if not derivable.
+    static func deriveUnlockDate(for badgeId: String, books: [Book]) -> Date? {
+        let datedRead = books
+            .filter { $0.status == .read && $0.finishedDate != nil }
+            .sorted { ($0.finishedDate ?? .distantPast) < ($1.finishedDate ?? .distantPast) }
+
+        switch badgeId {
+        case "first_step":
+            return datedRead.count >= 1 ? datedRead[0].finishedDate : nil
+        case "bookworm_5":
+            return datedRead.count >= 5 ? datedRead[4].finishedDate : nil
+        case "bibliophile_10":
+            return datedRead.count >= 10 ? datedRead[9].finishedDate : nil
+        case "master_reader_25":
+            return datedRead.count >= 25 ? datedRead[24].finishedDate : nil
+        case "marathoner":
+            return datedRead.first { ($0.pageCount ?? 0) >= 500 }?.finishedDate
+        case "page_turner_1000":
+            var cumulative = 0
+            for book in datedRead {
+                cumulative += book.pageCount ?? 0
+                if cumulative >= 1000 {
+                    return book.finishedDate
+                }
+            }
+            return nil
+        case "collector_10":
+            let byAdded = books.sorted { $0.addedDate < $1.addedDate }
+            return byAdded.count >= 10 ? byAdded[9].addedDate : nil
+        case "genre_explorer":
+            var seen = Set<String>()
+            for book in datedRead {
+                let cats = book.safeCategories + (book.genre != nil ? [book.genre!] : [])
+                for c in cats {
+                    let trimmed = c.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !trimmed.isEmpty {
+                        seen.insert(trimmed)
+                    }
+                }
+                if seen.count >= 3 {
+                    return book.finishedDate
+                }
+            }
+            return nil
+        case "critic":
+            // Rating timestamps are not recorded.
+            return nil
+        default:
+            return nil
+        }
+    }
+
+    /// Persists unlock dates in SwiftData for unlocked badges and removes records if a badge relocks.
+    @MainActor
+    static func syncUnlocks(
+        badges: [Badge],
+        books: [Book],
+        context: ModelContext,
+        now: Date = Date()
+    ) -> [Badge] {
+        let existing = (try? context.fetch(FetchDescriptor<BadgeUnlock>())) ?? []
+        var byId = Dictionary(uniqueKeysWithValues: existing.map { ($0.badgeId, $0) })
+        var mutated = false
+
+        let resolved: [Badge] = badges.map { badge in
+            var copy = badge
+            if badge.isUnlocked {
+                if let record = byId[badge.id] {
+                    copy.unlockedAt = record.unlockedAt
+                } else {
+                    let date = deriveUnlockDate(for: badge.id, books: books) ?? now
+                    let record = BadgeUnlock(badgeId: badge.id, unlockedAt: date, updatedAt: now)
+                    context.insert(record)
+                    byId[badge.id] = record
+                    copy.unlockedAt = date
+                    mutated = true
+                }
+            } else if let record = byId[badge.id] {
+                context.delete(record)
+                byId.removeValue(forKey: badge.id)
+                mutated = true
+            }
+            return copy
+        }
+
+        if mutated {
+            try? context.save()
+        }
+        return resolved
     }
 }

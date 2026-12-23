@@ -11,6 +11,7 @@ import SwiftData
 
 struct ReadingGoalsDashboardView: View {
     var isSheet: Bool = false
+    @Environment(\.modelContext) private var modelContext
     @Query private var books: [Book]
     @Query private var dailyLogs: [DailyReadingLog]
     @Query private var sessions: [ReadingSession]
@@ -222,6 +223,7 @@ struct ReadingGoalsDashboardView: View {
         statsVM.selectedYear = selectedYear
         statsVM.updateYearSummary(from: books)
         statsVM.updateAnalytics(from: books)
+        statsVM.syncBadgeUnlocks(books: books, context: modelContext)
     }
 
     /// Recomputes today's pages, the streak and the last-7-days bars.

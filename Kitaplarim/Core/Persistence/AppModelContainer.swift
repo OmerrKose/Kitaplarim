@@ -23,6 +23,7 @@ nonisolated public enum AppModelContainer {
             ReadingSession.self,
             DailyReadingLog.self,
             ReaderDocument.self,
+            BadgeUnlock.self,
         ])
         // CloudKit mirroring stays off; iCloud Drive backups are planned for when a paid developer account exists (see ROADMAP 'Son Adım').
         // Library sync goes through the Kitaplarım server instead.

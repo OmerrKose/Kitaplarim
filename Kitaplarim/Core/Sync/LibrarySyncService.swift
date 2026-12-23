@@ -266,6 +266,9 @@ public final class LibrarySyncService {
             for log in try context.fetch(FetchDescriptor<DailyReadingLog>()) {
                 context.delete(log)
             }
+            for unlock in try context.fetch(FetchDescriptor<BadgeUnlock>()) {
+                context.delete(unlock)
+            }
             try beforeLocalSave?()
             try context.save()
         } catch {

@@ -32,7 +32,7 @@ struct BadgesGridSection: View {
                 Spacer()
                 Image(systemName: "trophy.fill")
                     .font(.title2)
-                    .foregroundStyle(.yellow)
+                    .foregroundStyle(AppColors.brass)
             }
 
             // Grid of Badges
@@ -94,22 +94,23 @@ struct BadgeItemCell: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
 
-                Text(badge.description)
-                    .font(AppTypography.captionSmall)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.center)
-                    .frame(minHeight: 24, alignment: .top)
+                if badge.isUnlocked {
+                    Text(badge.unlockedAt.map(BadgeDateFormatter.short) ?? "Kazanıldı")
+                        .font(AppTypography.captionSmall)
+                        .foregroundStyle(AppColors.textSecondary)
+                        .lineLimit(1)
+                } else {
+                    Text(badge.description)
+                        .font(AppTypography.captionSmall)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
+                        .frame(minHeight: 24, alignment: .top)
 
-                if !badge.isUnlocked {
                     ProgressView(value: badge.progressFraction)
                         .tint(AppColors.brass)
                         .scaleEffect(y: 0.6, anchor: .center)
                         .padding(.horizontal, 4)
-                } else {
-                    Text("Kazanıldı")
-                        .font(AppTypography.statusBadgeSmall)
-                        .foregroundStyle(AppColors.brass)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -165,6 +166,12 @@ struct BadgeDetailSheet: View {
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 24)
 
+                if badge.isUnlocked, let unlockedAt = badge.unlockedAt {
+                    Text(BadgeDateFormatter.unlockedLabel(for: unlockedAt))
+                        .font(AppTypography.caption)
+                        .foregroundStyle(AppColors.textSecondary)
+                }
+
                 VStack(spacing: 8) {
                     HStack {
                         Text("İlerleme:")
@@ -197,9 +204,33 @@ struct BadgeDetailSheet: View {
     }
 }
 
-// Extension helper for amber color if needed
-private extension Color {
-    static var amber: Color {
-        Color(red: 1.0, green: 0.75, blue: 0.0)
+private enum BadgeDateFormatter {
+    private static let shortFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "tr_TR")
+        f.dateFormat = "d MMM yyyy"
+        return f
+    }()
+
+    private static let longFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "tr_TR")
+        f.dateFormat = "d MMMM yyyy"
+        return f
+    }()
+
+    static func short(_ date: Date) -> String {
+        shortFormatter.string(from: date)
+    }
+
+    static func unlockedLabel(for date: Date) -> String {
+        let year = Calendar.current.component(.year, from: date)
+        let suffix: String
+        switch year % 10 {
+        case 3, 4, 5: suffix = "'te"
+        case 6, 9, 0: suffix = "'da"
+        default: suffix = "'de"
+        }
+        return "\(longFormatter.string(from: date))\(suffix) açıldı"
     }
 }

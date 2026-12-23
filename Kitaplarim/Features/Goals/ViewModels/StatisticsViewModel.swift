@@ -7,6 +7,7 @@
 
 import Foundation
 import Observation
+import SwiftData
 
 struct MonthlyReadingCount: Identifiable, Equatable {
     var id: Int { month }
@@ -608,6 +609,11 @@ final class StatisticsViewModel {
 
     var totalRatedBooksCount: Int {
         ratingDistribution.reduce(0) { $0 + $1.count }
+    }
+
+    @MainActor
+    func syncBadgeUnlocks(books: [Book], context: ModelContext, now: Date = Date()) {
+        badges = Badge.syncUnlocks(badges: badges, books: books, context: context, now: now)
     }
 
     /// Goal status line: neutral/encouraging pace message without blaming new readers.
