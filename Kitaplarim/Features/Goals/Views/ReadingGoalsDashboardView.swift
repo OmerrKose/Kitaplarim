@@ -21,9 +21,7 @@ struct ReadingGoalsDashboardView: View {
     @State private var selectedYear: Int = Calendar.current.component(.year, from: Date())
     @State private var yearlyGoal: Int = ReadingGoalStore.defaultGoal
     #if DEBUG
-    @State private var debugShowStats = false
-    @State private var debugBreakdown: StatisticsBreakdown? = nil
-    @State private var debugShowBadges = false
+    @State private var debugRoute: ReadingRoute? = nil
     @State private var debugShowDailyGoal = false
     #endif
 
@@ -78,33 +76,22 @@ struct ReadingGoalsDashboardView: View {
             updateDailyStats()
         }
         .onChange(of: dailyLogs) { _, _ in
+            updateBookStats()
             updateDailyStats()
         }
         .onChange(of: sessions) { _, _ in
+            updateBookStats()
             updateDailyStats()
         }
         .onChange(of: dailyPageGoal) { _, _ in
             updateDailyStats()
         }
+        .navigationDestination(for: ReadingRoute.self) { route in
+            destinationView(for: route)
+        }
         #if DEBUG
-        .navigationDestination(isPresented: $debugShowStats) {
-            ReadingStatisticsView(
-                selectedYear: $selectedYear,
-                availableYears: availableYears,
-                statsVM: statsVM,
-                books: books
-            )
-        }
-        .navigationDestination(item: $debugBreakdown) { kind in
-            StatisticsBreakdownView(
-                kind: kind,
-                selectedYear: selectedYear,
-                statsVM: statsVM,
-                books: books
-            )
-        }
-        .navigationDestination(isPresented: $debugShowBadges) {
-            ReadingBadgesView(badges: statsVM.badges)
+        .navigationDestination(item: $debugRoute) { route in
+            destinationView(for: route)
         }
         .sheet(isPresented: $debugShowDailyGoal) {
             EditDailyGoalSheet(dailyGoal: $dailyPageGoal)
@@ -115,13 +102,13 @@ struct ReadingGoalsDashboardView: View {
             updateBookStats()
             switch route {
             case "stats":
-                debugShowStats = true
+                debugRoute = .statistics
             case "statsPages":
-                debugBreakdown = .pages
+                debugRoute = .breakdown(.pages)
             case "statsRatings":
-                debugBreakdown = .ratings()
+                debugRoute = .breakdown(.ratings())
             case "badges":
-                debugShowBadges = true
+                debugRoute = .badges
             case "dailyGoal":
                 debugShowDailyGoal = true
             default:
@@ -136,8 +123,32 @@ struct ReadingGoalsDashboardView: View {
     private func updateBookStats() {
         statsVM.selectedYear = selectedYear
         statsVM.updateYearSummary(from: books)
-        statsVM.updateAnalytics(from: books)
+        statsVM.updateAnalytics(from: books, dailyLogs: dailyLogs, sessions: sessions)
         statsVM.syncBadgeUnlocks(books: books, context: modelContext)
+    }
+
+    @ViewBuilder
+    private func destinationView(for route: ReadingRoute) -> some View {
+        switch route {
+        case .statistics:
+            ReadingStatisticsView(
+                selectedYear: $selectedYear,
+                availableYears: availableYears,
+                statsVM: statsVM,
+                books: books
+            )
+        case .badges:
+            ReadingBadgesView(badges: statsVM.badges)
+        case .breakdown(let kind):
+            StatisticsBreakdownView(
+                kind: kind,
+                selectedYear: selectedYear,
+                statsVM: statsVM,
+                books: books
+            )
+        case .book(let book):
+            BookDetailView(book: book)
+        }
     }
 
     /// Recomputes today's pages, the streak and the last-7-days bars.
@@ -190,14 +201,7 @@ struct ReadingGoalsDashboardView: View {
                     ReadingHeatmapView()
 
                     // Single Statistics Preview Card & Badges Row
-                    NavigationLink {
-                        ReadingStatisticsView(
-                            selectedYear: $selectedYear,
-                            availableYears: availableYears,
-                            statsVM: statsVM,
-                            books: books
-                        )
-                    } label: {
+                    NavigationLink(value: ReadingRoute.statistics) {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack(spacing: 10) {
                                 Image(systemName: "chart.bar.fill")
@@ -227,9 +231,7 @@ struct ReadingGoalsDashboardView: View {
                     }
                     .buttonStyle(.plain)
 
-                    NavigationLink {
-                        ReadingBadgesView(badges: statsVM.badges)
-                    } label: {
+                    NavigationLink(value: ReadingRoute.badges) {
                         HStack(spacing: 12) {
                             Image(systemName: "trophy.fill")
                                 .symbolRenderingMode(.monochrome)

@@ -43,7 +43,7 @@ struct RankedBreakdownSection: View {
                             .foregroundStyle(AppColors.secondaryText)
                     }
                     Spacer(minLength: 8)
-                    NavigationLink(value: allBreakdown) {
+                    NavigationLink(value: ReadingRoute.breakdown(allBreakdown)) {
                         HStack(spacing: 3) {
                             Text("Tümü")
                                 .font(AppTypography.captionBold)
@@ -100,7 +100,7 @@ struct RankedBreakdownSection: View {
                                 VStack(alignment: .leading, spacing: 8) {
                                     Divider()
                                     ForEach(Array(group.books.prefix(3))) { book in
-                                        NavigationLink(destination: BookDetailView(book: book)) {
+                                        NavigationLink(value: ReadingRoute.book(book)) {
                                             HStack(spacing: 10) {
                                                 BookCoverView(book: book, width: 32, height: 48, shadowRadius: 2)
                                                 VStack(alignment: .leading, spacing: 2) {
@@ -129,7 +129,7 @@ struct RankedBreakdownSection: View {
                                     }
 
                                     if group.books.count > 3 {
-                                        NavigationLink(value: groupBreakdown(group.id)) {
+                                        NavigationLink(value: ReadingRoute.breakdown(groupBreakdown(group.id))) {
                                             HStack(spacing: 4) {
                                                 Text("Tümünü gör (\(group.books.count))")
                                                     .font(AppTypography.captionBold)

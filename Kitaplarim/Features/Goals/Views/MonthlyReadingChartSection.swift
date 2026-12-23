@@ -14,17 +14,25 @@ enum DashboardChartMetric: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+enum ChartDisplayMode: String, CaseIterable, Identifiable {
+    case monthly = "Aylık"
+    case cumulative = "Toplam"
+    var id: String { rawValue }
+}
+
 struct MonthlyReadingChartSection: View {
     let comparison: CumulativeYearComparison
 
+    @State private var displayMode: ChartDisplayMode = .monthly
     @State private var chartMetric: DashboardChartMetric = .books
     @State private var selectedMonthName: String? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var currentYearLabel: String { String(comparison.selectedYear) }
     private var previousYearLabel: String { String(comparison.previousYear) }
+    private var showPreviousYear: Bool { comparison.canComparePreviousYear(for: chartMetric) }
 
-    private func value(for point: CumulativeMonthPoint) -> Int {
+    private func cumulativeValue(for point: CumulativeMonthPoint) -> Int {
         chartMetric == .books ? point.cumulativeBooks : point.cumulativePages
     }
 
@@ -36,48 +44,78 @@ struct MonthlyReadingChartSection: View {
         chartMetric == .books ? "kitap" : "sayfa"
     }
 
-    private var selectionCallout: String? {
-        guard let monthName = selectedMonthName else { return nil }
-        let cur = comparison.currentSeries.first { $0.monthName == monthName }
-        let prev = comparison.previousSeries.first { $0.monthName == monthName }
-        guard cur != nil || prev != nil else { return nil }
+    private var cardTitle: String {
+        displayMode == .monthly ? "Aylık Okuma" : "Yıl Toplamı"
+    }
 
-        var parts: [String] = []
-        if let cur {
-            let cumText = value(for: cur).formatted(.number)
-            let monText = monthlyValue(for: cur).formatted(.number)
-            parts.append("\(currentYearLabel)'da \(cumText) \(unitLabel) (bu ay \(monText))")
+    private var activeSubtitle: String {
+        let base: String
+        switch displayMode {
+        case .monthly:
+            let focusMonth = selectedMonthName ?? comparison.currentSeries.last?.monthName
+            if let focusMonth,
+               let cur = comparison.currentSeries.first(where: { $0.monthName == focusMonth }) {
+                let curText = "\(monthlyValue(for: cur).formatted(.number)) \(unitLabel)"
+                if showPreviousYear,
+                   let prev = comparison.previousSeries.first(where: { $0.month == cur.month }) {
+                    let prevText = "\(monthlyValue(for: prev).formatted(.number)) \(unitLabel)"
+                    base = "\(cur.monthName): \(curText) · \(previousYearLabel) \(cur.monthName): \(prevText)"
+                } else {
+                    base = "\(cur.monthName): \(curText)"
+                }
+            } else {
+                base = "\(currentYearLabel) aylık okuma"
+            }
+
+        case .cumulative:
+            if let monthName = selectedMonthName,
+               let cur = comparison.currentSeries.first(where: { $0.monthName == monthName }) {
+                let cumText = cumulativeValue(for: cur).formatted(.number)
+                let monText = monthlyValue(for: cur).formatted(.number)
+                var parts = ["\(currentYearLabel)'da \(cumText) \(unitLabel) (bu ay \(monText))"]
+                if showPreviousYear,
+                   let prev = comparison.previousSeries.first(where: { $0.month == cur.month }) {
+                    parts.append("\(previousYearLabel)'te \(cumulativeValue(for: prev).formatted(.number)) \(unitLabel)")
+                }
+                base = "\(monthName): " + parts.joined(separator: " · ")
+            } else if let summary = comparison.comparisonSummary(for: chartMetric) {
+                base = summary
+            } else {
+                base = "\(currentYearLabel) yılı toplamı"
+            }
         }
-        if let prev {
-            let prevText = value(for: prev).formatted(.number)
-            parts.append("\(previousYearLabel)'te \(prevText) \(unitLabel)")
+
+        if chartMetric == .pages {
+            return "\(base) · \(comparison.pageSource.subtitleText)"
         }
-        return "\(monthName): " + parts.joined(separator: " · ")
+        return base
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppSpacing.md) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Yıllık Birikim")
-                    .font(AppTypography.cardTitle)
-                    .foregroundStyle(AppColors.primaryText)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .center, spacing: 8) {
+                    Text(cardTitle)
+                        .font(AppTypography.cardTitle)
+                        .foregroundStyle(AppColors.primaryText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
 
-                if let callout = selectionCallout {
-                    Text(callout)
-                        .font(AppTypography.caption)
-                        .foregroundStyle(AppColors.primary)
-                        .lineLimit(2)
-                } else if let summary = comparison.comparisonSummary(for: chartMetric) {
-                    Text(summary)
-                        .font(AppTypography.caption)
-                        .foregroundStyle(AppColors.secondaryText)
-                } else {
-                    Text("\(currentYearLabel) yılı toplamı")
-                        .font(AppTypography.caption)
-                        .foregroundStyle(AppColors.secondaryText)
+                    Spacer(minLength: 8)
+
+                    Picker("Görünüm", selection: $displayMode) {
+                        ForEach(ChartDisplayMode.allCases) { mode in
+                            Text(mode.rawValue).tag(mode)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .fixedSize()
                 }
+
+                Text(activeSubtitle)
+                    .font(AppTypography.caption)
+                    .foregroundStyle(selectedMonthName != nil ? AppColors.primary : AppColors.secondaryText)
+                    .lineLimit(2)
             }
 
             HStack(spacing: 8) {
@@ -93,29 +131,46 @@ struct MonthlyReadingChartSection: View {
                 }
             }
 
-            cumulativeChart
+            chartBody
                 .frame(height: 240)
                 .padding(.vertical, 4)
                 .animation(reduceMotion ? nil : AppAnimation.easeOut, value: chartMetric)
+                .animation(reduceMotion ? nil : AppAnimation.easeOut, value: displayMode)
                 .accessibilityChartDescriptor(
-                    CumulativeChartDescriptor(comparison: comparison, metric: chartMetric)
+                    ReadingChartDescriptor(
+                        comparison: comparison,
+                        metric: chartMetric,
+                        mode: displayMode
+                    )
                 )
 
-            if comparison.hasPreviousYearData {
+            if showPreviousYear {
                 HStack(spacing: 16) {
                     HStack(spacing: 6) {
-                        Rectangle()
-                            .fill(AppColors.primary)
-                            .frame(width: 16, height: 2.5)
+                        if displayMode == .monthly {
+                            RoundedRectangle(cornerRadius: 2)
+                                .fill(AppColors.primary)
+                                .frame(width: 12, height: 10)
+                        } else {
+                            Rectangle()
+                                .fill(AppColors.primary)
+                                .frame(width: 16, height: 2.5)
+                        }
                         Text(currentYearLabel)
                             .font(AppTypography.caption)
                             .foregroundStyle(AppColors.textPrimary)
                     }
                     HStack(spacing: 6) {
-                        HStack(spacing: 2) {
-                            Rectangle().fill(AppColors.textTertiary).frame(width: 4, height: 1.5)
-                            Rectangle().fill(AppColors.textTertiary).frame(width: 4, height: 1.5)
-                            Rectangle().fill(AppColors.textTertiary).frame(width: 4, height: 1.5)
+                        if displayMode == .monthly {
+                            Rectangle()
+                                .fill(AppColors.textTertiary)
+                                .frame(width: 14, height: 2)
+                        } else {
+                            HStack(spacing: 2) {
+                                Rectangle().fill(AppColors.textTertiary).frame(width: 4, height: 1.5)
+                                Rectangle().fill(AppColors.textTertiary).frame(width: 4, height: 1.5)
+                                Rectangle().fill(AppColors.textTertiary).frame(width: 4, height: 1.5)
+                            }
                         }
                         Text(previousYearLabel)
                             .font(AppTypography.caption)
@@ -126,6 +181,9 @@ struct MonthlyReadingChartSection: View {
             }
         }
         .appCardStyle()
+        .onChange(of: displayMode) { _, _ in
+            HapticManager.selection()
+        }
         .onChange(of: selectedMonthName) { oldValue, newValue in
             if newValue != nil && newValue != oldValue {
                 HapticManager.selection()
@@ -133,13 +191,66 @@ struct MonthlyReadingChartSection: View {
         }
     }
 
-    private var cumulativeChart: some View {
+    @ViewBuilder
+    private var chartBody: some View {
+        if displayMode == .monthly {
+            monthlyBarChart
+        } else {
+            cumulativeLineChart
+        }
+    }
+
+    private var monthlyBarChart: some View {
+        let maxMonth = comparison.currentSeries.last?.month ?? 12
+        let matchingPrev = showPreviousYear
+            ? comparison.previousSeries.filter { $0.month <= maxMonth && monthlyValue(for: $0) > 0 }
+            : []
+
+        return Chart {
+            ForEach(comparison.currentSeries) { point in
+                BarMark(
+                    x: .value("Ay", point.monthName),
+                    y: .value(unitLabel, monthlyValue(for: point))
+                )
+                .foregroundStyle(AppColors.primary)
+                .cornerRadius(4)
+            }
+
+            ForEach(matchingPrev) { point in
+                RectangleMark(
+                    x: .value("Ay", point.monthName),
+                    y: .value(unitLabel, monthlyValue(for: point)),
+                    width: .ratio(0.65),
+                    height: 2
+                )
+                .foregroundStyle(AppColors.textTertiary)
+            }
+
+            if let selectedMonthName {
+                RuleMark(x: .value("Seçili Ay", selectedMonthName))
+                    .foregroundStyle(AppColors.border)
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+            }
+        }
+        .chartXSelection(value: $selectedMonthName)
+        .chartYAxis {
+            AxisMarks(position: .leading)
+        }
+        .chartXAxis {
+            AxisMarks { _ in
+                AxisValueLabel()
+                    .font(.caption2)
+            }
+        }
+    }
+
+    private var cumulativeLineChart: some View {
         Chart {
-            if comparison.hasPreviousYearData {
+            if showPreviousYear {
                 ForEach(comparison.previousSeries) { point in
                     LineMark(
                         x: .value("Ay", point.monthName),
-                        y: .value(unitLabel, value(for: point)),
+                        y: .value(unitLabel, cumulativeValue(for: point)),
                         series: .value("Yıl", previousYearLabel)
                     )
                     .foregroundStyle(AppColors.textTertiary)
@@ -151,7 +262,7 @@ struct MonthlyReadingChartSection: View {
             ForEach(comparison.currentSeries) { point in
                 LineMark(
                     x: .value("Ay", point.monthName),
-                    y: .value(unitLabel, value(for: point)),
+                    y: .value(unitLabel, cumulativeValue(for: point)),
                     series: .value("Yıl", currentYearLabel)
                 )
                 .foregroundStyle(AppColors.primary)
@@ -162,12 +273,12 @@ struct MonthlyReadingChartSection: View {
             if let last = comparison.currentSeries.last {
                 PointMark(
                     x: .value("Ay", last.monthName),
-                    y: .value(unitLabel, value(for: last))
+                    y: .value(unitLabel, cumulativeValue(for: last))
                 )
                 .foregroundStyle(AppColors.primary)
                 .symbolSize(48)
                 .annotation(position: .top, alignment: .trailing) {
-                    Text(value(for: last).formatted(.number))
+                    Text("Toplam \(cumulativeValue(for: last).formatted(.number))")
                         .font(AppTypography.captionBold)
                         .monospacedDigit()
                         .foregroundStyle(AppColors.primary)
@@ -193,9 +304,19 @@ struct MonthlyReadingChartSection: View {
     }
 }
 
-private struct CumulativeChartDescriptor: AXChartDescriptorRepresentable {
+private struct ReadingChartDescriptor: AXChartDescriptorRepresentable {
     let comparison: CumulativeYearComparison
     let metric: DashboardChartMetric
+    let mode: ChartDisplayMode
+
+    private func yValue(for point: CumulativeMonthPoint) -> Int {
+        switch (mode, metric) {
+        case (.monthly, .books):    return point.monthlyBooks
+        case (.monthly, .pages):    return point.monthlyPages
+        case (.cumulative, .books): return point.cumulativeBooks
+        case (.cumulative, .pages): return point.cumulativePages
+        }
+    }
 
     func makeChartDescriptor() -> AXChartDescriptor {
         let unit = metric == .books ? "kitap" : "sayfa"
@@ -204,45 +325,57 @@ private struct CumulativeChartDescriptor: AXChartDescriptorRepresentable {
             categoryOrder: Calendar.current.shortMonthSymbols.map { $0.capitalized }
         )
 
-        let maxCurrent = comparison.currentSeries.map { metric == .books ? $0.cumulativeBooks : $0.cumulativePages }.max() ?? 0
-        let maxPrev = comparison.previousSeries.map { metric == .books ? $0.cumulativeBooks : $0.cumulativePages }.max() ?? 0
+        let showPrev = comparison.canComparePreviousYear(for: metric)
+        let maxCurrent = comparison.currentSeries.map(yValue).max() ?? 0
+        let maxPrev = showPrev ? (comparison.previousSeries.map(yValue).max() ?? 0) : 0
         let upper = Double(max(1, max(maxCurrent, maxPrev)))
 
+        let yTitle: String
+        switch (mode, metric) {
+        case (.monthly, .books):    yTitle = "Aylık kitap"
+        case (.monthly, .pages):    yTitle = "Aylık sayfa"
+        case (.cumulative, .books): yTitle = "Toplam kitap"
+        case (.cumulative, .pages): yTitle = "Toplam sayfa"
+        }
+
         let yAxis = AXNumericDataAxisDescriptor(
-            title: metric == .books ? "Toplam Kitap" : "Toplam Sayfa",
+            title: yTitle,
             range: 0...upper,
             gridlinePositions: []
         ) { value in
             "\(Int(value)) \(unit)"
         }
 
+        let isContinuous = mode == .cumulative
         var series: [AXDataSeriesDescriptor] = [
             AXDataSeriesDescriptor(
                 name: String(comparison.selectedYear),
-                isContinuous: true,
+                isContinuous: isContinuous,
                 dataPoints: comparison.currentSeries.map { pt in
-                    let y = Double(metric == .books ? pt.cumulativeBooks : pt.cumulativePages)
-                    return AXDataPoint(x: pt.monthName, y: y)
+                    AXDataPoint(x: pt.monthName, y: Double(yValue(for: pt)))
                 }
             )
         ]
 
-        if comparison.hasPreviousYearData {
+        if showPrev {
             series.append(
                 AXDataSeriesDescriptor(
                     name: String(comparison.previousYear),
-                    isContinuous: true,
+                    isContinuous: isContinuous,
                     dataPoints: comparison.previousSeries.map { pt in
-                        let y = Double(metric == .books ? pt.cumulativeBooks : pt.cumulativePages)
-                        return AXDataPoint(x: pt.monthName, y: y)
+                        AXDataPoint(x: pt.monthName, y: Double(yValue(for: pt)))
                     }
                 )
             )
         }
 
+        let title = mode == .monthly
+            ? "\(comparison.selectedYear) aylık okuma"
+            : "\(comparison.selectedYear) yıllık toplam okuma"
+
         return AXChartDescriptor(
-            title: "\(comparison.selectedYear) yıllık birikimli okuma",
-            summary: comparison.comparisonSummary(for: metric),
+            title: title,
+            summary: mode == .cumulative ? comparison.comparisonSummary(for: metric) : nil,
             xAxis: xAxis,
             yAxis: yAxis,
             additionalAxes: [],

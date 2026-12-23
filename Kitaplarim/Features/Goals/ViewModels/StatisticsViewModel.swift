@@ -87,6 +87,25 @@ struct BreakdownGroup: Identifiable {
     let books: [BreakdownBook]
 }
 
+enum ReadingRoute: Hashable {
+    case statistics
+    case badges
+    case breakdown(StatisticsBreakdown)
+    case book(Book)
+}
+
+enum PageSeriesSource: Equatable {
+    case readingLogs
+    case finishMonth
+
+    var subtitleText: String {
+        switch self {
+        case .readingLogs: return "Okuma kayıtlarından"
+        case .finishMonth: return "Bitirme ayına göre"
+        }
+    }
+}
+
 struct CumulativeMonthPoint: Identifiable, Equatable {
     var id: Int { month }
     let month: Int
@@ -102,11 +121,23 @@ struct CumulativeYearComparison: Equatable {
     let previousYear: Int
     let currentSeries: [CumulativeMonthPoint]
     let previousSeries: [CumulativeMonthPoint]
+    let pageSource: PageSeriesSource
+    let previousPageSource: PageSeriesSource?
 
     var hasPreviousYearData: Bool { !previousSeries.isEmpty }
 
+    func canComparePreviousYear(for metric: DashboardChartMetric) -> Bool {
+        guard hasPreviousYearData else { return false }
+        switch metric {
+        case .books:
+            return true
+        case .pages:
+            return previousPageSource == pageSource
+        }
+    }
+
     func comparisonSummary(for metric: DashboardChartMetric) -> String? {
-        guard hasPreviousYearData, let latest = currentSeries.last else { return nil }
+        guard canComparePreviousYear(for: metric), let latest = currentSeries.last else { return nil }
         guard let prevPoint = previousSeries.first(where: { $0.month == latest.month }) else { return nil }
         let currentVal = metric == .books ? latest.cumulativeBooks : latest.cumulativePages
         let prevVal = metric == .books ? prevPoint.cumulativeBooks : prevPoint.cumulativePages
@@ -135,7 +166,9 @@ final class StatisticsViewModel {
         selectedYear: Calendar.current.component(.year, from: Date()),
         previousYear: Calendar.current.component(.year, from: Date()) - 1,
         currentSeries: [],
-        previousSeries: []
+        previousSeries: [],
+        pageSource: .finishMonth,
+        previousPageSource: nil
     )
     private(set) var topGenres: [GenreDistribution] = []
     private(set) var ratingDistribution: [RatingDistribution] = []
@@ -159,7 +192,11 @@ final class StatisticsViewModel {
     }
 
     /// Refreshes the monthly charts, top genres and authors, rating distribution and badges.
-    func updateAnalytics(from books: [Book]) {
+    func updateAnalytics(
+        from books: [Book],
+        dailyLogs: [DailyReadingLog] = [],
+        sessions: [ReadingSession] = []
+    ) {
         let calendar = Calendar.current
         let yearBooks = finishedBooksInSelectedYear(books)
 
@@ -183,7 +220,12 @@ final class StatisticsViewModel {
         monthlyPageCounts = (1...12).map { month in
             MonthlyPageCount(month: month, monthName: monthSymbols[month - 1].capitalized, pages: monthlyPageMap[month] ?? 0)
         }
-        cumulativeComparison = cumulativeSeries(for: selectedYear, books: books)
+        cumulativeComparison = cumulativeSeries(
+            for: selectedYear,
+            books: books,
+            dailyLogs: dailyLogs,
+            sessions: sessions
+        )
 
         // Top genres strictly from selected year finished books (no all-time fallback)
         var categoryMap = [String: [Book]]()
@@ -467,30 +509,47 @@ final class StatisticsViewModel {
         }
     }
 
-    /// Builds monotonic cumulative book and page series for `year` and `year - 1`.
-    func cumulativeSeries(for year: Int, books: [Book], now: Date = Date()) -> CumulativeYearComparison {
+    /// Builds monthly and cumulative book/page series for `year` and `year - 1`.
+    func cumulativeSeries(
+        for year: Int,
+        books: [Book],
+        dailyLogs: [DailyReadingLog] = [],
+        sessions: [ReadingSession] = [],
+        now: Date = Date()
+    ) -> CumulativeYearComparison {
         let calendar = Calendar.current
         let currentYear = calendar.component(.year, from: now)
         let currentMonth = calendar.component(.month, from: now)
         let monthSymbols = calendar.shortMonthSymbols
+        let loggedPagesByDay = DailyGoalCalculator.pagesByDay(
+            dailyLogs: dailyLogs,
+            sessions: sessions,
+            calendar: calendar
+        )
 
-        func monthlyTotals(for targetYear: Int) -> (books: [Int: Int], pages: [Int: Int]) {
+        func monthlyTotals(for targetYear: Int) -> (books: [Int: Int], pages: [Int: Int], source: PageSeriesSource) {
             var bookMap = [Int: Int]()
-            var pageMap = [Int: Int]()
+            var finishPageMap = [Int: Int]()
             for book in books where book.status == .read {
                 guard let finished = book.finishedDate,
                       calendar.component(.year, from: finished) == targetYear else { continue }
                 let m = calendar.component(.month, from: finished)
                 bookMap[m, default: 0] += 1
-                pageMap[m, default: 0] += (book.pageCount ?? 0)
+                finishPageMap[m, default: 0] += (book.pageCount ?? 0)
             }
-            if targetYear == currentYear {
-                let activePages = books
-                    .filter { $0.status == .reading }
-                    .reduce(0) { $0 + ($1.currentPage ?? 0) }
-                pageMap[currentMonth, default: 0] += activePages
+
+            var logPageMap = [Int: Int]()
+            for (day, pages) in loggedPagesByDay where pages > 0 {
+                if calendar.component(.year, from: day) == targetYear {
+                    let m = calendar.component(.month, from: day)
+                    logPageMap[m, default: 0] += pages
+                }
             }
-            return (bookMap, pageMap)
+
+            if !logPageMap.isEmpty {
+                return (bookMap, logPageMap, .readingLogs)
+            }
+            return (bookMap, finishPageMap, .finishMonth)
         }
 
         let selectedTotals = monthlyTotals(for: year)
@@ -541,7 +600,9 @@ final class StatisticsViewModel {
             selectedYear: year,
             previousYear: prevYear,
             currentSeries: currentPoints,
-            previousSeries: prevPoints
+            previousSeries: prevPoints,
+            pageSource: selectedTotals.source,
+            previousPageSource: hasPrev ? prevTotals.source : nil
         )
     }
 

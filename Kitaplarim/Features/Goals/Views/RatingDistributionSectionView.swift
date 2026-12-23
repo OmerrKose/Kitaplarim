@@ -27,7 +27,7 @@ struct RatingDistributionSectionView: View {
                             .foregroundStyle(AppColors.secondaryText)
                     }
                     Spacer()
-                    NavigationLink(value: StatisticsBreakdown.ratings()) {
+                    NavigationLink(value: ReadingRoute.breakdown(.ratings())) {
                         HStack(spacing: 3) {
                             Text("Tümü")
                                 .font(AppTypography.captionBold)
@@ -74,7 +74,7 @@ struct RatingDistributionSectionView: View {
                         .contentShape(Rectangle())
 
                         if item.count > 0 {
-                            NavigationLink(value: StatisticsBreakdown.ratings(scrollTo: item.stars)) {
+                            NavigationLink(value: ReadingRoute.breakdown(.ratings(scrollTo: item.stars))) {
                                 row
                             }
                             .buttonStyle(.plain)

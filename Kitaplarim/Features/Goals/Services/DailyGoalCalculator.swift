@@ -94,37 +94,12 @@ public enum DailyGoalCalculator: Sendable {
         )
     }
 
-    /// Computes today's total pages read across daily reading logs and reading sessions.
-    static func todayPagesRead(
+    /// Computes pages read per calendar day using max(dailyLog, readingSession) to avoid double counting.
+    static func pagesByDay(
         dailyLogs: [DailyReadingLog] = [],
         sessions: [ReadingSession] = [],
-        calendar: Calendar = .current,
-        referenceDate: Date = Date()
-    ) -> Int {
-        let today = calendar.startOfDay(for: referenceDate)
-        var logPages = 0
-        for log in dailyLogs where calendar.startOfDay(for: log.day) == today {
-            logPages += max(0, log.pagesRead)
-        }
-
-        var sessionPages = 0
-        for session in sessions where calendar.startOfDay(for: session.date) == today {
-            sessionPages += max(0, session.pagesRead)
-        }
-
-        // Avoid double-counting if both log and session were recorded
-        return max(logPages, sessionPages)
-    }
-
-    /// Returns bar items for the last 7 calendar days (from (referenceDate - 6 days) to referenceDate).
-    static func last7DaysBars(
-        dailyLogs: [DailyReadingLog] = [],
-        sessions: [ReadingSession] = [],
-        goal: Int = 0,
-        calendar: Calendar = .current,
-        referenceDate: Date = Date()
-    ) -> [DailyPageBarItem] {
-        let today = calendar.startOfDay(for: referenceDate)
+        calendar: Calendar = .current
+    ) -> [Date: Int] {
         var logMap = [Date: Int]()
         for log in dailyLogs {
             let day = calendar.startOfDay(for: log.day)
@@ -137,15 +112,44 @@ public enum DailyGoalCalculator: Sendable {
             sessionMap[day, default: 0] += max(0, session.pagesRead)
         }
 
+        var result = [Date: Int]()
+        for day in Set(logMap.keys).union(sessionMap.keys) {
+            let pages = max(logMap[day] ?? 0, sessionMap[day] ?? 0)
+            if pages > 0 {
+                result[day] = pages
+            }
+        }
+        return result
+    }
+
+    /// Computes today's total pages read across daily reading logs and reading sessions.
+    static func todayPagesRead(
+        dailyLogs: [DailyReadingLog] = [],
+        sessions: [ReadingSession] = [],
+        calendar: Calendar = .current,
+        referenceDate: Date = Date()
+    ) -> Int {
+        let today = calendar.startOfDay(for: referenceDate)
+        return pagesByDay(dailyLogs: dailyLogs, sessions: sessions, calendar: calendar)[today] ?? 0
+    }
+
+    /// Returns bar items for the last 7 calendar days (from (referenceDate - 6 days) to referenceDate).
+    static func last7DaysBars(
+        dailyLogs: [DailyReadingLog] = [],
+        sessions: [ReadingSession] = [],
+        goal: Int = 0,
+        calendar: Calendar = .current,
+        referenceDate: Date = Date()
+    ) -> [DailyPageBarItem] {
+        let today = calendar.startOfDay(for: referenceDate)
+        let dayPages = pagesByDay(dailyLogs: dailyLogs, sessions: sessions, calendar: calendar)
         let dateFormatter = AppDateFormatters.turkishWeekdayAbbr
 
         var items = [DailyPageBarItem]()
         for offset in (0..<7).reversed() {
             guard let date = calendar.date(byAdding: .day, value: -offset, to: today) else { continue }
             let dayStart = calendar.startOfDay(for: date)
-            let logged = logMap[dayStart] ?? 0
-            let fromSession = sessionMap[dayStart] ?? 0
-            let pages = max(logged, fromSession)
+            let pages = dayPages[dayStart] ?? 0
             let label = dateFormatter.string(from: date).capitalized
             let isCurrentDay = (dayStart == today)
             let isMet = (goal > 0) && (pages >= goal)

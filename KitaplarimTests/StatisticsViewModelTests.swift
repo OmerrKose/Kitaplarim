@@ -274,4 +274,78 @@ final class StatisticsViewModelTests: XCTestCase {
         XCTAssertEqual(sut.totalRatedBooksCount, 0)
         XCTAssertTrue(sut.ratingDistribution.allSatisfy { $0.count == 0 })
     }
+
+    func test_cumulativeSeries_distributesPagesAcrossReadingLogMonths() {
+        let cal = Calendar.current
+        let mar = DateComponents(calendar: cal, year: 2026, month: 3, day: 10).date!
+        let jun = DateComponents(calendar: cal, year: 2026, month: 6, day: 15).date!
+        let dec = DateComponents(calendar: cal, year: 2026, month: 12, day: 20).date!
+        let now = DateComponents(calendar: cal, year: 2026, month: 12, day: 23).date!
+
+        // Finished in December (724 pages), but read across March, June, December.
+        let book = Book(title: "Uzun Roman", authors: ["A"], pageCount: 724, status: .read, finishedDate: dec)
+        let activeBook = Book(title: "Devam", authors: ["B"], pageCount: 400, status: .reading, currentPage: 200)
+        let logs = [
+            DailyReadingLog(day: mar, pagesRead: 250, minutesRead: 60),
+            DailyReadingLog(day: jun, pagesRead: 300, minutesRead: 80),
+            DailyReadingLog(day: dec, pagesRead: 174, minutesRead: 45)
+        ]
+
+        let comparison = sut.cumulativeSeries(for: 2026, books: [book, activeBook], dailyLogs: logs, now: now)
+
+        XCTAssertEqual(comparison.pageSource, .readingLogs)
+        XCTAssertEqual(comparison.currentSeries[2].monthlyPages, 250)
+        XCTAssertEqual(comparison.currentSeries[5].monthlyPages, 300)
+        XCTAssertEqual(comparison.currentSeries[11].monthlyPages, 174)
+        // Monthly sum equals final cumulative value; activeBook.currentPage is not dumped into December.
+        let sumMonthlyPages = comparison.currentSeries.reduce(0) { $0 + $1.monthlyPages }
+        XCTAssertEqual(sumMonthlyPages, comparison.currentSeries.last?.cumulativePages)
+        XCTAssertEqual(sumMonthlyPages, 724)
+        let sumMonthlyBooks = comparison.currentSeries.reduce(0) { $0 + $1.monthlyBooks }
+        XCTAssertEqual(sumMonthlyBooks, comparison.currentSeries.last?.cumulativeBooks)
+        XCTAssertEqual(sumMonthlyBooks, 1)
+    }
+
+    func test_cumulativeSeries_fallsBackToFinishMonthWhenYearHasNoLogs() {
+        let cal = Calendar.current
+        let d2025May = DateComponents(calendar: cal, year: 2025, month: 5, day: 10).date!
+        let d2026Feb = DateComponents(calendar: cal, year: 2026, month: 2, day: 10).date!
+        let now = DateComponents(calendar: cal, year: 2026, month: 6, day: 1).date!
+
+        let oldBook = Book(title: "2025", authors: ["A"], pageCount: 320, status: .read, finishedDate: d2025May)
+        let newBook = Book(title: "2026", authors: ["A"], pageCount: 200, status: .read, finishedDate: d2026Feb)
+        let logs2026 = [DailyReadingLog(day: d2026Feb, pagesRead: 200, minutesRead: 40)]
+
+        // 2025 has no logs -> finishMonth fallback
+        let series2025 = sut.cumulativeSeries(for: 2025, books: [oldBook], dailyLogs: [], now: now)
+        XCTAssertEqual(series2025.pageSource, .finishMonth)
+        XCTAssertEqual(series2025.currentSeries[4].monthlyPages, 320)
+
+        // 2026 has logs while 2025 has finishMonth -> page comparison disabled, book comparison enabled
+        let series2026 = sut.cumulativeSeries(for: 2026, books: [oldBook, newBook], dailyLogs: logs2026, now: now)
+        XCTAssertEqual(series2026.pageSource, .readingLogs)
+        XCTAssertEqual(series2026.previousPageSource, .finishMonth)
+        XCTAssertTrue(series2026.canComparePreviousYear(for: .books))
+        XCTAssertFalse(series2026.canComparePreviousYear(for: .pages))
+    }
+
+    func test_dailyGoalCalculator_pagesByDayUsesMaxOfLogAndSession() {
+        let cal = Calendar.current
+        let day1Morning = DateComponents(calendar: cal, year: 2026, month: 4, day: 5, hour: 9).date!
+        let day1Evening = DateComponents(calendar: cal, year: 2026, month: 4, day: 5, hour: 21).date!
+        let day2 = DateComponents(calendar: cal, year: 2026, month: 4, day: 6, hour: 12).date!
+
+        let logs = [
+            DailyReadingLog(day: day1Morning, pagesRead: 30, minutesRead: 20),
+            DailyReadingLog(day: day2, pagesRead: 50, minutesRead: 30)
+        ]
+        let sessions = [
+            ReadingSession(date: day1Evening, durationSeconds: 1800, startPage: 10, endPage: 55),
+            ReadingSession(date: day2, durationSeconds: 600, startPage: 55, endPage: 75)
+        ]
+
+        let map = DailyGoalCalculator.pagesByDay(dailyLogs: logs, sessions: sessions, calendar: cal)
+        XCTAssertEqual(map[cal.startOfDay(for: day1Morning)], 45)
+        XCTAssertEqual(map[cal.startOfDay(for: day2)], 50)
+    }
 }

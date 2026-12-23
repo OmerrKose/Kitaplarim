@@ -89,9 +89,7 @@ struct StatisticsBreakdownView: View {
         let a11yPct = item.percentageText.map { ", yüzde \($0.replacingOccurrences(of: "%", with: ""))" } ?? ""
         let a11yLabel = [item.book.title, author, item.valueText].filter { !$0.isEmpty }.joined(separator: ", ") + a11yPct
 
-        return NavigationLink {
-            BookDetailView(book: item.book)
-        } label: {
+        return NavigationLink(value: ReadingRoute.book(item.book)) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 12) {
                     BookCoverView(book: item.book, width: 40, height: 60, shadowRadius: 2)

@@ -39,7 +39,7 @@ struct ReadingStatisticsView: View {
                             ],
                             spacing: AppSpacing.md
                         ) {
-                            NavigationLink(value: StatisticsBreakdown.pages) {
+                            NavigationLink(value: ReadingRoute.breakdown(.pages)) {
                                 DashboardMetricTileView(
                                     title: "Okunan Sayfa",
                                     value: statsVM.currentYearPagesRead.formatted(.number),
@@ -54,7 +54,7 @@ struct ReadingStatisticsView: View {
                             .accessibilityLabel("Okunan sayfa, \(statsVM.currentYearPagesRead.formatted(.number)) sayfa, ayrıntılar")
                             .accessibilityAddTraits(.isButton)
 
-                            NavigationLink(value: StatisticsBreakdown.finished) {
+                            NavigationLink(value: ReadingRoute.breakdown(.finished)) {
                                 DashboardMetricTileView(
                                     title: "Tamamlanan",
                                     value: statsVM.currentYearFinishedBooks.formatted(.number),
@@ -78,7 +78,7 @@ struct ReadingStatisticsView: View {
                             )
                             DashboardMetricTileView(
                                 title: "Ort. Sayfa Boyutu",
-                                value: statsVM.averageBookPages > 0 ? "\(statsVM.averageBookPages)" : "—",
+                                value: statsVM.averageBookPages > 0 ? statsVM.averageBookPages.formatted(.number) : "—",
                                 unit: "sayfa",
                                 icon: "book.pages.fill",
                                 color: AppColors.primary
@@ -142,14 +142,6 @@ struct ReadingStatisticsView: View {
         .navigationTitle("Okuma İstatistikleri")
         .navigationBarTitleDisplayMode(.inline)
         .transparentNavigationBar()
-        .navigationDestination(for: StatisticsBreakdown.self) { kind in
-            StatisticsBreakdownView(
-                kind: kind,
-                selectedYear: selectedYear,
-                statsVM: statsVM,
-                books: books
-            )
-        }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {

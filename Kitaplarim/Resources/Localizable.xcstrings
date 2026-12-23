@@ -98,6 +98,12 @@
         }
       }
     },
+    "\"%@\" yedeğindeki kitap ve listeler kütüphanenize eklenecek." : {
+
+    },
+    "/ %@ s." : {
+
+    },
     "/ %@ sayfa" : {
       "localizations" : {
         "tr" : {
@@ -184,6 +190,7 @@
       }
     },
     "%@ / %@ sayfa" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -195,16 +202,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ / %@ sayfa"
-          }
-        }
-      }
-    },
-    "%@ %@" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ %2$@"
           }
         }
       }
@@ -267,11 +264,22 @@
       }
     },
     "%@ Gün Seri" : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ Gün Seri"
+          }
+        }
+      }
+    },
+    "%@ gün seri · bugün %@ sayfa" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ gün seri · bugün %2$@ sayfa"
           }
         }
       }
@@ -306,9 +314,6 @@
           }
         }
       }
-    },
-    "%@ KİTAP" : {
-
     },
     "%@ Kitap • %@ Liste" : {
       "localizations" : {
@@ -426,6 +431,7 @@
       }
     },
     "%@ sf" : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -456,6 +462,7 @@
       }
     },
     "%@ Yılı Aktivitesi" : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -466,6 +473,7 @@
       }
     },
     "%@ yılı için kaç kitap okumayı hedefliyorsun?" : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -474,6 +482,9 @@
           }
         }
       }
+    },
+    "%@ yılı toplamı" : {
+
     },
     "%@: " : {
       "extractionState" : "stale",
@@ -569,10 +580,8 @@
         }
       }
     },
-    "❦" : {
-
-    },
     "10 sf" : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -608,6 +617,9 @@
           }
         }
       }
+    },
+    "Aç" : {
+
     },
     "Add All" : {
       "extractionState" : "manual",
@@ -796,6 +808,9 @@
         }
       }
     },
+    "Adım 2 / 2 · İçe Aktarma Önizlemesi" : {
+
+    },
     "Alıntı Tara" : {
       "localizations" : {
         "tr" : {
@@ -962,6 +977,7 @@
       }
     },
     "Aylık Okuma Grafiği" : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -971,7 +987,11 @@
         }
       }
     },
+    "Ayrıntı" : {
+
+    },
     "Bağlantı" : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -1165,6 +1185,9 @@
         }
       }
     },
+    "Bu cihazdaki ve sunucudaki kitap, liste ve okuma kayıtlarını kalıcı olarak siler" : {
+
+    },
     "Bu eser için çevrimiçi kaynaklarda detaylı bir açıklama metni bulunmuyor." : {
       "localizations" : {
         "tr" : {
@@ -1224,6 +1247,9 @@
           }
         }
       }
+    },
+    "Bu sayfada okunabilir metin katmanı bulunamadı." : {
+
     },
     "Build" : {
       "extractionState" : "manual",
@@ -1560,9 +1586,6 @@
         }
       }
     },
-    "Daha doğal bir ses için: Ayarlar › Erişilebilirlik › Sesli İçerik › Sesler › Türkçe bölümünden \"Gelişmiş\" bir ses indirebilirsin." : {
-
-    },
     "Daha önce aldığınız bir Kitaplarım (.kitaplarim veya .json) yedek dosyasını seçerek kütüphanenizi geri yükleyin." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1800,6 +1823,9 @@
         }
       }
     },
+    "Dosyadaki tüm kitaplar zaten kitaplığında bulunuyor." : {
+
+    },
     "Düzen: %@ • Değiştirmek için dokunun" : {
       "localizations" : {
         "tr" : {
@@ -1876,6 +1902,7 @@
       }
     },
     "En Çok Okunan Türler" : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -1886,6 +1913,7 @@
       }
     },
     "En Çok Okunan Yazarlar" : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -2062,6 +2090,7 @@
       }
     },
     "Günde kaç sayfa okumayı hedefliyorsun?" : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -2091,6 +2120,9 @@
         }
       }
     },
+    "Günlük hedef kapalı" : {
+
+    },
     "Günlük Sayfa Hedefi" : {
       "localizations" : {
         "tr" : {
@@ -2102,6 +2134,7 @@
       }
     },
     "Günlük sayfa takibi devre dışı" : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -2293,6 +2326,9 @@
         }
       }
     },
+    "İstatistikler" : {
+
+    },
     "Kalan süre: ~%@" : {
       "localizations" : {
         "tr" : {
@@ -2313,7 +2349,7 @@
         }
       }
     },
-    "KALDIĞIN YERDEN DEVAM ET" : {
+    "Kaldığın yerden devam et" : {
 
     },
     "Kamera başlatılıyor..." : {
@@ -2409,10 +2445,17 @@
         }
       }
     },
+    "Kaydetmek için kitap adı gerekli." : {
+
+    },
     "Kayıtlı Raporlar (%@/20)" : {
 
     },
+    "Kaynaklar ve Lisanslar" : {
+
+    },
     "Kazanıldı" : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -2458,6 +2501,12 @@
           }
         }
       }
+    },
+    "Kitap Adı" : {
+
+    },
+    "Kitap bilgileri, kapaklar ve yayın verileri Open Library ve Google Books kataloglarından alınır." : {
+
     },
     "Kitap Ekle" : {
       "comment" : "The title of a screen that allows the user to add a book.",
@@ -2538,6 +2587,7 @@
 
     },
     "Kitaplığımdan Sil" : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -2579,6 +2629,9 @@
         }
       }
     },
+    "Kitaplıktan Sil" : {
+
+    },
     "Kitaptan bir alıntı yazın veya sayfayı tarayın..." : {
       "localizations" : {
         "tr" : {
@@ -2592,6 +2645,9 @@
     "Kontrol ediliyor…" : {
 
     },
+    "Konular" : {
+
+    },
     "Kütüphane Verisi" : {
       "localizations" : {
         "tr" : {
@@ -2603,6 +2659,7 @@
       }
     },
     "Kütüphanedeki tüm kitap ve alıntı verilerini sıfırlar" : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -2752,6 +2809,9 @@
         }
       }
     },
+    "Liste Adı" : {
+
+    },
     "Liste Oluştur" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2834,6 +2894,9 @@
         }
       }
     },
+    "Literata — TypeTogether" : {
+
+    },
     "Metin Tarama Yöntemi" : {
       "localizations" : {
         "tr" : {
@@ -2859,6 +2922,9 @@
           }
         }
       }
+    },
+    "MIT Lisansı · Türkçe karakter düzeltme karar listesi algoritması." : {
+
     },
     "My Library" : {
       "extractionState" : "manual",
@@ -3146,6 +3212,7 @@
       }
     },
     "Okuma Alışkanlığı (Son 28 Gün)" : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -3217,6 +3284,9 @@
           }
         }
       }
+    },
+    "Open Library & Google Books" : {
+
     },
     "Open Settings" : {
       "extractionState" : "manual",
@@ -3544,6 +3614,9 @@
         }
       }
     },
+    "Rozetler" : {
+
+    },
     "Satın Alma Geçmişi" : {
       "comment" : "A section header for the purchase information section.",
       "extractionState" : "stale",
@@ -3585,6 +3658,7 @@
       }
     },
     "sayfa / gün" : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -3895,6 +3969,9 @@
         }
       }
     },
+    "Senkronizasyon başarısız" : {
+
+    },
     "Series" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3923,6 +4000,9 @@
         }
       }
     },
+    "Sesli okuma şu an cihazın varsayılan sesini kullanıyor. Daha doğal bir ses için Ayarlar › Erişilebilirlik › Sesli İçerik › Sesler › Türkçe bölümünden \"Ses 1\" ya da \"Ses 2\"yi indirebilirsin." : {
+
+    },
     "Settings" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3941,6 +4021,7 @@
       }
     },
     "sf. %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -3949,6 +4030,9 @@
           }
         }
       }
+    },
+    "SIL Open Font License 1.1 · Kitap başlıkları ve okuma tipografisi için kullanılan serif yazı tipi." : {
+
     },
     "Şimdi Tam Yedek Oluştur (.kitaplarim)" : {
       "extractionState" : "stale",
@@ -3995,6 +4079,9 @@
           }
         }
       }
+    },
+    "Son 28 Gün" : {
+
     },
     "Son Aramalar" : {
       "comment" : "A heading for the user's recent searches.",
@@ -4187,6 +4274,7 @@
       }
     },
     "Tam Kapak" : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -4383,6 +4471,7 @@
       }
     },
     "Tüm Kitapları Gör (%@ Kitap)" : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -4393,6 +4482,7 @@
       }
     },
     "Tüm Kitapları Sil" : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -4427,6 +4517,15 @@
         }
       }
     },
+    "Tüm Verilerimi Sil" : {
+
+    },
+    "Tümü" : {
+
+    },
+    "Tümünü gör (%@)" : {
+
+    },
     "Tümünü Gör (%@)" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4439,6 +4538,7 @@
       }
     },
     "Tür altındaki kitapları görmek için dokunun." : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -4447,6 +4547,9 @@
           }
         }
       }
+    },
+    "Turkish Deasciifier — Dr. Deniz Yüret" : {
+
     },
     "Varsayılan Düzeni Geri Yükle" : {
       "localizations" : {
@@ -4459,6 +4562,7 @@
       }
     },
     "Veri Yönetimi" : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -4525,6 +4629,9 @@
         }
       }
     },
+    "Yedek oluşturmak için önce kütüphanene en az bir kitap ekle." : {
+
+    },
     "Yedek Oluşturuluyor..." : {
       "localizations" : {
         "tr" : {
@@ -4548,6 +4655,9 @@
         }
       }
     },
+    "Yedekleme ve Aktarma" : {
+
+    },
     "Yedekleme ve Senkronizasyon" : {
 
     },
@@ -4562,6 +4672,7 @@
       }
     },
     "Yıl Seçimi" : {
+      "extractionState" : "stale",
       "localizations" : {
         "tr" : {
           "stringUnit" : {
@@ -4570,6 +4681,9 @@
           }
         }
       }
+    },
+    "Yıllık Birikim" : {
+
     },
     "Your Library Data" : {
       "extractionState" : "manual",
