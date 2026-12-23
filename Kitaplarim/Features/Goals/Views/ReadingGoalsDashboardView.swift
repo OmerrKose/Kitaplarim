@@ -274,11 +274,11 @@ struct ReadingGoalsDashboardView: View {
         let prevLabel = String(comparison.previousYear)
         let currLabel = String(comparison.selectedYear)
         return Chart {
-            if comparison.hasPreviousYearData {
+            if comparison.canComparePreviousYear(for: .pages) {
                 ForEach(comparison.previousSeries) { item in
                     LineMark(
                         x: .value("Ay", item.monthName),
-                        y: .value("Kitap", item.cumulativeBooks),
+                        y: .value("Sayfa", item.cumulativePages),
                         series: .value("Yıl", prevLabel)
                     )
                     .foregroundStyle(AppColors.textTertiary)
@@ -289,7 +289,7 @@ struct ReadingGoalsDashboardView: View {
             ForEach(comparison.currentSeries) { item in
                 LineMark(
                     x: .value("Ay", item.monthName),
-                    y: .value("Kitap", item.cumulativeBooks),
+                    y: .value("Sayfa", item.cumulativePages),
                     series: .value("Yıl", currLabel)
                 )
                 .foregroundStyle(AppColors.primary)

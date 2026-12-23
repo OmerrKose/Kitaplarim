@@ -9,8 +9,8 @@ import SwiftUI
 import Charts
 
 enum DashboardChartMetric: String, CaseIterable, Identifiable {
-    case books = "Kitap"
     case pages = "Sayfa"
+    case books = "Kitap"
     var id: String { rawValue }
 }
 
@@ -24,7 +24,7 @@ struct MonthlyReadingChartSection: View {
     let comparison: CumulativeYearComparison
 
     @State private var displayMode: ChartDisplayMode = .monthly
-    @State private var chartMetric: DashboardChartMetric = .books
+    @State private var chartMetric: DashboardChartMetric = .pages
     @State private var selectedMonthName: String? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -163,7 +163,7 @@ struct MonthlyReadingChartSection: View {
                     HStack(spacing: 6) {
                         if displayMode == .monthly {
                             Rectangle()
-                                .fill(AppColors.textTertiary)
+                                .fill(AppColors.textPrimary.opacity(0.6))
                                 .frame(width: 14, height: 2)
                         } else {
                             HStack(spacing: 2) {
@@ -220,10 +220,10 @@ struct MonthlyReadingChartSection: View {
                 RectangleMark(
                     x: .value("Ay", point.monthName),
                     y: .value(unitLabel, monthlyValue(for: point)),
-                    width: .ratio(0.65),
+                    width: .ratio(0.85),
                     height: 2
                 )
-                .foregroundStyle(AppColors.textTertiary)
+                .foregroundStyle(AppColors.textPrimary.opacity(0.6))
             }
 
             if let selectedMonthName {
